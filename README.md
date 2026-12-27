@@ -22,6 +22,7 @@ powershell -ExecutionPolicy Bypass -File setup.ps1
 - 电脑玩家有战盟和两个敌对联盟，能打盟战、踢足球、陪你攻城和守城。
 - `/team` 召来一支小队，跟着你练级、回城买东西、进血色城堡和恶魔广场。
 - 每个电脑玩家有自己的加点、套装和武器，会买装备、学技能、升级首饰。
+- 电脑玩家的名字中英文混着来，像真人起的网名。
 - `/siege` 随时开一场攻城战，不用等每周的固定时间。
 - `/pvp` 开关玩家之间的战斗，`/look` 查看别人的装备。
 - 勇者大陆有一排商店，卖各职业的全部装备、技能书、宝石和药水。
@@ -36,6 +37,7 @@ powershell -ExecutionPolicy Bypass -File setup.ps1
 | `launch.ps1`、`start-server.cmd` | 打开游戏或管理后台，服务端没开就先启动 |
 | `server/settings` | 数据库设置，每个 SQL 文件开头写了用途；先停服务端再执行 |
 | `server/settings/bot-chat` | 电脑玩家的中文台词，改完用 `build.pl` 生成 SQL |
+| `server/settings/bot-names` | 电脑玩家的中文名单，新生成的电脑玩家约四分之三从这里取名 |
 | `tools/shops` | 生成商人和他们的货 |
 | `tools/zh-client` | 客户端汉化：词表、源码补丁和编译脚本 |
 
