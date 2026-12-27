@@ -21,9 +21,7 @@
 /MuMainSrc/
 /tools/zh-client/interface/overlay/
 
-# Only on this computer: translations of others without a licence and their corrections, and internal notes.
-/tools/zh-client/interface/*.borrowed.tsv
-/tools/zh-client/interface/*.fix.tsv
+# Only on this computer: internal notes.
 /docs/开源清单.md
 /docs/改动对照.md
 /docs/攻城战方案.md

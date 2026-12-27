@@ -1,11 +1,10 @@
 # Writes the overlay folder with the Chinese interface texts, which the build of the client reads (MU_LOCALIZATION_OVERLAY_DIR).
 # perl make-overlay.pl <folder of the lists> <overlay folder>
-# <Group>.borrowed.tsv: key, English, Chinese (from https://github.com/sbinbin-design/MuMain-TAREN); <Group>.fix.tsv and
-# <Group>.own.tsv: key, Chinese - they win over the borrowed ones; ⏎ is a line break. Texts are kept as they stand in the .resx files (&lt; &amp;).
+# <Group>.own.tsv: key, Chinese; our own translation of the English texts. ⏎ is a line break. Texts are kept as they stand in the .resx files (&lt; &amp;).
 use strict; use warnings; use utf8; binmode STDOUT, ':utf8'; my ($dir, $out) = @ARGV; mkdir $out;
 for my $group (qw(Game Dialog Metadata)) {
     my (%text, @order);
-    for my $kind (qw(borrowed fix own)) {
+    for my $kind (qw(own)) {
         my $file = "$dir/$group.$kind.tsv"; next if !-e $file; open my $f, '<:encoding(UTF-8)', $file or die "$file: $!";
         while (<$f>) { s/[\r\n]+$//; my @c = split /\t/, $_, -1; next if @c < 2; push @order, $c[0] if !exists $text{$c[0]}; ($text{$c[0]} = $c[-1]) =~ s{⏎}{\n}g }
     }

@@ -95,4 +95,4 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 
 - 密码和 `server/db.env`、数据库备份、个人信息。
 - 游戏素材和编译好的客户端：素材归 Webzen，MuMain 没有写许可证。
-- 借用别人的译文，即 `*.borrowed.tsv` 和 `*.fix.tsv`。
+- 别人没有写许可证的译文。界面中文是我们自己从英文翻的，在 `tools/zh-client/interface/*.own.tsv`，补译时也不要照抄别处。
