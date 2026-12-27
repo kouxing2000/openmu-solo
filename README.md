@@ -3,8 +3,8 @@
 一个人在自己电脑上玩《奇迹 MU》第六季，队友、对手和攻城战的双方都由电脑玩家扮演。
 
 服务端基于开源项目 [OpenMU](https://github.com/MUnique/OpenMU)，客户端基于
-[MuMain](https://github.com/Mutizens/MuMain)。这个仓库放的是两者之外的东西：一键安装脚本、
-中文手册、汉化工具、商店脚本和数据库设置。
+[MuMain](https://github.com/Mutizens/MuMain)。我们对两者的全部改动都在这一个仓库里：
+源码补丁、数据库设置、商店和汉化脚本、中文手册，还有一键安装脚本。原版代码和游戏素材不在这里，安装时从官方来源下载。
 
 ## 开始玩
 
@@ -36,18 +36,22 @@ powershell -ExecutionPolicy Bypass -File setup.ps1
 |---|---|
 | `setup.ps1` | 一键安装 |
 | `launch.ps1`、`start-server.cmd` | 打开游戏或管理后台，服务端没开就先启动 |
+| `patches/openmu` | 服务端的改动，按功能分成 6 个补丁；`base.txt` 是对应的原版版本 |
+| `patches/mumain` | 客户端的改动，同上 |
+| `tools/make-patches.ps1` | 改过代码以后重新生成补丁 |
 | `server/settings` | 数据库设置，每个 SQL 文件开头写了用途；先停服务端再执行 |
 | `server/settings/bot-chat` | 电脑玩家的中文台词，改完用 `build.pl` 生成 SQL |
 | `server/settings/bot-names` | 电脑玩家的中文名单，新生成的电脑玩家约四分之三从这里取名 |
 | `tools/shops` | 生成商人和他们的货 |
-| `tools/zh-client` | 客户端汉化：词表、源码补丁和编译脚本 |
+| `tools/zh-client` | 客户端汉化：词表和编译脚本 |
 
 安装时还会多出 `OpenMU`、`MuMain`、`downloads` 三个文件夹和 `server/db.env`，它们不归 git 管。
 
 ## 许可证和版权
 
 这个仓库里自己写的脚本、设置和文档用 MIT 许可证，见 `LICENSE`。
-`tools/zh-client` 里引用的 MuMain 代码和界面原文归它们的作者所有。
+`patches/openmu` 是对 OpenMU 的修改，沿用它的 MIT 许可证，见 `patches/openmu/LICENSE`。
+`patches/mumain` 和 `tools/zh-client` 里引用的 MuMain 代码和界面原文归它们的作者所有。
 
 《奇迹 MU》的名称、画面、声音和其他素材归 Webzen 所有。仓库里没有任何游戏素材，
 这个项目和 Webzen 没有关系，只供个人学习和单机娱乐。

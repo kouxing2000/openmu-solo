@@ -1,0 +1,1776 @@
+diff --git a/src/GameLogic/CharacterInitialization.cs b/src/GameLogic/CharacterInitialization.cs
+index 510584d5b019d24706088eba481e60f50e0fe04e..45473b994c5f4921a4311a1826cb9f3dbb3ef1ff 100644
+--- a/src/GameLogic/CharacterInitialization.cs
++++ b/src/GameLogic/CharacterInitialization.cs
+@@ -4,6 +4,7 @@
+ 
+ namespace MUnique.OpenMU.GameLogic;
+ 
++using System.Text;
+ using System.Text.RegularExpressions;
+ using MUnique.OpenMU.AttributeSystem;
+ using MUnique.OpenMU.GameLogic.Discord;
+@@ -18,6 +19,12 @@ using MUnique.OpenMU.Persistence;
+ /// </remarks>
+ public static class CharacterInitialization
+ {
++    /// <summary>
++    /// The size of a character name in the network packets, in bytes of UTF-8. A longer name would be cut
++    /// off on its way to the client. A Chinese character, for example, takes three bytes.
++    /// </summary>
++    private const int MaximumCharacterNameBytes = 10;
++
+     /// <summary>
+     /// Determines whether the name is valid for a character, according to the <see cref="GameConfiguration.CharacterNameRegex"/>.
+     /// </summary>
+@@ -32,14 +39,16 @@ public static class CharacterInitialization
+     /// <summary>
+     /// Determines whether the name is valid for a character, according to a regular expression.
+     /// The prefix of bridged chat senders is never allowed, whatever the regular expression allows,
+-    /// so that a character can't be mistaken for a Discord user.
++    /// so that a character can't be mistaken for a Discord user. The same applies to a name which is too
++    /// long for the network packets.
+     /// </summary>
+     /// <param name="name">The name of the character.</param>
+     /// <param name="nameRegex">The regular expression, see <see cref="GameConfiguration.CharacterNameRegex"/>.</param>
+     /// <returns><c>true</c>, if the name is valid; otherwise, <c>false</c>.</returns>
+     public static bool IsValidCharacterName(string name, string? nameRegex)
+     {
+-        if (!BridgedChatSender.IsAllowedInCharacterName(name))
++        if (!BridgedChatSender.IsAllowedInCharacterName(name)
++            || Encoding.UTF8.GetByteCount(name) > MaximumCharacterNameBytes)
+         {
+             return false;
+         }
+diff --git a/src/GameLogic/FeaturePlugInContainer.cs b/src/GameLogic/FeaturePlugInContainer.cs
+index e74d0440312367b561fd1fb231bab7f7cd4f8464..9872649a34ac2291e324c2fec70b28cf4386190c 100644
+--- a/src/GameLogic/FeaturePlugInContainer.cs
++++ b/src/GameLogic/FeaturePlugInContainer.cs
+@@ -70,7 +70,11 @@ public class FeaturePlugInContainer : PlugInContainerBase<IFeaturePlugIn>, ICust
+         var knownPlugIn = this.FindKnownPlugin(plugInType);
+         if (knownPlugIn is null)
+         {
+-            this.AddPlugIn((IFeaturePlugIn)Activator.CreateInstance(plugInType)!, true);
++            // It has to be the instance which is registered at the other plugin points of the feature, too.
++            // Otherwise, e.g. its periodic task and its users would work with different states.
++            var plugIn = this.Manager.GetKnownPlugIn<IFeaturePlugIn>(plugInType)
++                         ?? (IFeaturePlugIn)Activator.CreateInstance(plugInType)!;
++            this.AddPlugIn(plugIn, true);
+         }
+     }
+ }
+\ No newline at end of file
+diff --git a/src/GameLogic/GuaranteedSuccessFeaturePlugIn.cs b/src/GameLogic/GuaranteedSuccessFeaturePlugIn.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..8ac6384b2287fc9c710c939724c7cc0ae23c0244
+--- /dev/null
++++ b/src/GameLogic/GuaranteedSuccessFeaturePlugIn.cs
+@@ -0,0 +1,30 @@
++// <copyright file="GuaranteedSuccessFeaturePlugIn.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic;
++
++using System.Runtime.InteropServices;
++using MUnique.OpenMU.PlugIns;
++
++/// <summary>
++/// While it's active, everything which has a success rate succeeds: upgrading an item with a jewel,
++/// each crafting of the chaos machine and of the other crafting NPCs, refining stones and eating fruits.
++/// </summary>
++/// <remarks>
++/// The configured success rates stay as they are, so they apply again as soon as the plugin is deactivated.
++/// The price of a crafting is still based on them. The plugin is deactivated by default, because it takes
++/// the risk out of every upgrade.
++/// </remarks>
++[PlugIn]
++[Display(Name = nameof(PlugInResources.GuaranteedSuccessFeaturePlugIn_Name), Description = nameof(PlugInResources.GuaranteedSuccessFeaturePlugIn_Description), ResourceType = typeof(PlugInResources))]
++[Guid("5B0F0B57-6C0B-4C55-9F0C-2C1D3B7E8A41")]
++public class GuaranteedSuccessFeaturePlugIn : IFeaturePlugIn, IDisabledByDefault
++{
++    /// <summary>
++    /// Determines whether upgrades and craftings of the player always succeed.
++    /// </summary>
++    /// <param name="player">The player.</param>
++    /// <returns><c>true</c>, if they always succeed; <c>false</c>, if their success rates apply.</returns>
++    public static bool IsActive(Player player) => player.GameContext.FeaturePlugIns.GetPlugIn<GuaranteedSuccessFeaturePlugIn>() is not null;
++}
+diff --git a/src/GameLogic/GuildWar/GuildWarExtensions.cs b/src/GameLogic/GuildWar/GuildWarExtensions.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..4b8f8dccf2e2b92a7609a4e138141bde25057967
+--- /dev/null
++++ b/src/GameLogic/GuildWar/GuildWarExtensions.cs
+@@ -0,0 +1,21 @@
++// <copyright file="GuildWarExtensions.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.GuildWar;
++
++/// <summary>
++/// Extensions which answer how two players relate to each other in a guild war.
++/// </summary>
++public static class GuildWarExtensions
++{
++    /// <summary>
++    /// Determines whether the player takes part in a started guild war.
++    /// </summary>
++    /// <param name="player">The player.</param>
++    /// <returns><c>true</c>, if the player takes part in a started guild war; otherwise, <c>false</c>.</returns>
++    public static bool IsInStartedGuildWar(this Player player)
++    {
++        return player.GuildWarContext is { State: GuildWarState.Started };
++    }
++}
+diff --git a/src/GameLogic/GuildWar/GuildWarScore.cs b/src/GameLogic/GuildWar/GuildWarScore.cs
+index 155e0acb1d272487859a69dd4d2a42a9fe34d954..64eaa2fe74107e8252c46fc499ee08117ee7818b 100644
+--- a/src/GameLogic/GuildWar/GuildWarScore.cs
++++ b/src/GameLogic/GuildWar/GuildWarScore.cs
+@@ -52,9 +52,15 @@ public class GuildWarScore : INotifyPropertyChanged
+     public bool HasEnded => this._endedEarly || this._firstGuildScore >= this.MaximumScore || this._secondGuildScore >= this.MaximumScore;
+ 
+     /// <summary>
+-    /// Gets the maximum score.
++    /// Gets or sets the maximum score. It can only be changed as long as the war did not start.
+     /// </summary>
+-    public byte MaximumScore { get; init; }
++    public byte MaximumScore { get; set; }
++
++    /// <summary>
++    /// Gets a value indicating whether a killed opponent counts for the score. In a soccer match against
++    /// bots, only the goals do.
++    /// </summary>
++    public bool AreKillsCounted { get; init; } = true;
+ 
+     /// <summary>
+     /// Gets the winners of the guild war. It's <c>null</c> when the war ended without winners, see <see cref="Cancel"/>.
+diff --git a/src/GameLogic/MiniGames/MiniGameContext.cs b/src/GameLogic/MiniGames/MiniGameContext.cs
+index 7ab74dd8b0ddd6718ae6cf6497d46616c0f4100a..e176cde7bcb2df5185336f253d3ad2a29f56fe5a 100644
+--- a/src/GameLogic/MiniGames/MiniGameContext.cs
++++ b/src/GameLogic/MiniGames/MiniGameContext.cs
+@@ -151,6 +151,12 @@ public class MiniGameContext : AsyncDisposable, IEventStateProvider
+     internal bool IsJoinable => this.State == MiniGameState.Open
+         || (this.State is MiniGameState.Playing or MiniGameState.Closed && this.AllowEnterWhilePlaying);
+ 
++    /// <summary>
++    /// Gets the definition of the object which has to be killed to reach the next phase of the event, or
++    /// <c>null</c> if there is no next phase, or if any kill counts for it.
++    /// </summary>
++    internal MonsterDefinition? NextEventTarget => this._changeEvents.Current?.Definition.TargetDefinition;
++
+     /// <summary>
+     /// Gets a value indicating whether the map entry requirements are skipped when
+     /// entering, e.g. an event item which is only needed for the first entry.
+diff --git a/src/GameLogic/NPC/SoccerBall.cs b/src/GameLogic/NPC/SoccerBall.cs
+index b582c279569756f763e5231adb0a724d0f193dbf..f676655d3a42c8fa41f9dc97649ebd88c8d79336 100644
+--- a/src/GameLogic/NPC/SoccerBall.cs
++++ b/src/GameLogic/NPC/SoccerBall.cs
+@@ -16,7 +16,14 @@ using Nito.AsyncEx;
+ /// </summary>
+ public sealed class SoccerBall : NonPlayerCharacter, IAttackable, IMovable
+ {
++    /// <summary>
++    /// How long one kick takes. Several hits of the same attacker within that time, like the arrows of a
++    /// Triple Shot, are one kick. Otherwise, the ball would fly across half of the field.
++    /// </summary>
++    private static readonly TimeSpan KickDuration = TimeSpan.FromMilliseconds(400);
++
+     private readonly AsyncLock _moveLock = new();
++    private (IAttacker Attacker, DateTime AtUtc)? _lastKick;
+ 
+     /// <summary>
+     /// Initializes a new instance of the <see cref="SoccerBall"/> class.
+@@ -68,6 +75,13 @@ public sealed class SoccerBall : NonPlayerCharacter, IAttackable, IMovable
+     /// <inheritdoc />
+     public async ValueTask<HitInfo?> AttackByAsync(IAttacker attacker, SkillEntry? skill, bool isCombo, double damageFactor = 1.0, bool? isFinalStreakHit = null)
+     {
++        var now = DateTime.UtcNow;
++        if (this._lastKick is { } lastKick && ReferenceEquals(lastKick.Attacker, attacker) && now - lastKick.AtUtc < KickDuration)
++        {
++            return null;
++        }
++
++        this._lastKick = (attacker, now);
+         var direction = attacker.GetDirectionTo(this);
+         await this.MoveToDirectionAsync(direction, skill is { }).ConfigureAwait(false);
+         return null;
+@@ -97,27 +111,51 @@ public sealed class SoccerBall : NonPlayerCharacter, IAttackable, IMovable
+         }
+     }
+ 
+-    private async ValueTask MoveToDirectionAsync(Direction direction, bool withSkill)
++    /// <summary>
++    /// Gets the position to which a ball moves when it's kicked. It bounces off the walls: without that, a
++    /// ball at a wall could only be moved along it into a corner, and nobody could get it out of there,
++    /// because it always moves away from the player who kicks it.
++    /// </summary>
++    /// <param name="grid">The grid of the terrain, see <see cref="GameMapTerrain.AIgrid"/>.</param>
++    /// <param name="position">The position of the ball.</param>
++    /// <param name="direction">The direction of the kick.</param>
++    /// <param name="withSkill">Whether the ball is hit by a skill, so that it flies further.</param>
++    /// <returns>The new position.</returns>
++    internal static Point GetKickTarget(byte[,] grid, Point position, Direction direction, bool withSkill)
+     {
+-        var terrain = this.CurrentMap.Terrain;
+-        var range = withSkill ? 3 : 2;
+-        var finalTarget = this.Position;
+-        for (int i = 0; i < range; i++)
++        var origin = new Point(100, 100);
++        var next = origin.CalculateTargetPoint(direction);
++        var stepX = next.X - origin.X;
++        var stepY = next.Y - origin.Y;
++        for (var i = 0; i < (withSkill ? 3 : 2); i++)
+         {
+-            var target = finalTarget.CalculateTargetPoint(direction);
+-            if (terrain.AIgrid[target.X, target.Y] == 1)
++            if (!IsFree(position.X + stepX, position.Y + stepY))
+             {
+-                finalTarget = target;
+-            }
+-            else
+-            {
+-                break;
++                var isBlockedX = !IsFree(position.X + stepX, position.Y);
++                var isBlockedY = !IsFree(position.X, position.Y + stepY);
++                var isCorner = isBlockedX == isBlockedY;
++                stepX = isBlockedX || isCorner ? -stepX : stepX;
++                stepY = isBlockedY || isCorner ? -stepY : stepY;
++                if (!IsFree(position.X + stepX, position.Y + stepY))
++                {
++                    break;
++                }
+             }
++
++            position = new Point((byte)(position.X + stepX), (byte)(position.Y + stepY));
+         }
+ 
+-        if (finalTarget != this.Position)
++        return position;
++
++        bool IsFree(int x, int y) => x is >= 0 and <= byte.MaxValue && y is >= 0 and <= byte.MaxValue && grid[x, y] == 1;
++    }
++
++    private async ValueTask MoveToDirectionAsync(Direction direction, bool withSkill)
++    {
++        var target = GetKickTarget(this.CurrentMap.Terrain.AIgrid, this.Position, direction, withSkill);
++        if (target != this.Position)
+         {
+-            await this.MoveAsync(finalTarget).ConfigureAwait(false);
++            await this.MoveAsync(target).ConfigureAwait(false);
+         }
+     }
+ }
+\ No newline at end of file
+diff --git a/src/GameLogic/Player.cs b/src/GameLogic/Player.cs
+index 300cabbc12cb530f79a2f92875eace743d7a1fcd..6fab3f2d384f78070b3abfc5136697416f88ff4c 100644
+--- a/src/GameLogic/Player.cs
++++ b/src/GameLogic/Player.cs
+@@ -328,8 +328,8 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
+                 {
+                     this._accountLoggingScope = this.Logger.BeginScope("Account: {Name}", this._account.LoginName);
+                     this.IsVaultLocked = !string.IsNullOrWhiteSpace(this._account.VaultPassword);
+-                    this.Culture = CultureInfo.GetCultures(CultureTypes.AllCultures)
+-                        .FirstOrDefault(cu => cu.TwoLetterISOLanguageName == account.LanguageIsoCode
++                    this.Culture = CultureHelper.FindAvailableCulture<PlayerMessage>(account.LanguageIsoCode)
++                        ?? CultureInfo.GetCultures(CultureTypes.AllCultures).FirstOrDefault(cu => cu.TwoLetterISOLanguageName == account.LanguageIsoCode
+                                               || cu.ThreeLetterISOLanguageName == account.LanguageIsoCode)
+                         ?? CultureInfo.CurrentCulture;
+                     this.LogInvalidVaultItems();
+@@ -678,6 +678,11 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
+     /// </summary>
+     internal PartyInvitation? PendingPartyInvitation { get; private set; }
+ 
++    /// <summary>
++    /// Gets a value indicating whether the character gains experience at the moment.
++    /// </summary>
++    internal virtual bool IsGainingExperience => true;
++
+     /// <summary>
+     /// Gets a value indicating whether a death, respawn, or forced placement already owns this life
+     /// and is closing or blocking new interactions. A player without vitals is blocked too, because
+diff --git a/src/GameLogic/PlayerActions/Craftings/RefineStoneCrafting.cs b/src/GameLogic/PlayerActions/Craftings/RefineStoneCrafting.cs
+index 1c0b6c84c4a392e5a5d606c511d9f25ac5b07a94..d28f0d9a84123ef82edb55f080333397b95e7dcb 100644
+--- a/src/GameLogic/PlayerActions/Craftings/RefineStoneCrafting.cs
++++ b/src/GameLogic/PlayerActions/Craftings/RefineStoneCrafting.cs
+@@ -166,9 +166,10 @@ public class RefineStoneCrafting : SimpleItemCraftingHandler
+     private async Task<List<Item>> CreateRefineStonesAsync(int count, int chance, byte refineStoneNumber, Player player)
+     {
+         var createdItems = new List<Item>();
++        var isSuccessGuaranteed = GuaranteedSuccessFeaturePlugIn.IsActive(player);
+         for (int i = 0; i < count; i++)
+         {
+-            if (Rand.NextRandomBool(chance))
++            if (isSuccessGuaranteed || Rand.NextRandomBool(chance))
+             {
+                 var refineStone = player.PersistenceContext.CreateNew<Item>();
+                 refineStone.Definition = player.GameContext.Configuration.Items.First(item => item.Group == 14 && item.Number == refineStoneNumber);
+diff --git a/src/GameLogic/PlayerActions/Guild/GuildRelationshipChangeAction.cs b/src/GameLogic/PlayerActions/Guild/GuildRelationshipChangeAction.cs
+index 328eee1295427cefc534fdbbd9c306cb930a94c5..7dc87720aef9ea41fb2dd89d42216af647935918 100644
+--- a/src/GameLogic/PlayerActions/Guild/GuildRelationshipChangeAction.cs
++++ b/src/GameLogic/PlayerActions/Guild/GuildRelationshipChangeAction.cs
+@@ -25,6 +25,112 @@ public class GuildRelationshipChangeAction
+     /// <param name="relationshipType">The type of relationship change (Alliance or Hostility).</param>
+     /// <param name="requestType">The type of request (Join or Leave).</param>
+     public async ValueTask RequestAsync(Player player, ushort targetPlayerId, GuildRelationshipType relationshipType, GuildRelationshipRequestType requestType)
++    {
++        // Find the target player
++        var targetPlayer = await player.GetObservingPlayerWithIdAsync(targetPlayerId).ConfigureAwait(false);
++        await this.RequestAsync(player, targetPlayer, targetPlayerId, relationshipType, requestType).ConfigureAwait(false);
++    }
++
++    /// <summary>
++    /// Handles a relationship change request from a guild master to another guild master who doesn't
++    /// have to be nearby, e.g. of a chat command.
++    /// </summary>
++    /// <param name="player">The player requesting the relationship change.</param>
++    /// <param name="targetPlayer">The target guild master.</param>
++    /// <param name="relationshipType">The type of relationship change (Alliance or Hostility).</param>
++    /// <param name="requestType">The type of request (Join or Leave).</param>
++    public ValueTask RequestAsync(Player player, Player targetPlayer, GuildRelationshipType relationshipType, GuildRelationshipRequestType requestType)
++        => this.RequestAsync(player, targetPlayer, targetPlayer.GetId(player), relationshipType, requestType);
++
++    /// <summary>
++    /// Handles an incoming relationship leave request from a guild master.
++    /// Validates the request and processes the leave action.
++    /// </summary>
++    /// <param name="player">The player requesting the relationship change.</param>
++    /// <param name="targetGuildName">The name of the guild which should be removed. If <see langword="null"/>, then the own guild should be removed.</param>
++    public async ValueTask RequestLeaveAllianceAsync(Player player, string? targetGuildName = null)
++    {
++        var (success, guildData) = await this.CommonChecksAsync(player, 0, GuildRelationshipType.Alliance, GuildRelationshipRequestType.Leave).ConfigureAwait(false);
++        if (!success || guildData is null)
++        {
++            return;
++        }
++
++        var (sourceGuildId, serverContext, sourceGuild) = guildData;
++
++        var targetGuildId = sourceGuildId;
++        var leaveWithOwnGuild = string.IsNullOrEmpty(targetGuildName) || sourceGuild.Name == targetGuildName;
++        if (!leaveWithOwnGuild)
++        {
++            if (!await serverContext.GuildServer.IsAllianceMasterAsync(sourceGuildId).ConfigureAwait(false))
++            {
++                await player.InvokeViewPlugInAsync<IGuildRelationshipChangeResultPlugIn>(p => p.ShowResultAsync(GuildRelationshipType.Alliance, GuildRelationshipRequestType.Leave, GuildRelationshipChangeResultType.NoAuthorization, null)).ConfigureAwait(false);
++                return;
++            }
++
++            targetGuildId = await serverContext.GuildServer.GetGuildIdByNameAsync(targetGuildName!).ConfigureAwait(false);
++        }
++
++        var removeSuccess = await serverContext.GuildServer.RemoveAllianceAsync(targetGuildId).ConfigureAwait(false);
++        await player.InvokeViewPlugInAsync<IGuildRelationshipChangeResultPlugIn>(p => p.ShowRemoveResultAsync(removeSuccess)).ConfigureAwait(false);
++    }
++
++    /// <summary>
++    /// Processes the response from the target guild master to an alliance request.
++    /// </summary>
++    /// <param name="player">The target guild master who is responding.</param>
++    /// <param name="relationshipType">The type of relationship change (Alliance or Hostility).</param>
++    /// <param name="requestType">The type of request (Join or Leave).</param>
++    /// <param name="accepted">Whether the relationship change was accepted.</param>
++    public async ValueTask ProcessResponseAsync(Player player, GuildRelationshipType relationshipType, GuildRelationshipRequestType requestType, bool accepted)
++    {
++        var pending = player.PendingAllianceRequest;
++        var (requester, pendingRelationshipType, pendingRequestType) = pending;
++        player.PendingAllianceRequest = default;
++        if (pendingRelationshipType != relationshipType || pendingRequestType != requestType)
++        {
++            // No pending request or mismatch in the request details, ignore the response, leave with default state
++            return;
++        }
++
++        if (requester is null
++            || requester.GuildStatus is not { } requesterGuildStatus
++            || player.GuildStatus is not { } responderGuildStatus
++            || player.GameContext is not IGameServerContext serverContext)
++        {
++            return;
++        }
++
++        var guildMasterId = player.GetId(requester);
++        if (!accepted)
++        {
++            await requester.InvokeViewPlugInAsync<IGuildRelationshipChangeResultPlugIn>(p => p.ShowResultAsync(relationshipType, requestType, GuildRelationshipChangeResultType.RequestCancelled, guildMasterId)).ConfigureAwait(false);
++            return;
++        }
++
++        var res = pending switch
++        {
++            (_, GuildRelationshipType.Alliance, GuildRelationshipRequestType.Join) =>
++                 await serverContext.GuildServer.CreateAllianceAsync(requesterGuildStatus.GuildId, responderGuildStatus.GuildId).ConfigureAwait(false)
++                 switch
++                 {
++                     AllianceCreationResult.Success => GuildRelationshipChangeResultType.Success,
++                     AllianceCreationResult.MasterGuildNotFound or AllianceCreationResult.TargetGuildNotFound => GuildRelationshipChangeResultType.GuildNotFound,
++                     AllianceCreationResult.TargetGuildAlreadyInAlliance => GuildRelationshipChangeResultType.AlreadyInAlliance,
++                     AllianceCreationResult.MaximumAllianceSizeReached => GuildRelationshipChangeResultType.MaximumNumberOfGuildsInAllianceReached,
++                     _ => GuildRelationshipChangeResultType.Failed,
++                 },
++            (_, GuildRelationshipType.Hostility, _) => await serverContext.GuildServer.SetHostilityAsync(requesterGuildStatus.GuildId, responderGuildStatus.GuildId, pendingRequestType == GuildRelationshipRequestType.Join).ConfigureAwait(false)
++                ? GuildRelationshipChangeResultType.Success
++                : GuildRelationshipChangeResultType.Failed,
++            _ => GuildRelationshipChangeResultType.Failed,
++        };
++
++        await requester.InvokeViewPlugInAsync<IGuildRelationshipChangeResultPlugIn>(p => p.ShowResultAsync(relationshipType, requestType, res, guildMasterId)).ConfigureAwait(false);
++        await player.InvokeViewPlugInAsync<IGuildRelationshipChangeResultPlugIn>(p => p.ShowResultAsync(relationshipType, requestType, res, guildMasterId)).ConfigureAwait(false);
++    }
++
++    private async ValueTask RequestAsync(Player player, Player? targetPlayer, ushort targetPlayerId, GuildRelationshipType relationshipType, GuildRelationshipRequestType requestType)
+     {
+         var (success, guildData) = await this.CommonChecksAsync(player, targetPlayerId, relationshipType, requestType).ConfigureAwait(false);
+         if (!success || guildData is null)
+@@ -34,8 +140,6 @@ public class GuildRelationshipChangeAction
+ 
+         var (sourceGuildId, serverContext, sourceGuild) = guildData;
+ 
+-        // Find the target player
+-        var targetPlayer = await player.GetObservingPlayerWithIdAsync(targetPlayerId).ConfigureAwait(false);
+         if (targetPlayer?.GuildStatus is not { } targetGuildStatus
+             || await serverContext.GuildServer.GetGuildAsync(targetGuildStatus.GuildId).ConfigureAwait(false) is not { Name: not null } targetGuild)
+         {
+@@ -127,94 +231,6 @@ public class GuildRelationshipChangeAction
+             requestType)).ConfigureAwait(false);
+     }
+ 
+-    /// <summary>
+-    /// Handles an incoming relationship leave request from a guild master.
+-    /// Validates the request and processes the leave action.
+-    /// </summary>
+-    /// <param name="player">The player requesting the relationship change.</param>
+-    /// <param name="targetGuildName">The name of the guild which should be removed. If <see langword="null"/>, then the own guild should be removed.</param>
+-    public async ValueTask RequestLeaveAllianceAsync(Player player, string? targetGuildName = null)
+-    {
+-        var (success, guildData) = await this.CommonChecksAsync(player, 0, GuildRelationshipType.Alliance, GuildRelationshipRequestType.Leave).ConfigureAwait(false);
+-        if (!success || guildData is null)
+-        {
+-            return;
+-        }
+-
+-        var (sourceGuildId, serverContext, sourceGuild) = guildData;
+-
+-        var targetGuildId = sourceGuildId;
+-        var leaveWithOwnGuild = string.IsNullOrEmpty(targetGuildName) || sourceGuild.Name == targetGuildName;
+-        if (!leaveWithOwnGuild)
+-        {
+-            if (!await serverContext.GuildServer.IsAllianceMasterAsync(sourceGuildId).ConfigureAwait(false))
+-            {
+-                await player.InvokeViewPlugInAsync<IGuildRelationshipChangeResultPlugIn>(p => p.ShowResultAsync(GuildRelationshipType.Alliance, GuildRelationshipRequestType.Leave, GuildRelationshipChangeResultType.NoAuthorization, null)).ConfigureAwait(false);
+-                return;
+-            }
+-
+-            targetGuildId = await serverContext.GuildServer.GetGuildIdByNameAsync(targetGuildName!).ConfigureAwait(false);
+-        }
+-
+-        var removeSuccess = await serverContext.GuildServer.RemoveAllianceAsync(targetGuildId).ConfigureAwait(false);
+-        await player.InvokeViewPlugInAsync<IGuildRelationshipChangeResultPlugIn>(p => p.ShowRemoveResultAsync(removeSuccess)).ConfigureAwait(false);
+-    }
+-
+-    /// <summary>
+-    /// Processes the response from the target guild master to an alliance request.
+-    /// </summary>
+-    /// <param name="player">The target guild master who is responding.</param>
+-    /// <param name="relationshipType">The type of relationship change (Alliance or Hostility).</param>
+-    /// <param name="requestType">The type of request (Join or Leave).</param>
+-    /// <param name="accepted">Whether the relationship change was accepted.</param>
+-    public async ValueTask ProcessResponseAsync(Player player, GuildRelationshipType relationshipType, GuildRelationshipRequestType requestType, bool accepted)
+-    {
+-        var pending = player.PendingAllianceRequest;
+-        var (requester, pendingRelationshipType, pendingRequestType) = pending;
+-        player.PendingAllianceRequest = default;
+-        if (pendingRelationshipType != relationshipType || pendingRequestType != requestType)
+-        {
+-            // No pending request or mismatch in the request details, ignore the response, leave with default state
+-            return;
+-        }
+-
+-        if (requester is null
+-            || requester.GuildStatus is not { } requesterGuildStatus
+-            || player.GuildStatus is not { } responderGuildStatus
+-            || player.GameContext is not IGameServerContext serverContext)
+-        {
+-            return;
+-        }
+-
+-        var guildMasterId = player.GetId(requester);
+-        if (!accepted)
+-        {
+-            await requester.InvokeViewPlugInAsync<IGuildRelationshipChangeResultPlugIn>(p => p.ShowResultAsync(relationshipType, requestType, GuildRelationshipChangeResultType.RequestCancelled, guildMasterId)).ConfigureAwait(false);
+-            return;
+-        }
+-
+-        var res = pending switch
+-        {
+-            (_, GuildRelationshipType.Alliance, GuildRelationshipRequestType.Join) =>
+-                 await serverContext.GuildServer.CreateAllianceAsync(requesterGuildStatus.GuildId, responderGuildStatus.GuildId).ConfigureAwait(false)
+-                 switch
+-                 {
+-                     AllianceCreationResult.Success => GuildRelationshipChangeResultType.Success,
+-                     AllianceCreationResult.MasterGuildNotFound or AllianceCreationResult.TargetGuildNotFound => GuildRelationshipChangeResultType.GuildNotFound,
+-                     AllianceCreationResult.TargetGuildAlreadyInAlliance => GuildRelationshipChangeResultType.AlreadyInAlliance,
+-                     AllianceCreationResult.MaximumAllianceSizeReached => GuildRelationshipChangeResultType.MaximumNumberOfGuildsInAllianceReached,
+-                     _ => GuildRelationshipChangeResultType.Failed,
+-                 },
+-            (_, GuildRelationshipType.Hostility, _) => await serverContext.GuildServer.SetHostilityAsync(requesterGuildStatus.GuildId, responderGuildStatus.GuildId, pendingRequestType == GuildRelationshipRequestType.Join).ConfigureAwait(false)
+-                ? GuildRelationshipChangeResultType.Success
+-                : GuildRelationshipChangeResultType.Failed,
+-            _ => GuildRelationshipChangeResultType.Failed,
+-        };
+-
+-        await requester.InvokeViewPlugInAsync<IGuildRelationshipChangeResultPlugIn>(p => p.ShowResultAsync(relationshipType, requestType, res, guildMasterId)).ConfigureAwait(false);
+-        await player.InvokeViewPlugInAsync<IGuildRelationshipChangeResultPlugIn>(p => p.ShowResultAsync(relationshipType, requestType, res, guildMasterId)).ConfigureAwait(false);
+-    }
+-
+     private async ValueTask<(bool Success, GuildData? GuildData)> CommonChecksAsync(Player player, ushort? targetPlayerId, GuildRelationshipType relationshipType, GuildRelationshipRequestType requestType)
+     {
+         if (player.PendingAllianceRequest != default)
+diff --git a/src/GameLogic/PlayerActions/Guild/GuildWarAnswerAction.cs b/src/GameLogic/PlayerActions/Guild/GuildWarAnswerAction.cs
+index 48e29d7a07adec8fdc1ccc241756800830e2cdc2..e63dd6a69709c28a70cbcafdaa6b7a2276c78619 100644
+--- a/src/GameLogic/PlayerActions/Guild/GuildWarAnswerAction.cs
++++ b/src/GameLogic/PlayerActions/Guild/GuildWarAnswerAction.cs
+@@ -27,12 +27,9 @@ public class GuildWarAnswerAction
+             return;
+         }
+ 
+-        SoccerGameMap? soccerMap = null;
+-        if (guildWarContext.WarType == GuildWarType.Soccer
+-            && player.GameContext.Configuration.Maps.FirstOrDefault(m => m.BattleZone?.Type == BattleType.Soccer) is { } definition)
+-        {
+-            soccerMap = (SoccerGameMap?)await player.GameContext.GetMapAsync(definition.Number.ToUnsigned()).ConfigureAwait(false);
+-        }
++        var soccerMap = guildWarContext.WarType == GuildWarType.Soccer
++            ? await SoccerGameMap.FindAsync(player.GameContext).ConfigureAwait(false)
++            : null;
+ 
+         var soccerInitFailed = false;
+         if (guildWarContext.WarType == GuildWarType.Soccer && (soccerMap is null || soccerMap.IsBattleOngoing))
+@@ -85,18 +82,12 @@ public class GuildWarAnswerAction
+ 
+         foreach (var guildPlayer in playerTeam)
+         {
+-            guildPlayer.GuildWarContext = guildWarContext;
+-            await guildPlayer.InvokeViewPlugInAsync<IShowGuildWarDeclaredPlugIn>(p => p.ShowDeclaredAsync()).ConfigureAwait(false);
+-            await guildPlayer.InvokeViewPlugInAsync<IGuildWarScoreUpdatePlugIn>(p => p.UpdateScoreAsync()).ConfigureAwait(false);
+-            RegisterScoreChangedEventWeakly(guildPlayer, score, soccerMap);
++            await JoinWarAsync(guildPlayer, guildWarContext, soccerMap).ConfigureAwait(false);
+         }
+ 
+         foreach (var guildPlayer in requesterTeam)
+         {
+-            guildPlayer.GuildWarContext = requesterGuildWarContext;
+-            await guildPlayer.InvokeViewPlugInAsync<IShowGuildWarDeclaredPlugIn>(p => p.ShowDeclaredAsync()).ConfigureAwait(false);
+-            await guildPlayer.InvokeViewPlugInAsync<IGuildWarScoreUpdatePlugIn>(p => p.UpdateScoreAsync()).ConfigureAwait(false);
+-            RegisterScoreChangedEventWeakly(guildPlayer, score, soccerMap);
++            await JoinWarAsync(guildPlayer, requesterGuildWarContext, soccerMap).ConfigureAwait(false);
+         }
+ 
+         if (guildWarContext.WarType == GuildWarType.Soccer && soccerMap is { })
+@@ -107,6 +98,26 @@ public class GuildWarAnswerAction
+         }
+     }
+ 
++    /// <summary>
++    /// Lets the player join one of the teams of a started guild war.
++    /// </summary>
++    /// <param name="player">The player who joins.</param>
++    /// <param name="guildWarContext">The context of the team which the player joins.</param>
++    /// <param name="soccerMap">The battle soccer map, if the war is a soccer match.</param>
++    internal static async ValueTask JoinWarAsync(Player player, GuildWarContext guildWarContext, SoccerGameMap? soccerMap = null)
++    {
++        player.GuildWarContext = guildWarContext;
++        await player.InvokeViewPlugInAsync<IShowGuildWarDeclaredPlugIn>(p => p.ShowDeclaredAsync()).ConfigureAwait(false);
++        await player.InvokeViewPlugInAsync<IGuildWarScoreUpdatePlugIn>(p => p.UpdateScoreAsync()).ConfigureAwait(false);
++        RegisterScoreChangedEventWeakly(player, guildWarContext.Score, soccerMap);
++
++        if (guildWarContext.Score.HasEnded && ReferenceEquals(player.GuildWarContext, guildWarContext))
++        {
++            // The war ended while the player joined, so the event which clears the context may already be over.
++            player.GuildWarContext = null;
++        }
++    }
++
+     private static void RegisterScoreChangedEventWeakly(Player guildPlayer, GuildWarScore score, SoccerGameMap? soccerMap)
+     {
+         var playerReference = new WeakReference<Player>(guildPlayer);
+diff --git a/src/GameLogic/PlayerActions/ItemConsumeActions/BlessJewelConsumeHandlerPlugIn.cs b/src/GameLogic/PlayerActions/ItemConsumeActions/BlessJewelConsumeHandlerPlugIn.cs
+index 728e4f9e342baf7ccb6acf10cb4e4cb1699961ed..8ceadb45f81582ecd7143906e66a9a9062af4374 100644
+--- a/src/GameLogic/PlayerActions/ItemConsumeActions/BlessJewelConsumeHandlerPlugIn.cs
++++ b/src/GameLogic/PlayerActions/ItemConsumeActions/BlessJewelConsumeHandlerPlugIn.cs
+@@ -48,7 +48,7 @@ public class BlessJewelConsumeHandlerPlugIn : UpgradeItemLevelJewelConsumeHandle
+     }
+ 
+     /// <inheritdoc/>
+-    protected override bool ModifyItem(Item item, IContext persistenceContext)
++    protected override bool ModifyItem(Item item, IContext persistenceContext, bool isSuccessGuaranteed)
+     {
+         if (this.Configuration?.RepairTargetItems.Contains(item.Definition!) is true
+             && item.Durability() < item.GetMaximumDurabilityOfOnePiece())
+@@ -57,6 +57,6 @@ public class BlessJewelConsumeHandlerPlugIn : UpgradeItemLevelJewelConsumeHandle
+             return true;
+         }
+ 
+-        return base.ModifyItem(item, persistenceContext);
++        return base.ModifyItem(item, persistenceContext, isSuccessGuaranteed);
+     }
+ }
+\ No newline at end of file
+diff --git a/src/GameLogic/PlayerActions/ItemConsumeActions/FruitConsumeHandlerPlugIn.cs b/src/GameLogic/PlayerActions/ItemConsumeActions/FruitConsumeHandlerPlugIn.cs
+index afebfd0ca8df068be8df1d527d90e11d9f436af5..96894b3af1545ff70da2484c62285af3f5ed0343 100644
+--- a/src/GameLogic/PlayerActions/ItemConsumeActions/FruitConsumeHandlerPlugIn.cs
++++ b/src/GameLogic/PlayerActions/ItemConsumeActions/FruitConsumeHandlerPlugIn.cs
+@@ -152,6 +152,11 @@ public class FruitConsumeHandlerPlugIn : BaseConsumeHandlerPlugIn
+ 
+     private int GetSuccessPercentage(Player player, bool isAdding)
+     {
++        if (GuaranteedSuccessFeaturePlugIn.IsActive(player))
++        {
++            return 100;
++        }
++
+         var currentUseCount = isAdding
+             ? player.SelectedCharacter!.UsedFruitPoints
+             : player.SelectedCharacter!.UsedNegFruitPoints;
+diff --git a/src/GameLogic/PlayerActions/ItemConsumeActions/ItemModifyConsumeHandlerPlugIn.cs b/src/GameLogic/PlayerActions/ItemConsumeActions/ItemModifyConsumeHandlerPlugIn.cs
+index aebfc7de583f06a32467f25f3df66c4d04dce4c0..422292c7ec063b1dcc6d66c053bf8322604758cb 100644
+--- a/src/GameLogic/PlayerActions/ItemConsumeActions/ItemModifyConsumeHandlerPlugIn.cs
++++ b/src/GameLogic/PlayerActions/ItemConsumeActions/ItemModifyConsumeHandlerPlugIn.cs
+@@ -41,7 +41,7 @@ public abstract class ItemModifyConsumeHandlerPlugIn : BaseConsumeHandlerPlugIn
+             return false;
+         }
+ 
+-        if (!this.ModifyItem(targetItem, player.PersistenceContext))
++        if (!this.ModifyItem(targetItem, player.PersistenceContext, GuaranteedSuccessFeaturePlugIn.IsActive(player)))
+         {
+             return false;
+         }
+@@ -57,6 +57,7 @@ public abstract class ItemModifyConsumeHandlerPlugIn : BaseConsumeHandlerPlugIn
+     /// </summary>
+     /// <param name="item">The item.</param>
+     /// <param name="persistenceContext">The persistence context.</param>
++    /// <param name="isSuccessGuaranteed">If set to <c>true</c>, the modification succeeds regardless of its success rate.</param>
+     /// <returns>Flag indicating whether the modification of the item occured.</returns>
+-    protected abstract bool ModifyItem(Item item, IContext persistenceContext);
++    protected abstract bool ModifyItem(Item item, IContext persistenceContext, bool isSuccessGuaranteed);
+ }
+\ No newline at end of file
+diff --git a/src/GameLogic/PlayerActions/ItemConsumeActions/ItemUpgradeConsumeHandlerPlugIn.cs b/src/GameLogic/PlayerActions/ItemConsumeActions/ItemUpgradeConsumeHandlerPlugIn.cs
+index 38c48e0784dd92951472d1e107f5acc7e6a67650..18bdfd965eb50bab1eda8c4e3cf7a56a7552a42c 100644
+--- a/src/GameLogic/PlayerActions/ItemConsumeActions/ItemUpgradeConsumeHandlerPlugIn.cs
++++ b/src/GameLogic/PlayerActions/ItemConsumeActions/ItemUpgradeConsumeHandlerPlugIn.cs
+@@ -66,7 +66,7 @@ public abstract class ItemUpgradeConsumeHandlerPlugIn : ItemModifyConsumeHandler
+     public object CreateDefaultConfig() => this._defaultConfiguration.Clone();
+ 
+     /// <inheritdoc/>
+-    protected override bool ModifyItem(Item item, IContext persistenceContext)
++    protected override bool ModifyItem(Item item, IContext persistenceContext, bool isSuccessGuaranteed)
+     {
+         if (!this.ItemCanHaveOption(item))
+         {
+@@ -75,10 +75,10 @@ public abstract class ItemUpgradeConsumeHandlerPlugIn : ItemModifyConsumeHandler
+ 
+         if (this.ItemHasOptionAlready(item))
+         {
+-            return this.TryUpgradeItemOption(item);
++            return this.TryUpgradeItemOption(item, isSuccessGuaranteed);
+         }
+ 
+-        return this.TryAddItemOption(item, persistenceContext);
++        return this.TryAddItemOption(item, persistenceContext, isSuccessGuaranteed);
+     }
+ 
+     /// <summary>
+@@ -99,8 +99,9 @@ public abstract class ItemUpgradeConsumeHandlerPlugIn : ItemModifyConsumeHandler
+     /// Tries to upgrade the item option.
+     /// </summary>
+     /// <param name="item">The item to upgrade.</param>
++    /// <param name="isSuccessGuaranteed">If set to <c>true</c>, the upgrade succeeds regardless of its success rate.</param>
+     /// <returns>Flag indicating whether the item option was upgraded.</returns>
+-    protected virtual bool TryUpgradeItemOption(Item item)
++    protected virtual bool TryUpgradeItemOption(Item item, bool isSuccessGuaranteed)
+     {
+         if (!this._configuration.IncreasesOption)
+         {
+@@ -115,7 +116,7 @@ public abstract class ItemUpgradeConsumeHandlerPlugIn : ItemModifyConsumeHandler
+             return false;
+         }
+ 
+-        if (Rand.NextRandomBool(this._configuration.SuccessChance))
++        if (isSuccessGuaranteed || Rand.NextRandomBool(this._configuration.SuccessChance))
+         {
+             itemOption.Level++;
+         }
+@@ -161,14 +162,14 @@ public abstract class ItemUpgradeConsumeHandlerPlugIn : ItemModifyConsumeHandler
+         }
+     }
+ 
+-    private bool TryAddItemOption(Item item, IContext persistenceContext)
++    private bool TryAddItemOption(Item item, IContext persistenceContext, bool isSuccessGuaranteed)
+     {
+         if (!this._configuration.AddsOption || item.Definition is null)
+         {
+             return false;
+         }
+ 
+-        if (Rand.NextRandomBool(this._configuration.SuccessChance))
++        if (isSuccessGuaranteed || Rand.NextRandomBool(this._configuration.SuccessChance))
+         {
+             var possibleOptions = item.Definition.PossibleItemOptions.
+                 SelectMany(o => o.PossibleOptions).
+diff --git a/src/GameLogic/PlayerActions/ItemConsumeActions/RefineStoneUpgradeConsumeHandlerPlugIn.cs b/src/GameLogic/PlayerActions/ItemConsumeActions/RefineStoneUpgradeConsumeHandlerPlugIn.cs
+index 316a53365dffdbd31371025796e806a8fb486914..e2586c102d86f6b66aaa4007c7226c7b5d7f8cd2 100644
+--- a/src/GameLogic/PlayerActions/ItemConsumeActions/RefineStoneUpgradeConsumeHandlerPlugIn.cs
++++ b/src/GameLogic/PlayerActions/ItemConsumeActions/RefineStoneUpgradeConsumeHandlerPlugIn.cs
+@@ -24,11 +24,11 @@ public abstract class RefineStoneUpgradeConsumeHandlerPlugIn : ItemUpgradeConsum
+     }
+ 
+     /// <inheritdoc/>
+-    protected override bool TryUpgradeItemOption(Item item)
++    protected override bool TryUpgradeItemOption(Item item, bool isSuccessGuaranteed)
+     {
+         if (this.Configuration is not { } configuration)
+         {
+-            return base.TryUpgradeItemOption(item);
++            return base.TryUpgradeItemOption(item, isSuccessGuaranteed);
+         }
+ 
+         var harmonyOption = item.ItemOptions.First(o => o.ItemOption?.OptionType == configuration.OptionType);
+@@ -45,6 +45,6 @@ public abstract class RefineStoneUpgradeConsumeHandlerPlugIn : ItemUpgradeConsum
+             }
+         }
+ 
+-        return base.TryUpgradeItemOption(item);
++        return base.TryUpgradeItemOption(item, isSuccessGuaranteed);
+     }
+ }
+\ No newline at end of file
+diff --git a/src/GameLogic/PlayerActions/ItemConsumeActions/UpgradeItemLevelJewelConsumeHandlerPlugIn.cs b/src/GameLogic/PlayerActions/ItemConsumeActions/UpgradeItemLevelJewelConsumeHandlerPlugIn.cs
+index 5c85020be8dd6ee42c5472904793218f650fa991..d9f73f8aa90f21b77638a33dca40affa6da317bb 100644
+--- a/src/GameLogic/PlayerActions/ItemConsumeActions/UpgradeItemLevelJewelConsumeHandlerPlugIn.cs
++++ b/src/GameLogic/PlayerActions/ItemConsumeActions/UpgradeItemLevelJewelConsumeHandlerPlugIn.cs
+@@ -44,7 +44,7 @@ public abstract class UpgradeItemLevelJewelConsumeHandlerPlugIn<TConfig>
+     public abstract object CreateDefaultConfig();
+ 
+     /// <inheritdoc/>
+-    protected override bool ModifyItem(Item item, IContext persistenceContext)
++    protected override bool ModifyItem(Item item, IContext persistenceContext, bool isSuccessGuaranteed)
+     {
+         if (!item.CanLevelBeUpgraded())
+         {
+@@ -80,7 +80,7 @@ public abstract class UpgradeItemLevelJewelConsumeHandlerPlugIn<TConfig>
+             percent += this.Configuration.SuccessRateBonusWithLuckPercentage;
+         }
+ 
+-        if (this._randomizer.NextRandomBool(percent))
++        if (isSuccessGuaranteed || this._randomizer.NextRandomBool(percent))
+         {
+             item.Level += (byte)levelAmount;
+         }
+diff --git a/src/GameLogic/PlayerActions/Items/BaseItemCraftingHandler.cs b/src/GameLogic/PlayerActions/Items/BaseItemCraftingHandler.cs
+index 3c514638954da0873c504514dc4235bf9ab9176e..0685f8169fd52a5dea7f2699d4766ead19ab777f 100644
+--- a/src/GameLogic/PlayerActions/Items/BaseItemCraftingHandler.cs
++++ b/src/GameLogic/PlayerActions/Items/BaseItemCraftingHandler.cs
+@@ -366,6 +366,11 @@ public abstract class BaseItemCraftingHandler : IItemCraftingHandler
+             return (CraftingResult.NotEnoughMoney, items, [], [], 0);
+         }
+ 
++        if (GuaranteedSuccessFeaturePlugIn.IsActive(player))
++        {
++            return (null, items, itemsOfRuns, successRates.Select(_ => (byte)100).ToArray(), (int)price);
++        }
++
+         var bonus = player.Attributes?[Stats.CraftingBonusPercentage] ?? 0;
+         return (null, items, itemsOfRuns, successRates.Select(rate => ApplyCraftingBonus(rate, bonus)).ToArray(), (int)price);
+     }
+diff --git a/src/GameLogic/PlayerActions/Messenger/DeleteFriendAction.cs b/src/GameLogic/PlayerActions/Messenger/DeleteFriendAction.cs
+index 6c39d5fbf57b9e606d0967a2e5af27124c62156f..e50687fb8bbf963f9a6ddc620ab49370613deb39 100644
+--- a/src/GameLogic/PlayerActions/Messenger/DeleteFriendAction.cs
++++ b/src/GameLogic/PlayerActions/Messenger/DeleteFriendAction.cs
+@@ -4,6 +4,7 @@
+ 
+ namespace MUnique.OpenMU.GameLogic.PlayerActions.Messenger;
+ 
++using MUnique.OpenMU.GameLogic.Bots;
+ using MUnique.OpenMU.GameLogic.Views.Messenger;
+ 
+ /// <summary>
+@@ -22,6 +23,7 @@ public class DeleteFriendAction
+         if (friendServer != null && player.SelectedCharacter is { } character)
+         {
+             await friendServer.DeleteFriendAsync(character.Name, friendName).ConfigureAwait(false);
++            BotRegularTeam.Release(player, friendName);
+             await player.InvokeViewPlugInAsync<IFriendDeletedPlugIn>(p => p.FriendDeletedAsync(friendName)).ConfigureAwait(false);
+         }
+     }
+diff --git a/src/GameLogic/PlayerActions/MiniGames/EnterMiniGameAction.cs b/src/GameLogic/PlayerActions/MiniGames/EnterMiniGameAction.cs
+index 23cd885b9b9db8918ffd18e5d7a654e64ec09308..c052b8f3aa71f657729734563c8dc2a633b68f5d 100644
+--- a/src/GameLogic/PlayerActions/MiniGames/EnterMiniGameAction.cs
++++ b/src/GameLogic/PlayerActions/MiniGames/EnterMiniGameAction.cs
+@@ -130,10 +130,10 @@ public class EnterMiniGameAction
+     }
+ 
+     /// <summary>
+-    /// Enters a game master into a game of the event without the entry requirements of a
+-    /// player: no ticket, no entrance fee, no level bracket, no master class, no map entry
+-    /// requirements, no player killer state and no open entrance time window. It's meant to
+-    /// test an event with the own character at any time. A successful entry does the same
++    /// Enters a player into a private run of the event without the usual entry requirements:
++    /// no ticket, no entrance fee, no level bracket, no master class, no map entry
++    /// requirements, no player killer state and no open entrance time window. See
++    /// <see cref="StartMiniGameTestRunAction"/>. A successful entry does the same
+     /// as for a player.
+     /// </summary>
+     /// <param name="player">The game master's player.</param>
+diff --git a/src/GameLogic/PlayerActions/MiniGames/StartMiniGameTestRunAction.cs b/src/GameLogic/PlayerActions/MiniGames/StartMiniGameTestRunAction.cs
+index 95082045f1e2e67690a49b0770ff60b95d9cb88c..f0f7ca85c89ecea5bded6d8dfc84a4f64fcd4bc7 100644
+--- a/src/GameLogic/PlayerActions/MiniGames/StartMiniGameTestRunAction.cs
++++ b/src/GameLogic/PlayerActions/MiniGames/StartMiniGameTestRunAction.cs
+@@ -10,11 +10,12 @@ using MUnique.OpenMU.GameLogic.GuildWar;
+ using MUnique.OpenMU.GameLogic.MiniGames;
+ 
+ /// <summary>
+-/// Action which brings a game master into a private test run of a mini game event:
+-/// the game master is moved into an own instance of the event level at once, without
++/// Action which brings a player into a private run of a mini game event:
++/// the player is moved into an own instance of the event level at once, without
+ /// ticket, entrance fee or level requirements, and the event starts at the requested time.
+-/// It's meant to try out how hard an event is with the own character and equipment,
+-/// without waiting for the schedule.
++/// Game masters try out how hard an event is with the own character and equipment, see
++/// <see cref="TryStartAsync"/>. Players enter with their party without waiting for the
++/// schedule, see <see cref="TryStartForPlayerAsync"/>.
+ /// </summary>
+ /// <remarks>
+ /// The test run is the event level as configured (same monsters, waves and rewards), with
+@@ -29,6 +30,11 @@ public class StartMiniGameTestRunAction
+     /// </summary>
+     public static readonly TimeSpan MaximumTimeUntilStart = TimeSpan.FromHours(1);
+ 
++    /// <summary>
++    /// The time until the event of a player starts. It can't be shorter, see <see cref="GetEnterDuration"/>.
++    /// </summary>
++    private static readonly TimeSpan TimeUntilStartForPlayer = TimeSpan.FromMinutes(1);
++
+     private readonly EnterMiniGameAction _enterAction = new();
+ 
+     /// <summary>
+@@ -40,70 +46,27 @@ public class StartMiniGameTestRunAction
+     /// <param name="gameLevel">The event level to test; <c>null</c> to take the level which matches the character.</param>
+     /// <param name="timeUntilStart">The time until the event starts. The event needs at least one minute to start.</param>
+     /// <returns><c>true</c> if the game master entered the test run; otherwise, <c>false</c>.</returns>
+-    public async ValueTask<bool> TryStartAsync(Player player, MiniGameType miniGameType, byte? gameLevel, TimeSpan timeUntilStart)
+-    {
+-        if (player.SelectedCharacter?.CharacterClass is null)
+-        {
+-            return false;
+-        }
+-
+-        if (player.CurrentMiniGame is not null
+-            || player.GuildWarContext is { State: GuildWarState.Started or GuildWarState.Requested })
+-        {
+-            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TestRunNotPossibleNow)).ConfigureAwait(false);
+-            return false;
+-        }
+-
+-        var source = SelectDefinition(player, miniGameType, gameLevel);
+-        if (source is null)
+-        {
+-            var eventName = GetEventName(miniGameType);
+-            if (gameLevel is { } level)
+-            {
+-                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TestRunLevelNotFoundFormat), eventName, level).ConfigureAwait(false);
+-            }
+-            else
+-            {
+-                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TestRunNoMatchingLevelFormat), eventName, player.Level).ConfigureAwait(false);
+-            }
+-
+-            return false;
+-        }
+-
+-        var definition = new GameMasterTestRunDefinition(source, GetEnterDuration(timeUntilStart));
+-        var sourceName = GetName(player, source);
+-        if (player.GameContext.MiniGames.TryGetRunningMiniGame(definition, player) is { } previousGame
+-            && !IsJoinableTestRun(previousGame))
+-        {
+-            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TestRunStillRunningFormat), sourceName).ConfigureAwait(false);
+-            return false;
+-        }
++    public ValueTask<bool> TryStartAsync(Player player, MiniGameType miniGameType, byte? gameLevel, TimeSpan timeUntilStart)
++        => this.StartAsync(player, miniGameType, gameLevel, timeUntilStart, null);
+ 
+-        var miniGame = await player.GameContext.MiniGames.GetOrCreateAsync(definition, player).ConfigureAwait(false);
+-        if (!IsJoinableTestRun(miniGame))
+-        {
+-            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TestRunStillRunningFormat), sourceName).ConfigureAwait(false);
+-            return false;
+-        }
+-
+-        var enterResult = await this._enterAction.EnterWithoutRequirementsAsync(player, miniGame.Definition, miniGame).ConfigureAwait(false);
+-        if (enterResult != EnterResult.Success)
++    /// <summary>
++    /// Tries to start a private run of the event for a player and to move them into it. The bots of the
++    /// party follow. The run starts after a minute.
++    /// </summary>
++    /// <param name="player">The player.</param>
++    /// <param name="miniGameType">The type of the event.</param>
++    /// <param name="gameLevel">The event level; <c>null</c> to take the level which matches the character.</param>
++    /// <param name="command">The chat command of the player, to explain how to choose another level.</param>
++    /// <returns><c>true</c> if the player entered the event; otherwise, <c>false</c>.</returns>
++    public async ValueTask<bool> TryStartForPlayerAsync(Player player, MiniGameType miniGameType, byte? gameLevel, string command)
++    {
++        if (!player.IsAlive || player.DuelRoom is not null || player.PlayerState.CurrentState != PlayerState.EnteredWorld)
+         {
+-            player.Logger.LogInformation("Game master {player} couldn't enter the test run of {event}: {result}", player, source.Name.ValueInNeutralLanguage, enterResult);
+-            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.MiniGameEnterFailed)).ConfigureAwait(false);
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.PrivateEventNotPossibleNow)).ConfigureAwait(false);
+             return false;
+         }
+ 
+-        var (minimumLevel, maximumLevel) = GetLevelRange(player, source);
+-        var startsIn = (miniGame.EnterEndsAtUtc + MiniGameContext.CountdownMessageDuration - DateTime.UtcNow).AtLeast(TimeSpan.Zero);
+-        player.Logger.LogInformation("Game master {player} entered a test run of {event}, which starts in {startsIn}.", player, source.Name.ValueInNeutralLanguage, startsIn);
+-        await player.ShowLocalizedBlueMessageAsync(
+-            source.RequiresMasterClass ? nameof(PlayerMessage.TestRunEnteredMasterClassFormat) : nameof(PlayerMessage.TestRunEnteredFormat),
+-            sourceName,
+-            minimumLevel,
+-            maximumLevel,
+-            FormatDuration(startsIn)).ConfigureAwait(false);
+-        return true;
++        return await this.StartAsync(player, miniGameType, gameLevel, TimeUntilStartForPlayer, command).ConfigureAwait(false);
+     }
+ 
+     /// <summary>
+@@ -165,14 +128,85 @@ public class StartMiniGameTestRunAction
+         return string.Create(CultureInfo.InvariantCulture, $"{totalSeconds / 60}:{totalSeconds % 60:00}");
+     }
+ 
+-    private static string GetEventName(MiniGameType miniGameType)
++    private static string GetEventName(Player player, MiniGameType miniGameType)
+     {
+-        // The configured names include the level (e.g. "Devil Square 1"), so the type is shown instead.
+-        return Regex.Replace(miniGameType.ToString(), "(?<=[a-z])(?=[A-Z])", " ", RegexOptions.None, TimeSpan.FromSeconds(1));
++        // The configured names include the level (e.g. "Devil Square 1"), which isn't of interest here.
++        var definition = player.GameContext.Configuration.MiniGameDefinitions.FirstOrDefault(def => def.Type == miniGameType);
++        return definition?.Name.GetTranslation(player.Culture)?.TrimEnd(' ', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9')
++            ?? Regex.Replace(miniGameType.ToString(), "(?<=[a-z])(?=[A-Z])", " ", RegexOptions.None, TimeSpan.FromSeconds(1));
+     }
+ 
+     private static string GetName(Player player, MiniGameDefinition definition)
+     {
+         return definition.Name.GetTranslation(player.Culture) ?? definition.Type.ToString();
+     }
++
++    private async ValueTask<bool> StartAsync(Player player, MiniGameType miniGameType, byte? gameLevel, TimeSpan timeUntilStart, string? playerCommand)
++    {
++        if (player.SelectedCharacter?.CharacterClass is null)
++        {
++            return false;
++        }
++
++        var isForPlayer = playerCommand is not null;
++        if (player.CurrentMiniGame is not null
++            || player.GuildWarContext is { State: GuildWarState.Started or GuildWarState.Requested })
++        {
++            await player.ShowLocalizedBlueMessageAsync(isForPlayer ? nameof(PlayerMessage.PrivateEventNotPossibleNow) : nameof(PlayerMessage.TestRunNotPossibleNow)).ConfigureAwait(false);
++            return false;
++        }
++
++        var source = SelectDefinition(player, miniGameType, gameLevel);
++        if (source is null)
++        {
++            var eventName = GetEventName(player, miniGameType);
++            if (gameLevel is { } level)
++            {
++                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TestRunLevelNotFoundFormat), eventName, level).ConfigureAwait(false);
++            }
++            else
++            {
++                await player.ShowLocalizedBlueMessageAsync(isForPlayer ? nameof(PlayerMessage.PrivateEventNoMatchingLevelFormat) : nameof(PlayerMessage.TestRunNoMatchingLevelFormat), eventName, player.Level, playerCommand).ConfigureAwait(false);
++            }
++
++            return false;
++        }
++
++        var definition = new GameMasterTestRunDefinition(source, GetEnterDuration(timeUntilStart));
++        var sourceName = GetName(player, source);
++        var stillRunning = isForPlayer ? nameof(PlayerMessage.PrivateEventStillRunningFormat) : nameof(PlayerMessage.TestRunStillRunningFormat);
++        if (player.GameContext.MiniGames.TryGetRunningMiniGame(definition, player) is { } previousGame
++            && !IsJoinableTestRun(previousGame))
++        {
++            await player.ShowLocalizedBlueMessageAsync(stillRunning, sourceName).ConfigureAwait(false);
++            return false;
++        }
++
++        var miniGame = await player.GameContext.MiniGames.GetOrCreateAsync(definition, player).ConfigureAwait(false);
++        if (!IsJoinableTestRun(miniGame))
++        {
++            await player.ShowLocalizedBlueMessageAsync(stillRunning, sourceName).ConfigureAwait(false);
++            return false;
++        }
++
++        var enterResult = await this._enterAction.EnterWithoutRequirementsAsync(player, miniGame.Definition, miniGame).ConfigureAwait(false);
++        if (enterResult != EnterResult.Success)
++        {
++            player.Logger.LogInformation("{player} couldn't enter the private run of {event}: {result}", player, source.Name.ValueInNeutralLanguage, enterResult);
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.MiniGameEnterFailed)).ConfigureAwait(false);
++            return false;
++        }
++
++        var (minimumLevel, maximumLevel) = GetLevelRange(player, source);
++        var startsIn = (miniGame.EnterEndsAtUtc + MiniGameContext.CountdownMessageDuration - DateTime.UtcNow).AtLeast(TimeSpan.Zero);
++        player.Logger.LogInformation("{player} entered a private run of {event}, which starts in {startsIn}.", player, source.Name.ValueInNeutralLanguage, startsIn);
++        var entered = source.RequiresMasterClass ? nameof(PlayerMessage.TestRunEnteredMasterClassFormat) : nameof(PlayerMessage.TestRunEnteredFormat);
++        await player.ShowLocalizedBlueMessageAsync(
++            isForPlayer ? nameof(PlayerMessage.PrivateEventEnteredFormat) : entered,
++            sourceName,
++            minimumLevel,
++            maximumLevel,
++            FormatDuration(startsIn)).ConfigureAwait(false);
++        return true;
++    }
+ }
+diff --git a/src/GameLogic/PlayerCombat.cs b/src/GameLogic/PlayerCombat.cs
+index f89fdf9df1d58227106d909833d848391546ba14..4ac7657ce932db6c99bedf5160b0be0c9dc4362c 100644
+--- a/src/GameLogic/PlayerCombat.cs
++++ b/src/GameLogic/PlayerCombat.cs
+@@ -141,6 +141,11 @@ internal sealed class PlayerCombat
+     /// <returns>A task representing the asynchronous operation.</returns>
+     public async ValueTask ApplyPoisonDamageAsync(IAttacker initialAttacker, uint damage)
+     {
++        if (this.IsAttackPreventedByPlugIns(initialAttacker))
++        {
++            return;
++        }
++
+         var hitInfo = initialAttacker is Player
+             ? new HitInfo(0, damage, DamageAttributes.Poison)
+             : new HitInfo(damage, 0, DamageAttributes.Poison);
+@@ -157,6 +162,12 @@ internal sealed class PlayerCombat
+     /// <returns>A task representing the asynchronous operation.</returns>
+     public async ValueTask ApplyDamageAsync(IAttacker attacker, uint damage, DamageAttributes damageAttributes = DamageAttributes.Undefined)
+     {
++        if (this.IsAttackPreventedByPlugIns(attacker))
++        {
++            // This damage follows from an attack, e.g. when it's reflected, so it's prevented like one.
++            return;
++        }
++
+         await this.HitAsync(new HitContext(this._player.GetHitInfo(damage, damageAttributes, attacker), attacker)).ConfigureAwait(false);
+     }
+ 
+@@ -462,14 +473,14 @@ internal sealed class PlayerCombat
+     }
+ 
+     /// <summary>
+-    /// Determines whether a plugin prevents the attacking player, or the owner of the attacking pet,
+-    /// from damaging this player.
++    /// Determines whether a plugin prevents the attacking player, or the owner of the attacking pet
++    /// or summoned monster, from damaging this player.
+     /// </summary>
+     /// <param name="attacker">The attacker.</param>
+     /// <returns><c>true</c>, if the attack is prevented; otherwise, <c>false</c>.</returns>
+     private bool IsAttackPreventedByPlugIns(IAttacker attacker)
+     {
+-        if ((attacker as Player ?? (attacker as IPlayerSurrogate)?.Owner) is not { } attackerPlayer
++        if (attacker.GetResponsiblePlayer() is not { } attackerPlayer
+             || attackerPlayer == this._player
+             || this._player.GameContext.PlugInManager.GetPlugInPoint<IPlayerAttackRestrictionPlugIn>() is not { } plugInPoint)
+         {
+diff --git a/src/GameLogic/PlayerExperience.cs b/src/GameLogic/PlayerExperience.cs
+index b0798a90b7371f3fcee777991f80ffe419e39ca6..828c6c7269b36c30d6b10887f091d9d6c4764af5 100644
+--- a/src/GameLogic/PlayerExperience.cs
++++ b/src/GameLogic/PlayerExperience.cs
+@@ -113,6 +113,11 @@ internal sealed class PlayerExperience
+     /// <param name="killedObject">The killed object that caused the experience gain.</param>
+     public async ValueTask AddMasterExperienceAsync(int experience, IAttackable? killedObject)
+     {
++        if (!this._player.IsGainingExperience)
++        {
++            return;
++        }
++
+         using var d = await this._lock.LockAsync().ConfigureAwait(false);
+         await this.AddMasterExperienceCoreAsync(experience, killedObject).ConfigureAwait(false);
+     }
+@@ -124,6 +129,11 @@ internal sealed class PlayerExperience
+     /// <param name="killedObject">The killed object that caused the experience gain.</param>
+     public async ValueTask AddExperienceAsync(int experience, IAttackable? killedObject)
+     {
++        if (!this._player.IsGainingExperience)
++        {
++            return;
++        }
++
+         using var d = await this._lock.LockAsync().ConfigureAwait(false);
+         await this.AddExperienceCoreAsync(experience, killedObject).ConfigureAwait(false);
+     }
+diff --git a/src/GameLogic/PlugIns/GuildWarKillScorePlugIn.cs b/src/GameLogic/PlugIns/GuildWarKillScorePlugIn.cs
+index 4de2411fc5d365587c683adc38725486ed994b62..c4618e3493ae50140406bcc8bcc24d1d8c27f8e1 100644
+--- a/src/GameLogic/PlugIns/GuildWarKillScorePlugIn.cs
++++ b/src/GameLogic/PlugIns/GuildWarKillScorePlugIn.cs
+@@ -24,7 +24,7 @@ public class GuildWarKillScorePlugIn : IAttackableGotKilledPlugIn
+     /// <param name="killer">The killer.</param>
+     public async ValueTask AttackableGotKilledAsync(IAttackable killed, IAttacker? killer)
+     {
+-        if (killer.GetResponsiblePlayer() is { GuildWarContext: not null } killerPlayer
++        if (killer.GetResponsiblePlayer() is { GuildWarContext.Score.AreKillsCounted: true } killerPlayer
+             && killed is Player { GuildWarContext: not null } killedPlayer
+             && killerPlayer.GuildWarContext!.Team != killedPlayer.GuildWarContext!.Team)
+         {
+diff --git a/src/GameLogic/PlugIns/IPlayerAttackRestrictionPlugIn.cs b/src/GameLogic/PlugIns/IPlayerAttackRestrictionPlugIn.cs
+index d1ae91092c734381b7ffaf5d382817cd594e7a0f..6b5033a29367f2dc9f0c1d2efc822baaf23a4a7a 100644
+--- a/src/GameLogic/PlugIns/IPlayerAttackRestrictionPlugIn.cs
++++ b/src/GameLogic/PlugIns/IPlayerAttackRestrictionPlugIn.cs
+@@ -19,7 +19,7 @@ public interface IPlayerAttackRestrictionPlugIn
+     /// <summary>
+     /// Checks if the attacker may damage the defender.
+     /// </summary>
+-    /// <param name="attacker">The attacking player, or the owner of the attacking pet.</param>
++    /// <param name="attacker">The attacking player, or the owner of the attacking pet or summoned monster.</param>
+     /// <param name="defender">The attacked player.</param>
+     /// <param name="eventArgs">The event args. A plugin sets <see cref="CancelEventArgs.Cancel"/> to prevent the attack.</param>
+     void CheckAttack(Player attacker, Player defender, CancelEventArgs eventArgs);
+diff --git a/src/GameLogic/PlugIns/InitialItems/InitialItemsConfiguration.cs b/src/GameLogic/PlugIns/InitialItems/InitialItemsConfiguration.cs
+index 896b70fcc751fd9c0ed199b2469c93ed03c7e2d3..bd873b0a6c82aebd3e1d50a25a5469bfa99b4b2b 100644
+--- a/src/GameLogic/PlugIns/InitialItems/InitialItemsConfiguration.cs
++++ b/src/GameLogic/PlugIns/InitialItems/InitialItemsConfiguration.cs
+@@ -18,4 +18,11 @@ public class InitialItemsConfiguration
+     [MemberOfAggregate]
+     [ScaffoldColumn(true)]
+     public ICollection<InitialItem> Items { get; set; } = new List<InitialItem>();
++
++    /// <summary>
++    /// Gets or sets the money which newly created characters get.
++    /// </summary>
++    [Display(Name = nameof(PlugInResources.InitialItemsConfiguration_Money_Name), Description = nameof(PlugInResources.InitialItemsConfiguration_Money_Description), ResourceType = typeof(PlugInResources))]
++    [Range(0, int.MaxValue)]
++    public int Money { get; set; }
+ }
+diff --git a/src/GameLogic/PlugIns/InitialItems/InitialItemsPlugIn.cs b/src/GameLogic/PlugIns/InitialItems/InitialItemsPlugIn.cs
+index cd0d86ed572d085823d7ed6378361046035f8ca6..66daeea4e9ccd5c53059e44fe343eb8af2ac170b 100644
+--- a/src/GameLogic/PlugIns/InitialItems/InitialItemsPlugIn.cs
++++ b/src/GameLogic/PlugIns/InitialItems/InitialItemsPlugIn.cs
+@@ -13,7 +13,7 @@ using MUnique.OpenMU.Persistence;
+ using MUnique.OpenMU.PlugIns;
+ 
+ /// <summary>
+-/// Adds the configured items to the inventory of a created character.
++/// Adds the configured items and money to the inventory of a created character.
+ /// </summary>
+ /// <remarks>
+ /// The items are taken from the configuration, so they can be added and removed in the admin panel.
+@@ -103,12 +103,22 @@ public class InitialItemsPlugIn : ICharacterCreatedPlugIn, ISupportCustomConfigu
+     /// <inheritdoc />
+     public void CharacterCreated(Account account, Character createdCharacter, IContext persistenceContext, GameConfiguration gameConfiguration, ILogger logger)
+     {
+-        if (this.Configuration?.Items is not { Count: > 0 } initialItems
++        if (this.Configuration is not { } configuration
+             || createdCharacter.Inventory is not { } inventory)
+         {
+             return;
+         }
+ 
++        if (configuration.Money > 0)
++        {
++            inventory.Money = configuration.Money;
++        }
++
++        if (configuration.Items is not { Count: > 0 } initialItems)
++        {
++            return;
++        }
++
+         using var logScope = logger.BeginScope(this.GetType());
+ 
+         // The items with a slot come first, so that the others don't take their place.
+diff --git a/src/GameLogic/PlugIns/PlugInConfigurationPersistence.cs b/src/GameLogic/PlugIns/PlugInConfigurationPersistence.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..ccffc407c9b976a7b57a5247a5597e041b146813
+--- /dev/null
++++ b/src/GameLogic/PlugIns/PlugInConfigurationPersistence.cs
+@@ -0,0 +1,47 @@
++// <copyright file="PlugInConfigurationPersistence.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.PlugIns;
++
++using MUnique.OpenMU.PlugIns;
++
++/// <summary>
++/// Stores the configuration of a plugin which the game changed itself, so that it survives a restart.
++/// </summary>
++internal static class PlugInConfigurationPersistence
++{
++    /// <summary>
++    /// Stores the configuration of a plugin in its <see cref="PlugInConfiguration"/>.
++    /// </summary>
++    /// <param name="gameContext">The game context.</param>
++    /// <param name="plugInType">The type of the plugin.</param>
++    /// <param name="configuration">The configuration.</param>
++    /// <param name="logger">The logger.</param>
++    /// <returns><c>true</c>, if the configuration was stored; otherwise, <c>false</c>.</returns>
++    public static async ValueTask<bool> TryPersistAsync(IGameContext gameContext, Type plugInType, object configuration, ILogger logger)
++    {
++        try
++        {
++            // Load the configuration through a fresh context so the PlugInConfiguration entity is tracked
++            // and the change is actually persisted - the in-memory cached config graph is not tracked.
++            using var context = gameContext.PersistenceContextProvider.CreateNewContext();
++            var gameConfiguration = (await context.GetAsync<GameConfiguration>().ConfigureAwait(false)).FirstOrDefault();
++            var entity = gameConfiguration?.PlugInConfigurations.FirstOrDefault(c => c.TypeId == plugInType.GUID);
++            if (entity is null)
++            {
++                logger.LogWarning("Could not find the configuration row of the plugin {PlugIn} to persist.", plugInType.Name);
++                return false;
++            }
++
++            entity.SetConfiguration(configuration, gameContext.PlugInManager.CustomConfigReferenceHandler);
++            await context.SaveChangesAsync().ConfigureAwait(false);
++            return true;
++        }
++        catch (Exception ex)
++        {
++            logger.LogError(ex, "Failed to persist the configuration of the plugin {PlugIn}.", plugInType.Name);
++            return false;
++        }
++    }
++}
+diff --git a/src/GameLogic/PlugIns/PvpSwitchConfiguration.cs b/src/GameLogic/PlugIns/PvpSwitchConfiguration.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..c70058953595c2cd1e09c760a48e6017d41a7c4a
+--- /dev/null
++++ b/src/GameLogic/PlugIns/PvpSwitchConfiguration.cs
+@@ -0,0 +1,26 @@
++// <copyright file="PvpSwitchConfiguration.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.PlugIns;
++
++using System.ComponentModel.DataAnnotations;
++
++/// <summary>
++/// The configuration of the <see cref="PvpSwitchPlugIn"/>.
++/// </summary>
++public class PvpSwitchConfiguration
++{
++    /// <summary>
++    /// Gets or sets a value indicating whether players and bots can damage each other in the open world.
++    /// </summary>
++    [Display(Name = nameof(PlugInResources.PvpSwitchConfiguration_IsPvpEnabled_Name), Description = nameof(PlugInResources.PvpSwitchConfiguration_IsPvpEnabled_Description), ResourceType = typeof(PlugInResources))]
++    public bool IsPvpEnabled { get; set; } = true;
++
++    /// <summary>
++    /// Gets or sets a value indicating whether the members of a party, a guild or an alliance can't damage
++    /// each other in the open world, no matter if the fights are switched on.
++    /// </summary>
++    [Display(Name = nameof(PlugInResources.PvpSwitchConfiguration_ProtectsAllies_Name), Description = nameof(PlugInResources.PvpSwitchConfiguration_ProtectsAllies_Description), ResourceType = typeof(PlugInResources))]
++    public bool ProtectsAllies { get; set; }
++}
+diff --git a/src/GameLogic/PlugIns/PvpSwitchPlugIn.cs b/src/GameLogic/PlugIns/PvpSwitchPlugIn.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..eb5092b9c084e28f574b2d1e14826bec77d80342
+--- /dev/null
++++ b/src/GameLogic/PlugIns/PvpSwitchPlugIn.cs
+@@ -0,0 +1,193 @@
++// <copyright file="PvpSwitchPlugIn.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.PlugIns;
++
++using System.ComponentModel;
++using System.ComponentModel.DataAnnotations;
++using System.Runtime.CompilerServices;
++using System.Runtime.InteropServices;
++using System.Threading;
++using MUnique.OpenMU.GameLogic.CastleSiege;
++using MUnique.OpenMU.GameLogic.GuildWar;
++using MUnique.OpenMU.PlugIns;
++
++/// <summary>
++/// Switches the fights between players (and bots) in the open world on or off, at any time by the chat
++/// command '/pvp'. While it's on, the usual rules of the game apply. Players of the same side can be
++/// protected from each other all the time, see <see cref="PvpSwitchConfiguration.ProtectsAllies"/>.
++/// </summary>
++/// <remarks>
++/// Fights to which both sides agreed stay possible: guild wars including battle soccer, duels, mini
++/// games with player killing, and the castle siege. Monsters are never affected.
++/// </remarks>
++[PlugIn]
++[Display(Name = nameof(PlugInResources.PvpSwitchPlugIn_Name), Description = nameof(PlugInResources.PvpSwitchPlugIn_Description), ResourceType = typeof(PlugInResources))]
++[Guid("E64B0D27-8C1F-4A95-B3D8-27F5A09C61BE")]
++public class PvpSwitchPlugIn
++    : IFeaturePlugIn,
++    IPlayerAttackRestrictionPlugIn,
++    IPeriodicTaskPlugIn,
++    ISupportCustomConfiguration<PvpSwitchConfiguration>,
++    ISupportDefaultCustomConfiguration
++{
++    /// <summary>
++    /// How often the alliances are looked up. The guild server can't be asked during a hit.
++    /// </summary>
++    private static readonly TimeSpan AllianceUpdateInterval = TimeSpan.FromSeconds(5);
++
++    private readonly ConditionalWeakTable<IGameContext, KnownAlliances> _alliances = new();
++
++    /// <inheritdoc />
++    public PvpSwitchConfiguration? Configuration { get; set; }
++
++    /// <summary>
++    /// Gets a value indicating whether players and bots can damage each other in the open world.
++    /// </summary>
++    public bool IsPvpEnabled => this.Configuration?.IsPvpEnabled ?? true;
++
++    /// <inheritdoc />
++    public object CreateDefaultConfig() => new PvpSwitchConfiguration();
++
++    /// <inheritdoc />
++    public void CheckAttack(Player attacker, Player defender, CancelEventArgs eventArgs)
++    {
++        if (this.IsPrevented(attacker, defender))
++        {
++            eventArgs.Cancel = true;
++        }
++    }
++
++    /// <inheritdoc />
++    public async ValueTask ExecuteTaskAsync(GameContext gameContext)
++    {
++        if (this.Configuration is not { ProtectsAllies: true })
++        {
++            return;
++        }
++
++        var known = this._alliances.GetValue(gameContext, _ => new KnownAlliances());
++        var now = DateTime.UtcNow;
++        if (now >= known.NextUpdateUtc)
++        {
++            known.NextUpdateUtc = now + AllianceUpdateInterval;
++            await this.UpdateAlliancesAsync(gameContext).ConfigureAwait(false);
++        }
++    }
++
++    /// <inheritdoc />
++    public void ForceStart()
++    {
++        // The alliances are looked up regularly anyway.
++    }
++
++    /// <summary>
++    /// Determines whether the attacker may damage the defender, as far as it's up to the switch.
++    /// </summary>
++    /// <param name="attacker">The attacker.</param>
++    /// <param name="defender">The defender.</param>
++    /// <returns><c>true</c>, if the fight is allowed; otherwise, <c>false</c>.</returns>
++    internal static bool IsFightAllowed(Player attacker, Player defender)
++        => attacker.GameContext.FeaturePlugIns.GetPlugIn<PvpSwitchPlugIn>()?.IsPrevented(attacker, defender) is not true;
++
++    /// <summary>
++    /// Looks up the alliances of all guilds whose members are in the game.
++    /// </summary>
++    /// <param name="gameContext">The game context.</param>
++    internal async ValueTask UpdateAlliancesAsync(IGameContext gameContext)
++    {
++        if (gameContext is not IGameServerContext { GuildServer: { } guildServer })
++        {
++            return;
++        }
++
++        var allianceByGuild = new Dictionary<uint, uint>();
++        foreach (var guildId in (await gameContext.GetPlayersAsync().ConfigureAwait(false)).Select(player => player.GuildStatus?.GuildId).OfType<uint>().Distinct())
++        {
++            if (allianceByGuild.ContainsKey(guildId))
++            {
++                continue;
++            }
++
++            var guilds = await guildServer.GetAllianceGuildsAsync(guildId).ConfigureAwait(false);
++            foreach (var guild in guilds)
++            {
++                // Any identifier which is the same for all of its guilds is good enough for the alliance.
++                allianceByGuild[guild.Id] = guilds.Min(member => member.Id);
++            }
++        }
++
++        this._alliances.GetValue(gameContext, _ => new KnownAlliances()).AllianceByGuild = allianceByGuild;
++    }
++
++    /// <summary>
++    /// Switches the fights on or off, and stores it for the next start of the server.
++    /// </summary>
++    /// <param name="gameContext">The game context.</param>
++    /// <param name="isEnabled">Whether players and bots can damage each other in the open world.</param>
++    /// <param name="logger">The logger.</param>
++    internal async ValueTask SwitchAsync(IGameContext gameContext, bool isEnabled, ILogger logger)
++    {
++        var configuration = this.Configuration ??= new PvpSwitchConfiguration();
++        configuration.IsPvpEnabled = isEnabled;
++        await PlugInConfigurationPersistence.TryPersistAsync(gameContext, typeof(PvpSwitchPlugIn), configuration, logger).ConfigureAwait(false);
++    }
++
++    private static bool IsAgreedFight(Player attacker, Player defender)
++        => attacker.IsGuildWarEnemy(defender)
++           || attacker.IsDuelOpponent(defender)
++           || (attacker.CurrentMiniGame is { AllowPlayerKilling: true } miniGame && ReferenceEquals(miniGame, defender.CurrentMiniGame))
++           || IsCastleSiegeFight(attacker, defender);
++
++    private static bool IsCastleSiegeFight(Player attacker, Player defender)
++        => attacker.CurrentMap is { } map
++           && ReferenceEquals(map, defender.CurrentMap)
++           && attacker.GameContext.Configuration.CastleSiegeConfiguration?.CastleSiegeMapDefinition?.Number == map.Definition.Number
++           && CastleSiegeContextResolver.GetContext(attacker)?.IsEventRunning == true;
++
++    private bool IsPrevented(Player attacker, Player defender)
++        => (!this.IsPvpEnabled || (this.Configuration is { ProtectsAllies: true } && this.AreAllies(attacker, defender)))
++           && !IsAgreedFight(attacker, defender);
++
++    private bool AreAllies(Player attacker, Player defender)
++    {
++        if (attacker.Party is { } party && ReferenceEquals(party, defender.Party))
++        {
++            return true;
++        }
++
++        if (attacker.GuildStatus is not { } attackerGuild || defender.GuildStatus is not { } defenderGuild)
++        {
++            return false;
++        }
++
++        return attackerGuild.GuildId == defenderGuild.GuildId
++               || (this._alliances.TryGetValue(attacker.GameContext, out var known)
++                   && known.AllianceByGuild.TryGetValue(attackerGuild.GuildId, out var attackerAlliance)
++                   && known.AllianceByGuild.TryGetValue(defenderGuild.GuildId, out var defenderAlliance)
++                   && attackerAlliance == defenderAlliance);
++    }
++
++    /// <summary>
++    /// The alliances of the guilds whose members are in the game.
++    /// </summary>
++    private sealed class KnownAlliances
++    {
++        private IReadOnlyDictionary<uint, uint> _allianceByGuild = new Dictionary<uint, uint>();
++
++        /// <summary>
++        /// Gets or sets the identifier of the alliance for each guild which is in one.
++        /// </summary>
++        public IReadOnlyDictionary<uint, uint> AllianceByGuild
++        {
++            get => Volatile.Read(ref this._allianceByGuild);
++            set => Volatile.Write(ref this._allianceByGuild, value);
++        }
++
++        /// <summary>
++        /// Gets or sets the time of the next update.
++        /// </summary>
++        public DateTime NextUpdateUtc { get; set; }
++    }
++}
+diff --git a/src/GameLogic/PlugIns/SelfDefensePlugIn.cs b/src/GameLogic/PlugIns/SelfDefensePlugIn.cs
+index 23c65dcd8e7cdf07cbf48806a31ed1bcf7bb9ac9..70c1c4dd0e549068617eb0b44e1a66c5dec3e9b1 100644
+--- a/src/GameLogic/PlugIns/SelfDefensePlugIn.cs
++++ b/src/GameLogic/PlugIns/SelfDefensePlugIn.cs
+@@ -6,6 +6,7 @@ namespace MUnique.OpenMU.GameLogic.PlugIns;
+ 
+ using System;
+ using System.Runtime.InteropServices;
++using MUnique.OpenMU.GameLogic.GuildWar;
+ using MUnique.OpenMU.GameLogic.NPC;
+ using MUnique.OpenMU.PlugIns;
+ 
+@@ -69,6 +70,12 @@ public class SelfDefensePlugIn : IPeriodicTaskPlugIn, IAttackableGotHitPlugIn, I
+             return ValueTask.CompletedTask;
+         }
+ 
++        if (attackerPlayer.IsGuildWarEnemy(defender))
++        {
++            // Kills in a guild war have no consequences, and the right to strike back must not outlast the war.
++            return ValueTask.CompletedTask;
++        }
++
+         // No self-defense between rival guild members - they can fight without consequences.
+         if (attackerPlayer.GuildStatus is { } attackerGuildStatus
+             && defender.GuildStatus is { } defenderGuildStatus
+diff --git a/src/GameLogic/SoccerGameMap.cs b/src/GameLogic/SoccerGameMap.cs
+index 3becd3fea193f9a4208a1ed26aa65c8e84496cac..7997e68014a8b1a984a241a415b1d919e9909ebb 100644
+--- a/src/GameLogic/SoccerGameMap.cs
++++ b/src/GameLogic/SoccerGameMap.cs
+@@ -25,6 +25,7 @@ public class SoccerGameMap : GameMap
+     private GuildWarScore? _score;
+     private SoccerBall? _ball;
+     private CancellationTokenSource? _clockCts;
++    private TaskCompletionSource? _battleEnd;
+ 
+     /// <summary>
+     /// Initializes a new instance of the <see cref="SoccerGameMap"/> class.
+@@ -63,17 +64,39 @@ public class SoccerGameMap : GameMap
+     /// </summary>
+     public TimeSpan ClockInterval { get; set; } = TimeSpan.FromSeconds(1);
+ 
++    /// <summary>
++    /// Gets the ball, or <c>null</c> if the map has none yet.
++    /// </summary>
++    internal SoccerBall? CurrentBall => this._ball;
++
++    /// <summary>
++    /// Gets the task which completes when the field is free again after a battle. The end of the score isn't
++    /// enough for that: the ball has to be back in the middle, and the players shouldn't see the board anymore.
++    /// </summary>
++    internal Task BattleEnd => this._battleEnd?.Task ?? Task.CompletedTask;
++
+     private SoccerBall Ball
+     {
+         get => this._ball ?? throw Error.NotInitializedProperty(this);
+         set => this._ball = value;
+     }
+ 
++    /// <summary>
++    /// Gets the map with the soccer field of the game server.
++    /// </summary>
++    /// <param name="gameContext">The game context.</param>
++    /// <returns>The map, or <c>null</c> if there is none.</returns>
++    public static async ValueTask<SoccerGameMap?> FindAsync(IGameContext gameContext)
++        => gameContext.Configuration.Maps.FirstOrDefault(map => map.BattleZone?.Type == BattleType.Soccer) is { } definition
++            ? await gameContext.GetMapAsync(definition.Number.ToUnsigned()).ConfigureAwait(false) as SoccerGameMap
++            : null;
++
+     /// <summary>
+     /// Starts the battle.
+     /// </summary>
+     /// <param name="score">The score which will be updated.</param>
+-    public async ValueTask StartBattleAsync(GuildWarScore score)
++    /// <param name="duration">The duration of the match; by default it's <see cref="MatchDuration"/>.</param>
++    public async ValueTask StartBattleAsync(GuildWarScore score, TimeSpan? duration = null)
+     {
+         this._score = score;
+         this._score.PropertyChanged += this.OnScoreChanged;
+@@ -86,7 +109,7 @@ public class SoccerGameMap : GameMap
+ 
+         var clockCts = new CancellationTokenSource();
+         this._clockCts = clockCts;
+-        _ = Task.Run(() => this.RunClockAsync(score, clockCts.Token));
++        _ = Task.Run(() => this.RunClockAsync(score, duration ?? this.MatchDuration, clockCts.Token));
+     }
+ 
+     /// <summary>
+@@ -109,6 +132,7 @@ public class SoccerGameMap : GameMap
+             throw new InvalidOperationException("Goals not found.");
+         }
+ 
++        this._battleEnd = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+         this.IsBattleOngoing = true;
+     }
+ 
+@@ -116,10 +140,11 @@ public class SoccerGameMap : GameMap
+     /// Counts down the match time, tells it everyone on the map and ends or cancels the match when it's due.
+     /// </summary>
+     /// <param name="score">The score of the match.</param>
++    /// <param name="duration">The duration of the match.</param>
+     /// <param name="cancellationToken">The cancellation token, which is cancelled when the match is over.</param>
+-    private async Task RunClockAsync(GuildWarScore score, CancellationToken cancellationToken)
++    private async Task RunClockAsync(GuildWarScore score, TimeSpan duration, CancellationToken cancellationToken)
+     {
+-        var endOfMatch = DateTime.UtcNow + this.MatchDuration;
++        var endOfMatch = DateTime.UtcNow + duration;
+         var lastSeenParticipant = DateTime.UtcNow;
+         try
+         {
+@@ -190,6 +215,7 @@ public class SoccerGameMap : GameMap
+ 
+         this.IsBattleOngoing = false;
+         await this.GetPlayers().ForEachAsync(p => p.InvokeViewPlugInAsync<IGuildSoccerScoreUpdatePlugIn>(v => v.HideSoccerScoreAsync())).ConfigureAwait(false);
++        this._battleEnd?.TrySetResult();
+     }
+ 
+     private async ValueTask OnSoccerBallMovedAsync((Point From, Point To) e)
+@@ -214,11 +240,6 @@ public class SoccerGameMap : GameMap
+             return;
+         }
+ 
+-        if (!score.HasEnded)
+-        {
+-            await this.ShowScoreToAllAsync(score).ConfigureAwait(false);
+-        }
+-
+         this.Ball.Initialize();
+         await this.RespawnAsync(this.Ball).ConfigureAwait(false);
+     }
+@@ -232,6 +253,17 @@ public class SoccerGameMap : GameMap
+             {
+                 await this.FinalizeBattleAsync().ConfigureAwait(false);
+             }
++            else if (e.PropertyName is nameof(GuildWarScore.FirstGuildScore) or nameof(GuildWarScore.SecondGuildScore)
++                     && this._score is { HasEnded: false } score)
++            {
++                // The players of the match just got the points of the guild war (see IGuildWarScoreUpdatePlugIn),
++                // which also change with a kill. The board shows the goals.
++                await this.ShowScoreToAllAsync(score).ConfigureAwait(false);
++            }
++            else
++            {
++                // The sudden death changes nothing on the board.
++            }
+         }
+         catch (Exception ex)
+         {
+diff --git a/src/GameServer/GameServer.cs b/src/GameServer/GameServer.cs
+index 7246a4a3b48ed22146c381a1c265cde21d9a2f30..2daaaaaa3facc50ad87f34737889077adff53b3c 100644
+--- a/src/GameServer/GameServer.cs
++++ b/src/GameServer/GameServer.cs
+@@ -349,6 +349,16 @@ public sealed partial class GameServer : IGameServer, IDisposable, IAsyncDisposa
+         player.GuildStatus = guildStatus;
+         await player.ForEachWorldObserverAsync<IAssignPlayersToGuildPlugIn>(p => p.AssignPlayerToGuildAsync(player, true), true).ConfigureAwait(false);
+         await this.Context.RegisterGuildMemberAsync(player).ConfigureAwait(false);
++
++        // The players around might have come into view before the own guild was known, so it wasn't
++        // possible to tell who of them is a rival.
++        await player.InvokeViewPlugInAsync<IAssignPlayersToGuildPlugIn>(async p =>
++        {
++            if (await GetVisibleGuildMembersAsync(player).ConfigureAwait(false) is { Count: > 0 } guildMembers)
++            {
++                await p.AssignPlayersToGuildAsync(guildMembers, false).ConfigureAwait(false);
++            }
++        }).ConfigureAwait(false);
+         return true;
+     }
+ 
+@@ -444,6 +454,14 @@ public sealed partial class GameServer : IGameServer, IDisposable, IAsyncDisposa
+     public async ValueTask GuildHostilityChangedAsync(uint guildIdA, IReadOnlyList<uint> allianceGuildIdsA, uint guildIdB, IReadOnlyList<uint> allianceGuildIdsB, bool created)
+     {
+         this._gameContext.UpdateGuildHostility(guildIdA, allianceGuildIdsA, guildIdB, allianceGuildIdsB, created);
++
++        // The players who see each other have to know that they are rivals now, or not anymore.
++        foreach (var guildId in allianceGuildIdsA.Concat(allianceGuildIdsB).Distinct())
++        {
++            await this._gameContext.ForEachGuildPlayerAsync(
++                guildId,
++                member => member.ForEachWorldObserverAsync<IAssignPlayersToGuildPlugIn>(p => p.AssignPlayerToGuildAsync(member, false), false).AsTask()).ConfigureAwait(false);
++        }
+     }
+ 
+     /// <inheritdoc />
+@@ -497,6 +515,13 @@ public sealed partial class GameServer : IGameServer, IDisposable, IAsyncDisposa
+         }
+     }
+ 
++    private static async ValueTask<IList<Player>> GetVisibleGuildMembersAsync(Player player)
++    {
++        // Players see each other mutually, so the observers are the ones who are visible.
++        using var readLock = await player.ObserverLock.ReaderLockAsync().ConfigureAwait(false);
++        return player.Observers.OfType<Player>().Where(p => !ReferenceEquals(p, player) && p.GuildStatus is not null).ToList();
++    }
++
+     /// <summary>
+     /// Shows a message of the world chat. A message which was written in Discord is sent as external chat message
+     /// to the clients which support it.
+diff --git a/src/PlugIns/PlugInContainerBase.cs b/src/PlugIns/PlugInContainerBase.cs
+index 64199995d17bb7df284e24dd6ca1857a186bc836..aea910ae8ccf2852f8ec2cc904c202e1535a33bd 100644
+--- a/src/PlugIns/PlugInContainerBase.cs
++++ b/src/PlugIns/PlugInContainerBase.cs
+@@ -96,6 +96,17 @@ public class PlugInContainerBase<TPlugIn> : IPlugInContainer<TPlugIn>, IDisposab
+         }
+     }
+ 
++    /// <summary>
++    /// Finds the known plugin.
++    /// </summary>
++    /// <param name="plugInType">Type of the plug in.</param>
++    /// <returns>The known plugin, if found. Otherwise, null.</returns>
++    protected internal TPlugIn? FindKnownPlugin(Type plugInType)
++    {
++        using var l = this.Lock.ReaderLock();
++        return this._knownPlugIns.FirstOrDefault(p => p.GetType() == plugInType);
++    }
++
+     /// <summary>
+     /// Removes the plug in from the <see cref="KnownPlugIns"/>.
+     /// </summary>
+@@ -175,17 +186,6 @@ public class PlugInContainerBase<TPlugIn> : IPlugInContainer<TPlugIn>, IDisposab
+         }
+     }
+ 
+-    /// <summary>
+-    /// Finds the known plugin.
+-    /// </summary>
+-    /// <param name="plugInType">Type of the plug in.</param>
+-    /// <returns>The known plugin, if found. Otherwise, null.</returns>
+-    protected TPlugIn? FindKnownPlugin(Type plugInType)
+-    {
+-        using var l = this.Lock.ReaderLock();
+-        return this._knownPlugIns.FirstOrDefault(p => p.GetType() == plugInType);
+-    }
+-
+     private static int GetOrder(TPlugIn plugIn)
+         => _orderCache.GetOrAdd(
+             plugIn.GetType(),
+diff --git a/src/PlugIns/PlugInManager.cs b/src/PlugIns/PlugInManager.cs
+index 00cda008d2be42e381efc56a45f1e12fc49c5348..1cf447acab842a104ae7db257da5664d150f5f5a 100644
+--- a/src/PlugIns/PlugInManager.cs
++++ b/src/PlugIns/PlugInManager.cs
+@@ -211,6 +211,20 @@ public class PlugInManager
+         return Enumerable.Empty<TPlugIn>();
+     }
+ 
++    /// <summary>
++    /// Gets the instance of a plugin which is registered at the plugin point, no matter whether it's active.
++    /// </summary>
++    /// <typeparam name="TPlugIn">The type of the plugin point.</typeparam>
++    /// <param name="plugInType">The type of the plugin.</param>
++    /// <returns>The instance of the plugin, or <c>null</c> if none is registered at the plugin point.</returns>
++    public TPlugIn? GetKnownPlugIn<TPlugIn>(Type plugInType)
++        where TPlugIn : class
++    {
++        return this._plugInPoints.TryGetValue(typeof(TPlugIn), out var point) && point is PlugInContainerBase<TPlugIn> container
++            ? container.FindKnownPlugin(plugInType)
++            : null;
++    }
++
+     /// <summary>
+     /// Deactivates the plugin of type <typeparamref name="TPlugIn"/>.
+     /// </summary>
+diff --git a/src/Web/AdminPanel/Pages/InitialItemsPlugInConfig.razor b/src/Web/AdminPanel/Pages/InitialItemsPlugInConfig.razor
+index 807d779097df184a0166d20bbd42ef6678410c27..c8d23f5e7fb993fc768ba631acd4fbffa0fb0b22 100644
+--- a/src/Web/AdminPanel/Pages/InitialItemsPlugInConfig.razor
++++ b/src/Web/AdminPanel/Pages/InitialItemsPlugInConfig.razor
+@@ -56,6 +56,12 @@
+     </div>
+ </div>
+ 
++<div class="mb-3">
++    <label class="form-label" for="initial-money">@PlugInResources.InitialItemsConfiguration_Money_Name</label>
++    <input id="initial-money" type="number" class="form-control w-auto" min="0" max="@int.MaxValue" @bind="this.Money" />
++    <div class="form-text">@PlugInResources.InitialItemsConfiguration_Money_Description</div>
++</div>
++
+ <p class="form-text">@Resources.InitialItemsOrderHint</p>
+ 
+ <div class="table-responsive">
+diff --git a/src/Web/AdminPanel/Pages/InitialItemsPlugInConfig.razor.cs b/src/Web/AdminPanel/Pages/InitialItemsPlugInConfig.razor.cs
+index b9d6fd1725644ee9450aeebf03cb18baa724132a..27131f0294a4f09d84ecb9de9b3090514546635f 100644
+--- a/src/Web/AdminPanel/Pages/InitialItemsPlugInConfig.razor.cs
++++ b/src/Web/AdminPanel/Pages/InitialItemsPlugInConfig.razor.cs
+@@ -49,6 +49,21 @@ public partial class InitialItemsPlugInConfig
+ 
+     private string ClassFilter { get; set; } = AllFilter;
+ 
++    private int Money
++    {
++        get => this._configuration?.Money ?? 0;
++        set
++        {
++            if (this._configuration is null || value < 0 || value == this._configuration.Money)
++            {
++                return;
++            }
++
++            this._configuration.Money = value;
++            this._hasChanges = true;
++        }
++    }
++
+     /// <summary>
+     /// Gets a value indicating whether the game configuration doesn't contain the plug-in.
+     /// </summary>

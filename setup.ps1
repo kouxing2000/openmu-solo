@@ -2,8 +2,7 @@
 #   powershell -ExecutionPolicy Bypass -File setup.ps1
 # It can be repeated: what is there already is left as it is. The settings are only written into a new database.
 param(
-    [string]$ServerRepository = 'https://github.com/kouxing2000/OpenMU.git',
-    [string]$ServerBranch = 'main',
+    [string]$ServerRepository = 'https://github.com/MUnique/OpenMU.git',
     [int]$AdminPort = 80,
     [switch]$Yes,          # don't ask before a program is installed
     [switch]$NoShortcuts
@@ -87,10 +86,22 @@ try {
     $pending = Join-Path $root 'server\setup-pending'
     $isNew = (Test-Path $pending) -or -not (Invoke-Sql 'postgres' @('-A', '-t', '-c', "select 1 from pg_database where datname='openmu'"))
 
-    Write-Step 3 '下载并编译服务端，第一次约 5 到 10 分钟'
+    Write-Step 3 '下载原版服务端，打上我们的补丁并编译，第一次约 5 到 10 分钟'
     $server = Join-Path $root 'OpenMU'
     $program = Join-Path $server 'src\Startup\bin\Release\MUnique.OpenMU.Startup.dll'
-    if (-not (Test-Path $server)) { Invoke-Program 'git' @('clone', '-c', 'core.longpaths=true', '--branch', $ServerBranch, $ServerRepository, $server) }
+    if (-not (Test-Path $server)) {
+        # The original server at the version which our patches were made for, and then the patches.
+        $changes = Join-Path $root 'patches\openmu'
+        $source = "$server.new"
+        if (Test-Path $source) { Remove-Item $source -Recurse -Force }
+        Invoke-Program 'git' @('init', '-q', $source)
+        Invoke-Program 'git' @('-C', $source, 'config', 'core.longpaths', 'true')
+        Invoke-Program 'git' @('-C', $source, 'remote', 'add', 'origin', $ServerRepository)
+        Invoke-Program 'git' @('-C', $source, 'fetch', '--depth', '1', 'origin', (Get-Content "$changes\base.txt").Trim())
+        Invoke-Program 'git' @('-C', $source, 'checkout', '-q', '-B', 'main', 'FETCH_HEAD')
+        Invoke-Program 'git' (@('-C', $source, 'apply', '--index', '--whitespace=nowarn') + @(Get-ChildItem "$changes\*.patch" | Sort-Object Name | Select-Object -ExpandProperty FullName))
+        Move-Item $source $server
+    }
     if (-not (Test-Path $program)) {
         Invoke-Program 'dotnet' @('build', (Join-Path $server 'src\Startup\MUnique.OpenMU.Startup.csproj'), '-c', 'Release', '-p:ci=true', '-v:q', '-nologo', '-clp:ErrorsOnly;Summary')
     }

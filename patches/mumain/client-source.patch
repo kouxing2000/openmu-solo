@@ -1,5 +1,5 @@
 diff --git a/src/Localization/Game.de.resx b/src/Localization/Game.de.resx
-index be5c29b..7fea4af 100644
+index be5c29ba7952135409583c04cd63e80871f92581..7fea4afbec92bad96a77e9c827e0ea0ca61ecd2c 100644
 --- a/src/Localization/Game.de.resx
 +++ b/src/Localization/Game.de.resx
 @@ -9263,4 +9263,10 @@ Vollbild stellt den Monitor auf die gewählte Auflösung um.</value>
@@ -14,7 +14,7 @@ index be5c29b..7fea4af 100644
 +  </data>
  </root>
 diff --git a/src/Localization/Game.en.resx b/src/Localization/Game.en.resx
-index 729c6d8..a904501 100644
+index 729c6d8662e6280d093407b77d2fcc8df021b2ee..a90450143b89125a4c37ac4767da62b420427354 100644
 --- a/src/Localization/Game.en.resx
 +++ b/src/Localization/Game.en.resx
 @@ -9690,4 +9690,10 @@ Fullscreen changes the monitor to the chosen resolution.</value>
@@ -29,7 +29,7 @@ index 729c6d8..a904501 100644
 +  </data>
  </root>
 diff --git a/src/Localization/Game.pl.resx b/src/Localization/Game.pl.resx
-index 6630708..60612b3 100644
+index 66307087257f213b5642450173c91a728629a8b3..60612b3e6482b51fb56c20725f7f3ca12b7ab088 100644
 --- a/src/Localization/Game.pl.resx
 +++ b/src/Localization/Game.pl.resx
 @@ -9572,4 +9572,10 @@ Pełny ekran przełącza monitor na wybraną rozdzielczość.</value>
@@ -44,7 +44,7 @@ index 6630708..60612b3 100644
 +  </data>
  </root>
 diff --git a/src/bin/Data/Interface/RmlUi/command_window.rml b/src/bin/Data/Interface/RmlUi/command_window.rml
-index 21da04b..ffe5782 100644
+index 21da04b1dd7cbb3d24767d013f6fb4a14244b012..ffe5782bed763e0e5725165d0a4ade4ac5a1daf9 100644
 --- a/src/bin/Data/Interface/RmlUi/command_window.rml
 +++ b/src/bin/Data/Interface/RmlUi/command_window.rml
 @@ -7,7 +7,7 @@
@@ -57,7 +57,7 @@ index 21da04b..ffe5782 100644
  	     everything inside is reference px. Text is a .sharp-text layer: native size, counter-scaled out of the panel.
  
 diff --git a/src/bin/Data/Interface/RmlUi/quick_command.rml b/src/bin/Data/Interface/RmlUi/quick_command.rml
-index e727e9b..6649ab3 100644
+index e727e9bd3c06e1bec89cd02084c3e4f35fd6060b..6649ab3fdc0cffe3b3cbcc0401e8901fe5b9362b 100644
 --- a/src/bin/Data/Interface/RmlUi/quick_command.rml
 +++ b/src/bin/Data/Interface/RmlUi/quick_command.rml
 @@ -6,7 +6,7 @@
@@ -78,7 +78,7 @@ index e727e9b..6649ab3 100644
  		<span class="sharp-text" id="name" data-style-font-size="bold_text_px + 'px'">{{target_name}}</span>
  
 diff --git a/src/bin/Data/Interface/RmlUi/themes/classic/command_window.rcss b/src/bin/Data/Interface/RmlUi/themes/classic/command_window.rcss
-index d966269..7ef048e 100644
+index d9662699dd6d71aa539a8b510f125e5beacba81e..7ef048e4b71614d12c0cf913cdcc3b746d59c4f8 100644
 --- a/src/bin/Data/Interface/RmlUi/themes/classic/command_window.rcss
 +++ b/src/bin/Data/Interface/RmlUi/themes/classic/command_window.rcss
 @@ -1,6 +1,6 @@
@@ -99,7 +99,7 @@ index d966269..7ef048e 100644
  	decorator: image(classic-cmd-plate);
  	pointer-events: auto;
 diff --git a/src/bin/Data/Interface/RmlUi/themes/classic/quick_command.rcss b/src/bin/Data/Interface/RmlUi/themes/classic/quick_command.rcss
-index da5fcbc..5f60a1e 100644
+index da5fcbc0cc684f24b66eb0100b60aeb2ce48aeb1..5f60a1eb9d229c968fec3d343493a10dd52dd417 100644
 --- a/src/bin/Data/Interface/RmlUi/themes/classic/quick_command.rcss
 +++ b/src/bin/Data/Interface/RmlUi/themes/classic/quick_command.rcss
 @@ -12,7 +12,7 @@
@@ -121,7 +121,7 @@ index da5fcbc..5f60a1e 100644
  	border-width: 1px;
  	border-color: #000000;
 diff --git a/src/bin/Data/Interface/RmlUi/themes/legacy/command_window.rcss b/src/bin/Data/Interface/RmlUi/themes/legacy/command_window.rcss
-index 9d7bf8d..16cc345 100644
+index 9d7bf8dc53f863111551795c0d1a95a97d34c4d6..16cc345ce93eb95ae217b2de8e54e059868229d3 100644
 --- a/src/bin/Data/Interface/RmlUi/themes/legacy/command_window.rcss
 +++ b/src/bin/Data/Interface/RmlUi/themes/legacy/command_window.rcss
 @@ -1,4 +1,4 @@
@@ -140,7 +140,7 @@ index 9d7bf8d..16cc345 100644
  	decorator: image(cmd-btn-up);
  	pointer-events: auto;
 diff --git a/src/bin/Data/Interface/RmlUi/themes/legacy/quick_command.rcss b/src/bin/Data/Interface/RmlUi/themes/legacy/quick_command.rcss
-index 0a0930f..ba742a7 100644
+index 0a0930f1bbc3ec2ebf9e70175d8db7cfbc27802c..ba742a7db98707d826ed2fc4ac4721ab712f2a3d 100644
 --- a/src/bin/Data/Interface/RmlUi/themes/legacy/quick_command.rcss
 +++ b/src/bin/Data/Interface/RmlUi/themes/legacy/quick_command.rcss
 @@ -21,15 +21,15 @@
@@ -177,7 +177,7 @@ index 0a0930f..ba742a7 100644
  /* Lengths inside counter-scaled layers: reference px times the panel's --root-scale. */
  #name { width: calc(112px * var(--root-scale)); }
 diff --git a/src/bin/Data/Interface/RmlUi/themes/modern/chat_input.rcss b/src/bin/Data/Interface/RmlUi/themes/modern/chat_input.rcss
-index 93d0bc4..d339018 100644
+index 93d0bc44c2b26c53e6a9e0377c0dcc09cb66ff37..d339018fe7be67e1489ceef7575facd6347df8a6 100644
 --- a/src/bin/Data/Interface/RmlUi/themes/modern/chat_input.rcss
 +++ b/src/bin/Data/Interface/RmlUi/themes/modern/chat_input.rcss
 @@ -1,8 +1,31 @@
@@ -275,7 +275,7 @@ index 93d0bc4..d339018 100644
  .cib-whisper-field {
  	position: absolute;
 diff --git a/src/bin/Data/Interface/RmlUi/themes/modern/command_window.rcss b/src/bin/Data/Interface/RmlUi/themes/modern/command_window.rcss
-index 5d28bba..0a03508 100644
+index 5d28bba3f5c68b4e9d651548daec88e6c53152b1..0a03508f7694b05693ef43c150384c1d22245779 100644
 --- a/src/bin/Data/Interface/RmlUi/themes/modern/command_window.rcss
 +++ b/src/bin/Data/Interface/RmlUi/themes/modern/command_window.rcss
 @@ -1,5 +1,5 @@
@@ -295,7 +295,7 @@ index 5d28bba..0a03508 100644
  	background-color: token(surface-raised);
  	border: 1px token(border-frame);
 diff --git a/src/bin/Data/Interface/RmlUi/themes/modern/command_window.rml b/src/bin/Data/Interface/RmlUi/themes/modern/command_window.rml
-index 731b814..03b9719 100644
+index 731b814328014a3dfc977dd05b2862f5344428a3..03b97191489908cf7c16c491111a0facd97f8d84 100644
 --- a/src/bin/Data/Interface/RmlUi/themes/modern/command_window.rml
 +++ b/src/bin/Data/Interface/RmlUi/themes/modern/command_window.rml
 @@ -11,7 +11,7 @@
@@ -308,7 +308,7 @@ index 731b814..03b9719 100644
  	     everything inside is reference px. Text is a .sharp-text layer: native size, counter-scaled out of the panel.
  
 diff --git a/src/bin/Data/Interface/RmlUi/themes/modern/my_inventory.rml b/src/bin/Data/Interface/RmlUi/themes/modern/my_inventory.rml
-index 2acd3d0..f915832 100644
+index 2acd3d032c165f1ff065b946444a7843bc164c32..f915832e1b11008670594a2c0eec1bf57a2df136 100644
 --- a/src/bin/Data/Interface/RmlUi/themes/modern/my_inventory.rml
 +++ b/src/bin/Data/Interface/RmlUi/themes/modern/my_inventory.rml
 @@ -76,7 +76,7 @@
@@ -321,7 +321,7 @@ index 2acd3d0..f915832 100644
  
  		<div id="btn_myshop" class="modern-icon-btn-px inv-btn-myshop" data-class-hidden="!myshop_visible"
 diff --git a/src/bin/Data/Interface/RmlUi/themes/modern/npc_shop.rml b/src/bin/Data/Interface/RmlUi/themes/modern/npc_shop.rml
-index 58d97dd..0547c91 100644
+index 58d97dd6cdc7d04aabad1db07fa727d518e3021e..0547c916f44be8bcc992c08319077b5cf4668da9 100644
 --- a/src/bin/Data/Interface/RmlUi/themes/modern/npc_shop.rml
 +++ b/src/bin/Data/Interface/RmlUi/themes/modern/npc_shop.rml
 @@ -54,12 +54,12 @@
@@ -340,7 +340,7 @@ index 58d97dd..0547c91 100644
  
  		<!-- Repair-money strip: base.rcss's shared .modern-wallet-px family (generalized from
 diff --git a/src/bin/Data/Interface/RmlUi/themes/modern/quick_command.rcss b/src/bin/Data/Interface/RmlUi/themes/modern/quick_command.rcss
-index 8a7a411..3ae23a2 100644
+index 8a7a41165631c7daba79e3141dd731ac732067ec..3ae23a268bd88823755619ae42f135cc2cc4cf23 100644
 --- a/src/bin/Data/Interface/RmlUi/themes/modern/quick_command.rcss
 +++ b/src/bin/Data/Interface/RmlUi/themes/modern/quick_command.rcss
 @@ -7,7 +7,7 @@
@@ -367,7 +367,7 @@ index 8a7a411..3ae23a2 100644
  /* Lengths inside counter-scaled layers: reference px times the panel's --root-scale. */
  #name { width: calc(112px * var(--root-scale)); }
 diff --git a/src/source/Character/CharMakeWin.cpp b/src/source/Character/CharMakeWin.cpp
-index 92fb057..1a340a8 100644
+index 92fb0577bf7e5d8ab2cf7d0d06464b42fcd5d7e1..1a340a8183d6c27b5de3b05a856ba61d1f8ec3fc 100644
 --- a/src/source/Character/CharMakeWin.cpp
 +++ b/src/source/Character/CharMakeWin.cpp
 @@ -43,6 +43,30 @@ namespace
@@ -422,7 +422,7 @@ index 92fb057..1a340a8 100644
      else
      {
 diff --git a/src/source/Core/Globals/_enum.h b/src/source/Core/Globals/_enum.h
-index c7955a1..4dfebe1 100644
+index c7955a14dcd72d62e5df52fc491b4c6be8d78f4f..4dfebe1dfeb3842b4816f58dc0881e17d892c122 100644
 --- a/src/source/Core/Globals/_enum.h
 +++ b/src/source/Core/Globals/_enum.h
 @@ -3787,6 +3787,7 @@ enum COMMAND_TYPE
@@ -434,7 +434,7 @@ index c7955a1..4dfebe1 100644
      COMMAND_SPECIAL,
      COMMAND_END
 diff --git a/src/source/GameLogic/Events/w_CursedTemple.cpp b/src/source/GameLogic/Events/w_CursedTemple.cpp
-index 5d8801d..e4e5bf3 100644
+index 5d8801d8b5fbe589d2d99ca2c90247939ca9fbd1..e4e5bf3c31d1be1a5d39dab7c67edcc77002c444 100644
 --- a/src/source/GameLogic/Events/w_CursedTemple.cpp
 +++ b/src/source/GameLogic/Events/w_CursedTemple.cpp
 @@ -105,7 +105,7 @@ bool CursedTemple::GetInterfaceState(int type, int subtype)
@@ -447,7 +447,7 @@ index 5d8801d..e4e5bf3 100644
              return result;
          }
 diff --git a/src/source/Guild/GuildTypes.h b/src/source/Guild/GuildTypes.h
-index b9bf83f..5e3129d 100644
+index b9bf83f0811f30100531d5d36484736ab30d24d5..5e3129d937574a469a4581120d7b4567325cdbb9 100644
 --- a/src/source/Guild/GuildTypes.h
 +++ b/src/source/Guild/GuildTypes.h
 @@ -33,3 +33,8 @@ enum GUILD_RELATIONSHIP
@@ -460,7 +460,7 @@ index b9bf83f..5e3129d 100644
 +    return guildRelationShip == GR_RIVAL || guildRelationShip == GR_RIVALUNION;
 +}
 diff --git a/src/source/Input/Selection.cpp b/src/source/Input/Selection.cpp
-index 9fd857c..7fc7475 100644
+index 9fd857cbb4411595e5a24abcacd20c180d78e89c..7fc74757db5eae743fef87d5f6f145ef66a2b043 100644
 --- a/src/source/Input/Selection.cpp
 +++ b/src/source/Input/Selection.cpp
 @@ -49,6 +49,7 @@
@@ -620,7 +620,7 @@ index 9fd857c..7fc7475 100644
                      {
                          SelectedNpc = SelectCharacter(KIND_NPC);
 diff --git a/src/source/Network/Server/WSclient.cpp b/src/source/Network/Server/WSclient.cpp
-index 9c7618e..91b6cd3 100644
+index 9c7618e1dd36d1697e982d699151ef21f02f154e..91b6cd3cf8dbb263d12e3912030b1def4a5458cc 100644
 --- a/src/source/Network/Server/WSclient.cpp
 +++ b/src/source/Network/Server/WSclient.cpp
 @@ -14,6 +14,7 @@
@@ -688,7 +688,7 @@ index 9c7618e..91b6cd3 100644
              ReceiveLevelUp(ReceiveBuffer, Size);
              break;
 diff --git a/src/source/UI/Character/NameWindow.cpp b/src/source/UI/Character/NameWindow.cpp
-index 77e532c..dd44e3b 100644
+index 77e532cc56cf3ede96a79203514de75fac9d71f3..dd44e3b1b93f873f9a082abc3c9d74aa43fb80b7 100644
 --- a/src/source/UI/Character/NameWindow.cpp
 +++ b/src/source/UI/Character/NameWindow.cpp
 @@ -20,6 +20,8 @@
@@ -723,7 +723,7 @@ index 77e532c..dd44e3b 100644
                  UI::Chat::CreateChat(c->ID, L"", c);
              }
 diff --git a/src/source/UI/Chat/Chat.cpp b/src/source/UI/Chat/Chat.cpp
-index 0251d2c..3055ef9 100644
+index 0251d2c159501d65d2c0441370bec71864765b5a..3055ef9436fbf2e67079dfd164daf167d05b5763 100644
 --- a/src/source/UI/Chat/Chat.cpp
 +++ b/src/source/UI/Chat/Chat.cpp
 @@ -272,6 +272,11 @@ void RenderBoolean(int x, int y, CHAT* c)
@@ -739,7 +739,7 @@ index 0251d2c..3055ef9 100644
      {
          SetPlayerColor(c->Color);
 diff --git a/src/source/UI/HUD/CommandWindow.cpp b/src/source/UI/HUD/CommandWindow.cpp
-index 0efba5c..9b06ee8 100644
+index 0efba5cc81b4398450bfb708efe1977af4c63053..9b06ee852dbea5490df2597bf8aaa29c6787203a 100644
 --- a/src/source/UI/HUD/CommandWindow.cpp
 +++ b/src/source/UI/HUD/CommandWindow.cpp
 @@ -41,7 +41,8 @@ constexpr int kTitleBoxWidth = 72;
@@ -784,7 +784,7 @@ index 0efba5c..9b06ee8 100644
  {
      int iLevel = CharacterAttribute->Level;
 diff --git a/src/source/UI/HUD/CommandWindow.h b/src/source/UI/HUD/CommandWindow.h
-index 289e457..63f6058 100644
+index 289e457f415c4ab11e161045867f27b0f23d088f..63f605888108d53b6d4b28ec145f99f2ec9523ef 100644
 --- a/src/source/UI/HUD/CommandWindow.h
 +++ b/src/source/UI/HUD/CommandWindow.h
 @@ -84,6 +84,8 @@ namespace mu::ui::window
@@ -797,7 +797,7 @@ index 289e457..63f6058 100644
          void BuildRmlUi();
          void SyncRmlModel();
 diff --git a/src/source/UI/HUD/QuickCommandWindow.cpp b/src/source/UI/HUD/QuickCommandWindow.cpp
-index ae99701..2b2fab3 100644
+index ae99701121a3916316b9c698389b2a5dc0840898..2b2fab388ec02e9d1fd4c29b30df8a2d328fdbc1 100644
 --- a/src/source/UI/HUD/QuickCommandWindow.cpp
 +++ b/src/source/UI/HUD/QuickCommandWindow.cpp
 @@ -19,9 +19,10 @@ using namespace mu::ui::window;
@@ -823,7 +823,7 @@ index ae99701..2b2fab3 100644
          return;
      }
 diff --git a/src/source/UI/HUD/Skills/SkillTooltipModel.cpp b/src/source/UI/HUD/Skills/SkillTooltipModel.cpp
-index 4727698..9e3e3b1 100644
+index 47276987084664fa0e700b9b5e94920e8d14af7f..9e3e3b10eb51e942b91919f65d1048c9f4dd588c 100644
 --- a/src/source/UI/HUD/Skills/SkillTooltipModel.cpp
 +++ b/src/source/UI/HUD/Skills/SkillTooltipModel.cpp
 @@ -29,7 +29,7 @@ const wchar_t* const* const kMasteryTypeTexts[] = {
@@ -837,7 +837,7 @@ index 4727698..9e3e3b1 100644
  bool IsCastleSiegeOnlySkill(int skillType)
 diff --git a/src/source/UI/NPCs/EquipmentViewUpdates.cpp b/src/source/UI/NPCs/EquipmentViewUpdates.cpp
 new file mode 100644
-index 0000000..a95faf2
+index 0000000000000000000000000000000000000000..a95faf2295b06e0bfc91492714a22bdd392477b4
 --- /dev/null
 +++ b/src/source/UI/NPCs/EquipmentViewUpdates.cpp
 @@ -0,0 +1,23 @@
@@ -866,7 +866,7 @@ index 0000000..a95faf2
 +}
 diff --git a/src/source/UI/NPCs/EquipmentViewUpdates.h b/src/source/UI/NPCs/EquipmentViewUpdates.h
 new file mode 100644
-index 0000000..6fa0c5d
+index 0000000000000000000000000000000000000000..6fa0c5d03408299073d998b352c5eaa737badabf
 --- /dev/null
 +++ b/src/source/UI/NPCs/EquipmentViewUpdates.h
 @@ -0,0 +1,12 @@
@@ -883,7 +883,7 @@ index 0000000..6fa0c5d
 +void InsertItem(int slot, std::span<const BYTE> itemPacket);
 +}
 diff --git a/src/source/UI/NPCs/NPCShop.cpp b/src/source/UI/NPCs/NPCShop.cpp
-index 328172d..a7ad726 100644
+index 328172d4590851a093217d52330fbf64c70d54ad..a7ad7264f2ff64c24ece2426875978230922d030 100644
 --- a/src/source/UI/NPCs/NPCShop.cpp
 +++ b/src/source/UI/NPCs/NPCShop.cpp
 @@ -51,6 +51,8 @@ void mu::ui::window::CNPCShop::Init()
@@ -998,7 +998,7 @@ index 328172d..a7ad726 100644
      m_dwShopState = SHOP_STATE_BUYNSELL;
      m_iTaxRate = 0;
 diff --git a/src/source/UI/NPCs/NPCShop.h b/src/source/UI/NPCs/NPCShop.h
-index 3f26edf..f994fad 100644
+index 3f26edf15c32804d5ae20f1062fd8f333613098e..f994fad0cc3ec5bad1df50ae04611778a4757366 100644
 --- a/src/source/UI/NPCs/NPCShop.h
 +++ b/src/source/UI/NPCs/NPCShop.h
 @@ -12,6 +12,7 @@
@@ -1035,7 +1035,7 @@ index 3f26edf..f994fad 100644
          void SetRepairShop(bool bRepair);
          bool IsRepairShop();
 diff --git a/src/source/UI/Windows/MsgWin.cpp b/src/source/UI/Windows/MsgWin.cpp
-index adfca2c..0ca02b1 100644
+index adfca2ca770480d2d70142b17177518f0604a672..0ca02b1f8206ad06ad317fd1350e42e62b8ed404 100644
 --- a/src/source/UI/Windows/MsgWin.cpp
 +++ b/src/source/UI/Windows/MsgWin.cpp
 @@ -413,7 +413,7 @@ void CMsgWin::PopUp(int nMsgCode, wchar_t* pszMsg)

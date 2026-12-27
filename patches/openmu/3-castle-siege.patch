@@ -1,0 +1,1031 @@
+diff --git a/src/GameLogic/CastleSiege/Actions/CastleSiegeHuntZoneToggleAction.cs b/src/GameLogic/CastleSiege/Actions/CastleSiegeHuntZoneToggleAction.cs
+index 380515bf35d2c5ef22a4d32b2ff9bdf9031d69b1..94b44aef075f544875554752004fa36825690b49 100644
+--- a/src/GameLogic/CastleSiege/Actions/CastleSiegeHuntZoneToggleAction.cs
++++ b/src/GameLogic/CastleSiege/Actions/CastleSiegeHuntZoneToggleAction.cs
+@@ -30,7 +30,7 @@ public sealed class CastleSiegeHuntZoneToggleAction
+             await context.ExecutionLock.WaitAsync().ConfigureAwait(false);
+             try
+             {
+-                if (context.CurrentState != CastleSiegeState.Start)
++                if (context.CurrentState != CastleSiegeState.Start && context.RequestedBattle is null)
+                 {
+                     if (context.SiegeData.IsOccupied
+                         && ownerGuildId is not null
+diff --git a/src/GameLogic/CastleSiege/Actions/CastleSiegeNpcBuyAction.cs b/src/GameLogic/CastleSiege/Actions/CastleSiegeNpcBuyAction.cs
+index d3ff230f5064b00061cb8639301ec8fd2244a989..3308fd779868d42d58450268158bee77831e52c7 100644
+--- a/src/GameLogic/CastleSiege/Actions/CastleSiegeNpcBuyAction.cs
++++ b/src/GameLogic/CastleSiege/Actions/CastleSiegeNpcBuyAction.cs
+@@ -47,7 +47,7 @@ public static class CastleSiegeNpcBuyAction
+         await context.ExecutionLock.WaitAsync().ConfigureAwait(false);
+         try
+         {
+-            if (context.CurrentState == CastleSiegeState.Start)
++            if (context.CurrentState == CastleSiegeState.Start || context.RequestedBattle is not null)
+             {
+                 return CastleSiegeNpcOperationResult.Failed;
+             }
+diff --git a/src/GameLogic/CastleSiege/Actions/CastleSiegeNpcRepairAction.cs b/src/GameLogic/CastleSiege/Actions/CastleSiegeNpcRepairAction.cs
+index c5d1224d9af0fbd7f48e5f1075a363f0373f8336..1369ae592637bf6c6447fb0c8003f89b7aa405aa 100644
+--- a/src/GameLogic/CastleSiege/Actions/CastleSiegeNpcRepairAction.cs
++++ b/src/GameLogic/CastleSiege/Actions/CastleSiegeNpcRepairAction.cs
+@@ -60,7 +60,7 @@ public static class CastleSiegeNpcRepairAction
+         await context.ExecutionLock.WaitAsync().ConfigureAwait(false);
+         try
+         {
+-            if (context.CurrentState == CastleSiegeState.Start)
++            if (context.CurrentState == CastleSiegeState.Start || context.RequestedBattle is not null)
+             {
+                 return (CastleSiegeNpcOperationResult.Failed, 0, 0);
+             }
+diff --git a/src/GameLogic/CastleSiege/Actions/CastleSiegeNpcUpgradeAction.cs b/src/GameLogic/CastleSiege/Actions/CastleSiegeNpcUpgradeAction.cs
+index 7b9d96116be29a0fdd9b3d68a16173482d5779eb..1fc8e87eaf8d7748a8e3bad1c2fd477a2e7434a3 100644
+--- a/src/GameLogic/CastleSiege/Actions/CastleSiegeNpcUpgradeAction.cs
++++ b/src/GameLogic/CastleSiege/Actions/CastleSiegeNpcUpgradeAction.cs
+@@ -61,7 +61,7 @@ public static class CastleSiegeNpcUpgradeAction
+         await context.ExecutionLock.WaitAsync().ConfigureAwait(false);
+         try
+         {
+-            if (context.CurrentState == CastleSiegeState.Start)
++            if (context.CurrentState == CastleSiegeState.Start || context.RequestedBattle is not null)
+             {
+                 return CastleSiegeNpcOperationResult.Failed;
+             }
+diff --git a/src/GameLogic/CastleSiege/Actions/CastleSiegeTaxRateChangeAction.cs b/src/GameLogic/CastleSiege/Actions/CastleSiegeTaxRateChangeAction.cs
+index 4e8bac408fa5350e8ea73cf99b229b60f0a0653b..0f51b879653d182756af83e609c2e0dc67dc8cd1 100644
+--- a/src/GameLogic/CastleSiege/Actions/CastleSiegeTaxRateChangeAction.cs
++++ b/src/GameLogic/CastleSiege/Actions/CastleSiegeTaxRateChangeAction.cs
+@@ -42,6 +42,7 @@ public sealed class CastleSiegeTaxRateChangeAction
+                 else
+                 {
+                     if (context.CurrentState != CastleSiegeState.Start
++                        && context.RequestedBattle is null
+                         && IsValid(taxType, taxRate))
+                     {
+                         switch (taxType)
+diff --git a/src/GameLogic/CastleSiege/Actions/CastleSiegeTributeWithdrawAction.cs b/src/GameLogic/CastleSiege/Actions/CastleSiegeTributeWithdrawAction.cs
+index d3aa0e18a6a043b055737f55267c8df477d09808..28516a8d36a7b8fa81c515a037e38d788ad58f1b 100644
+--- a/src/GameLogic/CastleSiege/Actions/CastleSiegeTributeWithdrawAction.cs
++++ b/src/GameLogic/CastleSiege/Actions/CastleSiegeTributeWithdrawAction.cs
+@@ -36,7 +36,9 @@ public sealed class CastleSiegeTributeWithdrawAction
+                 }
+                 else
+                 {
+-                    if (amount is > 0 and <= int.MaxValue
++                    // During a requested battle, nothing of the economy is stored, so the money would come back with a canceled one.
++                    if (context.RequestedBattle is null
++                        && amount is > 0 and <= int.MaxValue
+                         && amount <= context.SiegeData.TributeMoney
+                         && player.TryAddMoney((int)amount))
+                     {
+diff --git a/src/GameLogic/CastleSiege/CastleSiegeAdministration.cs b/src/GameLogic/CastleSiege/CastleSiegeAdministration.cs
+index a644a663c9966575095e33644559973a4d9a153c..10732610591e7c15d9be147c555a6d20ea864c68 100644
+--- a/src/GameLogic/CastleSiege/CastleSiegeAdministration.cs
++++ b/src/GameLogic/CastleSiege/CastleSiegeAdministration.cs
+@@ -152,7 +152,7 @@ public sealed class CastleSiegeAdministration
+                 return CastleSiegeAdministrationResult.Failed(CastleSiegeAdministrationError.NotInitialized);
+             }
+ 
+-            if (context.CurrentState == CastleSiegeState.Start)
++            if (context.CurrentState == CastleSiegeState.Start || context.RequestedBattle is not null)
+             {
+                 return CastleSiegeAdministrationResult.Failed(CastleSiegeAdministrationError.OwnerChangeDuringBattle);
+             }
+@@ -268,7 +268,7 @@ public sealed class CastleSiegeAdministration
+                 return CastleSiegeAdministrationResult.Failed(CastleSiegeAdministrationError.NotInitialized);
+             }
+ 
+-            if (context.CurrentState == CastleSiegeState.Start)
++            if (context.CurrentState == CastleSiegeState.Start || context.RequestedBattle is not null)
+             {
+                 return CastleSiegeAdministrationResult.Failed(CastleSiegeAdministrationError.TaxChangeDuringBattle);
+             }
+@@ -308,7 +308,7 @@ public sealed class CastleSiegeAdministration
+                 return CastleSiegeAdministrationResult.Failed(CastleSiegeAdministrationError.NotInitialized);
+             }
+ 
+-            if (context.CurrentState == CastleSiegeState.Start)
++            if (context.CurrentState == CastleSiegeState.Start || context.RequestedBattle is not null)
+             {
+                 return CastleSiegeAdministrationResult.Failed(CastleSiegeAdministrationError.TributeClearDuringBattle);
+             }
+diff --git a/src/GameLogic/CastleSiege/CastleSiegeBattleNotifier.cs b/src/GameLogic/CastleSiege/CastleSiegeBattleNotifier.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..eae7e6c62f4ba16d65793cf748f00006dcc54c58
+--- /dev/null
++++ b/src/GameLogic/CastleSiege/CastleSiegeBattleNotifier.cs
+@@ -0,0 +1,44 @@
++// <copyright file="CastleSiegeBattleNotifier.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.CastleSiege;
++
++using MUnique.OpenMU.DataModel.Configuration;
++using MUnique.OpenMU.GameLogic.Views.CastleSiege;
++
++/// <summary>
++/// Tells the game clients whether the Castle Siege battle is going on.
++/// </summary>
++internal static class CastleSiegeBattleNotifier
++{
++    /// <summary>
++    /// Sends the current state of the battle to a player.
++    /// </summary>
++    /// <param name="context">The Castle Siege context.</param>
++    /// <param name="player">The player.</param>
++    /// <param name="utcNow">The current time.</param>
++    internal static ValueTask SynchronizePlayerAsync(CastleSiegeContext context, Player player, DateTime utcNow)
++    {
++        var isOngoing = context.CurrentState == CastleSiegeState.Start;
++        var remainingTime = context.GetRemainingTime(utcNow);
++        return player.InvokeViewPlugInAsync<ICastleSiegeBattleStatePlugIn>(p => p.ShowBattleStateAsync(isOngoing, remainingTime));
++    }
++
++    /// <summary>
++    /// Sends the current state of the battle to all players on the Castle Siege map. Those who left the map during
++    /// the battle have to know about its end, too.
++    /// </summary>
++    /// <param name="context">The Castle Siege context.</param>
++    /// <param name="utcNow">The current time.</param>
++    internal static async ValueTask BroadcastAsync(CastleSiegeContext context, DateTime utcNow)
++    {
++        IEnumerable<Player> players = context.CurrentState == CastleSiegeState.Start
++            ? context.GetSiegePlayers()
++            : await context.GameContext.GetPlayersAsync().ConfigureAwait(false);
++        foreach (var player in players.Where(player => player.PlayerState.CurrentState == PlayerState.EnteredWorld))
++        {
++            await SynchronizePlayerAsync(context, player, utcNow).ConfigureAwait(false);
++        }
++    }
++}
+diff --git a/src/GameLogic/CastleSiege/CastleSiegeBattleStartResult.cs b/src/GameLogic/CastleSiege/CastleSiegeBattleStartResult.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..3ac847f3d484173a0e4b7a900378da13f6c26871
+--- /dev/null
++++ b/src/GameLogic/CastleSiege/CastleSiegeBattleStartResult.cs
+@@ -0,0 +1,31 @@
++// <copyright file="CastleSiegeBattleStartResult.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.CastleSiege;
++
++/// <summary>
++/// The result of <see cref="CastleSiegePlugIn.StartBattleAsync"/>.
++/// </summary>
++internal enum CastleSiegeBattleStartResult
++{
++    /// <summary>
++    /// The preparation of the battle begins.
++    /// </summary>
++    Success,
++
++    /// <summary>
++    /// The game server has no castle siege, or it's not ready yet.
++    /// </summary>
++    NotAvailable,
++
++    /// <summary>
++    /// There already is a battle, or the one of the weekly schedule is about to begin and has attackers.
++    /// </summary>
++    BattleIsOngoing,
++
++    /// <summary>
++    /// One of the guilds doesn't exist, or both are in the same alliance.
++    /// </summary>
++    NoOpponents,
++}
+diff --git a/src/GameLogic/CastleSiege/CastleSiegeContext.cs b/src/GameLogic/CastleSiege/CastleSiegeContext.cs
+index e4ab624faa01fc48682f67ec5746474853321989..5d76243d4b0fddba5c70f41462839376f6aae982 100644
+--- a/src/GameLogic/CastleSiege/CastleSiegeContext.cs
++++ b/src/GameLogic/CastleSiege/CastleSiegeContext.cs
+@@ -28,6 +28,7 @@ public class CastleSiegeContext : IEventStateProvider
+     private readonly System.Collections.Concurrent.ConcurrentDictionary<Player, byte> _siegeMapPlayers = new();
+     private readonly System.Collections.Concurrent.ConcurrentDictionary<uint, CastleSiegeLifeStone> _lifeStones = new();
+     private int _requestedState = -1;
++    private GameMapTerrain? _siegeTerrain;
+ 
+     /// <summary>
+     /// Initializes a new instance of the <see cref="CastleSiegeContext"/> class.
+@@ -141,11 +142,24 @@ public class CastleSiegeContext : IEventStateProvider
+     /// </summary>
+     public TimeSpan RemainingTime => this.GetRemainingTime(this._timeProvider.GetUtcNow().UtcDateTime);
+ 
++    /// <summary>
++    /// Gets a value indicating whether the owner of the castle is selected as its defender. It isn't when the castle was
++    /// taken in a requested battle, after the guilds of the weekly siege were selected.
++    /// </summary>
++    internal bool IsOwnerDefending
++        => this.SiegeData is not { IsOccupied: true, OwnerGuildId: { } ownerGuildId }
++           || this.FinalGuildList.GetValueOrDefault(ownerGuildId)?.Side == CastleSiegeJoinSide.Defense;
++
+     /// <summary>
+     /// Gets a snapshot of the Life Stones which are currently placed by participating guilds.
+     /// </summary>
+     internal IReadOnlyCollection<CastleSiegeLifeStone> LifeStones => this._lifeStones.Values.ToArray();
+ 
++    /// <summary>
++    /// Gets or sets the battle which is held on request instead of the weekly schedule, or <c>null</c> if there is none.
++    /// </summary>
++    internal CastleSiegeRequestedBattle? RequestedBattle { get; set; }
++
+     /// <summary>
+     /// Gets or sets the player whose active Crown attempt was announced to the client.
+     /// </summary>
+@@ -343,7 +357,7 @@ public class CastleSiegeContext : IEventStateProvider
+     /// </summary>
+     public async ValueTask SaveOwnerAsync()
+     {
+-        if (this.SiegeData is null)
++        if (this.SiegeData is null || this.RequestedBattle is { IsCaptured: null })
+         {
+             return;
+         }
+@@ -363,7 +377,7 @@ public class CastleSiegeContext : IEventStateProvider
+     /// <returns>A task that represents the asynchronous save operation.</returns>
+     public async ValueTask SaveFinalGuildListAsync()
+     {
+-        if (this.SiegeData is null)
++        if (this.SiegeData is null || this.RequestedBattle is not null)
+         {
+             return;
+         }
+@@ -400,7 +414,7 @@ public class CastleSiegeContext : IEventStateProvider
+     /// </summary>
+     public async ValueTask SaveNpcStatesAsync()
+     {
+-        if (this.SiegeData is null)
++        if (this.SiegeData is null || this.RequestedBattle is not null)
+         {
+             return;
+         }
+@@ -460,6 +474,58 @@ public class CastleSiegeContext : IEventStateProvider
+         this.RegisteredGuilds.Clear();
+     }
+ 
++    /// <summary>
++    /// Keeps the owner and the structures of the castle, so that they can be restored after the requested battle.
++    /// </summary>
++    /// <param name="battle">The requested battle.</param>
++    internal void KeepStateBeforeBattle(CastleSiegeRequestedBattle battle)
++    {
++        battle.FormerData = new CastleSiegeData();
++        CopyScalarState(this.SiegeData!, battle.FormerData);
++        battle.FormerNpcStates = this.SiegeData!.NpcStates.Select(source =>
++        {
++            var state = new CastleSiegeNpcState();
++            CopyNpcState(source, state);
++            return state;
++        }).ToList();
++    }
++
++    /// <summary>
++    /// Gives the taxes and the tribute back to the owner before the requested battle, who handed the castle over for it
++    /// and took it back.
++    /// </summary>
++    /// <param name="battle">The requested battle.</param>
++    internal void RestoreEconomyOfReturningOwner(CastleSiegeRequestedBattle battle)
++    {
++        if (battle.FormerData is { IsOccupied: true, OwnerGuildId: { } formerOwnerId } formerData
++            && formerOwnerId != battle.InitialOwnerGuildId
++            && formerOwnerId == this.SiegeData?.OwnerGuildId)
++        {
++            CopyScalarState(formerData, this.SiegeData);
++        }
++    }
++
++    /// <summary>
++    /// Restores the structures of the castle after the requested battle, and the owner if nobody won it.
++    /// </summary>
++    /// <param name="battle">The requested battle.</param>
++    internal void RestoreStateBeforeBattle(CastleSiegeRequestedBattle battle)
++    {
++        if (battle is { IsCaptured: null, FormerData: { } formerData })
++        {
++            CopyScalarState(formerData, this.SiegeData!);
++        }
++
++        var formerStates = battle.FormerNpcStates.ToDictionary(GetNpcKey);
++        foreach (var state in this.SiegeData!.NpcStates)
++        {
++            if (formerStates.TryGetValue(GetNpcKey(state), out var formerState))
++            {
++                CopyNpcState(formerState, state);
++            }
++        }
++    }
++
+     /// <summary>
+     /// Loads the Lord's Mix count and its date from the database into <see cref="SiegeData"/>, because the game server
+     /// which counted the last mix may be another one.
+@@ -725,6 +791,17 @@ public class CastleSiegeContext : IEventStateProvider
+     /// <returns>The gate of the side's respawn area, or <see langword="null"/> if the side has none.</returns>
+     internal ExitGate? GetRespawnGate(CastleSiegeJoinSide side)
+     {
++        var gateOfBattle = side switch
++        {
++            CastleSiegeJoinSide.Defense => this.RequestedBattle?.DefenseRespawnGate,
++            CastleSiegeJoinSide.Attack1 or CastleSiegeJoinSide.Attack2 or CastleSiegeJoinSide.Attack3 => this.RequestedBattle?.AttackRespawnGate,
++            _ => null,
++        };
++        if (gateOfBattle is not null)
++        {
++            return gateOfBattle;
++        }
++
+         var area = side switch
+         {
+             CastleSiegeJoinSide.Defense => this.Configuration.DefenseRespawnArea,
+@@ -736,7 +813,7 @@ public class CastleSiegeContext : IEventStateProvider
+             return null;
+         }
+ 
+-        return new ExitGate
++        var gate = new ExitGate
+         {
+             Map = siegeMap,
+             X1 = area.X1,
+@@ -745,6 +822,18 @@ public class CastleSiegeContext : IEventStateProvider
+             Y2 = area.Y2,
+             Direction = Direction.South,
+         };
++
++        // Nobody can stand on some tiles of the area. Who lands on one of them is brought to the safezone of the map,
++        // which is where the attackers start.
++        this._siegeTerrain ??= new GameMapTerrain(siegeMap);
++        var places = gate.GetPossibleLandingPoints().Where(point => this._siegeTerrain.WalkMap[point.X, point.Y]).ToList();
++        if (places.Count > 0)
++        {
++            var place = places[Rand.NextInt(0, places.Count)];
++            (gate.X1, gate.X2, gate.Y1, gate.Y2) = (place.X, place.X, place.Y, place.Y);
++        }
++
++        return gate;
+     }
+ 
+     /// <summary>
+diff --git a/src/GameLogic/CastleSiege/CastleSiegeGuildSelector.cs b/src/GameLogic/CastleSiege/CastleSiegeGuildSelector.cs
+index 5ec46968a961814eafc3e5c589c5776301437057..e333a768b5d51422ecc4384a8f4bfa22fcf87d86 100644
+--- a/src/GameLogic/CastleSiege/CastleSiegeGuildSelector.cs
++++ b/src/GameLogic/CastleSiege/CastleSiegeGuildSelector.cs
+@@ -135,6 +135,37 @@ public static class CastleSiegeGuildSelector
+         await context.SaveFinalGuildListAsync().ConfigureAwait(false);
+     }
+ 
++    /// <summary>
++    /// Selects the alliances of the two guilds which fight a requested battle against each other.
++    /// </summary>
++    /// <param name="context">The Castle Siege context.</param>
++    /// <param name="gameServerContext">The context of the game server.</param>
++    /// <param name="battle">The requested battle.</param>
++    /// <returns><c>true</c>, if both sides exist; otherwise, <c>false</c>.</returns>
++    internal static async ValueTask<bool> SelectGuildsAsync(CastleSiegeContext context, IGameServerContext gameServerContext, CastleSiegeRequestedBattle battle)
++    {
++        context.FinalGuildList.Clear();
++        return await AddAsync(battle.DefendingGuildId, CastleSiegeJoinSide.Defense).ConfigureAwait(false)
++               && await AddAsync(battle.AttackingGuildId, CastleSiegeJoinSide.Attack1).ConfigureAwait(false);
++
++        async ValueTask<bool> AddAsync(uint guildId, CastleSiegeJoinSide side)
++        {
++            var guildServer = gameServerContext.GuildServer;
++            foreach (var guild in await guildServer.GetAllianceGuildsAsync(guildId).ConfigureAwait(false))
++            {
++                if (await guildServer.IsAllianceMasterAsync(guild.Id).ConfigureAwait(false))
++                {
++                    guildId = guild.Id;
++                    break;
++                }
++            }
++
++            return await guildServer.GetPersistentGuildIdAsync(guildId).ConfigureAwait(false) is { } persistentGuildId
++                   && await guildServer.GetGuildAsync(guildId).ConfigureAwait(false) is { Name: { Length: > 0 } guildName }
++                   && await AddGuildAndAllianceAsync(context, gameServerContext, guildId, persistentGuildId, guildName, side, 0).ConfigureAwait(false);
++        }
++    }
++
+     private static CastleSiegeGuildParticipant CreateParticipant(
+         uint runtimeGuildId,
+         Guid persistentGuildId,
+diff --git a/src/GameLogic/CastleSiege/CastleSiegeNpcController.cs b/src/GameLogic/CastleSiege/CastleSiegeNpcController.cs
+index ced0b0beabc081ff6e1e0be951bcec3ac42ad833..859ee07d8d8d4acf0c1db450a738d622fe7bf890 100644
+--- a/src/GameLogic/CastleSiege/CastleSiegeNpcController.cs
++++ b/src/GameLogic/CastleSiege/CastleSiegeNpcController.cs
+@@ -212,6 +212,36 @@ public sealed class CastleSiegeNpcController
+         }
+     }
+ 
++    /// <summary>
++    /// Restores all defense structures, also the destroyed ones. They appear with the next <see cref="PrepareAsync"/>.
++    /// </summary>
++    /// <param name="healthPercent">The health of the structures, in percent of their maximum.</param>
++    /// <returns>A task that represents the asynchronous operation.</returns>
++    internal async ValueTask RebuildStructuresAsync(int healthPercent)
++    {
++        await this.DespawnAllAsync().ConfigureAwait(false);
++        foreach (var runtime in this.GetRuntimeSnapshot())
++        {
++            if (runtime.PersistedState is { } state)
++            {
++                state.CurrentHp = Math.Max(1, (int)((long)this.GetMaximumHealth(runtime) * healthPercent / 100));
++                runtime.IsAlive = true;
++            }
++        }
++    }
++
++    /// <summary>
++    /// Forgets the state of the defense structures, so that it's taken from the siege data when they're needed again.
++    /// They have to be despawned already.
++    /// </summary>
++    internal void ForgetStructures()
++    {
++        lock (this._runtimeLock)
++        {
++            this._context.ActiveNpcs.Clear();
++        }
++    }
++
+     /// <summary>
+     /// Determines whether the straight line between two points crosses the area of a closed gate.
+     /// </summary>
+diff --git a/src/GameLogic/CastleSiege/CastleSiegePlugIn.RequestedBattle.cs b/src/GameLogic/CastleSiege/CastleSiegePlugIn.RequestedBattle.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..9208ea5101b3ae3277a89e53c4ba3f419fe02812
+--- /dev/null
++++ b/src/GameLogic/CastleSiege/CastleSiegePlugIn.RequestedBattle.cs
+@@ -0,0 +1,215 @@
++// <copyright file="CastleSiegePlugIn.RequestedBattle.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.CastleSiege;
++
++using MUnique.OpenMU.DataModel.Configuration;
++using MUnique.OpenMU.GameLogic.PlugIns;
++using MUnique.OpenMU.PlugIns;
++
++/// <content>
++/// The battles which are held on request, independently of the weekly schedule.
++/// </content>
++public partial class CastleSiegePlugIn
++{
++    /// <summary>
++    /// How long the result of a requested battle is shown, until the weekly cycle goes on.
++    /// </summary>
++    private static readonly TimeSpan RequestedBattleResultDuration = TimeSpan.FromSeconds(10);
++
++    /// <summary>
++    /// Starts the preparation of a battle between two alliances right away. Neither a registration nor
++    /// signs of lord are required, and the ones of the weekly cycle are kept.
++    /// </summary>
++    /// <param name="gameContext">The game context.</param>
++    /// <param name="battle">The battle.</param>
++    /// <returns>The result.</returns>
++    internal async ValueTask<CastleSiegeBattleStartResult> StartBattleAsync(IGameContext gameContext, CastleSiegeRequestedBattle battle)
++    {
++        if (this.GetContext(gameContext) is not { Configuration.Enabled: true } context
++            || gameContext is not IGameServerContext gameServerContext)
++        {
++            return CastleSiegeBattleStartResult.NotAvailable;
++        }
++
++        var logger = gameContext.LoggerFactory.CreateLogger(this.GetType().Name);
++        await context.ExecutionLock.WaitAsync().ConfigureAwait(false);
++        try
++        {
++            if (!context.IsInitialized)
++            {
++                return CastleSiegeBattleStartResult.NotAvailable;
++            }
++
++            // Without attackers, the weekly battle can't be decided, so there is nothing to disturb.
++            if (context.RequestedBattle is not null
++                || (context.CurrentState is CastleSiegeState.Ready or CastleSiegeState.Start or CastleSiegeState.End
++                    && context.FinalGuildList.Values.Any(guild => guild.Side is not (CastleSiegeJoinSide.None or CastleSiegeJoinSide.Defense))))
++            {
++                return CastleSiegeBattleStartResult.BattleIsOngoing;
++            }
++
++            // Everything comes back from the database after the battle.
++            await context.SaveOwnerAsync().ConfigureAwait(false);
++            await context.SaveNpcStatesAsync().ConfigureAwait(false);
++            context.KeepStateBeforeBattle(battle);
++            context.RequestedBattle = battle;
++            try
++            {
++                if (!await CastleSiegeGuildSelector.SelectGuildsAsync(context, gameServerContext, battle).ConfigureAwait(false))
++                {
++                    await this.ReturnToScheduleAsync(context, logger).ConfigureAwait(false);
++                    return CastleSiegeBattleStartResult.NoOpponents;
++                }
++
++                await context.NpcController.RebuildStructuresAsync(battle.StructureHealthPercent).ConfigureAwait(false);
++                await HandOverCastleAsync(context, battle).ConfigureAwait(false);
++                var utcNow = this._timeProvider.GetUtcNow().UtcDateTime;
++                await this.ChangeStateAsync(context, new(CastleSiegeState.Ready, utcNow, utcNow + battle.Preparation), logger).ConfigureAwait(false);
++            }
++            catch
++            {
++                await this.ReturnToScheduleAsync(context, logger).ConfigureAwait(false);
++                throw;
++            }
++
++            return CastleSiegeBattleStartResult.Success;
++        }
++        finally
++        {
++            context.ExecutionLock.Release();
++        }
++    }
++
++    /// <summary>
++    /// Cancels a requested battle, so that nobody wins it, and the castle goes back to its former owner.
++    /// </summary>
++    /// <param name="gameContext">The game context.</param>
++    /// <param name="battle">The battle.</param>
++    /// <returns><c>true</c>, if the battle was still going on.</returns>
++    internal async ValueTask<bool> CancelBattleAsync(IGameContext gameContext, CastleSiegeRequestedBattle battle)
++    {
++        if (this.GetContext(gameContext) is not { } context)
++        {
++            return false;
++        }
++
++        await context.ExecutionLock.WaitAsync().ConfigureAwait(false);
++        try
++        {
++            if (!ReferenceEquals(context.RequestedBattle, battle))
++            {
++                return false;
++            }
++
++            await this.ReturnToScheduleAsync(context, gameContext.LoggerFactory.CreateLogger(this.GetType().Name)).ConfigureAwait(false);
++            return true;
++        }
++        finally
++        {
++            context.ExecutionLock.Release();
++        }
++    }
++
++    /// <summary>
++    /// Makes the defenders the owner of the castle.
++    /// </summary>
++    private static async ValueTask HandOverCastleAsync(CastleSiegeContext context, CastleSiegeRequestedBattle battle)
++    {
++        var defender = context.FinalGuildList.Values.First(guild => guild.Side == CastleSiegeJoinSide.Defense && guild.IsAllianceMaster);
++        battle.InitialOwnerGuildId = defender.PersistentGuildId;
++        if (CastleSiegeCrownMechanics.ApplyOwner(context, defender.PersistentGuildId))
++        {
++            await CastleSiegeEconomyNotifier.BroadcastTaxRatesAsync(context).ConfigureAwait(false);
++        }
++
++        context.InitializeBattleOwner();
++    }
++
++    /// <summary>
++    /// Ends the battle on the castle siege map: the structures disappear, and nobody has a side anymore.
++    /// </summary>
++    private static async ValueTask ClearBattleAsync(CastleSiegeContext context)
++    {
++        await context.SetPlayerJoinSideAsync().ConfigureAwait(false);
++        context.ClearPlayerJoinSides();
++        context.ParticipantTracking.Clear();
++        await context.NpcController.DespawnAllAsync().ConfigureAwait(false);
++        context.MiddleOwnerGuildId = null;
++        context.CrownUser = null;
++        context.PreviousCrownUser = null;
++        Array.Clear(context.SwitchUsers);
++        context.CrownAccumulatedTime = TimeSpan.Zero;
++        context.IsCrownAvailable = false;
++        context.LastCrownUpdateUtc = DateTime.MinValue;
++        context.LastBroadcastSwitchInfos.Clear();
++        context.LastBroadcastCrownAvailability = null;
++        context.NextParticipantUpdateUtc = DateTime.MaxValue;
++        context.NextMiniMapUpdateUtc = DateTime.MaxValue;
++    }
++
++    private async ValueTask AdvanceRequestedBattleAsync(CastleSiegeContext context, CastleSiegeRequestedBattle battle, DateTime utcNow, ILogger logger)
++    {
++        switch (context.CurrentState)
++        {
++            case CastleSiegeState.Ready:
++                await this.ChangeStateAsync(context, new(CastleSiegeState.Start, utcNow, utcNow + battle.Duration), logger).ConfigureAwait(false);
++                break;
++            case CastleSiegeState.Start:
++                battle.IsCaptured = context.MiddleOwnerGuildId != battle.InitialOwnerGuildId;
++                context.RestoreEconomyOfReturningOwner(battle);
++                await this.ChangeStateAsync(context, new(CastleSiegeState.End, utcNow, utcNow + RequestedBattleResultDuration), logger).ConfigureAwait(false);
++                break;
++            default:
++                await this.ReturnToScheduleAsync(context, logger).ConfigureAwait(false);
++                break;
++        }
++    }
++
++    /// <summary>
++    /// Forgets the requested battle and continues the weekly cycle like after a start of the server.
++    /// </summary>
++    private async ValueTask ReturnToScheduleAsync(CastleSiegeContext context, ILogger logger)
++    {
++        var previousState = context.CurrentState;
++        await this.DiscardRequestedBattleAsync(context).ConfigureAwait(false);
++
++        var utcNow = this._timeProvider.GetUtcNow().UtcDateTime;
++        context.SetPeriod(context.Schedule.GetCurrentEventPeriod(utcNow));
++        await CleanUpMissedCycleEndAsync(context, logger).ConfigureAwait(false);
++        if (context.CurrentState == CastleSiegeState.End)
++        {
++            // The beginning of this state passed during the requested battle.
++            await ResetLordsMixCountAsync(context).ConfigureAwait(false);
++        }
++
++        this.ConfigureNotifications(context, utcNow);
++        await this.OnEnterStateAsync(context, true, false).ConfigureAwait(false);
++        await this.BroadcastStateUpdateAsync(context).ConfigureAwait(false);
++        logger.LogInformation(
++            "The requested Castle Siege battle is over. The weekly cycle goes on in state {state}, which ends at {stateEndUtc}.",
++            context.CurrentState,
++            context.StateEndTimeUtc);
++        await context.GameContext.PlugInManager.NotifyPlugInsAsync<ICastleSiegeStateChangedPlugIn>(
++            p => p.CastleSiegeStateChangedAsync(context.GameContext, context, previousState),
++            logger).ConfigureAwait(false);
++    }
++
++    private async ValueTask DiscardRequestedBattleAsync(CastleSiegeContext context)
++    {
++        if (context.RequestedBattle is not { } battle)
++        {
++            return;
++        }
++
++        await context.KillAllLifeStonesAsync().ConfigureAwait(false);
++        context.FinalGuildList.Clear();
++        await ClearBattleAsync(context).ConfigureAwait(false);
++        context.NpcController.ForgetStructures();
++        context.RestoreStateBeforeBattle(battle);
++        await context.LoadAsync().ConfigureAwait(false);
++        context.RequestedBattle = null;
++        await CastleSiegeEconomyNotifier.BroadcastTaxRatesAsync(context).ConfigureAwait(false);
++    }
++}
+diff --git a/src/GameLogic/CastleSiege/CastleSiegePlugIn.cs b/src/GameLogic/CastleSiege/CastleSiegePlugIn.cs
+index 07234de04940099f391751b5e8d214ecc2f266e6..052871f012b9b1138737f9d653816d0a50f1cc2f 100644
+--- a/src/GameLogic/CastleSiege/CastleSiegePlugIn.cs
++++ b/src/GameLogic/CastleSiege/CastleSiegePlugIn.cs
+@@ -26,7 +26,7 @@ using MUnique.OpenMU.PlugIns;
+ [PlugIn]
+ [Display(Name = nameof(PlugInResources.CastleSiegePlugIn_Name), Description = nameof(PlugInResources.CastleSiegePlugIn_Description), ResourceType = typeof(PlugInResources))]
+ [Guid("B7F62FA9-59E6-49E9-B499-0358A14957CF")]
+-public class CastleSiegePlugIn : IPeriodicTaskPlugIn, IObjectAddedToMapPlugIn, IObjectRemovedFromMapPlugIn, IPlayerStateChangedPlugIn, IPlayerSpawnGateSelectionPlugIn, IPlayerKillPenaltyExemptionPlugIn, IPlayerTeleportRestrictionPlugIn, IPlayerAttackRestrictionPlugIn, IWarpGateEnteringPlugIn
++public partial class CastleSiegePlugIn : IPeriodicTaskPlugIn, IObjectAddedToMapPlugIn, IObjectRemovedFromMapPlugIn, IPlayerStateChangedPlugIn, IPlayerSpawnGateSelectionPlugIn, IPlayerKillPenaltyExemptionPlugIn, IPlayerTeleportRestrictionPlugIn, IPlayerAttackRestrictionPlugIn, IWarpGateEnteringPlugIn
+ {
+     private static readonly TimeSpan EconomySaveInterval = TimeSpan.FromSeconds(30);
+     private static readonly TimeSpan NpcSaveInterval = TimeSpan.FromMinutes(2);
+@@ -71,6 +71,10 @@ public class CastleSiegePlugIn : IPeriodicTaskPlugIn, IObjectAddedToMapPlugIn, I
+         {
+             context.TrackPlayer(player, map);
+             await this.SynchronizePlayerAsync(player, map, context).ConfigureAwait(false);
++            if (context.Configuration.CastleSiegeMapDefinition?.Number == map.Definition.Number)
++            {
++                await CastleSiegeBattleNotifier.SynchronizePlayerAsync(context, player, this._timeProvider.GetUtcNow().UtcDateTime).ConfigureAwait(false);
++            }
+         }
+     }
+ 
+@@ -297,7 +301,7 @@ public class CastleSiegePlugIn : IPeriodicTaskPlugIn, IObjectAddedToMapPlugIn, I
+                 await CleanUpMissedCycleEndAsync(context, logger).ConfigureAwait(false);
+                 context.NextEconomySaveUtc = utcNow + EconomySaveInterval;
+                 this.ConfigureNotifications(context, utcNow);
+-                await this.OnEnterStateAsync(context, true).ConfigureAwait(false);
++                await this.OnEnterStateAsync(context, true, true).ConfigureAwait(false);
+                 await CastleSiegeEconomyNotifier.BroadcastTaxRatesAsync(context).ConfigureAwait(false);
+                 await this.BroadcastStateUpdateAsync(context).ConfigureAwait(false);
+                 logger.LogInformation(
+@@ -312,6 +316,7 @@ public class CastleSiegePlugIn : IPeriodicTaskPlugIn, IObjectAddedToMapPlugIn, I
+             {
+                 // A context-specific request takes precedence and consumes a simultaneous global request for this context.
+                 context.LastForceRequestVersion = forceRequestVersion;
++                await this.DiscardRequestedBattleAsync(context).ConfigureAwait(false);
+                 await this.ChangeStateAsync(context, context.Schedule.CreatePeriod(requestedState, utcNow), logger).ConfigureAwait(false);
+             }
+ 
+@@ -319,6 +324,7 @@ public class CastleSiegePlugIn : IPeriodicTaskPlugIn, IObjectAddedToMapPlugIn, I
+             {
+                 context.LastForceRequestVersion = forceRequestVersion;
+                 var forcedState = (CastleSiegeState)Volatile.Read(ref this._forcedState);
++                await this.DiscardRequestedBattleAsync(context).ConfigureAwait(false);
+                 await this.ChangeStateAsync(context, context.Schedule.CreatePeriod(forcedState, utcNow), logger).ConfigureAwait(false);
+             }
+ 
+@@ -336,15 +342,15 @@ public class CastleSiegePlugIn : IPeriodicTaskPlugIn, IObjectAddedToMapPlugIn, I
+     }
+ 
+     /// <summary>
+-    /// Broadcasts a state update to players on the Castle Siege map.
++    /// Broadcasts whether the battle is going on, after the state changed.
+     /// </summary>
+     /// <param name="context">The Castle Siege context.</param>
+-    /// <remarks>The packet-backed implementation is added with the Castle Siege network view phase.</remarks>
+-    protected virtual ValueTask BroadcastStateUpdateAsync(CastleSiegeContext context) => ValueTask.CompletedTask;
++    protected virtual ValueTask BroadcastStateUpdateAsync(CastleSiegeContext context)
++        => CastleSiegeBattleNotifier.BroadcastAsync(context, this._timeProvider.GetUtcNow().UtcDateTime);
+ 
+     /// <summary>
+     /// Clears the registrations and the selected guilds of the previous cycle, if the server
+-    /// wasn't running when that cycle ended.
++    /// wasn't running when that cycle ended, or a requested battle took longer.
+     /// </summary>
+     /// <remarks>
+     /// The selected guilds are only persisted from <see cref="CastleSiegeState.Notify"/> until <see cref="CastleSiegeState.EndCycle"/>,
+@@ -360,12 +366,28 @@ public class CastleSiegePlugIn : IPeriodicTaskPlugIn, IObjectAddedToMapPlugIn, I
+         }
+ 
+         logger.LogWarning(
+-            "Castle Siege started in state {state} with {count} selected guilds of the previous cycle; the server wasn't running at its end. Clearing the registrations and selected guilds.",
++            "Castle Siege started in state {state} with {count} selected guilds of the previous cycle; its end was missed. Clearing the registrations and selected guilds.",
+             context.CurrentState,
+             context.SiegeData.Guilds.Count);
+         await context.ClearRegistrationsAsync().ConfigureAwait(false);
+         context.FinalGuildList.Clear();
+         await context.SaveFinalGuildListAsync().ConfigureAwait(false);
++        context.MiddleOwnerGuildId = null;
++        await ResetLordsMixCountAsync(context).ConfigureAwait(false);
++    }
++
++    /// <summary>
++    /// Lets the owner of the new cycle use the Lord's Mix again, if it's limited per cycle.
++    /// </summary>
++    private static async ValueTask ResetLordsMixCountAsync(CastleSiegeContext context)
++    {
++        if (context.Configuration.LordsMixLimitPeriod != LordsMixLimitPeriod.SiegeCycle)
++        {
++            return;
++        }
++
++        context.SiegeData.LordsMixCount = 0;
++        await context.SaveLordsMixCountAsync().ConfigureAwait(false);
+     }
+ 
+     private static TimeSpan? GetNotificationInterval(CastleSiegeState state)
+@@ -458,6 +480,12 @@ public class CastleSiegePlugIn : IPeriodicTaskPlugIn, IObjectAddedToMapPlugIn, I
+         var maximumTransitions = context.Schedule.Count + 1;
+         for (var transition = 0; context.StateEndTimeUtc <= utcNow && transition < maximumTransitions; transition++)
+         {
++            if (context.RequestedBattle is { } battle)
++            {
++                await this.AdvanceRequestedBattleAsync(context, battle, utcNow, logger).ConfigureAwait(false);
++                continue;
++            }
++
+             var nextState = context.Schedule.GetNextState(context.CurrentState);
+             var nextPeriod = context.Schedule.CreatePeriod(nextState, context.StateEndTimeUtc);
+             await this.ChangeStateAsync(context, nextPeriod, logger).ConfigureAwait(false);
+@@ -480,7 +508,7 @@ public class CastleSiegePlugIn : IPeriodicTaskPlugIn, IObjectAddedToMapPlugIn, I
+ 
+         context.SetPeriod(period);
+         this.ConfigureNotifications(context, period.StartUtc);
+-        await this.OnEnterStateAsync(context, false).ConfigureAwait(false);
++        await this.OnEnterStateAsync(context, false, true).ConfigureAwait(false);
+         if (period.State != CastleSiegeState.End)
+         {
+             await context.SaveOwnerAsync().ConfigureAwait(false);
+@@ -514,7 +542,7 @@ public class CastleSiegePlugIn : IPeriodicTaskPlugIn, IObjectAddedToMapPlugIn, I
+         context.SentReadyCountdownMinutes.Clear();
+     }
+ 
+-    private async ValueTask OnEnterStateAsync(CastleSiegeContext context, bool isStartup)
++    private async ValueTask OnEnterStateAsync(CastleSiegeContext context, bool isStartup, bool isAnnounced)
+     {
+         switch (context.CurrentState)
+         {
+@@ -528,17 +556,14 @@ public class CastleSiegePlugIn : IPeriodicTaskPlugIn, IObjectAddedToMapPlugIn, I
+                     await context.LoadAsync().ConfigureAwait(false);
+                 }
+ 
+-                await this.SendStateNotificationAsync(context).ConfigureAwait(false);
+                 break;
+             case CastleSiegeState.RegisterMark:
+-                await this.SendStateNotificationAsync(context).ConfigureAwait(false);
+                 break;
+             case CastleSiegeState.Notify:
+                 await CastleSiegeGuildSelector.SelectGuildsAsync(context).ConfigureAwait(false);
+-                await this.SendStateNotificationAsync(context).ConfigureAwait(false);
+                 break;
+             case CastleSiegeState.Ready:
+-                if (context.FinalGuildList.IsEmpty)
++                if (context.FinalGuildList.IsEmpty || !context.IsOwnerDefending)
+                 {
+                     await CastleSiegeGuildSelector.SelectGuildsAsync(context).ConfigureAwait(false);
+                 }
+@@ -548,7 +573,7 @@ public class CastleSiegePlugIn : IPeriodicTaskPlugIn, IObjectAddedToMapPlugIn, I
+                 await context.SetPlayerJoinSideAsync().ConfigureAwait(false);
+                 break;
+             case CastleSiegeState.Start:
+-                if (context.FinalGuildList.IsEmpty)
++                if (context.FinalGuildList.IsEmpty || !context.IsOwnerDefending)
+                 {
+                     await CastleSiegeGuildSelector.SelectGuildsAsync(context).ConfigureAwait(false);
+                 }
+@@ -581,17 +606,25 @@ public class CastleSiegePlugIn : IPeriodicTaskPlugIn, IObjectAddedToMapPlugIn, I
+                 context.NextMiniMapUpdateUtc = utcNow + MiniMapUpdateInterval;
+                 break;
+             case CastleSiegeState.End:
+-                if (!isStartup && context.Configuration.LordsMixLimitPeriod == LordsMixLimitPeriod.SiegeCycle)
++                if (!isStartup && context.RequestedBattle is null)
++                {
++                    await ResetLordsMixCountAsync(context).ConfigureAwait(false);
++                }
++
++                if (isStartup && !context.IsOwnerDefending)
+                 {
+-                    // The owner of the new cycle may use the Lord's Mix again.
+-                    context.SiegeData.LordsMixCount = 0;
+-                    await context.SaveLordsMixCountAsync().ConfigureAwait(false);
++                    // Otherwise, a castle which was just taken in a requested battle would go back to its former owner.
++                    await CastleSiegeGuildSelector.SelectGuildsAsync(context).ConfigureAwait(false);
+                 }
+ 
+                 await CastleSiegeCrownMechanics.CheckResultAsync(context).ConfigureAwait(false);
+                 if (!isStartup)
+                 {
+-                    await CastleSiegeParticipantTracker.AwardRewardsAsync(context).ConfigureAwait(false);
++                    if (context.RequestedBattle is null)
++                    {
++                        await CastleSiegeParticipantTracker.AwardRewardsAsync(context).ConfigureAwait(false);
++                    }
++
+                     context.ParticipantTracking.Clear();
+                 }
+ 
+@@ -602,24 +635,15 @@ public class CastleSiegePlugIn : IPeriodicTaskPlugIn, IObjectAddedToMapPlugIn, I
+                 await context.ClearRegistrationsAsync().ConfigureAwait(false);
+                 context.FinalGuildList.Clear();
+                 await context.SaveFinalGuildListAsync().ConfigureAwait(false);
+-                await context.SetPlayerJoinSideAsync().ConfigureAwait(false);
+-                context.ClearPlayerJoinSides();
+-                context.ParticipantTracking.Clear();
+-                await context.NpcController.DespawnAllAsync().ConfigureAwait(false);
+-                context.MiddleOwnerGuildId = null;
+-                context.CrownUser = null;
+-                context.PreviousCrownUser = null;
+-                Array.Clear(context.SwitchUsers);
+-                context.CrownAccumulatedTime = TimeSpan.Zero;
+-                context.IsCrownAvailable = false;
+-                context.LastCrownUpdateUtc = DateTime.MinValue;
+-                context.LastBroadcastSwitchInfos.Clear();
+-                context.LastBroadcastCrownAvailability = null;
+-                context.NextParticipantUpdateUtc = DateTime.MaxValue;
+-                context.NextMiniMapUpdateUtc = DateTime.MaxValue;
++                await ClearBattleAsync(context).ConfigureAwait(false);
+                 break;
+         }
+ 
++        if (isAnnounced && context.CurrentState is CastleSiegeState.RegisterGuild or CastleSiegeState.RegisterMark or CastleSiegeState.Notify)
++        {
++            await this.SendStateNotificationAsync(context).ConfigureAwait(false);
++        }
++
+         context.NextNpcSaveUtc = this._timeProvider.GetUtcNow().UtcDateTime + NpcSaveInterval;
+     }
+ 
+@@ -661,6 +685,10 @@ public class CastleSiegePlugIn : IPeriodicTaskPlugIn, IObjectAddedToMapPlugIn, I
+             await context.TickLifeStonesAsync(utcNow).ConfigureAwait(false);
+             await CastleSiegeSwitchMechanics.SendSwitchInfoAsync(context).ConfigureAwait(false);
+             await CastleSiegeCrownMechanics.CheckMiddleWinnerAsync(context, utcNow).ConfigureAwait(false);
++            if (context.RequestedBattle is { EndsWithCapture: true } battle && context.MiddleOwnerGuildId != battle.InitialOwnerGuildId)
++            {
++                context.StateEndTimeUtc = utcNow;
++            }
+         }
+ 
+         if (!context.IsEventRunning && context.NextNpcSaveUtc <= utcNow)
+diff --git a/src/GameLogic/CastleSiege/CastleSiegeRequestedBattle.cs b/src/GameLogic/CastleSiege/CastleSiegeRequestedBattle.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..8767255f2104a00aabdc7c6a3c3d618310e1205d
+--- /dev/null
++++ b/src/GameLogic/CastleSiege/CastleSiegeRequestedBattle.cs
+@@ -0,0 +1,84 @@
++// <copyright file="CastleSiegeRequestedBattle.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.CastleSiege;
++
++using MUnique.OpenMU.DataModel.Configuration;
++
++/// <summary>
++/// A battle which is held on request, independently of the weekly schedule and the registrations.
++/// See <see cref="CastleSiegePlugIn.StartBattleAsync"/>.
++/// </summary>
++/// <remarks>
++/// Only the owner of the castle after a decided battle is stored. When it's over, or was canceled, or the server
++/// was restarted meanwhile, the weekly cycle goes on with the registrations, the selected guilds and the
++/// structures which it had before.
++/// </remarks>
++internal sealed class CastleSiegeRequestedBattle
++{
++    /// <summary>
++    /// Gets the identifier of a guild whose alliance attacks.
++    /// </summary>
++    public required uint AttackingGuildId { get; init; }
++
++    /// <summary>
++    /// Gets the identifier of a guild whose alliance defends. It owns the castle when the battle begins.
++    /// </summary>
++    public required uint DefendingGuildId { get; init; }
++
++    /// <summary>
++    /// Gets the time between the request and the start of the battle.
++    /// </summary>
++    public required TimeSpan Preparation { get; init; }
++
++    /// <summary>
++    /// Gets the longest time which the battle takes.
++    /// </summary>
++    public required TimeSpan Duration { get; init; }
++
++    /// <summary>
++    /// Gets the health of the gates and statues at the beginning, in percent of their maximum.
++    /// </summary>
++    public int StructureHealthPercent { get; init; } = 100;
++
++    /// <summary>
++    /// Gets a value indicating whether the battle ends as soon as the attackers took the castle.
++    /// </summary>
++    public bool EndsWithCapture { get; init; } = true;
++
++    /// <summary>
++    /// Gets or sets the place at which the attackers respawn instead of their usual area. It may move while the battle goes on.
++    /// </summary>
++    public ExitGate? AttackRespawnGate { get; set; }
++
++    /// <summary>
++    /// Gets or sets the place at which the defenders respawn instead of their usual area. It may move while the battle goes on.
++    /// </summary>
++    public ExitGate? DefenseRespawnGate { get; set; }
++
++    /// <summary>
++    /// Gets or sets the check whether an attacker beside the crown seals it. Everybody does, if it's <c>null</c>.
++    /// </summary>
++    public Func<Player, bool>? CanSealCrown { get; set; }
++
++    /// <summary>
++    /// Gets or sets a value indicating whether the attackers took the castle. It's <c>null</c> as long as the battle isn't decided.
++    /// </summary>
++    public bool? IsCaptured { get; set; }
++
++    /// <summary>
++    /// Gets or sets the persistent identifier of the guild which owned the castle when the battle began.
++    /// </summary>
++    public Guid InitialOwnerGuildId { get; set; }
++
++    /// <summary>
++    /// Gets or sets the owner and the economy of the castle before the battle.
++    /// </summary>
++    public CastleSiegeData? FormerData { get; set; }
++
++    /// <summary>
++    /// Gets or sets the structures of the castle before the battle.
++    /// </summary>
++    public IReadOnlyList<CastleSiegeNpcState> FormerNpcStates { get; set; } = [];
++}
+diff --git a/src/GameLogic/CastleSiege/Intelligence/CastleSiegeCrownIntelligence.cs b/src/GameLogic/CastleSiege/Intelligence/CastleSiegeCrownIntelligence.cs
+index d3b3f0aff7447864d0857806dceca25254ebde6b..938665cce2b8db7a7a21b4c2006e5e39ecb3fbf5 100644
+--- a/src/GameLogic/CastleSiege/Intelligence/CastleSiegeCrownIntelligence.cs
++++ b/src/GameLogic/CastleSiege/Intelligence/CastleSiegeCrownIntelligence.cs
+@@ -68,7 +68,8 @@ public sealed class CastleSiegeCrownIntelligence : CastleSiegeNpcIntelligenceBas
+             .OfType<Player>()
+             .Where(player => player.IsAlive
+                              && player.CurrentMap == crown.CurrentMap
+-                             && this._context.GetPlayerJoinSide(player) is not (CastleSiegeJoinSide.None or CastleSiegeJoinSide.Defense))
++                             && this._context.GetPlayerJoinSide(player) is not (CastleSiegeJoinSide.None or CastleSiegeJoinSide.Defense)
++                             && this._context.RequestedBattle?.CanSealCrown?.Invoke(player) is not false)
+             .ToList();
+         var currentUser = this._context.CrownUser;
+         this._context.CrownUser = currentUser is not null && candidates.Contains(currentUser)
+diff --git a/src/GameLogic/Views/CastleSiege/ICastleSiegeBattleStatePlugIn.cs b/src/GameLogic/Views/CastleSiege/ICastleSiegeBattleStatePlugIn.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..ba2b9aa598b2e1cf961d76dd4f4ef1b4e2fce9fc
+--- /dev/null
++++ b/src/GameLogic/Views/CastleSiege/ICastleSiegeBattleStatePlugIn.cs
+@@ -0,0 +1,20 @@
++// <copyright file="ICastleSiegeBattleStatePlugIn.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Views.CastleSiege;
++
++/// <summary>
++/// A view which informs a player about the start and the end of the Castle Siege battle.
++/// </summary>
++public interface ICastleSiegeBattleStatePlugIn : IViewPlugIn
++{
++    /// <summary>
++    /// Shows whether the battle is going on. Only then, the game client lets the player attack the members
++    /// of the other sides like any other enemy.
++    /// </summary>
++    /// <param name="isOngoing">Whether the battle is going on.</param>
++    /// <param name="remainingTime">The remaining time of the battle.</param>
++    /// <returns>A task that represents the asynchronous show operation.</returns>
++    ValueTask ShowBattleStateAsync(bool isOngoing, TimeSpan remainingTime);
++}

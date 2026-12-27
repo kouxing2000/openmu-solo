@@ -1,0 +1,1853 @@
+diff --git a/docs/Packets/C4-F3-60-PlayerEquipmentExtended_by-server.md b/docs/Packets/C4-F3-60-PlayerEquipmentExtended_by-server.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..144c12fa49ddee405a4ec0a632ee0ff7bbd1fd83
+--- /dev/null
++++ b/docs/Packets/C4-F3-60-PlayerEquipmentExtended_by-server.md
+@@ -0,0 +1,31 @@
++# C4 F3 60 - PlayerEquipmentExtended (by server)
++
++## Is sent when
++
++The player asked for the equipment of another player with a chat command, when the client is the open source client.
++
++## Causes the following actions on the client side
++
++The client shows the equipped items of the other player in a window.
++
++## Structure
++
++| Index | Length | Data Type | Value | Description |
++|-------|--------|-----------|-------|-------------|
++| 0 | 1 |   Byte   | 0xC4  | [Packet type](PacketTypes.md) |
++| 1 | 2 |    Short   |      | Packet header - length of the packet |
++| 3 | 1 |    Byte   | 0xF3  | Packet header - packet type identifier |
++| 4 | 1 |    Byte   | 0x60  | Packet header - sub packet type identifier |
++| 5 | 10 | String |  | CharacterName |
++| 15 | 2 | ShortLittleEndian |  | Level; The level of the character including its master level. |
++| 17 | 1 | Byte |  | ItemCount |
++| 18 | StoredItem.Length * ItemCount | Array of StoredItem |  | Items |
++
++### StoredItem Structure
++
++The structure for a stored item, e.g. in the inventory or vault.
++
++| Index | Length | Data Type | Value | Description |
++|-------|--------|-----------|-------|-------------|
++| 0 | 1 | Byte |  | ItemSlot |
++| 1 |  | Binary |  | ItemData |
+\ No newline at end of file
+diff --git a/docs/Packets/ServerToClient.md b/docs/Packets/ServerToClient.md
+index 685ac1ed6e491004d7a37c3e7de206ec7e27d31f..fa1c84268ebda2883289e3f90b9173808d7ae258 100644
+--- a/docs/Packets/ServerToClient.md
++++ b/docs/Packets/ServerToClient.md
+@@ -371,6 +371,7 @@
+   * [C1 F3 51 - MasterCharacterLevelUpdateExtended (by server)](C1-F3-51-MasterCharacterLevelUpdateExtended_by-server.md)
+   * [C1 F3 52 - MasterSkillLevelUpdate (by server)](C1-F3-52-MasterSkillLevelUpdate_by-server.md)
+   * [C2 F3 53 - MasterSkillList (by server)](C2-F3-53-MasterSkillList_by-server.md)
++  * [C4 F3 60 - PlayerEquipmentExtended (by server)](C4-F3-60-PlayerEquipmentExtended_by-server.md)
+   * [C2 F5 01 - AvailableChatCommand (by server)](C2-F5-01-AvailableChatCommand_by-server.md)
+   * [C1 F5 03 - DiscordIntegrationInfo (by server)](C1-F5-03-DiscordIntegrationInfo_by-server.md)
+   * [C1 F5 05 - DiscordLinkCode (by server)](C1-F5-05-DiscordLinkCode_by-server.md)
+diff --git a/src/GameLogic/PlayerActions/Chat/ChatMessageAction.cs b/src/GameLogic/PlayerActions/Chat/ChatMessageAction.cs
+index 9ddf0b37c81b818a00809304a590071c2dba534d..a9c7240d20b61b614e06b46f0125c6aece0461db 100644
+--- a/src/GameLogic/PlayerActions/Chat/ChatMessageAction.cs
++++ b/src/GameLogic/PlayerActions/Chat/ChatMessageAction.cs
+@@ -11,6 +11,8 @@ using MUnique.OpenMU.GameLogic.Views;
+ /// </summary>
+ public class ChatMessageAction
+ {
++    private const char CommandPrefix = '/';
++
+     private readonly IDictionary<string, ChatMessageType> _messagePrefixes;
+     private readonly IDictionary<ChatMessageType, IChatMessageProcessor> _chatProcessMessages;
+ 
+@@ -26,7 +28,7 @@ public class ChatMessageAction
+             { "@@", ChatMessageType.Alliance },
+             { "$", ChatMessageType.Gens },
+             { "!", ChatMessageType.GlobalNotification },
+-            { "/", ChatMessageType.Command },
++            { CommandPrefix.ToString(), ChatMessageType.Command },
+         };
+ 
+         this._chatProcessMessages = new Dictionary<ChatMessageType, IChatMessageProcessor>
+@@ -60,7 +62,7 @@ public class ChatMessageAction
+             return;
+         }
+ 
+-        if (messageType != ChatMessageType.Whisper && playerName != sender.SelectedCharacter?.Name)
++        if (!whisper && playerName != sender.SelectedCharacter?.Name)
+         {
+             sender.Logger.LogWarning("Maybe Hacker, Charname in chat packet != charname\t [{0}] <> [{1}]", sender.SelectedCharacter?.Name, playerName);
+         }
+@@ -76,7 +78,8 @@ public class ChatMessageAction
+ 
+     private ChatMessageType GetMessageType(string message, bool whisper)
+     {
+-        if (whisper)
++        // A command stays a command, even if the player still has a name in the field for the receiver.
++        if (whisper && !message.StartsWith(CommandPrefix))
+         {
+             return ChatMessageType.Whisper;
+         }
+diff --git a/src/GameLogic/PlugIns/ChatCommands/AllyChatCommandPlugIn.cs b/src/GameLogic/PlugIns/ChatCommands/AllyChatCommandPlugIn.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..0aa1fd2b6406763c200d67eb5e164cc882d5ff9f
+--- /dev/null
++++ b/src/GameLogic/PlugIns/ChatCommands/AllyChatCommandPlugIn.cs
+@@ -0,0 +1,95 @@
++// <copyright file="AllyChatCommandPlugIn.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
++
++using System.Runtime.InteropServices;
++using MUnique.OpenMU.GameLogic.Bots;
++using MUnique.OpenMU.GameLogic.PlayerActions.Guild;
++using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
++using MUnique.OpenMU.GameLogic.Views.Guild;
++using MUnique.OpenMU.Interfaces;
++using MUnique.OpenMU.PlugIns;
++
++/// <summary>
++/// A chat command plugin which asks the bot guilds of the ally camp to join the alliance of the player's guild.
++/// </summary>
++[Guid("0B7D3E58-F16A-4C92-9D47-A3E85C2106BF")]
++[PlugIn]
++[Display(Name = nameof(PlugInResources.AllyChatCommandPlugIn_Name), Description = nameof(PlugInResources.AllyChatCommandPlugIn_Description), ResourceType = typeof(PlugInResources))]
++[ChatCommandHelp(Command, typeof(AllyChatCommandArgs), CharacterStatus.Normal)]
++public class AllyChatCommandPlugIn : ChatCommandPlugInBase<AllyChatCommandArgs>
++{
++    private const string Command = "/ally";
++
++    private readonly GuildRelationshipChangeAction _action = new();
++
++    /// <inheritdoc />
++    public override string Key => Command;
++
++    /// <inheritdoc/>
++    public override CharacterStatus MinCharacterStatusRequirement => CharacterStatus.Normal;
++
++    /// <inheritdoc/>
++    protected override async ValueTask DoHandleCommandAsync(Player player, AllyChatCommandArgs arguments)
++    {
++        if (player.GuildStatus is not { Position: GuildPosition.GuildMaster } guildStatus)
++        {
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotGuildCommandNeedsGuildMaster)).ConfigureAwait(false);
++            return;
++        }
++
++        if (player.GameContext is not IGameServerContext gameContext
++            || gameContext.FeaturePlugIns.GetPlugIn<BotGuildPlugIn>() is not { } plugIn
++            || plugIn.GetCamps(gameContext) is not { Guilds.Count: > 0 } camps)
++        {
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotGuildsNone)).ConfigureAwait(false);
++            return;
++        }
++
++        if (camps.AllyLeaderGuildId != 0 && camps.AllyLeaderGuildId != guildStatus.GuildId)
++        {
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotCampFollowsOtherGuild)).ConfigureAwait(false);
++            return;
++        }
++
++        if (string.IsNullOrWhiteSpace(arguments.GuildName))
++        {
++            var newAllies = await plugIn.JoinAlliesAsync(gameContext, player, player.Logger).ConfigureAwait(false);
++            if (newAllies.Count > 0)
++            {
++                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotGuildsJoinedAllianceFormat), string.Join(", ", newAllies)).ConfigureAwait(false);
++            }
++            else
++            {
++                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotGuildsNoneJoinedAlliance)).ConfigureAwait(false);
++            }
++
++            return;
++        }
++
++        if (camps.FindGuild(arguments.GuildName) is not { } guild)
++        {
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotGuildUnknownFormat), arguments.GuildName).ConfigureAwait(false);
++            return;
++        }
++
++        if (guild.Camp == BotCamp.Enemy)
++        {
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotGuildIsEnemyFormat), guild.Name).ConfigureAwait(false);
++            return;
++        }
++
++        var guildMaster = (await BotGuildFounder.GetBotsAsync(gameContext).ConfigureAwait(false))
++            .FirstOrDefault(bot => bot.GuildStatus is { Position: GuildPosition.GuildMaster } botGuild && botGuild.GuildId == guild.Id);
++        if (guildMaster is null)
++        {
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotGuildMasterOfflineFormat), guild.Name).ConfigureAwait(false);
++            return;
++        }
++
++        await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotGuildAskedFormat), guild.Name).ConfigureAwait(false);
++        await this._action.RequestAsync(player, guildMaster, GuildRelationshipType.Alliance, GuildRelationshipRequestType.Join).ConfigureAwait(false);
++    }
++}
+diff --git a/src/GameLogic/PlugIns/ChatCommands/Arguments/AllyChatCommandArgs.cs b/src/GameLogic/PlugIns/ChatCommands/Arguments/AllyChatCommandArgs.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..906fb441e9f8a52b59f4e6f8fc137dadc1890f41
+--- /dev/null
++++ b/src/GameLogic/PlugIns/ChatCommands/Arguments/AllyChatCommandArgs.cs
+@@ -0,0 +1,18 @@
++// <copyright file="AllyChatCommandArgs.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
++
++/// <summary>
++/// Arguments used by <see cref="AllyChatCommandPlugIn"/>.
++/// </summary>
++public class AllyChatCommandArgs : ArgumentsBase
++{
++    /// <summary>
++    /// Gets or sets the guild name. If it's empty, all guilds of the ally camp are meant.
++    /// </summary>
++    [Argument("guildname", false)]
++    [ValueReference(ChatCommandValueReference.GuildName)]
++    public string? GuildName { get; set; }
++}
+diff --git a/src/GameLogic/PlugIns/ChatCommands/Arguments/GatherChatCommandArgs.cs b/src/GameLogic/PlugIns/ChatCommands/Arguments/GatherChatCommandArgs.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..6ad7351c931559e7b60877c9d3e6f38b0c5163ef
+--- /dev/null
++++ b/src/GameLogic/PlugIns/ChatCommands/Arguments/GatherChatCommandArgs.cs
+@@ -0,0 +1,18 @@
++// <copyright file="GatherChatCommandArgs.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
++
++/// <summary>
++/// Arguments used by <see cref="GatherChatCommandPlugIn"/>.
++/// </summary>
++public class GatherChatCommandArgs : ArgumentsBase
++{
++    /// <summary>
++    /// Gets or sets the action: nothing to call the bots, or "off" to release them.
++    /// </summary>
++    [Argument("action", false)]
++    [ValidValues("off", "on")]
++    public string? Action { get; set; }
++}
+diff --git a/src/GameLogic/PlugIns/ChatCommands/Arguments/LookChatCommandArgs.cs b/src/GameLogic/PlugIns/ChatCommands/Arguments/LookChatCommandArgs.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..74dfdd459806e38a7120c8fb547bd628aad30a72
+--- /dev/null
++++ b/src/GameLogic/PlugIns/ChatCommands/Arguments/LookChatCommandArgs.cs
+@@ -0,0 +1,17 @@
++// <copyright file="LookChatCommandArgs.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
++
++/// <summary>
++/// Arguments used by <see cref="LookChatCommandPlugIn"/>.
++/// </summary>
++public class LookChatCommandArgs : ArgumentsBase
++{
++    /// <summary>
++    /// Gets or sets the name of the character whose equipment should be shown. Without it, it's the nearest one.
++    /// </summary>
++    [Argument("character", false)]
++    public string? CharacterName { get; set; }
++}
+diff --git a/src/GameLogic/PlugIns/ChatCommands/Arguments/PrivateEventChatCommandArgs.cs b/src/GameLogic/PlugIns/ChatCommands/Arguments/PrivateEventChatCommandArgs.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..d91ca16453f068a23f78bb3217addf3edea03c60
+--- /dev/null
++++ b/src/GameLogic/PlugIns/ChatCommands/Arguments/PrivateEventChatCommandArgs.cs
+@@ -0,0 +1,17 @@
++// <copyright file="PrivateEventChatCommandArgs.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
++
++/// <summary>
++/// Arguments used by <see cref="PrivateEventChatCommandPlugInBase"/>.
++/// </summary>
++public class PrivateEventChatCommandArgs : ArgumentsBase
++{
++    /// <summary>
++    /// Gets or sets the event level, e.g. 3 for Devil Square 3. 0 or none takes the level which matches the character.
++    /// </summary>
++    [Argument("level", false)]
++    public byte Level { get; set; }
++}
+diff --git a/src/GameLogic/PlugIns/ChatCommands/Arguments/PvpChatCommandArgs.cs b/src/GameLogic/PlugIns/ChatCommands/Arguments/PvpChatCommandArgs.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..cb8b000e405c0150f5f7b0a1b060c2dabfe93bbc
+--- /dev/null
++++ b/src/GameLogic/PlugIns/ChatCommands/Arguments/PvpChatCommandArgs.cs
+@@ -0,0 +1,18 @@
++// <copyright file="PvpChatCommandArgs.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
++
++/// <summary>
++/// Arguments used by <see cref="PvpChatCommandPlugIn"/>.
++/// </summary>
++public class PvpChatCommandArgs : ArgumentsBase
++{
++    /// <summary>
++    /// Gets or sets the new state, "on" or "off". If it's empty, the current state is shown.
++    /// </summary>
++    [Argument("state", false)]
++    [ValidValues("on", "off")]
++    public string? State { get; set; }
++}
+diff --git a/src/GameLogic/PlugIns/ChatCommands/Arguments/RecruitChatCommandArgs.cs b/src/GameLogic/PlugIns/ChatCommands/Arguments/RecruitChatCommandArgs.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..e92791d16a4487ef0955d41bac4ae17d079d8885
+--- /dev/null
++++ b/src/GameLogic/PlugIns/ChatCommands/Arguments/RecruitChatCommandArgs.cs
+@@ -0,0 +1,17 @@
++// <copyright file="RecruitChatCommandArgs.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
++
++/// <summary>
++/// Arguments used by <see cref="RecruitChatCommandPlugIn"/>.
++/// </summary>
++public class RecruitChatCommandArgs : ArgumentsBase
++{
++    /// <summary>
++    /// Gets or sets the name of the bot. If it's empty, the most suitable one is meant.
++    /// </summary>
++    [Argument("name", false)]
++    public string? BotName { get; set; }
++}
+diff --git a/src/GameLogic/PlugIns/ChatCommands/Arguments/SiegeChatCommandArgs.cs b/src/GameLogic/PlugIns/ChatCommands/Arguments/SiegeChatCommandArgs.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..6aca9994138bf0195bd03f00a41ef5728939e47e
+--- /dev/null
++++ b/src/GameLogic/PlugIns/ChatCommands/Arguments/SiegeChatCommandArgs.cs
+@@ -0,0 +1,17 @@
++// <copyright file="SiegeChatCommandArgs.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
++
++/// <summary>
++/// Arguments used by <see cref="SiegeChatCommandPlugIn"/>.
++/// </summary>
++public class SiegeChatCommandArgs : ArgumentsBase
++{
++    /// <summary>
++    /// Gets or sets what to do: nothing to attack the castle, "defend" to defend it, "status" or "stop".
++    /// </summary>
++    [Argument("defend|status|stop", false)]
++    public string? Action { get; set; }
++}
+diff --git a/src/GameLogic/PlugIns/ChatCommands/Arguments/SoccerChatCommandArgs.cs b/src/GameLogic/PlugIns/ChatCommands/Arguments/SoccerChatCommandArgs.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..d4b018f501a7ba264392c071128461bbcabeecf3
+--- /dev/null
++++ b/src/GameLogic/PlugIns/ChatCommands/Arguments/SoccerChatCommandArgs.cs
+@@ -0,0 +1,17 @@
++// <copyright file="SoccerChatCommandArgs.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
++
++/// <summary>
++/// Arguments used by <see cref="SoccerChatCommandPlugIn"/>.
++/// </summary>
++public class SoccerChatCommandArgs : ArgumentsBase
++{
++    /// <summary>
++    /// Gets or sets the number of players per team, or "off" to end the match.
++    /// </summary>
++    [Argument("players", false)]
++    public string? Players { get; set; }
++}
+diff --git a/src/GameLogic/PlugIns/ChatCommands/Arguments/TeamChatCommandArgs.cs b/src/GameLogic/PlugIns/ChatCommands/Arguments/TeamChatCommandArgs.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..f31df747d74f2af3a6cc4cb0b465944a48dd8e9d
+--- /dev/null
++++ b/src/GameLogic/PlugIns/ChatCommands/Arguments/TeamChatCommandArgs.cs
+@@ -0,0 +1,17 @@
++// <copyright file="TeamChatCommandArgs.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
++
++/// <summary>
++/// Arguments used by <see cref="TeamChatCommandPlugIn"/>.
++/// </summary>
++public class TeamChatCommandArgs : ArgumentsBase
++{
++    /// <summary>
++    /// Gets or sets the number of bots, or "off" to dismiss them.
++    /// </summary>
++    [Argument("bots", false)]
++    public string? Bots { get; set; }
++}
+diff --git a/src/GameLogic/PlugIns/ChatCommands/BloodCastleChatCommandPlugIn.cs b/src/GameLogic/PlugIns/ChatCommands/BloodCastleChatCommandPlugIn.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..9e0a198ba0a179fa58686ca78d7a9d94d52a875c
+--- /dev/null
++++ b/src/GameLogic/PlugIns/ChatCommands/BloodCastleChatCommandPlugIn.cs
+@@ -0,0 +1,31 @@
++// <copyright file="BloodCastleChatCommandPlugIn.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
++
++using System.Runtime.InteropServices;
++using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
++using MUnique.OpenMU.PlugIns;
++
++/// <summary>
++/// A chat command plugin which brings the player and the bots of the party into a private Blood Castle.
++/// </summary>
++/// <example>
++/// <c>/bc</c> - Blood Castle of the own level.
++/// <c>/bc 3</c> - Blood Castle 3.
++/// </example>
++[Guid("8C2B5F1E-47A6-4D0B-9E63-1B7D0F3A92C4")]
++[PlugIn]
++[Display(Name = nameof(PlugInResources.BloodCastleChatCommandPlugIn_Name), Description = nameof(PlugInResources.BloodCastleChatCommandPlugIn_Description), ResourceType = typeof(PlugInResources))]
++[ChatCommandHelp(Command, typeof(PrivateEventChatCommandArgs), CharacterStatus.Normal)]
++public class BloodCastleChatCommandPlugIn : PrivateEventChatCommandPlugInBase
++{
++    private const string Command = "/bc";
++
++    /// <inheritdoc />
++    public override string Key => Command;
++
++    /// <inheritdoc />
++    protected override MiniGameType EventType => MiniGameType.BloodCastle;
++}
+diff --git a/src/GameLogic/PlugIns/ChatCommands/ChangeLanguageChatCommandPlugIn.cs b/src/GameLogic/PlugIns/ChatCommands/ChangeLanguageChatCommandPlugIn.cs
+index 7f969643b86174baa7a1af51b61c78500aca53af..7d6134cb695e100d759d9a39bc9c816b3beae4e7 100644
+--- a/src/GameLogic/PlugIns/ChatCommands/ChangeLanguageChatCommandPlugIn.cs
++++ b/src/GameLogic/PlugIns/ChatCommands/ChangeLanguageChatCommandPlugIn.cs
+@@ -37,9 +37,7 @@ public class ChangeLanguageChatCommandPlugIn : ChatCommandPlugInBase<ChangeLangu
+             return;
+         }
+ 
+-        var requestedCulture = languages.FirstOrDefault(cu => string.Equals(cu.Name, arguments.IsoLanguageCode, StringComparison.OrdinalIgnoreCase))
+-                               ?? languages.FirstOrDefault(cu => cu.TwoLetterISOLanguageName == arguments.IsoLanguageCode
+-                                                                 || cu.ThreeLetterISOLanguageName == arguments.IsoLanguageCode);
++        var requestedCulture = CultureHelper.FindAvailableCulture<PlayerMessage>(arguments.IsoLanguageCode);
+         if (requestedCulture is null)
+         {
+             await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.RequestedLanguageNotFound), arguments.IsoLanguageCode).ConfigureAwait(false);
+diff --git a/src/GameLogic/PlugIns/ChatCommands/DevilSquareChatCommandPlugIn.cs b/src/GameLogic/PlugIns/ChatCommands/DevilSquareChatCommandPlugIn.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..6886a890297a9e2bf70dedf2c36e3c17e9ea8deb
+--- /dev/null
++++ b/src/GameLogic/PlugIns/ChatCommands/DevilSquareChatCommandPlugIn.cs
+@@ -0,0 +1,31 @@
++// <copyright file="DevilSquareChatCommandPlugIn.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
++
++using System.Runtime.InteropServices;
++using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
++using MUnique.OpenMU.PlugIns;
++
++/// <summary>
++/// A chat command plugin which brings the player and the bots of the party into a private Devil Square.
++/// </summary>
++/// <example>
++/// <c>/ds</c> - Devil Square of the own level.
++/// <c>/ds 3</c> - Devil Square 3.
++/// </example>
++[Guid("D3A7E94B-6F15-4C88-A1B2-5E8C7D60F219")]
++[PlugIn]
++[Display(Name = nameof(PlugInResources.DevilSquareChatCommandPlugIn_Name), Description = nameof(PlugInResources.DevilSquareChatCommandPlugIn_Description), ResourceType = typeof(PlugInResources))]
++[ChatCommandHelp(Command, typeof(PrivateEventChatCommandArgs), CharacterStatus.Normal)]
++public class DevilSquareChatCommandPlugIn : PrivateEventChatCommandPlugInBase
++{
++    private const string Command = "/ds";
++
++    /// <inheritdoc />
++    public override string Key => Command;
++
++    /// <inheritdoc />
++    protected override MiniGameType EventType => MiniGameType.DevilSquare;
++}
+diff --git a/src/GameLogic/PlugIns/ChatCommands/GatherChatCommandPlugIn.cs b/src/GameLogic/PlugIns/ChatCommands/GatherChatCommandPlugIn.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..f0add35b160b9b73f9778c1b5ff11a82489e08f9
+--- /dev/null
++++ b/src/GameLogic/PlugIns/ChatCommands/GatherChatCommandPlugIn.cs
+@@ -0,0 +1,80 @@
++// <copyright file="GatherChatCommandPlugIn.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
++
++using System.Runtime.InteropServices;
++using MUnique.OpenMU.GameLogic.Bots;
++using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
++using MUnique.OpenMU.PlugIns;
++
++/// <summary>
++/// A chat command plugin which calls all bots of the game server to the map of the player.
++/// </summary>
++[Guid("7F42C6D1-0E9B-4B35-8A64-D1935BE07C2A")]
++[PlugIn]
++[Display(Name = nameof(PlugInResources.GatherChatCommandPlugIn_Name), Description = nameof(PlugInResources.GatherChatCommandPlugIn_Description), ResourceType = typeof(PlugInResources))]
++[ChatCommandHelp(Command, typeof(GatherChatCommandArgs), CharacterStatus.Normal)]
++public class GatherChatCommandPlugIn : ChatCommandPlugInBase<GatherChatCommandArgs>
++{
++    private const string Command = "/gather";
++
++    /// <inheritdoc />
++    public override string Key => Command;
++
++    /// <inheritdoc/>
++    public override CharacterStatus MinCharacterStatusRequirement => CharacterStatus.Normal;
++
++    /// <inheritdoc/>
++    protected override async ValueTask DoHandleCommandAsync(Player player, GatherChatCommandArgs arguments)
++    {
++        if (BotFeaturePlugIn.GetGatheringHandler(player.GameContext) is not { } handler)
++        {
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotsNoneToGather)).ConfigureAwait(false);
++            return;
++        }
++
++        if (string.Equals(arguments.Action, "off", StringComparison.OrdinalIgnoreCase))
++        {
++            await ReleaseAsync(player, handler).ConfigureAwait(false);
++            return;
++        }
++
++        var result = await handler.GatherAsync(player, DateTime.UtcNow).ConfigureAwait(false);
++        var stayBehind = result.AtWar + result.InPlayerParty + result.Busy;
++        if (!result.IsPossible)
++        {
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotsCannotGatherHere)).ConfigureAwait(false);
++            return;
++        }
++
++        if (result.Coming + stayBehind == 0)
++        {
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotsNoneToGather)).ConfigureAwait(false);
++            return;
++        }
++
++        await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotsGatheringFormat), result.Coming).ConfigureAwait(false);
++        if (stayBehind > 0)
++        {
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotsStayBehindFormat), stayBehind, result.AtWar, result.InPlayerParty, result.Busy).ConfigureAwait(false);
++        }
++    }
++
++    private static async ValueTask ReleaseAsync(Player player, BotGatheringHandler handler)
++    {
++        if (!await handler.ReleaseAsync().ConfigureAwait(false))
++        {
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotsWereNotCalled)).ConfigureAwait(false);
++        }
++        else if (BotFeaturePlugIn.GetConfiguration(player.GameContext) is { FollowMode: not BotFollowMode.Off })
++        {
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotsReleasedButFollow)).ConfigureAwait(false);
++        }
++        else
++        {
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotsReleased)).ConfigureAwait(false);
++        }
++    }
++}
+diff --git a/src/GameLogic/PlugIns/ChatCommands/GuildsChatCommandPlugIn.cs b/src/GameLogic/PlugIns/ChatCommands/GuildsChatCommandPlugIn.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..6772fe6d38a99edb5b40f74390f8be482534d0af
+--- /dev/null
++++ b/src/GameLogic/PlugIns/ChatCommands/GuildsChatCommandPlugIn.cs
+@@ -0,0 +1,74 @@
++// <copyright file="GuildsChatCommandPlugIn.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
++
++using System.Runtime.InteropServices;
++using MUnique.OpenMU.GameLogic.Bots;
++using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
++using MUnique.OpenMU.Interfaces;
++using MUnique.OpenMU.PlugIns;
++
++/// <summary>
++/// A chat command plugin which lists the guilds of the bots.
++/// </summary>
++[Guid("5D0E7B92-3C41-4A6F-8E15-B2964F7A0D38")]
++[PlugIn]
++[Display(Name = nameof(PlugInResources.GuildsChatCommandPlugIn_Name), Description = nameof(PlugInResources.GuildsChatCommandPlugIn_Description), ResourceType = typeof(PlugInResources))]
++[ChatCommandHelp(Command, typeof(EmptyChatCommandArgs), CharacterStatus.Normal)]
++public class GuildsChatCommandPlugIn : ChatCommandPlugInBase<EmptyChatCommandArgs>
++{
++    private const string Command = "/guilds";
++
++    /// <inheritdoc />
++    public override string Key => Command;
++
++    /// <inheritdoc/>
++    public override CharacterStatus MinCharacterStatusRequirement => CharacterStatus.Normal;
++
++    /// <inheritdoc/>
++    protected override async ValueTask DoHandleCommandAsync(Player player, EmptyChatCommandArgs arguments)
++    {
++        if (BotCamps.Get(player.GameContext) is not { Guilds.Count: > 0 } camps)
++        {
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotGuildsNone)).ConfigureAwait(false);
++            return;
++        }
++
++        var membersByGuild = (await BotGuildFounder.GetBotsAsync(player.GameContext).ConfigureAwait(false))
++            .ToLookup(bot => bot.GuildStatus?.GuildId ?? 0);
++        foreach (var guild in camps.Guilds)
++        {
++            var members = membersByGuild[guild.Id].ToList();
++            await player.ShowLocalizedBlueMessageAsync(
++                guild.Camp == BotCamp.Ally ? nameof(PlayerMessage.BotGuildAllyFormat) : nameof(PlayerMessage.BotGuildEnemyFormat),
++                guild.Name,
++                guild.MasterName,
++                members.Count,
++                members.Count == 0 ? 0 : (int)Math.Round(members.Average(member => member.Level))).ConfigureAwait(false);
++        }
++
++        // The chat only shows the last few lines, so the most important one is at the end.
++        await ShowLeaderAsync(player, camps).ConfigureAwait(false);
++    }
++
++    /// <summary>
++    /// Shows which guild leads the alliance of the ally camp, and who its master is.
++    /// </summary>
++    private static async ValueTask ShowLeaderAsync(Player player, BotCamps camps)
++    {
++        if (camps.AllyLeaderGuildId != 0
++            && player.GameContext is IGameServerContext { GuildServer: { } guildServer }
++            && await guildServer.GetGuildAsync(camps.AllyLeaderGuildId).ConfigureAwait(false) is { } guild)
++        {
++            var members = await guildServer.GetGuildListAsync(camps.AllyLeaderGuildId).ConfigureAwait(false);
++            var master = members.FirstOrDefault(member => member.PlayerPosition == GuildPosition.GuildMaster);
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotLeaderGuildFormat), guild.Name, master?.PlayerName ?? "-", members.Count).ConfigureAwait(false);
++        }
++        else
++        {
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotLeaderNone)).ConfigureAwait(false);
++        }
++    }
++}
+diff --git a/src/GameLogic/PlugIns/ChatCommands/LeaderChatCommandPlugIn.cs b/src/GameLogic/PlugIns/ChatCommands/LeaderChatCommandPlugIn.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..8e9fbe63cfcf0ea348973ef8df86331b456271e7
+--- /dev/null
++++ b/src/GameLogic/PlugIns/ChatCommands/LeaderChatCommandPlugIn.cs
+@@ -0,0 +1,96 @@
++// <copyright file="LeaderChatCommandPlugIn.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
++
++using System.Runtime.InteropServices;
++using MUnique.OpenMU.GameLogic.Bots;
++using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
++using MUnique.OpenMU.PlugIns;
++
++/// <summary>
++/// A chat command plugin which makes the current character the master of the guild which leads the ally camp.
++/// </summary>
++[Guid("3E9A6D14-52BC-4F70-9B8E-D4A1C7630F25")]
++[PlugIn]
++[Display(Name = nameof(PlugInResources.LeaderChatCommandPlugIn_Name), Description = nameof(PlugInResources.LeaderChatCommandPlugIn_Description), ResourceType = typeof(PlugInResources))]
++[ChatCommandHelp(Command, typeof(EmptyChatCommandArgs), CharacterStatus.Normal)]
++public class LeaderChatCommandPlugIn : ChatCommandPlugInBase<EmptyChatCommandArgs>
++{
++    private const string Command = "/leader";
++
++    /// <inheritdoc />
++    public override string Key => Command;
++
++    /// <inheritdoc/>
++    public override CharacterStatus MinCharacterStatusRequirement => CharacterStatus.Normal;
++
++    /// <summary>
++    /// Makes the player the leader of the ally camp, and tells how it went.
++    /// </summary>
++    /// <param name="player">The player.</param>
++    /// <returns><c>true</c>, if the player is the leader now.</returns>
++    internal static async ValueTask<bool> TakeOverAsync(Player player)
++    {
++        if (player.GameContext is not IGameServerContext gameContext
++            || gameContext.FeaturePlugIns.GetPlugIn<BotGuildPlugIn>() is not { } plugIn)
++        {
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotLeaderNotAvailable)).ConfigureAwait(false);
++            return false;
++        }
++
++        var (result, guildName) = await plugIn.TakeOverAllyLeadershipAsync(gameContext, player).ConfigureAwait(false);
++        switch (result)
++        {
++            case AllyLeadershipResult.Success:
++                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotLeaderAppointedFormat), player.Name, guildName).ConfigureAwait(false);
++                await BringAlliesAsync(player, gameContext, plugIn).ConfigureAwait(false);
++                break;
++            case AllyLeadershipResult.IsLeaderAlready:
++                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotLeaderAlreadyFormat), player.Name).ConfigureAwait(false);
++                await BringAlliesAsync(player, gameContext, plugIn).ConfigureAwait(false);
++                break;
++            case AllyLeadershipResult.IsMasterOfOtherGuild:
++                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotLeaderOtherGuildFormat), guildName).ConfigureAwait(false);
++                break;
++            case AllyLeadershipResult.IsAtWar:
++                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotLeaderAtWar)).ConfigureAwait(false);
++                break;
++            case AllyLeadershipResult.NotAvailable:
++                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotLeaderNotAvailable)).ConfigureAwait(false);
++                break;
++            case AllyLeadershipResult.Failed:
++                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotLeaderFailed)).ConfigureAwait(false);
++                break;
++            default:
++                // The plugin which denied it already told the reason.
++                break;
++        }
++
++        return result is AllyLeadershipResult.Success or AllyLeadershipResult.IsLeaderAlready;
++    }
++
++    /// <inheritdoc/>
++    protected override async ValueTask DoHandleCommandAsync(Player player, EmptyChatCommandArgs arguments)
++        => await TakeOverAsync(player).ConfigureAwait(false);
++
++    /// <summary>
++    /// Lets the bot guilds of the ally camp join right away, instead of with the next regular check.
++    /// </summary>
++    private static async ValueTask BringAlliesAsync(Player player, IGameServerContext gameContext, BotGuildPlugIn plugIn)
++    {
++        var camps = plugIn.GetCamps(gameContext);
++        if (camps.AllyLeaderGuildId != 0 && camps.AllyLeaderGuildId != player.GuildStatus?.GuildId)
++        {
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotCampFollowsOtherGuild)).ConfigureAwait(false);
++            return;
++        }
++
++        if (plugIn.Configuration?.JoinPlayerAlliance != false
++            && await plugIn.JoinAlliesAsync(gameContext, player, player.Logger).ConfigureAwait(false) is { Count: > 0 } newAllies)
++        {
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotGuildsJoinedAllianceFormat), string.Join(", ", newAllies)).ConfigureAwait(false);
++        }
++    }
++}
+diff --git a/src/GameLogic/PlugIns/ChatCommands/LookChatCommandPlugIn.cs b/src/GameLogic/PlugIns/ChatCommands/LookChatCommandPlugIn.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..38e7014f1818bb7ee0270357458362d13ba96ebf
+--- /dev/null
++++ b/src/GameLogic/PlugIns/ChatCommands/LookChatCommandPlugIn.cs
+@@ -0,0 +1,64 @@
++// <copyright file="LookChatCommandPlugIn.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
++
++using System.Runtime.InteropServices;
++using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
++using MUnique.OpenMU.GameLogic.Views.Inventory;
++using MUnique.OpenMU.PlugIns;
++
++/// <summary>
++/// A chat command plugin which shows the equipment of another player.
++/// </summary>
++[Guid("C1D0A7F2-3E58-4B96-8A41-7D2F90B6E513")]
++[PlugIn]
++[Display(Name = nameof(PlugInResources.LookChatCommandPlugIn_Name), Description = nameof(PlugInResources.LookChatCommandPlugIn_Description), ResourceType = typeof(PlugInResources))]
++[ChatCommandHelp(Command, typeof(LookChatCommandArgs), CharacterStatus.Normal)]
++public class LookChatCommandPlugIn : ChatCommandPlugInBase<LookChatCommandArgs>
++{
++    private const string Command = "/look";
++
++    /// <inheritdoc />
++    public override string Key => Command;
++
++    /// <inheritdoc/>
++    public override CharacterStatus MinCharacterStatusRequirement => CharacterStatus.Normal;
++
++    /// <inheritdoc/>
++    protected override async ValueTask DoHandleCommandAsync(Player player, LookChatCommandArgs arguments)
++    {
++        Player? otherPlayer;
++        if (string.IsNullOrWhiteSpace(arguments.CharacterName))
++        {
++            otherPlayer = player.CurrentMap?
++                .GetAttackablesInRange(player.Position, player.InfoRange)
++                .OfType<Player>()
++                .Where(other => other != player && other.Inventory is not null)
++                .MinBy(other => other.GetDistanceTo(player.Position));
++            if (otherPlayer is null)
++            {
++                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.LookNobodyIsNear)).ConfigureAwait(false);
++                return;
++            }
++        }
++        else
++        {
++            otherPlayer = await this.GetPlayerByCharacterNameAsync(player, arguments.CharacterName).ConfigureAwait(false);
++        }
++
++        if (otherPlayer?.Inventory is not { } inventory)
++        {
++            return;
++        }
++
++        if (!inventory.EquippedItems.Any())
++        {
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.LookNothingIsEquippedFormat), otherPlayer.Name).ConfigureAwait(false);
++            return;
++        }
++
++        await player.InvokeViewPlugInAsync<IShowPlayerEquipmentPlugIn>(p => p.ShowPlayerEquipmentAsync(otherPlayer)).ConfigureAwait(false);
++    }
++}
+diff --git a/src/GameLogic/PlugIns/ChatCommands/MoveChatCommandPlugIn.cs b/src/GameLogic/PlugIns/ChatCommands/MoveChatCommandPlugIn.cs
+index 098dfc31eb32421a2bbaee995c472b187cfc1cdf..57dc1adbbdd8cc0113fbe2531bf51095d3fc9d45 100644
+--- a/src/GameLogic/PlugIns/ChatCommands/MoveChatCommandPlugIn.cs
++++ b/src/GameLogic/PlugIns/ChatCommands/MoveChatCommandPlugIn.cs
+@@ -52,10 +52,13 @@ public class MoveChatCommandPlugIn : ChatCommandPlugInBase<MoveChatCommandArgs>
+         else
+         {
+             var warpInfo = this.GetWarpInfo(player, arguments.Target!);
+-            if (warpInfo != null)
++            if (warpInfo is null)
+             {
+-                await new WarpAction().WarpToAsync(player, warpInfo).ConfigureAwait(false);
++                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.MapNotFound), arguments.Target!).ConfigureAwait(false);
++                return;
+             }
++
++            await new WarpAction().WarpToAsync(player, warpInfo).ConfigureAwait(false);
+         }
+     }
+ }
+\ No newline at end of file
+diff --git a/src/GameLogic/PlugIns/ChatCommands/PrivateEventChatCommandPlugInBase.cs b/src/GameLogic/PlugIns/ChatCommands/PrivateEventChatCommandPlugInBase.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..19979c46a5a75504a0f15254a8bd5e03cb11a66a
+--- /dev/null
++++ b/src/GameLogic/PlugIns/ChatCommands/PrivateEventChatCommandPlugInBase.cs
+@@ -0,0 +1,29 @@
++// <copyright file="PrivateEventChatCommandPlugInBase.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
++
++using MUnique.OpenMU.GameLogic.PlayerActions.MiniGames;
++using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
++
++/// <summary>
++/// Base class for the chat commands which bring a player into a private run of an event at any time,
++/// without a ticket. The bots of the party come along. See <see cref="StartMiniGameTestRunAction"/>.
++/// </summary>
++public abstract class PrivateEventChatCommandPlugInBase : ChatCommandPlugInBase<PrivateEventChatCommandArgs>
++{
++    private readonly StartMiniGameTestRunAction _action = new();
++
++    /// <inheritdoc/>
++    public override CharacterStatus MinCharacterStatusRequirement => CharacterStatus.Normal;
++
++    /// <summary>
++    /// Gets the type of the event.
++    /// </summary>
++    protected abstract MiniGameType EventType { get; }
++
++    /// <inheritdoc/>
++    protected override async ValueTask DoHandleCommandAsync(Player player, PrivateEventChatCommandArgs arguments)
++        => await this._action.TryStartForPlayerAsync(player, this.EventType, arguments.Level > 0 ? arguments.Level : null, this.Key).ConfigureAwait(false);
++}
+diff --git a/src/GameLogic/PlugIns/ChatCommands/PvpChatCommandPlugIn.cs b/src/GameLogic/PlugIns/ChatCommands/PvpChatCommandPlugIn.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..c329aef99365938fec490957a527a75566bb7278
+--- /dev/null
++++ b/src/GameLogic/PlugIns/ChatCommands/PvpChatCommandPlugIn.cs
+@@ -0,0 +1,52 @@
++// <copyright file="PvpChatCommandPlugIn.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
++
++using System.Runtime.InteropServices;
++using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
++using MUnique.OpenMU.PlugIns;
++
++/// <summary>
++/// A chat command plugin which switches the fights between players on or off, see <see cref="PvpSwitchPlugIn"/>.
++/// </summary>
++[Guid("1C95E7A3-D240-4F6B-8B7E-5A02C3D8F469")]
++[PlugIn]
++[Display(Name = nameof(PlugInResources.PvpChatCommandPlugIn_Name), Description = nameof(PlugInResources.PvpChatCommandPlugIn_Description), ResourceType = typeof(PlugInResources))]
++[ChatCommandHelp(Command, typeof(PvpChatCommandArgs), CharacterStatus.Normal)]
++public class PvpChatCommandPlugIn : ChatCommandPlugInBase<PvpChatCommandArgs>
++{
++    private const string Command = "/pvp";
++
++    /// <inheritdoc />
++    public override string Key => Command;
++
++    /// <inheritdoc/>
++    public override CharacterStatus MinCharacterStatusRequirement => CharacterStatus.Normal;
++
++    /// <inheritdoc/>
++    protected override async ValueTask DoHandleCommandAsync(Player player, PvpChatCommandArgs arguments)
++    {
++        if (player.GameContext.FeaturePlugIns.GetPlugIn<PvpSwitchPlugIn>() is not { } plugIn)
++        {
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.PvpSwitchNotAvailable)).ConfigureAwait(false);
++            return;
++        }
++
++        var isEnabled = string.Equals(arguments.State, "on", StringComparison.OrdinalIgnoreCase);
++        if (!isEnabled && !string.Equals(arguments.State, "off", StringComparison.OrdinalIgnoreCase))
++        {
++            // Any other word, e.g. "status", must not switch it off.
++            await player.ShowLocalizedBlueMessageAsync(GetStateMessage(plugIn.IsPvpEnabled)).ConfigureAwait(false);
++            return;
++        }
++
++        await plugIn.SwitchAsync(player.GameContext, isEnabled, player.Logger).ConfigureAwait(false);
++        player.Logger.LogInformation("Player '{Player}' switched PvP {State}.", player.Name, isEnabled ? "on" : "off");
++        await player.GameContext.ForEachPlayerAsync(p => p.ShowLocalizedBlueMessageAsync(GetStateMessage(isEnabled)).AsTask()).ConfigureAwait(false);
++    }
++
++    private static string GetStateMessage(bool isEnabled)
++        => isEnabled ? nameof(PlayerMessage.PvpIsOn) : nameof(PlayerMessage.PvpIsOff);
++}
+diff --git a/src/GameLogic/PlugIns/ChatCommands/RecruitChatCommandPlugIn.cs b/src/GameLogic/PlugIns/ChatCommands/RecruitChatCommandPlugIn.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..4201643ac3a6e82fd64747cbf204d6520028f1b5
+--- /dev/null
++++ b/src/GameLogic/PlugIns/ChatCommands/RecruitChatCommandPlugIn.cs
+@@ -0,0 +1,79 @@
++// <copyright file="RecruitChatCommandPlugIn.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
++
++using System.Runtime.InteropServices;
++using MUnique.OpenMU.GameLogic.Bots;
++using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
++using MUnique.OpenMU.Interfaces;
++using MUnique.OpenMU.PlugIns;
++
++/// <summary>
++/// A chat command plugin which takes a bot of the ally camp into the guild of the player.
++/// </summary>
++[Guid("C81F4A36-97D2-4E0B-A5C3-6E1B80D92F47")]
++[PlugIn]
++[Display(Name = nameof(PlugInResources.RecruitChatCommandPlugIn_Name), Description = nameof(PlugInResources.RecruitChatCommandPlugIn_Description), ResourceType = typeof(PlugInResources))]
++[ChatCommandHelp(Command, typeof(RecruitChatCommandArgs), CharacterStatus.Normal)]
++public class RecruitChatCommandPlugIn : ChatCommandPlugInBase<RecruitChatCommandArgs>
++{
++    private const string Command = "/recruit";
++
++    /// <inheritdoc />
++    public override string Key => Command;
++
++    /// <inheritdoc/>
++    public override CharacterStatus MinCharacterStatusRequirement => CharacterStatus.Normal;
++
++    /// <inheritdoc/>
++    protected override async ValueTask DoHandleCommandAsync(Player player, RecruitChatCommandArgs arguments)
++    {
++        if (player.GuildStatus is not { Position: GuildPosition.GuildMaster })
++        {
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotGuildCommandNeedsGuildMaster)).ConfigureAwait(false);
++            return;
++        }
++
++        if (player.GameContext is not IGameServerContext gameContext
++            || BotCamps.Get(gameContext) is not { Guilds.Count: > 0 } camps)
++        {
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotGuildsNone)).ConfigureAwait(false);
++            return;
++        }
++
++        var (result, bot) = await new BotGuildRecruiter(gameContext, camps).RecruitAsync(player, arguments.BotName).ConfigureAwait(false);
++        var name = bot?.Name ?? arguments.BotName ?? string.Empty;
++        switch (result)
++        {
++            case BotRecruitmentResult.Success:
++                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotRecruitedFormat), name).ConfigureAwait(false);
++                break;
++            case BotRecruitmentResult.NotFound when string.IsNullOrWhiteSpace(arguments.BotName):
++                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotRecruitNobodyLeft)).ConfigureAwait(false);
++                break;
++            case BotRecruitmentResult.NotFound:
++                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotRecruitNotFoundFormat), name).ConfigureAwait(false);
++                break;
++            case BotRecruitmentResult.IsEnemy:
++                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotRecruitEnemyFormat), name).ConfigureAwait(false);
++                break;
++            case BotRecruitmentResult.IsGuildMaster:
++                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotRecruitGuildMasterFormat), name).ConfigureAwait(false);
++                break;
++            case BotRecruitmentResult.IsMember:
++                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotRecruitIsMemberFormat), name).ConfigureAwait(false);
++                break;
++            case BotRecruitmentResult.IsAtWar:
++                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotRecruitAtWarFormat), name).ConfigureAwait(false);
++                break;
++            case BotRecruitmentResult.CampIsTaken:
++                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotCampFollowsOtherGuild)).ConfigureAwait(false);
++                break;
++            default:
++                // The plugin which denied it already told the reason.
++                break;
++        }
++    }
++}
+diff --git a/src/GameLogic/PlugIns/ChatCommands/SiegeChatCommandPlugIn.cs b/src/GameLogic/PlugIns/ChatCommands/SiegeChatCommandPlugIn.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..100e9478ed3a01c34bbc3fdeb191204ec839c3f1
+--- /dev/null
++++ b/src/GameLogic/PlugIns/ChatCommands/SiegeChatCommandPlugIn.cs
+@@ -0,0 +1,142 @@
++// <copyright file="SiegeChatCommandPlugIn.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
++
++using System.Runtime.InteropServices;
++using MUnique.OpenMU.DataModel.Configuration;
++using MUnique.OpenMU.GameLogic.Bots;
++using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
++using MUnique.OpenMU.PlugIns;
++
++/// <summary>
++/// A chat command plugin which starts a castle siege between the alliance of the player and an alliance of bots.
++/// </summary>
++[Guid("4F0B7C62-9D3E-4A51-B8C7-62E1A5D09F34")]
++[PlugIn]
++[Display(Name = nameof(PlugInResources.SiegeChatCommandPlugIn_Name), Description = nameof(PlugInResources.SiegeChatCommandPlugIn_Description), ResourceType = typeof(PlugInResources))]
++[ChatCommandHelp(Command, typeof(SiegeChatCommandArgs), CharacterStatus.Normal)]
++public class SiegeChatCommandPlugIn : ChatCommandPlugInBase<SiegeChatCommandArgs>
++{
++    private const string Command = "/siege";
++
++    /// <inheritdoc />
++    public override string Key => Command;
++
++    /// <inheritdoc/>
++    public override CharacterStatus MinCharacterStatusRequirement => CharacterStatus.Normal;
++
++    /// <inheritdoc/>
++    protected override async ValueTask DoHandleCommandAsync(Player player, SiegeChatCommandArgs arguments)
++    {
++        if (BotFeaturePlugIn.GetSiegeHandler(player.GameContext) is not { } handler
++            || BotFeaturePlugIn.GetConfiguration(player.GameContext) is not { } configuration)
++        {
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotsNoneToGather)).ConfigureAwait(false);
++            return;
++        }
++
++        switch (arguments.Action?.ToLowerInvariant())
++        {
++            case null or "" or "attack":
++                await StartAsync(player, handler, configuration, true).ConfigureAwait(false);
++                break;
++            case "defend":
++                await StartAsync(player, handler, configuration, false).ConfigureAwait(false);
++                break;
++            case "status":
++                await ShowStatusAsync(player, handler.Siege).ConfigureAwait(false);
++                break;
++            case "stop" or "off":
++                await StopAsync(player, handler).ConfigureAwait(false);
++                break;
++            default:
++                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.SiegeUsage)).ConfigureAwait(false);
++                break;
++        }
++    }
++
++    private static async ValueTask StartAsync(Player player, BotSiegeHandler handler, BotConfiguration configuration, bool playerAttacks)
++    {
++        var result = await handler.StartAsync(player, playerAttacks, configuration, DateTime.UtcNow).ConfigureAwait(false);
++        if (result == BotSiegeStartResult.NotGuildMaster && await LeaderChatCommandPlugIn.TakeOverAsync(player).ConfigureAwait(false))
++        {
++            result = await handler.StartAsync(player, playerAttacks, configuration, DateTime.UtcNow).ConfigureAwait(false);
++        }
++
++        var message = result switch
++        {
++            BotSiegeStartResult.NotAvailable => nameof(PlayerMessage.SiegeNotAvailable),
++            BotSiegeStartResult.BattleIsOngoing => nameof(PlayerMessage.SiegeIsOngoing),
++            BotSiegeStartResult.NotGuildMaster => nameof(PlayerMessage.SiegeNotGuildMaster),
++            BotSiegeStartResult.PlayerIsBusy => nameof(PlayerMessage.SiegePlayerIsBusy),
++            BotSiegeStartResult.NoOpponents => nameof(PlayerMessage.SiegeNoOpponents),
++            _ => null,
++        };
++        if (message is not null)
++        {
++            await player.ShowLocalizedBlueMessageAsync(message).ConfigureAwait(false);
++        }
++    }
++
++    private static async ValueTask StopAsync(Player player, BotSiegeHandler handler)
++    {
++        if (handler.Siege is { } siege
++            && siege.HostName != player.Name
++            && player.SelectedCharacter?.CharacterStatus < CharacterStatus.GameMaster)
++        {
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.SiegeOnlyStarterStopsFormat), siege.HostName).ConfigureAwait(false);
++            return;
++        }
++
++        if (!await handler.StopAsync().ConfigureAwait(false))
++        {
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.SiegeNone)).ConfigureAwait(false);
++        }
++    }
++
++    private static async ValueTask ShowStatusAsync(Player player, BotSiege? siege)
++    {
++        if (siege is not { IsActive: true })
++        {
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.SiegeNone)).ConfigureAwait(false);
++            return;
++        }
++
++        var context = siege.Context;
++        var attackers = siege.Orders.Count(order => order.IsAttacker);
++        await player.ShowLocalizedBlueMessageAsync(
++            siege.IsFighting ? nameof(PlayerMessage.SiegeStatusFightingFormat) : nameof(PlayerMessage.SiegeStatusPreparingFormat),
++            context.GetRemainingTime(DateTime.UtcNow).ToString(@"mm\:ss"),
++            attackers,
++            siege.Orders.Count - attackers).ConfigureAwait(false);
++
++        var gates = siege.GetStandingGates();
++        for (var i = 0; i < siege.Field.GateLines.Count; i++)
++        {
++            var line = siege.Field.GateLines[i];
++            var state = line.All(gates.ContainsKey)
++                ? string.Join(", ", line.Select(position => gates[position]).Select(gate => $"{gate.Health * 100L / Math.Max(1, gate.MaximumHealth)}%"))
++                : player.GetLocalizedMessage(nameof(PlayerMessage.SiegeStatusLineBroken));
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.SiegeStatusLineFormat), i + 1, state).ConfigureAwait(false);
++        }
++
++        await player.ShowLocalizedBlueMessageAsync(
++            nameof(PlayerMessage.SiegeStatusHallFormat),
++            GetHolder(player, siege, 0),
++            GetHolder(player, siege, 1),
++            (int)context.CrownAccumulatedTime.TotalSeconds,
++            context.Configuration.CrownHoldTimeSeconds).ConfigureAwait(false);
++    }
++
++    private static string GetHolder(Player player, BotSiege siege, int switchIndex)
++    {
++        var message = siege.Context.SwitchUsers[switchIndex] is not { } user
++            ? nameof(PlayerMessage.SiegeSwitchOfNobody)
++            : siege.Context.GetPlayerJoinSide(user) == CastleSiegeJoinSide.Defense
++                ? nameof(PlayerMessage.SiegeSwitchOfDefenders)
++                : nameof(PlayerMessage.SiegeSwitchOfAttackers);
++        return player.GetLocalizedMessage(message);
++    }
++}
+diff --git a/src/GameLogic/PlugIns/ChatCommands/SoccerChatCommandPlugIn.cs b/src/GameLogic/PlugIns/ChatCommands/SoccerChatCommandPlugIn.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..3244088d7d32a08e0405856de8cddf86500dd51b
+--- /dev/null
++++ b/src/GameLogic/PlugIns/ChatCommands/SoccerChatCommandPlugIn.cs
+@@ -0,0 +1,71 @@
++// <copyright file="SoccerChatCommandPlugIn.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
++
++using System.Globalization;
++using System.Runtime.InteropServices;
++using MUnique.OpenMU.GameLogic.Bots;
++using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
++using MUnique.OpenMU.PlugIns;
++
++/// <summary>
++/// A chat command plugin which starts a soccer match between the team of the player and a team of bots.
++/// </summary>
++[Guid("A92D5E3B-6C07-4B18-8F4E-0D73C1B9E526")]
++[PlugIn]
++[Display(Name = nameof(PlugInResources.SoccerChatCommandPlugIn_Name), Description = nameof(PlugInResources.SoccerChatCommandPlugIn_Description), ResourceType = typeof(PlugInResources))]
++[ChatCommandHelp(Command, typeof(SoccerChatCommandArgs), CharacterStatus.Normal)]
++public class SoccerChatCommandPlugIn : ChatCommandPlugInBase<SoccerChatCommandArgs>
++{
++    private const string Command = "/soccer";
++
++    /// <inheritdoc />
++    public override string Key => Command;
++
++    /// <inheritdoc/>
++    public override CharacterStatus MinCharacterStatusRequirement => CharacterStatus.Normal;
++
++    /// <inheritdoc/>
++    protected override async ValueTask DoHandleCommandAsync(Player player, SoccerChatCommandArgs arguments)
++    {
++        if (BotFeaturePlugIn.GetSoccerHandler(player.GameContext) is not { } handler)
++        {
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotsNoneToGather)).ConfigureAwait(false);
++            return;
++        }
++
++        if (string.Equals(arguments.Players, "off", StringComparison.OrdinalIgnoreCase))
++        {
++            if (!await handler.StopAsync().ConfigureAwait(false))
++            {
++                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.SoccerNoMatch)).ConfigureAwait(false);
++            }
++
++            return;
++        }
++
++        var teamSize = BotSoccerHandler.DefaultTeamSize;
++        if (!string.IsNullOrWhiteSpace(arguments.Players)
++            && (!int.TryParse(arguments.Players, NumberStyles.None, CultureInfo.InvariantCulture, out teamSize)
++                || teamSize is < 1 or > BotSoccerHandler.MaximumTeamSize))
++        {
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.SoccerUsageFormat), BotSoccerHandler.MaximumTeamSize).ConfigureAwait(false);
++            return;
++        }
++
++        var message = await handler.StartAsync(player, teamSize, DateTime.UtcNow).ConfigureAwait(false) switch
++        {
++            BotSoccerStartResult.NoField => nameof(PlayerMessage.SoccerNoField),
++            BotSoccerStartResult.FieldIsTaken => nameof(PlayerMessage.SoccerFieldIsTaken),
++            BotSoccerStartResult.PlayerIsBusy => nameof(PlayerMessage.SoccerPlayerIsBusy),
++            BotSoccerStartResult.NoOpponents => nameof(PlayerMessage.SoccerNoOpponents),
++            _ => null,
++        };
++        if (message is not null)
++        {
++            await player.ShowLocalizedBlueMessageAsync(message).ConfigureAwait(false);
++        }
++    }
++}
+diff --git a/src/GameLogic/PlugIns/ChatCommands/TeamChatCommandPlugIn.cs b/src/GameLogic/PlugIns/ChatCommands/TeamChatCommandPlugIn.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..f306ffe87782c831ff331001c1a39c4044ceec5f
+--- /dev/null
++++ b/src/GameLogic/PlugIns/ChatCommands/TeamChatCommandPlugIn.cs
+@@ -0,0 +1,88 @@
++// <copyright file="TeamChatCommandPlugIn.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
++
++using System.Globalization;
++using System.Runtime.InteropServices;
++using MUnique.OpenMU.GameLogic.Bots;
++using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
++using MUnique.OpenMU.PlugIns;
++
++/// <summary>
++/// A chat command plugin which fills the party of the player with bots which follow the player everywhere.
++/// </summary>
++[Guid("5E0C7F64-8B1D-4A92-B3E7-2F96D4A81C05")]
++[PlugIn]
++[Display(Name = nameof(PlugInResources.TeamChatCommandPlugIn_Name), Description = nameof(PlugInResources.TeamChatCommandPlugIn_Description), ResourceType = typeof(PlugInResources))]
++[ChatCommandHelp(Command, typeof(TeamChatCommandArgs), CharacterStatus.Normal)]
++public class TeamChatCommandPlugIn : ChatCommandPlugInBase<TeamChatCommandArgs>
++{
++    private const string Command = "/team";
++
++    /// <inheritdoc />
++    public override string Key => Command;
++
++    /// <inheritdoc/>
++    public override CharacterStatus MinCharacterStatusRequirement => CharacterStatus.Normal;
++
++    /// <inheritdoc/>
++    protected override async ValueTask DoHandleCommandAsync(Player player, TeamChatCommandArgs arguments)
++    {
++        RegularTeamAtLoginPlugIn.Cancel(player);
++        if (string.Equals(arguments.Bots, "off", StringComparison.OrdinalIgnoreCase))
++        {
++            var message = await BotTeamHandler.DismissAsync(player).ConfigureAwait(false)
++                ? nameof(PlayerMessage.TeamDismissed)
++                : nameof(PlayerMessage.TeamNone);
++            await player.ShowLocalizedBlueMessageAsync(message).ConfigureAwait(false);
++            return;
++        }
++
++        var maximum = player.GameContext.Configuration.MaximumPartySize - 1;
++        int? count = null;
++        if (!string.IsNullOrWhiteSpace(arguments.Bots))
++        {
++            if (!int.TryParse(arguments.Bots, NumberStyles.None, CultureInfo.InvariantCulture, out var number)
++                || number < 1
++                || number > maximum)
++            {
++                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamUsageFormat), maximum).ConfigureAwait(false);
++                return;
++            }
++
++            count = number;
++        }
++
++        var result = await BotTeamHandler.FormAsync(player, count).ConfigureAwait(false);
++        switch (result.Status)
++        {
++            case BotTeamStatus.PlayerIsBusy:
++                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamPlayerIsBusy)).ConfigureAwait(false);
++                break;
++            case BotTeamStatus.PlayerIsNotPartyMaster:
++                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamNotPartyMaster)).ConfigureAwait(false);
++                break;
++            case BotTeamStatus.PartyIsFull:
++                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamPartyIsFull)).ConfigureAwait(false);
++                break;
++            case BotTeamStatus.NobodyIsFree:
++                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamNobodyIsFree)).ConfigureAwait(false);
++                break;
++            default:
++                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamFormedFormat), string.Join(", ", result.Members.Select(member => $"{member.Name} {member.Level}"))).ConfigureAwait(false);
++                if (result.NewRegulars.Count > 0)
++                {
++                    await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamRegularsFormat), string.Join(", ", result.NewRegulars.Select(member => member.Name))).ConfigureAwait(false);
++                    var howTo = player.GameContext.PlugInManager.IsPlugInActive(typeof(RegularTeamAtLoginPlugIn))
++                        ? nameof(PlayerMessage.TeamRegularsAtLogin)
++                        : nameof(PlayerMessage.TeamRegularsHowTo);
++                    await player.ShowLocalizedBlueMessageAsync(howTo).ConfigureAwait(false);
++                }
++
++                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamHowTo)).ConfigureAwait(false);
++                break;
++        }
++    }
++}
+diff --git a/src/GameLogic/Views/Inventory/IShowPlayerEquipmentPlugIn.cs b/src/GameLogic/Views/Inventory/IShowPlayerEquipmentPlugIn.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..d71cea7d32e8ac24068fa706126a4175fc04f8b7
+--- /dev/null
++++ b/src/GameLogic/Views/Inventory/IShowPlayerEquipmentPlugIn.cs
+@@ -0,0 +1,17 @@
++// <copyright file="IShowPlayerEquipmentPlugIn.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Views.Inventory;
++
++/// <summary>
++/// Interface of a view whose implementation shows the equipped items of another player.
++/// </summary>
++public interface IShowPlayerEquipmentPlugIn : IViewPlugIn
++{
++    /// <summary>
++    /// Shows the equipped items of the other player.
++    /// </summary>
++    /// <param name="otherPlayer">The other player.</param>
++    ValueTask ShowPlayerEquipmentAsync(Player otherPlayer);
++}
+diff --git a/src/GameServer/RemoteView/CastleSiege/CastleSiegeBattleStatePlugIn.cs b/src/GameServer/RemoteView/CastleSiege/CastleSiegeBattleStatePlugIn.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..5e033e044b6b8a6a23e6b5ade46a43aa30831470
+--- /dev/null
++++ b/src/GameServer/RemoteView/CastleSiege/CastleSiegeBattleStatePlugIn.cs
+@@ -0,0 +1,57 @@
++// <copyright file="CastleSiegeBattleStatePlugIn.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameServer.RemoteView.CastleSiege;
++
++using System.Runtime.InteropServices;
++using MUnique.OpenMU.GameLogic.Views.CastleSiege;
++using MUnique.OpenMU.Network;
++using MUnique.OpenMU.Network.Packets.ServerToClient;
++using MUnique.OpenMU.PlugIns;
++
++/// <summary>
++/// The default implementation of the <see cref="ICastleSiegeBattleStatePlugIn"/>
++/// which forwards the start and the end of the battle to the game client.
++/// </summary>
++[PlugIn]
++[Display(Name = nameof(PlugInResources.CastleSiegeBattleStatePlugIn_Name), Description = nameof(PlugInResources.CastleSiegeBattleStatePlugIn_Description), ResourceType = typeof(PlugInResources))]
++[Guid("CC17688D-E2C7-4F8D-B263-D72D6D536EA4")]
++public class CastleSiegeBattleStatePlugIn : ICastleSiegeBattleStatePlugIn
++{
++    private readonly RemotePlayer _player;
++
++    /// <summary>
++    /// Initializes a new instance of the <see cref="CastleSiegeBattleStatePlugIn"/> class.
++    /// </summary>
++    /// <param name="player">The player.</param>
++    public CastleSiegeBattleStatePlugIn(RemotePlayer player) => this._player = player;
++
++    /// <inheritdoc />
++    public async ValueTask ShowBattleStateAsync(bool isOngoing, TimeSpan remainingTime)
++    {
++        if (this._player.Connection is not { } connection)
++        {
++            return;
++        }
++
++        int WriteState()
++        {
++            var length = CastleSiegeBattleStartEndRef.Length;
++            var span = connection.Output.GetSpan(length)[..length];
++
++            // The packet just sets one bit, but the client evaluates the whole byte. The memory may contain older data.
++            span.Clear();
++            _ = new CastleSiegeBattleStartEndRef(span) { IsStarted = isOngoing };
++            return length;
++        }
++
++        await connection.SendAsync(WriteState).ConfigureAwait(false);
++        if (isOngoing)
++        {
++            // The client counts down on its own from here.
++            var minutes = (int)Math.Clamp(Math.Ceiling(remainingTime.TotalMinutes), 0, byte.MaxValue * 60);
++            await connection.SendCastleSiegeRemainingTimeAsync((byte)(minutes / 60), (byte)(minutes % 60)).ConfigureAwait(false);
++        }
++    }
++}
+diff --git a/src/GameServer/RemoteView/Guild/AssignPlayersToGuildPlugIn.cs b/src/GameServer/RemoteView/Guild/AssignPlayersToGuildPlugIn.cs
+index a57091cafdefec84205eaa50aa06d3b31a6795fb..53ed97efd98eb7f980690837947e1e9412e60a65 100644
+--- a/src/GameServer/RemoteView/Guild/AssignPlayersToGuildPlugIn.cs
++++ b/src/GameServer/RemoteView/Guild/AssignPlayersToGuildPlugIn.cs
+@@ -8,6 +8,7 @@ using System.Runtime.InteropServices;
+ using MUnique.OpenMU.GameLogic;
+ using MUnique.OpenMU.GameLogic.Views;
+ using MUnique.OpenMU.GameLogic.Views.Guild;
++using MUnique.OpenMU.Interfaces;
+ using MUnique.OpenMU.Network;
+ using MUnique.OpenMU.Network.Packets.ServerToClient;
+ using MUnique.OpenMU.Network.PlugIns;
+@@ -48,6 +49,7 @@ public class AssignPlayersToGuildPlugIn : IAssignPlayersToGuildPlugIn
+         {
+             var size = AssignCharacterToGuildRef.GetRequiredSize(guildPlayers.Count);
+             var span = connection.Output.GetSpan(size)[..size];
++            span.Clear(); // The memory is reused, and not every field is set.
+             var packet = new AssignCharacterToGuildRef(span)
+             {
+                 PlayerCount = (byte)guildPlayers.Count,
+@@ -84,6 +86,7 @@ public class AssignPlayersToGuildPlugIn : IAssignPlayersToGuildPlugIn
+         {
+             var size = AssignCharacterToGuildRef.GetRequiredSize(1);
+             var span = connection.Output.GetSpan(size)[..size];
++            span.Clear(); // The memory is reused, and not every field is set.
+             var packet = new AssignCharacterToGuildRef(span)
+             {
+                 PlayerCount = 1,
+@@ -96,6 +99,11 @@ public class AssignPlayersToGuildPlugIn : IAssignPlayersToGuildPlugIn
+         await connection.SendAsync(Write).ConfigureAwait(false);
+     }
+ 
++    private bool IsRival(GuildMemberStatus guildStatus)
++        => this._player.GuildStatus is { } ownGuildStatus
++           && this._player.GameContext is IGameServerContext gameContext
++           && gameContext.AreGuildsRival(ownGuildStatus.GuildId, guildStatus.GuildId);
++
+     private void SetGuildPlayerBlock(AssignCharacterToGuildRef.GuildMemberRelationRef playerBlock, Player guildPlayer, bool appearsNew)
+     {
+         if (guildPlayer.GuildStatus is null)
+@@ -105,6 +113,12 @@ public class AssignPlayersToGuildPlugIn : IAssignPlayersToGuildPlugIn
+ 
+         playerBlock.GuildId = guildPlayer.GuildStatus.GuildId;
+         playerBlock.Role = guildPlayer.GuildStatus.Position.Convert();
++        if (this.IsRival(guildPlayer.GuildStatus))
++        {
++            // The client marks the player as an enemy, who can be attacked without holding the control key.
++            playerBlock.GuildRelationship = (byte)GuildRelationship.Rival;
++        }
++
+         playerBlock.PlayerId = guildPlayer.GetId(this._player);
+         playerBlock.IsPlayerAppearingNew = appearsNew;
+     }
+diff --git a/src/GameServer/RemoteView/Inventory/ShowPlayerEquipmentExtendedPlugIn.cs b/src/GameServer/RemoteView/Inventory/ShowPlayerEquipmentExtendedPlugIn.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..c5b8bd6783e554725dbcb00fab754b4ddeec501a
+--- /dev/null
++++ b/src/GameServer/RemoteView/Inventory/ShowPlayerEquipmentExtendedPlugIn.cs
+@@ -0,0 +1,69 @@
++// <copyright file="ShowPlayerEquipmentExtendedPlugIn.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameServer.RemoteView.Inventory;
++
++using System.Runtime.InteropServices;
++using MUnique.OpenMU.GameLogic;
++using MUnique.OpenMU.GameLogic.Attributes;
++using MUnique.OpenMU.GameLogic.Views.Inventory;
++using MUnique.OpenMU.Network;
++using MUnique.OpenMU.Network.Packets.ServerToClient;
++using MUnique.OpenMU.Network.PlugIns;
++using MUnique.OpenMU.PlugIns;
++
++/// <summary>
++/// The implementation of the <see cref="IShowPlayerEquipmentPlugIn"/> which sends the equipped items to the open source client.
++/// </summary>
++[PlugIn]
++[Display(Name = nameof(PlugInResources.ShowPlayerEquipmentExtendedPlugIn_Name), Description = nameof(PlugInResources.ShowPlayerEquipmentExtendedPlugIn_Description), ResourceType = typeof(PlugInResources))]
++[Guid("6B0E9D34-52C7-4F1A-A8D3-19E4C7F25B80")]
++[MinimumClient(106, 3, ClientLanguage.Invariant)]
++public class ShowPlayerEquipmentExtendedPlugIn : IShowPlayerEquipmentPlugIn
++{
++    private readonly RemotePlayer _player;
++
++    /// <summary>
++    /// Initializes a new instance of the <see cref="ShowPlayerEquipmentExtendedPlugIn"/> class.
++    /// </summary>
++    /// <param name="player">The player.</param>
++    public ShowPlayerEquipmentExtendedPlugIn(RemotePlayer player) => this._player = player;
++
++    /// <inheritdoc/>
++    public async ValueTask ShowPlayerEquipmentAsync(Player otherPlayer)
++    {
++        var connection = this._player.Connection;
++        if (connection is null || otherPlayer.Inventory is not { } inventory)
++        {
++            return;
++        }
++
++        var items = inventory.EquippedItems.Where(item => item.Definition is not null).ToList();
++        int Write()
++        {
++            var itemSerializer = this._player.ItemSerializer;
++            var size = PlayerEquipmentExtendedRef.GetRequiredSize(items.Count, StoredItemRef.GetRequiredSize(itemSerializer.NeededSpace));
++            var span = connection.Output.GetSpan(size)[..size];
++            _ = new PlayerEquipmentExtendedRef(span)
++            {
++                CharacterName = otherPlayer.Name,
++                Level = (ushort)(otherPlayer.Attributes?[Stats.TotalLevel] ?? 0),
++                ItemCount = (byte)items.Count,
++            };
++
++            var actualSize = PlayerEquipmentExtendedRef.GetRequiredSize(0, 0);
++            foreach (var item in items)
++            {
++                var storedItem = new StoredItemRef(span[actualSize..]);
++                storedItem.ItemSlot = item.ItemSlot;
++                actualSize += StoredItemRef.GetRequiredSize(itemSerializer.SerializeItem(storedItem.ItemData, item));
++            }
++
++            span[..actualSize].SetPacketSize();
++            return actualSize;
++        }
++
++        await connection.SendAsync(Write).ConfigureAwait(false);
++    }
++}
+diff --git a/src/Network/Packets/ServerToClient/ServerToClientPackets.cs b/src/Network/Packets/ServerToClient/ServerToClientPackets.cs
+index 40984aedb889687bf74bc659996eff13d5d8f16c..27166aa8600bb7a4022d286d449a98025da92d56 100644
+--- a/src/Network/Packets/ServerToClient/ServerToClientPackets.cs
++++ b/src/Network/Packets/ServerToClient/ServerToClientPackets.cs
+@@ -19011,6 +19011,118 @@ public readonly struct CharacterInventory
+ }
+ 
+ 
++/// <summary>
++/// Is sent by the server when: The player asked for the equipment of another player with a chat command, when the client is the open source client.
++/// Causes reaction on client side: The client shows the equipped items of the other player in a window.
++/// </summary>
++public readonly struct PlayerEquipmentExtended
++{
++    private readonly Memory<byte> _data;
++
++    /// <summary>
++    /// Initializes a new instance of the <see cref="PlayerEquipmentExtended"/> struct.
++    /// </summary>
++    /// <param name="data">The underlying data.</param>
++    public PlayerEquipmentExtended(Memory<byte> data)
++        : this(data, true)
++    {
++    }
++
++    /// <summary>
++    /// Initializes a new instance of the <see cref="PlayerEquipmentExtended"/> struct.
++    /// </summary>
++    /// <param name="data">The underlying data.</param>
++    /// <param name="initialize">If set to <c>true</c>, the header data is automatically initialized and written to the underlying span.</param>
++    private PlayerEquipmentExtended(Memory<byte> data, bool initialize)
++    {
++        this._data = data;
++        if (initialize)
++        {
++            var header = this.Header;
++            header.Type = HeaderType;
++            header.Code = Code;
++            header.Length = (ushort)data.Length;
++            header.SubCode = SubCode;
++        }
++    }
++
++    /// <summary>
++    /// Gets the header type of this data packet.
++    /// </summary>
++    public static byte HeaderType => 0xC4;
++
++    /// <summary>
++    /// Gets the operation code of this data packet.
++    /// </summary>
++    public static byte Code => 0xF3;
++
++    /// <summary>
++    /// Gets the operation sub-code of this data packet.
++    /// The <see cref="Code" /> is used as a grouping key.
++    /// </summary>
++    public static byte SubCode => 0x60;
++
++    /// <summary>
++    /// Gets the header of this packet.
++    /// </summary>
++    public C4HeaderWithSubCode Header => new (this._data);
++
++    /// <summary>
++    /// Gets or sets the character name.
++    /// </summary>
++    public string CharacterName
++    {
++        get => this._data.Span.ExtractString(5, 10, System.Text.Encoding.UTF8);
++        set => this._data.Slice(5, 10).Span.WriteString(value, System.Text.Encoding.UTF8);
++    }
++
++    /// <summary>
++    /// Gets or sets the level of the character including its master level.
++    /// </summary>
++    public ushort Level
++    {
++        get => ReadUInt16LittleEndian(this._data.Span[15..]);
++        set => WriteUInt16LittleEndian(this._data.Span[15..], value);
++    }
++
++    /// <summary>
++    /// Gets or sets the item count.
++    /// </summary>
++    public byte ItemCount
++    {
++        get => this._data.Span[17];
++        set => this._data.Span[17] = value;
++    }
++
++    /// <summary>
++    /// Gets the <see cref="StoredItem"/> of the specified index.
++    /// </summary>
++        public StoredItem this[int index, int storedItemLength] => new (this._data.Slice(18 + index * storedItemLength));
++
++    /// <summary>
++    /// Performs an implicit conversion from a Memory of bytes to a <see cref="PlayerEquipmentExtended"/>.
++    /// </summary>
++    /// <param name="packet">The packet as span.</param>
++    /// <returns>The packet as struct.</returns>
++    public static implicit operator PlayerEquipmentExtended(Memory<byte> packet) => new (packet, false);
++
++    /// <summary>
++    /// Performs an implicit conversion from <see cref="PlayerEquipmentExtended"/> to a Memory of bytes.
++    /// </summary>
++    /// <param name="packet">The packet as struct.</param>
++    /// <returns>The packet as byte span.</returns>
++    public static implicit operator Memory<byte>(PlayerEquipmentExtended packet) => packet._data; 
++
++    /// <summary>
++    /// Calculates the size of the packet for the specified count of <see cref="StoredItem"/> and it's size.
++    /// </summary>
++    /// <param name="itemsCount">The count of <see cref="StoredItem"/> from which the size will be calculated.</param>
++    /// <param name="structLength">The length of <see cref="StoredItem"/> from which the size will be calculated.</param>
++          
++    public static int GetRequiredSize(int itemsCount, int structLength) => itemsCount * structLength + 18;
++}
++
++
+ /// <summary>
+ /// Is sent by the server when: An item in the inventory got upgraded by the player, e.g. by applying a jewel.
+ /// Causes reaction on client side: The item is updated on the user interface.
+diff --git a/src/Network/Packets/ServerToClient/ServerToClientPackets.xml b/src/Network/Packets/ServerToClient/ServerToClientPackets.xml
+index d13a4f7822c668a715b80f5213aabc5c5f190d86..7f09cd513eef82c1e378e60adb5e8cc09b9b92c4 100644
+--- a/src/Network/Packets/ServerToClient/ServerToClientPackets.xml
++++ b/src/Network/Packets/ServerToClient/ServerToClientPackets.xml
+@@ -7140,6 +7140,41 @@
+         </Field>
+       </Fields>
+     </Packet>
++    <Packet>
++      <HeaderType>C4HeaderWithSubCode</HeaderType>
++      <Code>F3</Code>
++      <SubCode>60</SubCode>
++      <Name>PlayerEquipmentExtended</Name>
++      <Direction>ServerToClient</Direction>
++      <SentWhen>The player asked for the equipment of another player with a chat command, when the client is the open source client.</SentWhen>
++      <CausedReaction>The client shows the equipped items of the other player in a window.</CausedReaction>
++      <Fields>
++        <Field>
++          <Index>5</Index>
++          <Type>String</Type>
++          <Name>CharacterName</Name>
++          <Length>10</Length>
++        </Field>
++        <Field>
++          <Index>15</Index>
++          <Type>ShortLittleEndian</Type>
++          <Name>Level</Name>
++          <Description>The level of the character including its master level.</Description>
++        </Field>
++        <Field>
++          <Index>17</Index>
++          <Type>Byte</Type>
++          <Name>ItemCount</Name>
++        </Field>
++        <Field>
++          <Index>18</Index>
++          <Type>Structure[]</Type>
++          <TypeName>StoredItem</TypeName>
++          <Name>Items</Name>
++          <ItemCountField>ItemCount</ItemCountField>
++        </Field>
++      </Fields>
++    </Packet>
+     <Packet>
+       <HeaderType>C1HeaderWithSubCode</HeaderType>
+       <Code>F3</Code>
+diff --git a/src/Network/Packets/ServerToClient/ServerToClientPacketsRef.cs b/src/Network/Packets/ServerToClient/ServerToClientPacketsRef.cs
+index cb042a10f26711bfeeadc4ae322b6869cf4160cf..b8a33b4543465ad4ed526509a6403121b6648384 100644
+--- a/src/Network/Packets/ServerToClient/ServerToClientPacketsRef.cs
++++ b/src/Network/Packets/ServerToClient/ServerToClientPacketsRef.cs
+@@ -18118,6 +18118,118 @@ public readonly ref struct CharacterInventoryRef
+ }
+ 
+ 
++/// <summary>
++/// Is sent by the server when: The player asked for the equipment of another player with a chat command, when the client is the open source client.
++/// Causes reaction on client side: The client shows the equipped items of the other player in a window.
++/// </summary>
++public readonly ref struct PlayerEquipmentExtendedRef
++{
++    private readonly Span<byte> _data;
++
++    /// <summary>
++    /// Initializes a new instance of the <see cref="PlayerEquipmentExtendedRef"/> struct.
++    /// </summary>
++    /// <param name="data">The underlying data.</param>
++    public PlayerEquipmentExtendedRef(Span<byte> data)
++        : this(data, true)
++    {
++    }
++
++    /// <summary>
++    /// Initializes a new instance of the <see cref="PlayerEquipmentExtendedRef"/> struct.
++    /// </summary>
++    /// <param name="data">The underlying data.</param>
++    /// <param name="initialize">If set to <c>true</c>, the header data is automatically initialized and written to the underlying span.</param>
++    private PlayerEquipmentExtendedRef(Span<byte> data, bool initialize)
++    {
++        this._data = data;
++        if (initialize)
++        {
++            var header = this.Header;
++            header.Type = HeaderType;
++            header.Code = Code;
++            header.Length = (ushort)data.Length;
++            header.SubCode = SubCode;
++        }
++    }
++
++    /// <summary>
++    /// Gets the header type of this data packet.
++    /// </summary>
++    public static byte HeaderType => 0xC4;
++
++    /// <summary>
++    /// Gets the operation code of this data packet.
++    /// </summary>
++    public static byte Code => 0xF3;
++
++    /// <summary>
++    /// Gets the operation sub-code of this data packet.
++    /// The <see cref="Code" /> is used as a grouping key.
++    /// </summary>
++    public static byte SubCode => 0x60;
++
++    /// <summary>
++    /// Gets the header of this packet.
++    /// </summary>
++    public C4HeaderWithSubCodeRef Header => new (this._data);
++
++    /// <summary>
++    /// Gets or sets the character name.
++    /// </summary>
++    public string CharacterName
++    {
++        get => this._data.ExtractString(5, 10, System.Text.Encoding.UTF8);
++        set => this._data.Slice(5, 10).WriteString(value, System.Text.Encoding.UTF8);
++    }
++
++    /// <summary>
++    /// Gets or sets the level of the character including its master level.
++    /// </summary>
++    public ushort Level
++    {
++        get => ReadUInt16LittleEndian(this._data[15..]);
++        set => WriteUInt16LittleEndian(this._data[15..], value);
++    }
++
++    /// <summary>
++    /// Gets or sets the item count.
++    /// </summary>
++    public byte ItemCount
++    {
++        get => this._data[17];
++        set => this._data[17] = value;
++    }
++
++    /// <summary>
++    /// Gets the <see cref="StoredItemRef"/> of the specified index.
++    /// </summary>
++        public StoredItemRef this[int index, int storedItemLength] => new (this._data[(18 + index * storedItemLength)..]);
++
++    /// <summary>
++    /// Performs an implicit conversion from a Span of bytes to a <see cref="PlayerEquipmentExtended"/>.
++    /// </summary>
++    /// <param name="packet">The packet as span.</param>
++    /// <returns>The packet as struct.</returns>
++    public static implicit operator PlayerEquipmentExtendedRef(Span<byte> packet) => new (packet, false);
++
++    /// <summary>
++    /// Performs an implicit conversion from <see cref="PlayerEquipmentExtended"/> to a Span of bytes.
++    /// </summary>
++    /// <param name="packet">The packet as struct.</param>
++    /// <returns>The packet as byte span.</returns>
++    public static implicit operator Span<byte>(PlayerEquipmentExtendedRef packet) => packet._data; 
++
++    /// <summary>
++    /// Calculates the size of the packet for the specified count of <see cref="StoredItemRef"/> and it's size.
++    /// </summary>
++    /// <param name="itemsCount">The count of <see cref="StoredItemRef"/> from which the size will be calculated.</param>
++    /// <param name="structLength">The length of <see cref="StoredItemRef"/> from which the size will be calculated.</param>
++          
++    public static int GetRequiredSize(int itemsCount, int structLength) => itemsCount * structLength + 18;
++}
++
++
+ /// <summary>
+ /// Is sent by the server when: An item in the inventory got upgraded by the player, e.g. by applying a jewel.
+ /// Causes reaction on client side: The item is updated on the user interface.
