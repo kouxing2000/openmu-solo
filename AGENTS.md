@@ -1,0 +1,98 @@
+# 给编程助手的说明
+
+单机版《奇迹 MU》第六季：开源服务端 OpenMU（C#、.NET 10、PostgreSQL）加开源客户端 MuMain（C++），
+再加几百个由服务端控制的电脑玩家。目标是一个人也能练级、组队、打盟战和攻城战。
+
+这个仓库只放我们改过的东西。原版代码从官方仓库下载，游戏素材不在这里，也不能放进来。
+这份文件只写改了什么、怎么重现；细节在它指向的文件里。
+
+## 改动在哪里
+
+| 位置 | 内容 |
+|---|---|
+| `patches/openmu/1-bots.patch` | 电脑玩家：组队跟随、固定班底、买装备、学技能、加点、战盟、足球、攻城、聊天、取名 |
+| `patches/openmu/2-commands.patch` | 新的聊天命令，查看装备用的网络包 |
+| `patches/openmu/3-castle-siege.patch` | 随时开攻城战，复活点和双方人数平衡 |
+| `patches/openmu/4-texts.patch` | 服务端提示：主要是英文和简体中文，玩家提示还有西班牙文和葡萄牙文 |
+| `patches/openmu/5-game-rules.patch` | 必定成功、PvP 开关、不误伤自己人、初始金币、随时进活动，和几处原版错误的修复 |
+| `patches/openmu/6-tests-and-docs.patch` | 上面这些的测试和说明 |
+| `patches/mumain/client-source.patch` | 客户端：查看装备的窗口、敌方名字变红、中文角色名、聊天栏图标 |
+| `server/settings/*.sql` | 数据库设置：倍率、掉落、电脑玩家数量、台词和名字。每个文件开头写了用途 |
+| `tools/shops` | 生成勇者大陆的 27 个商人和他们的货 |
+| `tools/zh-client` | 客户端汉化的词表和编译脚本 |
+
+两个 `base.txt` 是补丁对应的原版提交，补丁只保证能打在这个版本上。
+
+## 重现
+
+**一键安装：** 在 Windows 10 或 11 上运行 `setup.ps1`，步骤和要求见 [安装说明](docs/安装说明.md)。
+
+**只要服务端代码：** 在仓库根目录用 Git Bash 执行。
+
+```bash
+git init OpenMU && cd OpenMU
+git config core.longpaths true
+git fetch --depth 1 https://github.com/MUnique/OpenMU.git $(cat ../patches/openmu/base.txt)
+git checkout -B main FETCH_HEAD
+git apply --index --whitespace=nowarn ../patches/openmu/*.patch
+dotnet build src/Startup/MUnique.OpenMU.Startup.csproj -c Release -p:ci=true
+```
+
+**数据库设置，顺序不能换：**
+
+1. 启动一次服务端，它会建好数据库 `openmu`，然后停掉。
+2. 按文件名顺序执行 `server/settings/*.sql`。后面的文件会覆盖前面的，比如掉落改过好几次。
+3. 运行 `tools/shops/items.sql` 和 `make-shops.pl`，再执行生成的 SQL。它同时改客户端的 `Data/Monsters/Monsters.json`。
+4. 运行 `tools/zh-client/server-texts.pl`，把公告换成中文。
+
+**客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名。要这些就用 `tools/zh-client/build-client.cmd` 重新编译。
+
+**检查：** 打完补丁后 `git diff --cached --stat` 应该是 238 个文件。
+
+```bash
+dotnet build tests/MUnique.OpenMU.Tests -p:ci=true
+dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~Bot"
+```
+
+## 新增的命令
+
+普通角色都能用。完整写法、限制和例子见 [命令手册](命令手册.html)。
+
+| 命令 | 作用 |
+|---|---|
+| `/team [1-4]`、`/team off` | 召来电脑队友，第一次召来的成为这个角色的固定班底，以后进游戏自动归队 |
+| `/bc [层]`、`/ds [层]` | 随时带队进血色城堡、恶魔广场，不用门票 |
+| `/siege`、`/siege defend`、`/siege status`、`/siege stop` | 随时开攻城战，攻或守 |
+| `/leader` | 当前角色当正义联盟的盟主 |
+| `/guilds`、`/ally [战盟]`、`/recruit [名字]` | 查看电脑战盟、结盟、招人 |
+| `/soccer [1-11]`、`/soccer off` | 和电脑玩家踢足球 |
+| `/gather`、`/gather off` | 把电脑玩家叫到当前地图 |
+| `/pvp`、`/pvp on`、`/pvp off` | 玩家互相攻击的开关 |
+| `/look [名字]` | 查看别人身上的装备 |
+
+原有的 `/war` 也能向电脑战盟宣战，`/language` 能选中文。GM 命令没有改，设置里多打开了 `/setmasterlevel` 和 `/setmasterleveluppoints` 两条。
+
+## 容易弄错的规则
+
+- **转职：** 电脑玩家不做任务，到 200 级和 400 级自动转职。真人玩家要做任务，任务物品只在商店卖。
+  `2026-12-27-quest-items-only-in-the-shop.sql` 和 `make-shops.pl` 要一起用，否则任务做不完。
+- **掉落：** 只掉卓越装备、宝石、药水和金币，其余都在商店卖。要停掉一样掉落，先确认商店有卖。
+- **阵营：** 正义联盟是玩家这边，邪恶联盟是对手。同队、同战盟、同联盟互相打不到。
+- **人数：** 野外打架和守城时，两边人数相等。
+
+## 改代码时
+
+- 原版的 `OpenMU` 和 `MuMainSrc` 里各有一份自己的 `AGENTS.md`，写代码的规矩以它们为准。
+- 在 `OpenMU` 或 `MuMainSrc` 里改，新文件先 `git add`，再运行 `tools/make-patches.ps1` 重新生成补丁。不要手改补丁。
+- 换原版版本：先更新 `base.txt` 并解决冲突，再重新生成补丁，从头装一遍确认。
+- 文字写进 `.resx`，不写死在代码里：`PlayerMessage` 要补英、中、西、葡四种，`PlugInResources` 要补英、中两种。`*.Designer.cs` 要手动改。
+- 改数据库前先停服务端并备份。改设置就新建一个带日期的 SQL 文件，不要改旧的。
+- 插件设置是 JSON 文本，不要转成 `jsonb`：它会打乱顺序，而服务端要求 `$id` 排第一。
+- `.ps1` 和 `.cmd` 用 CRLF 换行；含中文的 `.ps1` 要带 BOM，否则 Windows PowerShell 5.1 读成乱码。
+- 编译会改动 `BasicModelConverter.Generated.cs` 和 `src/Web/Map/wwwroot/js`，不要提交。
+
+## 不能放进仓库
+
+- 密码和 `server/db.env`、数据库备份、个人信息。
+- 游戏素材和编译好的客户端：素材归 Webzen，MuMain 没有写许可证。
+- 借用别人的译文，即 `*.borrowed.tsv` 和 `*.fix.tsv`。

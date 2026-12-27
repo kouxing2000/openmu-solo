@@ -16,6 +16,7 @@ powershell -ExecutionPolicy Bypass -File setup.ps1
 
 它会下载并装好数据库、服务端和客户端，再把快捷方式放到桌面。
 详细步骤、声音、汉化和常见问题见 [安装说明](docs/安装说明.md)，游戏里的命令见 [命令手册](命令手册.html)。
+改了什么、怎么一步步重现，见 [AGENTS.md](AGENTS.md)，编程助手也能照着做。
 
 ## 和原版 OpenMU 比，多了什么
 
