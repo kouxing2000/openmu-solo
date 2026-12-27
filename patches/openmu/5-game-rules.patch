@@ -145,6 +145,209 @@ index 155e0acb1d272487859a69dd4d2a42a9fe34d954..64eaa2fe74107e8252c46fc499ee0811
  
      /// <summary>
      /// Gets the winners of the guild war. It's <c>null</c> when the war ended without winners, see <see cref="Cancel"/>.
+diff --git a/src/GameLogic/ItemConstants.cs b/src/GameLogic/ItemConstants.cs
+index 56835f078a804f68f5dc9be194ae4c9f68d94613..5a4ced7e5bc3cb14eea47a77ff54b1537b4f301e 100644
+--- a/src/GameLogic/ItemConstants.cs
++++ b/src/GameLogic/ItemConstants.cs
+@@ -199,6 +199,16 @@ public class ItemConstants
+     /// </summary>
+     public static ItemIdentifier JewelOfGuardian => new(31, 14);
+ 
++    /// <summary>
++    /// Gets the identifier for the jewel of extension.
++    /// </summary>
++    public static ItemIdentifier JewelOfExtension => new(160, 14);
++
++    /// <summary>
++    /// Gets the identifier for the jewel of elevation.
++    /// </summary>
++    public static ItemIdentifier JewelOfElevation => new(161, 14);
++
+     /// <summary>
+     /// Gets the identifier for the gemstone.
+     /// </summary>
+diff --git a/src/GameLogic/ItemPriceCalculator.cs b/src/GameLogic/ItemPriceCalculator.cs
+index add967112befd311c117f7aa39f383a10ad14a72..dbee0bade72b9aa17c474cffb8c39015a036bbda 100644
+--- a/src/GameLogic/ItemPriceCalculator.cs
++++ b/src/GameLogic/ItemPriceCalculator.cs
+@@ -20,6 +20,20 @@ using MUnique.OpenMU.GameLogic.Attributes;
+ public class ItemPriceCalculator
+ {
+     private const long MaximumPrice = 3_000_000_000;
++    private const int MaximumPricedOptionLevel = 4;
++
++    /// <summary>
++    /// The level up to which a merchant pays for the upgrades of an item. The price rises so steeply with the higher
++    /// levels, that players would earn more with upgrading and selling items than the jewels cost.
++    /// </summary>
++    private const byte MaximumSoldItemLevel = 6;
++
++    /// <summary>
++    /// The part of the price of wings which doesn't depend on their level. A merchant doesn't pay for it, because
++    /// wings can be crafted for less.
++    /// </summary>
++    private const long BasePriceOfWings = 40_000_000;
++
+     private const float DestroyedPetPenalty = 2.0f;
+     private const float DestroyedItemPenalty = 1.4f;
+ 
+@@ -67,7 +81,7 @@ public class ItemPriceCalculator
+     {
+         item.ThrowNotInitializedProperty(item.Definition is null, nameof(item.Definition));
+ 
+-        var sellingPrice = this.CalculateBuyingPrice(item) / 3;
++        var sellingPrice = this.CalculatePrice(item, true) / 3;
+         if (item.Definition.PriceDefinition?.SellingPriceRounding == ItemPriceRounding.Tens)
+         {
+             return sellingPrice / 10 * 10;
+@@ -157,28 +171,7 @@ public class ItemPriceCalculator
+     /// </summary>
+     /// <param name="item">The item.</param>
+     /// <returns>The buying price, before it's rounded.</returns>
+-    internal long CalculateBuyingPrice(Item item)
+-    {
+-        item.ThrowNotInitializedProperty(item.Definition is null, nameof(item.Definition));
+-
+-        var priceDefinition = item.Definition.PriceDefinition;
+-        var dropLevel = item.Definition.DropLevel + (item.Level * 3);
+-        if (item.IsExcellent())
+-        {
+-            dropLevel += this._gameConfiguration.ExcellentDropLevelBonus;
+-        }
+-
+-        var price = GetBasePrice(item, priceDefinition, dropLevel);
+-        price = ScaleByQuantity(item, price, priceDefinition?.QuantityScaling ?? ItemPriceQuantityScaling.None);
+-        price = ApplyOptionModifiers(item, price, priceDefinition?.Modifiers ?? ItemPriceModifiers.All);
+-
+-        if (item.ItemOptions.Any(o => o.ItemOption?.OptionType == ItemOptionTypes.GuardianOption))
+-        {
+-            price = Limit(price + (price * 16 / 100));
+-        }
+-
+-        return price;
+-    }
++    internal long CalculateBuyingPrice(Item item) => this.CalculatePrice(item, false);
+ 
+     /// <summary>
+     /// Limits a price to the range of -<see cref="MaximumPrice"/> to <see cref="MaximumPrice"/>.
+@@ -225,11 +218,11 @@ public class ItemPriceCalculator
+         return result;
+     }
+ 
+-    private static long GetBasePrice(Item item, ItemPriceDefinition? priceDefinition, int dropLevel)
++    private static long GetBasePrice(Item item, ItemPriceDefinition? priceDefinition, int dropLevel, bool isSold)
+     {
+         if (priceDefinition is null)
+         {
+-            return CalculateAutomaticPrice(item, dropLevel);
++            return CalculateAutomaticPrice(item, dropLevel, isSold);
+         }
+ 
+         if (priceDefinition.PricePerLevel.FirstOrDefault(p => p.Level == item.Level) is { } levelPrice)
+@@ -239,7 +232,7 @@ public class ItemPriceCalculator
+ 
+         if (string.IsNullOrWhiteSpace(priceDefinition.BasePriceFormula))
+         {
+-            return CalculateAutomaticPrice(item, dropLevel);
++            return CalculateAutomaticPrice(item, dropLevel, isSold);
+         }
+ 
+         var definition = item.Definition!;
+@@ -257,22 +250,24 @@ public class ItemPriceCalculator
+             OptionLevel: firstNormalOption?.Level ?? 0,
+             OptionCount: normalOptions.Count,
+             HealthRecoveryOptionLevel: healthRecoveryOptionLevel,
+-            AutomaticPrice: CalculateAutomaticPrice(item, dropLevel));
++            AutomaticPrice: CalculateAutomaticPrice(item, dropLevel, isSold));
+         return ItemPriceFormula.Get(priceDefinition.BasePriceFormula).Evaluate(variables);
+     }
+ 
+-    private static long CalculateAutomaticPrice(Item item, int itemDropLevel)
++    private static byte GetPricedLevel(Item item, bool isSold) => isSold ? Math.Min(item.Level, MaximumSoldItemLevel) : item.Level;
++
++    private static long CalculateAutomaticPrice(Item item, int itemDropLevel, bool isSold)
+     {
+         // 64 bit, because the price of wings with a high drop level overflowed 32 bit, e.g. of +15 excellent wings.
+         long dropLevel = itemDropLevel;
+-        if (DropLevelIncreaseByLevel.TryGetValue(item.Level, out var dropLevelIncrease))
++        if (DropLevelIncreaseByLevel.TryGetValue(GetPricedLevel(item, isSold), out var dropLevelIncrease))
+         {
+             dropLevel += dropLevelIncrease;
+         }
+ 
+         if (item.IsWing())
+         {
+-            return ((dropLevel + 40) * dropLevel * dropLevel * 11) + 40000000;
++            return ((dropLevel + 40) * dropLevel * dropLevel * 11) + (isSold ? 0 : BasePriceOfWings);
+         }
+ 
+         return ((dropLevel + 40) * dropLevel * dropLevel / 8) + 100;
+@@ -289,7 +284,7 @@ public class ItemPriceCalculator
+         };
+     }
+ 
+-    private static long ApplyOptionModifiers(Item item, long price, ItemPriceModifiers modifiers)
++    private static long ApplyOptionModifiers(Item item, long price, ItemPriceModifiers modifiers, bool isSold)
+     {
+         if (modifiers.HasFlag(ItemPriceModifiers.Skill) && item.HasSkill)
+         {
+@@ -301,8 +296,12 @@ public class ItemPriceCalculator
+             price = Limit(price + (price * 25 / 100));
+         }
+ 
+-        if (modifiers.HasFlag(ItemPriceModifiers.Option))
++        // A merchant doesn't pay for the additional option of wings: their price is so high, that the few jewels for it
++        // would earn a multiple of what they cost.
++        if (modifiers.HasFlag(ItemPriceModifiers.Option) && !(isSold && item.IsWing()))
+         {
++            // The original game knows four levels, and the price doubles with each. Higher ones, which can be configured,
++            // keep the price of the fourth, so that such items can still be repaired.
+             var optionLevel = item.ItemOptions.FirstOrDefault(o => o.ItemOption?.OptionType == ItemOptionTypes.Option)?.Level ?? 0;
+             switch (optionLevel)
+             {
+@@ -312,7 +311,7 @@ public class ItemPriceCalculator
+                     price = Limit(price + Limit(price * 0.6));
+                     break;
+                 default:
+-                    price = Limit(price + Limit(price * 0.7 * Math.Pow(2, optionLevel - 1)));
++                    price = Limit(price + Limit(price * 0.7 * Math.Pow(2, Math.Min(optionLevel, MaximumPricedOptionLevel) - 1)));
+                     break;
+             }
+         }
+@@ -337,4 +336,33 @@ public class ItemPriceCalculator
+ 
+         return price;
+     }
++
++    /// <summary>
++    /// Calculates the price of the item, before it's rounded.
++    /// </summary>
++    /// <param name="item">The item.</param>
++    /// <param name="isSold">If set to <c>true</c>, only the parts of the price are counted for which a merchant pays when the player sells the item.</param>
++    /// <returns>The price, before it's rounded.</returns>
++    private long CalculatePrice(Item item, bool isSold)
++    {
++        item.ThrowNotInitializedProperty(item.Definition is null, nameof(item.Definition));
++
++        var priceDefinition = item.Definition.PriceDefinition;
++        var dropLevel = item.Definition.DropLevel + (GetPricedLevel(item, isSold) * 3);
++        if (item.IsExcellent())
++        {
++            dropLevel += this._gameConfiguration.ExcellentDropLevelBonus;
++        }
++
++        var price = GetBasePrice(item, priceDefinition, dropLevel, isSold);
++        price = ScaleByQuantity(item, price, priceDefinition?.QuantityScaling ?? ItemPriceQuantityScaling.None);
++        price = ApplyOptionModifiers(item, price, priceDefinition?.Modifiers ?? ItemPriceModifiers.All, isSold);
++
++        if (item.ItemOptions.Any(o => o.ItemOption?.OptionType == ItemOptionTypes.GuardianOption))
++        {
++            price = Limit(price + (price * 16 / 100));
++        }
++
++        return price;
++    }
+ }
 diff --git a/src/GameLogic/MiniGames/MiniGameContext.cs b/src/GameLogic/MiniGames/MiniGameContext.cs
 index 7ab74dd8b0ddd6718ae6cf6497d46616c0f4100a..e176cde7bcb2df5185336f253d3ad2a29f56fe5a 100644
 --- a/src/GameLogic/MiniGames/MiniGameContext.cs
@@ -616,6 +819,156 @@ index 728e4f9e342baf7ccb6acf10cb4e4cb1699961ed..8ceadb45f81582ecd7143906e66a9a90
      }
  }
 \ No newline at end of file
+diff --git a/src/GameLogic/PlayerActions/ItemConsumeActions/ExcellenceJewelConsumeHandlerPlugIn.cs b/src/GameLogic/PlayerActions/ItemConsumeActions/ExcellenceJewelConsumeHandlerPlugIn.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..fefde844e6d67a8e01474bd93cbe4db07a1c8b50
+--- /dev/null
++++ b/src/GameLogic/PlayerActions/ItemConsumeActions/ExcellenceJewelConsumeHandlerPlugIn.cs
+@@ -0,0 +1,52 @@
++// -----------------------------------------------------------------------
++// <copyright file="ExcellenceJewelConsumeHandlerPlugIn.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++// -----------------------------------------------------------------------
++
++namespace MUnique.OpenMU.GameLogic.PlayerActions.ItemConsumeActions;
++
++using System.Runtime.InteropServices;
++using MUnique.OpenMU.Persistence;
++using MUnique.OpenMU.PlugIns;
++
++/// <summary>
++/// Consume handler for the Jewel of Elevation, which makes a normal item excellent: it gets one to three random excellent options.
++/// In the original game this jewel only works on the lucky items, for which there is no handler.
++/// </summary>
++[Guid("D4B86E13-5F07-4A2C-9C31-E27A60F9B58D")]
++[PlugIn]
++[Display(Name = nameof(PlugInResources.ExcellenceJewelConsumeHandlerPlugIn_Name), Description = nameof(PlugInResources.ExcellenceJewelConsumeHandlerPlugIn_Description), ResourceType = typeof(PlugInResources))]
++public class ExcellenceJewelConsumeHandlerPlugIn : ItemModifyConsumeHandlerPlugIn
++{
++    /// <inheritdoc />
++    public override ItemIdentifier Key => ItemConstants.JewelOfElevation;
++
++    /// <inheritdoc/>
++    protected override bool ModifyItem(Item item, IContext persistenceContext, bool isSuccessGuaranteed)
++    {
++        // Ancient items and items with sockets are never excellent.
++        if (!item.IsWearable() || item.IsExcellent() || item.IsAncient() || item.SocketCount > 0)
++        {
++            return false;
++        }
++
++        var options = RandomExcellentOptions.Select(RandomExcellentOptions.GetPossibleOptions(item));
++        if (options.Count == 0)
++        {
++            return false;
++        }
++
++        foreach (var option in options)
++        {
++            var link = persistenceContext.CreateNew<ItemOptionLink>();
++            link.ItemOption = option;
++            item.ItemOptions.Add(link);
++        }
++
++        // Every excellent item has its skill, like the ones which are dropped.
++        item.HasSkill |= item.CanHaveSkill();
++        item.Durability = item.GetMaximumDurabilityOfOnePiece();
++        return true;
++    }
++}
+diff --git a/src/GameLogic/PlayerActions/ItemConsumeActions/ExcellentOptionsRerollConsumeHandlerPlugIn.cs b/src/GameLogic/PlayerActions/ItemConsumeActions/ExcellentOptionsRerollConsumeHandlerPlugIn.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..73426e10cbb6a3c7747a9ce9c86fc30e726cddbf
+--- /dev/null
++++ b/src/GameLogic/PlayerActions/ItemConsumeActions/ExcellentOptionsRerollConsumeHandlerPlugIn.cs
+@@ -0,0 +1,86 @@
++// -----------------------------------------------------------------------
++// <copyright file="ExcellentOptionsRerollConsumeHandlerPlugIn.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++// -----------------------------------------------------------------------
++
++namespace MUnique.OpenMU.GameLogic.PlayerActions.ItemConsumeActions;
++
++using System.Runtime.InteropServices;
++using MUnique.OpenMU.DataModel.Configuration.Items;
++using MUnique.OpenMU.Persistence;
++using MUnique.OpenMU.PlugIns;
++
++/// <summary>
++/// Consume handler for the Jewel of Extension, which replaces the excellent options of an excellent item by one to three random ones.
++/// In the original game this jewel only repairs the lucky items, for which there is no handler.
++/// </summary>
++[Guid("7B1F0C62-93D4-4E8A-A6B5-0D2C58E4F719")]
++[PlugIn]
++[Display(Name = nameof(PlugInResources.ExcellentOptionsRerollConsumeHandlerPlugIn_Name), Description = nameof(PlugInResources.ExcellentOptionsRerollConsumeHandlerPlugIn_Description), ResourceType = typeof(PlugInResources))]
++public class ExcellentOptionsRerollConsumeHandlerPlugIn : ItemModifyConsumeHandlerPlugIn
++{
++    /// <inheritdoc />
++    public override ItemIdentifier Key => ItemConstants.JewelOfExtension;
++
++    /// <inheritdoc />
++    public override async ValueTask<bool> ConsumeItemAsync(Player player, Item item, Item? targetItem, FruitUsage fruitUsage)
++    {
++        var previousLinks = targetItem is null ? [] : GetExcellentLinks(targetItem);
++        if (!await base.ConsumeItemAsync(player, item, targetItem, fruitUsage).ConfigureAwait(false))
++        {
++            return false;
++        }
++
++        foreach (var removedLink in previousLinks.Except(targetItem!.ItemOptions))
++        {
++            await player.PersistenceContext.DeleteAsync(removedLink).ConfigureAwait(false);
++        }
++
++        return true;
++    }
++
++    /// <inheritdoc/>
++    protected override bool ModifyItem(Item item, IContext persistenceContext, bool isSuccessGuaranteed)
++    {
++        var links = GetExcellentLinks(item);
++        var possibleOptions = RandomExcellentOptions.GetPossibleOptions(item);
++        if (!item.IsWearable() || links.Count == 0 || possibleOptions.Count == 0)
++        {
++            return false;
++        }
++
++        // The jewel should never be wasted by getting the same options again.
++        var newOptions = RandomExcellentOptions.Select(possibleOptions);
++        while (possibleOptions.Count > 1 && newOptions.ToHashSet().SetEquals(links.Select(link => link.ItemOption!)))
++        {
++            newOptions = RandomExcellentOptions.Select(possibleOptions);
++        }
++
++        foreach (var link in links.Skip(newOptions.Count))
++        {
++            item.ItemOptions.Remove(link);
++        }
++
++        for (var i = 0; i < newOptions.Count; i++)
++        {
++            if (i < links.Count)
++            {
++                links[i].ItemOption = newOptions[i];
++                continue;
++            }
++
++            var newLink = persistenceContext.CreateNew<ItemOptionLink>();
++            newLink.ItemOption = newOptions[i];
++            item.ItemOptions.Add(newLink);
++        }
++
++        item.Durability = Math.Min(item.Durability, item.GetMaximumDurabilityOfOnePiece());
++        return true;
++    }
++
++    private static List<ItemOptionLink> GetExcellentLinks(Item item)
++    {
++        return item.ItemOptions.Where(link => link.ItemOption?.OptionType == ItemOptionTypes.Excellent).ToList();
++    }
++}
 diff --git a/src/GameLogic/PlayerActions/ItemConsumeActions/FruitConsumeHandlerPlugIn.cs b/src/GameLogic/PlayerActions/ItemConsumeActions/FruitConsumeHandlerPlugIn.cs
 index afebfd0ca8df068be8df1d527d90e11d9f436af5..96894b3af1545ff70da2484c62285af3f5ed0343 100644
 --- a/src/GameLogic/PlayerActions/ItemConsumeActions/FruitConsumeHandlerPlugIn.cs
@@ -718,6 +1071,66 @@ index 38c48e0784dd92951472d1e107f5acc7e6a67650..18bdfd965eb50bab1eda8c4e3cf7a56a
          {
              var possibleOptions = item.Definition.PossibleItemOptions.
                  SelectMany(o => o.PossibleOptions).
+diff --git a/src/GameLogic/PlayerActions/ItemConsumeActions/RandomExcellentOptions.cs b/src/GameLogic/PlayerActions/ItemConsumeActions/RandomExcellentOptions.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..4ad99ff38ceb223cfa45d3b59e0ef39f28f38a7c
+--- /dev/null
++++ b/src/GameLogic/PlayerActions/ItemConsumeActions/RandomExcellentOptions.cs
+@@ -0,0 +1,54 @@
++// -----------------------------------------------------------------------
++// <copyright file="RandomExcellentOptions.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++// -----------------------------------------------------------------------
++
++namespace MUnique.OpenMU.GameLogic.PlayerActions.ItemConsumeActions;
++
++using MUnique.OpenMU.DataModel.Configuration.Items;
++
++/// <summary>
++/// Selects the excellent options which an item gets from a jewel.
++/// </summary>
++internal static class RandomExcellentOptions
++{
++    private static readonly int[] OptionCounts = [1, 2, 3];
++
++    /// <summary>
++    /// The chances of the <see cref="OptionCounts"/>, in percent.
++    /// </summary>
++    private static readonly int[] OptionCountChances = [50, 35, 15];
++
++    /// <summary>
++    /// Gets the excellent options which the item can have.
++    /// </summary>
++    /// <param name="item">The item.</param>
++    /// <returns>The excellent options which the item can have.</returns>
++    public static IList<IncreasableItemOption> GetPossibleOptions(Item item)
++    {
++        return item.Definition!.PossibleItemOptions
++            .SelectMany(definition => definition.PossibleOptions)
++            .Where(option => option.OptionType == ItemOptionTypes.Excellent)
++            .ToList();
++    }
++
++    /// <summary>
++    /// Selects one to three different options. More of them are less probable.
++    /// </summary>
++    /// <param name="possibleOptions">The possible options.</param>
++    /// <returns>The selected options.</returns>
++    public static IList<IncreasableItemOption> Select(IEnumerable<IncreasableItemOption> possibleOptions)
++    {
++        var remainingOptions = possibleOptions.ToList();
++        var count = OptionCounts.SelectWeightedRandom(OptionCountChances);
++        var result = new List<IncreasableItemOption>(count);
++        while (result.Count < count && remainingOptions.SelectRandom() is { } option)
++        {
++            remainingOptions.Remove(option);
++            result.Add(option);
++        }
++
++        return result;
++    }
++}
 diff --git a/src/GameLogic/PlayerActions/ItemConsumeActions/RefineStoneUpgradeConsumeHandlerPlugIn.cs b/src/GameLogic/PlayerActions/ItemConsumeActions/RefineStoneUpgradeConsumeHandlerPlugIn.cs
 index 316a53365dffdbd31371025796e806a8fb486914..e2586c102d86f6b66aaa4007c7226c7b5d7f8cd2 100644
 --- a/src/GameLogic/PlayerActions/ItemConsumeActions/RefineStoneUpgradeConsumeHandlerPlugIn.cs
@@ -1031,6 +1444,231 @@ index 95082045f1e2e67690a49b0770ff60b95d9cb88c..f0f7ca85c89ecea5bded6d8dfc84a4f6
 +        return true;
 +    }
  }
+diff --git a/src/GameLogic/PlayerActions/Quests/ClassChangeAction.cs b/src/GameLogic/PlayerActions/Quests/ClassChangeAction.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..714beaff42f4aad193ae5bf026fa537b3312cd1e
+--- /dev/null
++++ b/src/GameLogic/PlayerActions/Quests/ClassChangeAction.cs
+@@ -0,0 +1,81 @@
++// <copyright file="ClassChangeAction.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.PlayerActions.Quests;
++
++using MUnique.OpenMU.DataModel.Configuration.Quests;
++using MUnique.OpenMU.GameLogic.Views.Quest;
++
++/// <summary>
++/// A player action which completes the class change quests for which the level of the player is high enough,
++/// without their items, monster kills and costs. The rewards are the same as when the quests are done.
++/// </summary>
++public class ClassChangeAction
++{
++    /// <summary>
++    /// The group of the class change quests.
++    /// </summary>
++    private const short ClassChangeQuestGroup = 0;
++
++    /// <summary>
++    /// Gets the class change quest which comes next for the character.
++    /// </summary>
++    /// <param name="player">The player.</param>
++    /// <returns>The next quest, regardless of its level; <c>null</c>, if the character has done all, or has its last class already.</returns>
++    public static QuestDefinition? GetNextQuest(Player player)
++    {
++        if (player.SelectedCharacter?.CharacterClass is not { NextGenerationClass: not null } characterClass)
++        {
++            return null;
++        }
++
++        var lastFinishedNumber = player.GetQuestState(ClassChangeQuestGroup)?.LastFinishedQuest?.Number ?? -1;
++        return player.GameContext.Configuration.Monsters
++            .SelectMany(monster => monster.Quests)
++            .Where(quest => quest.Group == ClassChangeQuestGroup && quest.Number > lastFinishedNumber && quest.IsActive)
++            .Where(quest => quest.QualifiedCharacter is null || Equals(quest.QualifiedCharacter, characterClass))
++            .Where(quest => quest.HasAvailableRewards() && !quest.EvolvesIntoInactiveClass(player))
++            .MinBy(quest => quest.Number);
++    }
++
++    /// <summary>
++    /// Completes all class change quests for which the level of the player is high enough, one after another.
++    /// </summary>
++    /// <param name="player">The player.</param>
++    /// <returns>The number of completed quests.</returns>
++    public async ValueTask<int> CompleteDueQuestsAsync(Player player)
++    {
++        var count = 0;
++        while (GetNextQuest(player) is { } quest && quest.MinimumCharacterLevel <= player.Level)
++        {
++            var questState = player.GetQuestState(ClassChangeQuestGroup);
++            if (questState is null)
++            {
++                questState = player.PersistenceContext.CreateNew<CharacterQuestState>();
++                questState.Group = ClassChangeQuestGroup;
++                player.SelectedCharacter!.QuestStates.Add(questState);
++            }
++
++            // The view of the rewards reads the level of the active quest.
++            await questState.ClearAsync(player.PersistenceContext).ConfigureAwait(false);
++            questState.ActiveQuest = quest;
++            foreach (var reward in quest.Rewards)
++            {
++                await QuestCompletionAction.AddRewardAsync(player, reward, quest).ConfigureAwait(false);
++            }
++
++            questState.LastFinishedQuest = quest;
++            questState.ActiveQuest = null;
++            count++;
++        }
++
++        if (count > 0)
++        {
++            // Not the response of a completed quest: the client would open the window of the quest NPC for it.
++            await player.InvokeViewPlugInAsync<IQuestStateResponsePlugIn>(p => p.ShowQuestStateAsync(player.GetQuestState(ClassChangeQuestGroup))).ConfigureAwait(false);
++        }
++
++        return count;
++    }
++}
+diff --git a/src/GameLogic/PlayerActions/Quests/QuestCompletionAction.cs b/src/GameLogic/PlayerActions/Quests/QuestCompletionAction.cs
+index 074aee7e2e35b42f72317989859687b0b2d429f2..c88e8c8d040ac0435b41a70c0cd62f9a6af7167d 100644
+--- a/src/GameLogic/PlayerActions/Quests/QuestCompletionAction.cs
++++ b/src/GameLogic/PlayerActions/Quests/QuestCompletionAction.cs
+@@ -99,64 +99,12 @@ public class QuestCompletionAction
+     }
+ 
+     /// <summary>
+-    /// Gets the items of the inventory which are handed in for the required items of the quest. Each item is handed in
+-    /// for one requirement only; the requirements of a level pick first, so that an item of any level doesn't take the
+-    /// item which a requirement of a level needs. Equipped items aren't handed in.
+-    /// </summary>
+-    /// <returns>The handed in items, or <c>null</c> if the inventory doesn't have the required items.</returns>
+-    private static List<Item>? GetHandedInItems(Player player, QuestDefinition quest)
+-    {
+-        var handedInItems = new List<Item>();
+-        foreach (var requiredItem in quest.RequiredItems.OrderBy(requiredItem => requiredItem.DropItemGroup?.ItemLevel is null))
+-        {
+-            var requiredLevel = requiredItem.DropItemGroup?.ItemLevel;
+-            var items = player.Inventory?.Items
+-                .Where(item => item.ItemSlot > InventoryConstants.LastEquippableItemSlotIndex
+-                               && Equals(item.Definition, requiredItem.Item)
+-                               && (requiredLevel is null || requiredLevel == item.Level)
+-                               && !handedInItems.Contains(item))
+-                .Take(requiredItem.MinimumNumber)
+-                .ToList() ?? [];
+-            if (items.Count < requiredItem.MinimumNumber)
+-            {
+-                player.Logger.LogDebug("Failed, required item not found: {0}", requiredItem.Item?.GetNameForLevel(requiredLevel ?? 0));
+-                return null;
+-            }
+-
+-            handedInItems.AddRange(items);
+-        }
+-
+-        return handedInItems;
+-    }
+-
+-    /// <summary>
+-    /// Gets the reason why the player can't take the rewards of the quest, or <c>null</c> if the player can take them.
+-    /// The space of the handed in items counts as free, because they are removed before the rewards are added.
++    /// Gives the player a reward of the quest.
+     /// </summary>
+-    private static QuestCompletionRefusal? GetRefusal(Player player, QuestDefinition quest, ICollection<Item> handedInItems)
+-    {
+-        var itemRewards = quest.Rewards
+-            .Where(reward => reward.RewardType == QuestRewardType.Item)
+-            .Select(reward => reward.ItemReward)
+-            .OfType<Item>()
+-            .ToList();
+-        if (itemRewards.Count > 0 && player.Inventory?.CanAddItems(itemRewards, handedInItems) is not true)
+-        {
+-            return QuestCompletionRefusal.InventoryFull;
+-        }
+-
+-        var moneyReward = quest.Rewards
+-            .Where(reward => reward.RewardType == QuestRewardType.Money)
+-            .Sum(reward => (long)reward.Value);
+-        if (moneyReward > 0 && (moneyReward > int.MaxValue || !player.CanAddMoney((int)moneyReward)))
+-        {
+-            return QuestCompletionRefusal.ZenLimitReached;
+-        }
+-
+-        return null;
+-    }
+-
+-    private static async ValueTask AddRewardAsync(Player player, QuestReward reward, QuestDefinition quest)
++    /// <param name="player">The player.</param>
++    /// <param name="reward">The reward.</param>
++    /// <param name="quest">The quest.</param>
++    internal static async ValueTask AddRewardAsync(Player player, QuestReward reward, QuestDefinition quest)
+     {
+         switch (reward.RewardType)
+         {
+@@ -279,4 +227,62 @@ public class QuestCompletionAction
+                 break;
+         }
+     }
++
++    /// <summary>
++    /// Gets the items of the inventory which are handed in for the required items of the quest. Each item is handed in
++    /// for one requirement only; the requirements of a level pick first, so that an item of any level doesn't take the
++    /// item which a requirement of a level needs. Equipped items aren't handed in.
++    /// </summary>
++    /// <returns>The handed in items, or <c>null</c> if the inventory doesn't have the required items.</returns>
++    private static List<Item>? GetHandedInItems(Player player, QuestDefinition quest)
++    {
++        var handedInItems = new List<Item>();
++        foreach (var requiredItem in quest.RequiredItems.OrderBy(requiredItem => requiredItem.DropItemGroup?.ItemLevel is null))
++        {
++            var requiredLevel = requiredItem.DropItemGroup?.ItemLevel;
++            var items = player.Inventory?.Items
++                .Where(item => item.ItemSlot > InventoryConstants.LastEquippableItemSlotIndex
++                               && Equals(item.Definition, requiredItem.Item)
++                               && (requiredLevel is null || requiredLevel == item.Level)
++                               && !handedInItems.Contains(item))
++                .Take(requiredItem.MinimumNumber)
++                .ToList() ?? [];
++            if (items.Count < requiredItem.MinimumNumber)
++            {
++                player.Logger.LogDebug("Failed, required item not found: {0}", requiredItem.Item?.GetNameForLevel(requiredLevel ?? 0));
++                return null;
++            }
++
++            handedInItems.AddRange(items);
++        }
++
++        return handedInItems;
++    }
++
++    /// <summary>
++    /// Gets the reason why the player can't take the rewards of the quest, or <c>null</c> if the player can take them.
++    /// The space of the handed in items counts as free, because they are removed before the rewards are added.
++    /// </summary>
++    private static QuestCompletionRefusal? GetRefusal(Player player, QuestDefinition quest, ICollection<Item> handedInItems)
++    {
++        var itemRewards = quest.Rewards
++            .Where(reward => reward.RewardType == QuestRewardType.Item)
++            .Select(reward => reward.ItemReward)
++            .OfType<Item>()
++            .ToList();
++        if (itemRewards.Count > 0 && player.Inventory?.CanAddItems(itemRewards, handedInItems) is not true)
++        {
++            return QuestCompletionRefusal.InventoryFull;
++        }
++
++        var moneyReward = quest.Rewards
++            .Where(reward => reward.RewardType == QuestRewardType.Money)
++            .Sum(reward => (long)reward.Value);
++        if (moneyReward > 0 && (moneyReward > int.MaxValue || !player.CanAddMoney((int)moneyReward)))
++        {
++            return QuestCompletionRefusal.ZenLimitReached;
++        }
++
++        return null;
++    }
+ }
+\ No newline at end of file
 diff --git a/src/GameLogic/PlayerCombat.cs b/src/GameLogic/PlayerCombat.cs
 index f89fdf9df1d58227106d909833d848391546ba14..4ac7657ce932db6c99bedf5160b0be0c9dc4362c 100644
 --- a/src/GameLogic/PlayerCombat.cs

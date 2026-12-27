@@ -6894,6 +6894,184 @@ index 0000000000000000000000000000000000000000..cda3a4807aa36c8fbbf435349fa6635f
 +        Mock.Get(receiver.ViewPlugIns.GetPlugIn<IChatViewPlugIn>()!).Verify(view => view.ChatMessageAsync(message, sender.Name, ChatMessageType.Whisper), isCommand ? Times.Never : Times.Once);
 +    }
 +}
+diff --git a/tests/MUnique.OpenMU.Tests/ClassChangeActionTest.cs b/tests/MUnique.OpenMU.Tests/ClassChangeActionTest.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..0f03be31cecde3d268b1ce959be55a5d0a157ea0
+--- /dev/null
++++ b/tests/MUnique.OpenMU.Tests/ClassChangeActionTest.cs
+@@ -0,0 +1,172 @@
++// <copyright file="ClassChangeActionTest.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Tests;
++
++using Moq;
++using MUnique.OpenMU.DataModel.Configuration;
++using MUnique.OpenMU.DataModel.Configuration.Quests;
++using MUnique.OpenMU.DataModel.Entities;
++using MUnique.OpenMU.GameLogic;
++using MUnique.OpenMU.GameLogic.Attributes;
++using MUnique.OpenMU.GameLogic.PlayerActions.Quests;
++using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
++using MUnique.OpenMU.GameLogic.Views.Quest;
++using BasicModel = MUnique.OpenMU.Persistence.BasicModel;
++
++/// <summary>
++/// Tests for the class change without doing the quests, see <see cref="ClassChangeAction"/>.
++/// </summary>
++[TestFixture]
++internal class ClassChangeActionTest
++{
++    private readonly BasicModel.CharacterClass _bladeMaster = new() { Number = 7, Name = "Blade Master", IsActive = true };
++
++    private readonly BasicModel.CharacterClass _bladeKnight = new() { Number = 6, Name = "Blade Knight", IsActive = true };
++
++    private readonly BasicModel.CharacterClass _darkKnight = new() { Number = 4, Name = "Dark Knight", IsActive = true };
++
++    /// <summary>
++    /// Initializes a new instance of the <see cref="ClassChangeActionTest"/> class.
++    /// </summary>
++    public ClassChangeActionTest()
++    {
++        this._darkKnight.NextGenerationClass = this._bladeKnight;
++        this._bladeKnight.NextGenerationClass = this._bladeMaster;
++    }
++
++    /// <summary>
++    /// Activates all classes, because the tests share them.
++    /// </summary>
++    [SetUp]
++    public void ActivateClasses()
++    {
++        this._bladeMaster.IsActive = true;
++    }
++
++    /// <summary>
++    /// Tests that the quests up to the level of the character are completed, and no others.
++    /// </summary>
++    /// <param name="level">The level of the character.</param>
++    /// <param name="expectedQuests">The expected number of completed quests.</param>
++    /// <param name="expectedClass">The number of the expected class.</param>
++    /// <param name="expectedPoints">The expected points for the character.</param>
++    /// <param name="nextLevel">The level of the next quest; 0, if there is none.</param>
++    [TestCase(149, 0, 4, 0, 150)]
++    [TestCase(150, 2, 6, 20, 220)]
++    [TestCase(219, 2, 6, 20, 220)]
++    [TestCase(380, 3, 6, 40, 400)]
++    [TestCase(400, 4, 7, 70, 0)]
++    public async ValueTask QuestsUpToTheLevelAreCompletedAsync(int level, int expectedQuests, int expectedClass, int expectedPoints, int nextLevel)
++    {
++        var player = await this.CreatePlayerAsync(level).ConfigureAwait(false);
++
++        var completed = await new ClassChangeAction().CompleteDueQuestsAsync(player).ConfigureAwait(false);
++
++        Assert.That(completed, Is.EqualTo(expectedQuests));
++        Assert.That(player.SelectedCharacter!.CharacterClass!.Number, Is.EqualTo(expectedClass));
++        Assert.That(player.SelectedCharacter.LevelUpPoints, Is.EqualTo(expectedPoints));
++        Assert.That(ClassChangeAction.GetNextQuest(player)?.MinimumCharacterLevel ?? 0, Is.EqualTo(nextLevel));
++    }
++
++    /// <summary>
++    /// Tests that the rewards are given only once, also when a quest was done at the NPC before.
++    /// </summary>
++    [Test]
++    public async ValueTask FinishedQuestsAreNotRewardedAgainAsync()
++    {
++        var player = await this.CreatePlayerAsync(150).ConfigureAwait(false);
++        var firstQuest = ClassChangeAction.GetNextQuest(player);
++        player.SelectedCharacter!.QuestStates.Add(new BasicModel.CharacterQuestState { LastFinishedQuest = firstQuest });
++        var action = new ClassChangeAction();
++
++        Assert.That(await action.CompleteDueQuestsAsync(player).ConfigureAwait(false), Is.EqualTo(1));
++        Assert.That(await action.CompleteDueQuestsAsync(player).ConfigureAwait(false), Is.Zero);
++        Assert.That(player.SelectedCharacter.LevelUpPoints, Is.EqualTo(10));
++    }
++
++    /// <summary>
++    /// Tests that a quest which is in progress is completed, too, and doesn't stay active.
++    /// </summary>
++    [Test]
++    public async ValueTask StartedQuestIsCompletedAsync()
++    {
++        var player = await this.CreatePlayerAsync(150).ConfigureAwait(false);
++        var state = new BasicModel.CharacterQuestState { ActiveQuest = ClassChangeAction.GetNextQuest(player) };
++        player.SelectedCharacter!.QuestStates.Add(state);
++
++        await new ClassChangeAction().CompleteDueQuestsAsync(player).ConfigureAwait(false);
++
++        Assert.That(player.SelectedCharacter.QuestStates, Has.Count.EqualTo(1));
++        Assert.That(state.ActiveQuest, Is.Null);
++        Assert.That(state.LastFinishedQuest?.Number, Is.EqualTo(1));
++        Assert.That(player.SelectedCharacter.CharacterClass, Is.SameAs(this._bladeKnight));
++    }
++
++    /// <summary>
++    /// Tests that the class doesn't change into an inactive one.
++    /// </summary>
++    [Test]
++    public async ValueTask InactiveClassIsNotReachedAsync()
++    {
++        this._bladeMaster.IsActive = false;
++        var player = await this.CreatePlayerAsync(400).ConfigureAwait(false);
++
++        await new ClassChangeAction().CompleteDueQuestsAsync(player).ConfigureAwait(false);
++
++        Assert.That(player.SelectedCharacter!.CharacterClass, Is.SameAs(this._bladeKnight));
++    }
++
++    /// <summary>
++    /// Tests that the command completes the quests, and that the client gets the new state of the quests
++    /// instead of the response of a completed quest, which would open the window of the quest NPC.
++    /// </summary>
++    [Test]
++    public async ValueTask CommandChangesTheClassAsync()
++    {
++        var player = await this.CreatePlayerAsync(400).ConfigureAwait(false);
++
++        await new EvolveChatCommandPlugIn().HandleCommandAsync(player, "/evolve").ConfigureAwait(false);
++
++        Assert.That(player.SelectedCharacter!.CharacterClass, Is.SameAs(this._bladeMaster));
++        Mock.Get(player.ViewPlugIns.GetPlugIn<IQuestStateResponsePlugIn>()!).Verify(view => view.ShowQuestStateAsync(player.GetQuestState(0)), Times.Once);
++        Mock.Get(player.ViewPlugIns.GetPlugIn<IQuestCompletionResponsePlugIn>()!).VerifyNoOtherCalls();
++    }
++
++    private async ValueTask<Player> CreatePlayerAsync(int level)
++    {
++        var gameContext = GameContextTestHelper.CreateGameContext();
++        var npc = new BasicModel.MonsterDefinition();
++        npc.Quests.Add(CreateQuest(1, 150, this._darkKnight, 10, QuestRewardType.CharacterEvolutionFirstToSecond));
++        npc.Quests.Add(CreateQuest(0, 150, this._darkKnight, 10));
++        npc.Quests.Add(new BasicModel.QuestDefinition { Group = 1, Number = 1, MinimumCharacterLevel = 1 });
++        var otherNpc = new BasicModel.MonsterDefinition();
++        otherNpc.Quests.Add(CreateQuest(6, 400, null, 30, QuestRewardType.CharacterEvolutionSecondToThird));
++        otherNpc.Quests.Add(CreateQuest(4, 220, null, 20));
++        gameContext.Configuration.Monsters.Add(npc);
++        gameContext.Configuration.Monsters.Add(otherNpc);
++
++        var player = await PlayerTestHelper.CreatePlayerAsync(gameContext).ConfigureAwait(false);
++        var character = Mock.Get(player.SelectedCharacter!);
++        CharacterClass characterClass = this._darkKnight;
++        character.Setup(c => c.CharacterClass).Returns(() => characterClass);
++        character.SetupSet(c => c.CharacterClass = It.IsAny<CharacterClass>()).Callback<CharacterClass?>(value => characterClass = value!);
++        character.Setup(c => c.QuestStates).Returns(new List<CharacterQuestState>());
++        player.Attributes![Stats.Level] = level;
++        return player;
++    }
++
++    private static BasicModel.QuestDefinition CreateQuest(short number, int level, CharacterClass? qualifiedCharacter, int points, params QuestRewardType[] rewards)
++    {
++        var quest = new BasicModel.QuestDefinition { Group = 0, Number = number, MinimumCharacterLevel = level, QualifiedCharacter = qualifiedCharacter, IsActive = true };
++        quest.RequiredItems.Add(new BasicModel.QuestItemRequirement { MinimumNumber = 1 });
++        quest.Rewards.Add(new BasicModel.QuestReward { RewardType = QuestRewardType.LevelUpPoints, Value = points });
++        foreach (var reward in rewards)
++        {
++            quest.Rewards.Add(new BasicModel.QuestReward { RewardType = reward });
++        }
++
++        return quest;
++    }
++}
 diff --git a/tests/MUnique.OpenMU.Tests/FeaturePlugInContainerTest.cs b/tests/MUnique.OpenMU.Tests/FeaturePlugInContainerTest.cs
 new file mode 100644
 index 0000000000000000000000000000000000000000..19c44fb911f2c51d294bc64e9097d22b89ffa21a
@@ -7051,10 +7229,10 @@ index a7b0ecce6555dc790f3ddaceae7f2c3758a4a09d..80cac268a0f8fc64c22f29117357238a
      /// Tests that an item with a duration expires after this duration, counted from the creation of the character,
      /// and that an item without duration doesn't expire.
 diff --git a/tests/MUnique.OpenMU.Tests/ItemConsumptionTest.cs b/tests/MUnique.OpenMU.Tests/ItemConsumptionTest.cs
-index 888bafedc1913a121c0ef730e2c8ebeead008fe8..553af06f140ed8fd37e6722afc13a31781cfd7ef 100644
+index 888bafedc1913a121c0ef730e2c8ebeead008fe8..66f7e33ef76b499f2f6505ae7b63a6f1a51f057b 100644
 --- a/tests/MUnique.OpenMU.Tests/ItemConsumptionTest.cs
 +++ b/tests/MUnique.OpenMU.Tests/ItemConsumptionTest.cs
-@@ -147,6 +147,38 @@ public class ItemConsumptionTest
+@@ -147,6 +147,180 @@ public class ItemConsumptionTest
          Assert.That(upgradeableItem.Level, Is.EqualTo(expectedItemLevel));
      }
  
@@ -7090,9 +7268,169 @@ index 888bafedc1913a121c0ef730e2c8ebeead008fe8..553af06f140ed8fd37e6722afc13a317
 +        }
 +    }
 +
++    /// <summary>
++    /// Tests that the jewel of soul raises the level one by one up to the configured maximum, e.g. up to +15.
++    /// </summary>
++    [Test]
++    public async ValueTask JewelOfSoulUpToConfiguredMaximumAsync()
++    {
++        var randomizer = new Mock<IRandomizer>();
++        randomizer.Setup(r => r.NextRandomBool(It.IsAny<int>())).Returns(true);
++        var consumeHandler = new SoulJewelConsumeHandlerPlugIn(randomizer.Object);
++        consumeHandler.Configuration = (UpgradeItemLevelConfiguration)consumeHandler.CreateDefaultConfig();
++        consumeHandler.Configuration.MaximumLevel = 14;
++        var player = await this.GetPlayerAsync().ConfigureAwait(false);
++        var upgradeableItem = this.GetItemWithPossibleOption();
++        upgradeableItem.Level = 9;
++        await player.Inventory!.AddItemAsync((byte)(ItemSlot + 1), upgradeableItem).ConfigureAwait(false);
++
++        for (var expectedLevel = 10; expectedLevel <= 15; expectedLevel++)
++        {
++            Assert.That(await UseJewelAsync().ConfigureAwait(false), Is.True);
++            Assert.That(upgradeableItem.Level, Is.EqualTo(expectedLevel));
++        }
++
++        Assert.That(await UseJewelAsync().ConfigureAwait(false), Is.False);
++        Assert.That(upgradeableItem.Level, Is.EqualTo(15));
++
++        async ValueTask<bool> UseJewelAsync()
++        {
++            var soul = this.GetItem();
++            return await consumeHandler.ConsumeItemAsync(player, soul, upgradeableItem, FruitUsage.Undefined).ConfigureAwait(false);
++        }
++    }
++
++    /// <summary>
++    /// Tests that the jewel of elevation gives a normal item one to three excellent options, and that it isn't used up on an excellent one.
++    /// </summary>
++    [Test]
++    public async ValueTask JewelOfElevationMakesItemExcellentAsync()
++    {
++        var player = await this.GetPlayerAsync().ConfigureAwait(false);
++        var item = this.GetItemWithPossibleOption();
++        AddExcellentOptions(item, 6);
++        await player.Inventory!.AddItemAsync((byte)(ItemSlot + 1), item).ConfigureAwait(false);
++        var consumeHandler = new ExcellenceJewelConsumeHandlerPlugIn();
++
++        var jewel = this.GetItem();
++        await player.Inventory.AddItemAsync(ItemSlot, jewel).ConfigureAwait(false);
++        Assert.That(await consumeHandler.ConsumeItemAsync(player, jewel, item, FruitUsage.Undefined).ConfigureAwait(false), Is.True);
++        Assert.That(item.IsExcellent(), Is.True);
++        Assert.That(item.ItemOptions, Has.Count.InRange(1, 3));
++        Assert.That(item.ItemOptions.Select(link => link.ItemOption), Is.Unique);
++        Assert.That(jewel.Durability, Is.Zero);
++        var optionCount = item.ItemOptions.Count;
++
++        var secondJewel = this.GetItem();
++        Assert.That(await consumeHandler.ConsumeItemAsync(player, secondJewel, item, FruitUsage.Undefined).ConfigureAwait(false), Is.False);
++        Assert.That(item.ItemOptions, Has.Count.EqualTo(optionCount));
++        Assert.That(secondJewel.Durability, Is.EqualTo(1));
++    }
++
++    /// <summary>
++    /// Tests that the jewel of extension always replaces the excellent options by one to three other ones, and keeps the rest of the item.
++    /// </summary>
++    [Test]
++    public async ValueTask JewelOfExtensionReplacesExcellentOptionsAsync()
++    {
++        var player = await this.GetPlayerAsync().ConfigureAwait(false);
++        var item = this.GetItemWithPossibleOption();
++        AddExcellentOptions(item, 6);
++        var luck = new ItemOptionLink { ItemOption = new Persistence.BasicModel.IncreasableItemOption { OptionType = ItemOptionTypes.Luck } };
++        item.ItemOptions.Add(luck);
++        item.ItemOptions.Add(new ItemOptionLink { ItemOption = item.Definition!.PossibleItemOptions.Last().PossibleOptions.First() });
++        item.Level = 13;
++        await player.Inventory!.AddItemAsync((byte)(ItemSlot + 1), item).ConfigureAwait(false);
++        var consumeHandler = new ExcellentOptionsRerollConsumeHandlerPlugIn();
++        var optionCounts = new HashSet<int>();
++
++        for (var i = 0; i < 200; i++)
++        {
++            var previousOptions = GetExcellentOptions();
++            var jewel = this.GetItem();
++            Assert.That(await consumeHandler.ConsumeItemAsync(player, jewel, item, FruitUsage.Undefined).ConfigureAwait(false), Is.True);
++
++            var options = GetExcellentOptions();
++            Assert.That(jewel.Durability, Is.Zero);
++            Assert.That(options, Is.Unique);
++            Assert.That(options, Is.Not.EquivalentTo(previousOptions));
++            optionCounts.Add(options.Count);
++        }
++
++        Assert.That(optionCounts, Is.EquivalentTo(new[] { 1, 2, 3 }));
++        Assert.That(item.ItemOptions, Does.Contain(luck));
++        Assert.That(item.Level, Is.EqualTo(13));
++
++        List<IncreasableItemOption?> GetExcellentOptions() => item.ItemOptions
++            .Where(link => link.ItemOption?.OptionType == ItemOptionTypes.Excellent)
++            .Select(link => link.ItemOption)
++            .ToList();
++    }
++
++    /// <summary>
++    /// Tests that the jewel of extension isn't used up on an item which isn't excellent.
++    /// </summary>
++    [Test]
++    public async ValueTask JewelOfExtensionNeedsExcellentItemAsync()
++    {
++        var player = await this.GetPlayerAsync().ConfigureAwait(false);
++        var item = this.GetItemWithPossibleOption();
++        AddExcellentOptions(item, 6);
++        await player.Inventory!.AddItemAsync((byte)(ItemSlot + 1), item).ConfigureAwait(false);
++        var jewel = this.GetItem();
++
++        Assert.That(await new ExcellentOptionsRerollConsumeHandlerPlugIn().ConsumeItemAsync(player, jewel, item, FruitUsage.Undefined).ConfigureAwait(false), Is.False);
++        Assert.That(item.ItemOptions, Is.Empty);
++        Assert.That(jewel.Durability, Is.EqualTo(1));
++    }
++
++    /// <summary>
++    /// Tests that the jewel of elevation isn't used up on items which can't be excellent.
++    /// </summary>
++    /// <param name="hasExcellentOptions">If set to <c>true</c>, the item has excellent options in its definition.</param>
++    /// <param name="socketCount">The number of sockets of the item.</param>
++    [TestCase(false, 0)]
++    [TestCase(true, 3)]
++    public async ValueTask JewelOfElevationNeedsSuitableItemAsync(bool hasExcellentOptions, int socketCount)
++    {
++        var player = await this.GetPlayerAsync().ConfigureAwait(false);
++        var item = this.GetItemWithPossibleOption();
++        item.SocketCount = socketCount;
++        if (hasExcellentOptions)
++        {
++            AddExcellentOptions(item, 6);
++        }
++
++        await player.Inventory!.AddItemAsync((byte)(ItemSlot + 1), item).ConfigureAwait(false);
++        var jewel = this.GetItem();
++        await player.Inventory.AddItemAsync(ItemSlot, jewel).ConfigureAwait(false);
++
++        Assert.That(await new ExcellenceJewelConsumeHandlerPlugIn().ConsumeItemAsync(player, jewel, item, FruitUsage.Undefined).ConfigureAwait(false), Is.False);
++        Assert.That(item.IsExcellent(), Is.False);
++        Assert.That(jewel.Durability, Is.EqualTo(1));
++    }
++
      /// <summary>
      /// Test if the jewel of life consumption increases the item option level by 1 until the maximum level is reached.
      /// </summary>
+@@ -756,6 +930,17 @@ public class ItemConsumptionTest
+         };
+     }
+ 
++    private static void AddExcellentOptions(Item item, int count)
++    {
++        var definition = new Persistence.BasicModel.ItemOptionDefinition { MaximumOptionsPerItem = 2 };
++        for (var number = 1; number <= count; number++)
++        {
++            definition.PossibleOptions.Add(new Persistence.BasicModel.IncreasableItemOption { Number = number, OptionType = ItemOptionTypes.Excellent });
++        }
++
++        item.Definition!.PossibleItemOptions.Add(definition);
++    }
++
+     private Item GetItem()
+     {
+         return new()
 diff --git a/tests/MUnique.OpenMU.Tests/ItemCraftingPreviewTests.cs b/tests/MUnique.OpenMU.Tests/ItemCraftingPreviewTests.cs
 index 2f1a5d1e5bf1cfcbe78f9ea5d719ca414668d0ac..00471dd16e4f0990f4becf9ee6bfef52a128d964 100644
 --- a/tests/MUnique.OpenMU.Tests/ItemCraftingPreviewTests.cs
@@ -7121,6 +7459,140 @@ index 2f1a5d1e5bf1cfcbe78f9ea5d719ca414668d0ac..00471dd16e4f0990f4becf9ee6bfef52
      /// <summary>
      /// Tests that a crafting whose handler isn't a <see cref="BaseItemCraftingHandler"/>, but has its own preview,
      /// shows that preview.
+diff --git a/tests/MUnique.OpenMU.Tests/ItemPriceCalculatorGoldenMasterTest.cs b/tests/MUnique.OpenMU.Tests/ItemPriceCalculatorGoldenMasterTest.cs
+index 4b41af1b6a573c90a15f5008ee7687346c169309..809e76cc9639ce7a498e3b6a2ba32b58d5f63608 100644
+--- a/tests/MUnique.OpenMU.Tests/ItemPriceCalculatorGoldenMasterTest.cs
++++ b/tests/MUnique.OpenMU.Tests/ItemPriceCalculatorGoldenMasterTest.cs
+@@ -137,7 +137,7 @@ public class ItemPriceCalculatorGoldenMasterTest
+                 Compare(item, "unrounded buying", calculator.CalculateBuyingPrice, LegacyItemPriceCalculator.CalculateBuyingPrice, differences);
+                 Compare(item, "buying", calculator.CalculateFinalBuyingPrice, legacyCalculator.CalculateFinalBuyingPrice, differences);
+                 Compare(item, "old buying", calculator.CalculateFinalOldBuyingPrice, legacyCalculator.CalculateFinalOldBuyingPrice, differences);
+-                Compare(item, "selling", i => calculator.CalculateSellingPrice(i, i.Durability()), i => legacyCalculator.CalculateSellingPrice(i, i.Durability()), differences);
++                Compare(item, "selling", i => calculator.CalculateSellingPrice(i, i.Durability()), i => legacyCalculator.CalculateSellingPrice(i, i.Durability()), differences, IsSoldForLessOnPurpose(item));
+                 Compare(item, "repair", i => calculator.CalculateRepairPrice(i, true), i => legacyCalculator.CalculateRepairPrice(i, true), differences);
+                 Compare(item, "repair without npc", i => calculator.CalculateRepairPrice(i, false), i => legacyCalculator.CalculateRepairPrice(i, false), differences);
+             }
+@@ -147,11 +147,19 @@ public class ItemPriceCalculatorGoldenMasterTest
+         Assert.That(differences, Is.Empty, $"{differences.Count} differences, the first ones:{Environment.NewLine}{string.Join(Environment.NewLine, differences.Take(MaximumReportedDifferences))}");
+     }
+ 
+-    private static void Compare(Item item, string priceName, Func<Item, long> calculate, Func<Item, long> calculateLegacy, List<string> differences)
++    /// <summary>
++    /// Determines whether a merchant pays less for the item than before: he doesn't pay for the levels above the sixth,
++    /// and neither for the base price nor for the additional option of wings.
++    /// </summary>
++    /// <param name="item">The item.</param>
++    /// <returns><c>true</c>, if the merchant pays less for the item than before.</returns>
++    private static bool IsSoldForLessOnPurpose(Item item) => item.Level > 6 || item.IsWing();
++
++    private static void Compare(Item item, string priceName, Func<Item, long> calculate, Func<Item, long> calculateLegacy, List<string> differences, bool isLowerPriceExpected = false)
+     {
+         var price = calculate(item);
+         var legacyPrice = calculateLegacy(item);
+-        if (price != legacyPrice)
++        if (isLowerPriceExpected ? price > legacyPrice : price != legacyPrice)
+         {
+             differences.Add($"{item.Definition} ({item.Definition!.Group}, {item.Definition.Number}) +{item.Level}, durability {item.Durability}, skill {item.HasSkill}, options [{string.Join(", ", item.ItemOptions.Select(o => $"{o.ItemOption?.OptionType?.Name} {o.ItemOption?.PowerUpDefinition?.TargetAttribute?.Designation} {o.Level}"))}]: {priceName} {price} instead of {legacyPrice}");
+         }
+diff --git a/tests/MUnique.OpenMU.Tests/ItemPriceCalculatorTest.cs b/tests/MUnique.OpenMU.Tests/ItemPriceCalculatorTest.cs
+index c0ced468e19aebc61caf37afd6a475958498c8c9..1a398aef452aa6709606cfc7aee745bd21af7c28 100644
+--- a/tests/MUnique.OpenMU.Tests/ItemPriceCalculatorTest.cs
++++ b/tests/MUnique.OpenMU.Tests/ItemPriceCalculatorTest.cs
+@@ -6,6 +6,7 @@ namespace MUnique.OpenMU.Tests;
+ 
+ using Microsoft.Extensions.Logging.Abstractions;
+ using Moq;
++using MUnique.OpenMU.DataModel;
+ using MUnique.OpenMU.DataModel.Configuration;
+ using MUnique.OpenMU.DataModel.Configuration.Items;
+ using MUnique.OpenMU.DataModel.Entities;
+@@ -394,7 +395,66 @@ public class ItemPriceCalculatorTest
+         this.CheckPrice(id, dropLevel, maxDurability, heigth, width, 0, 0, level, price, true, true, skill);
+     }
+ 
+-    private void CheckPrice(byte id, byte dropLevel, byte maxDurability, byte height, byte width, byte group, int value, byte level, long price, bool luck = false, bool option = false, bool skill = false)
++    /// <summary>
++    /// Tests that an additional option above the fourth level keeps the price of the fourth level.
++    /// </summary>
++    /// <param name="optionLevel">The level of the additional option.</param>
++    /// <param name="price">The price.</param>
++    [TestCase(1, 390)]
++    [TestCase(4, 1600)]
++    [TestCase(5, 1600)]
++    [TestCase(7, 1600)]
++    public void AdditionalOptionLevels(int optionLevel, long price)
++    {
++        this.CheckPrice(0, 6, 20, 2, 1, 0, 0, 0, price, option: true, optionLevel: optionLevel);
++    }
++
++    /// <summary>
++    /// Tests that a merchant pays for the first six levels of an item only.
++    /// </summary>
++    /// <param name="level">The level of the item.</param>
++    /// <param name="price">The selling price.</param>
++    [TestCase(0, 39)]
++    [TestCase(5, 1000)]
++    [TestCase(6, 2300)]
++    [TestCase(7, 2300)]
++    [TestCase(15, 2300)]
++    public void SellingPriceOfUpgradedItem(byte level, long price)
++    {
++        var item = this.CreateItem(0, 3, 22, 2, 2, 6, 0, level);
++
++        Assert.That(this._calculator.CalculateSellingPrice(item), Is.EqualTo(price));
++    }
++
++    /// <summary>
++    /// Tests that a merchant pays neither for the base price of wings nor for their additional option.
++    /// </summary>
++    /// <param name="level">The level of the wings.</param>
++    /// <param name="optionLevel">The level of the additional option.</param>
++    /// <param name="price">The selling price.</param>
++    [TestCase(0, 0, 5133300)]
++    [TestCase(0, 7, 5133300)]
++    [TestCase(6, 4, 10092500)]
++    [TestCase(15, 4, 10092500)]
++    public void SellingPriceOfWings(byte level, int optionLevel, long price)
++    {
++        var item = this.CreateItem(0, 100, 200, 3, 3, 12, 0, level, option: optionLevel > 0, optionLevel: optionLevel);
++        var slot = new Mock<ItemSlotType>();
++        slot.Setup(s => s.ItemSlots).Returns(new List<int> { InventoryConstants.WingsSlot });
++        item.Definition!.ItemSlot = slot.Object;
++        item.Definition.MaximumItemLevel = 15;
++
++        Assert.That(this._calculator.CalculateSellingPrice(item), Is.EqualTo(price));
++    }
++
++    private void CheckPrice(byte id, byte dropLevel, byte maxDurability, byte height, byte width, byte group, int value, byte level, long price, bool luck = false, bool option = false, bool skill = false, int optionLevel = 1)
++    {
++        var item = this.CreateItem(id, dropLevel, maxDurability, height, width, group, value, level, luck, option, skill, optionLevel);
++
++        Assert.That(this._calculator.CalculateFinalBuyingPrice(item), Is.EqualTo(price));
++    }
++
++    private Item CreateItem(byte id, byte dropLevel, byte maxDurability, byte height, byte width, byte group, int value, byte level, bool luck = false, bool option = false, bool skill = false, int optionLevel = 1)
+     {
+         var itemDefinitionMock = new Mock<ItemDefinition>();
+         itemDefinitionMock.SetupAllProperties();
+@@ -450,7 +510,7 @@ public class ItemPriceCalculatorTest
+                 {
+                     OptionType = ItemOptionTypes.Option,
+                 },
+-                Level = 1,
++                Level = optionLevel,
+             };
+             item.ItemOptions.Add(optionLink);
+         }
+@@ -460,7 +520,6 @@ public class ItemPriceCalculatorTest
+             item.HasSkill = true;
+         }
+ 
+-        var buyingPrice = this._calculator.CalculateFinalBuyingPrice(item);
+-        Assert.That(buyingPrice, Is.EqualTo(price));
++        return item;
+     }
+ }
+\ No newline at end of file
 diff --git a/tests/MUnique.OpenMU.Tests/LookChatCommandTest.cs b/tests/MUnique.OpenMU.Tests/LookChatCommandTest.cs
 new file mode 100644
 index 0000000000000000000000000000000000000000..fb15dbd4920ec7a6dd897318c9bae2e8a239575d

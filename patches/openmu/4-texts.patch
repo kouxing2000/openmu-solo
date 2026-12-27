@@ -28,10 +28,10 @@ index f5af86ef3bf7b4350925d2e0818289df577d02d8..563d46e338a88b1d7ee0595e2cab68d4
      {
          public static readonly IReadOnlyList<CultureInfo> Cultures =
 diff --git a/src/GameLogic/Properties/PlayerMessage.Designer.cs b/src/GameLogic/Properties/PlayerMessage.Designer.cs
-index 46bb6e776d8fa5fef6c6ee233f27dd959ce83145..0c4a633597da62a8a380d85a596b283611c6ef60 100644
+index 46bb6e776d8fa5fef6c6ee233f27dd959ce83145..bc5207d2e792bb4f707830573d41af27833066ab 100644
 --- a/src/GameLogic/Properties/PlayerMessage.Designer.cs
 +++ b/src/GameLogic/Properties/PlayerMessage.Designer.cs
-@@ -3780,5 +3780,887 @@ namespace MUnique.OpenMU.GameLogic.Properties {
+@@ -3780,5 +3780,914 @@ namespace MUnique.OpenMU.GameLogic.Properties {
                  return ResourceManager.GetString("TestRunInvalidDelayFormat", resourceCulture);
              }
          }
@@ -658,6 +658,33 @@ index 46bb6e776d8fa5fef6c6ee233f27dd959ce83145..0c4a633597da62a8a380d85a596b2836
 +        }
 +
 +        /// <summary>
++        ///   Looks up a localized string similar to Class change quests completed: {0}. Your class: {1}. New points: {2}..
++        /// </summary>
++        public static string ClassChangeDoneFormat {
++            get {
++                return ResourceManager.GetString("ClassChangeDoneFormat", resourceCulture);
++            }
++        }
++
++        /// <summary>
++        ///   Looks up a localized string similar to The next class change quest is for level {0}..
++        /// </summary>
++        public static string ClassChangeNextLevelFormat {
++            get {
++                return ResourceManager.GetString("ClassChangeNextLevelFormat", resourceCulture);
++            }
++        }
++
++        /// <summary>
++        ///   Looks up a localized string similar to There is no other class change for this character..
++        /// </summary>
++        public static string ClassChangeAllDone {
++            get {
++                return ResourceManager.GetString("ClassChangeAllDone", resourceCulture);
++            }
++        }
++
++        /// <summary>
 +        ///   Looks up a localized string similar to Nobody is near you. Add the name to the command, e.g. /look Name..
 +        /// </summary>
 +        public static string LookNobodyIsNear {
@@ -920,10 +947,10 @@ index 46bb6e776d8fa5fef6c6ee233f27dd959ce83145..0c4a633597da62a8a380d85a596b2836
      }
  }
 diff --git a/src/GameLogic/Properties/PlayerMessage.es.resx b/src/GameLogic/Properties/PlayerMessage.es.resx
-index d3fe9d83971d5c2f812469a09c5993cd675537b9..5eb547c886446afb3869ba3d418a3ba082fcf579 100644
+index d3fe9d83971d5c2f812469a09c5993cd675537b9..8ad53045be085a7542f65097571737678486c531 100644
 --- a/src/GameLogic/Properties/PlayerMessage.es.resx
 +++ b/src/GameLogic/Properties/PlayerMessage.es.resx
-@@ -1327,6 +1327,219 @@ Extensiones de inventario: {18}</value>
+@@ -1327,6 +1327,228 @@ Extensiones de inventario: {18}</value>
    <data name="MossMerchantRareReward" xml:space="preserve">
      <value>¡{0} ha ganado un objeto raro de Moss el Jugador!</value>
    </data>
@@ -1134,6 +1161,15 @@ index d3fe9d83971d5c2f812469a09c5993cd675537b9..5eb547c886446afb3869ba3d418a3ba0
 +  <data name="PvpSwitchNotAvailable" xml:space="preserve">
 +    <value>El PvP no se puede cambiar en este servidor.</value>
 +  </data>
++  <data name="ClassChangeDoneFormat" xml:space="preserve">
++    <value>Misiones de cambio de clase completadas: {0}. Tu clase: {1}. Puntos nuevos: {2}.</value>
++  </data>
++  <data name="ClassChangeNextLevelFormat" xml:space="preserve">
++    <value>La próxima misión de cambio de clase es para el nivel {0}.</value>
++  </data>
++  <data name="ClassChangeAllDone" xml:space="preserve">
++    <value>No hay más cambios de clase para este personaje.</value>
++  </data>
 +  <data name="LookNobodyIsNear" xml:space="preserve">
 +    <value>No hay nadie cerca. Añade el nombre al comando, p. ej. /look Nombre.</value>
 +  </data>
@@ -1143,7 +1179,7 @@ index d3fe9d83971d5c2f812469a09c5993cd675537b9..5eb547c886446afb3869ba3d418a3ba0
    <data name="NotEnoughMoneyToWarp" xml:space="preserve">
      <value>Necesitas {0} zen para usar este warp.</value>
    </data>
-@@ -1378,6 +1591,87 @@ Extensiones de inventario: {18}</value>
+@@ -1378,6 +1600,87 @@ Extensiones de inventario: {18}</value>
    <data name="CastleSiegeMarkRegistrationOpen" xml:space="preserve">
      <value>El registro de marcas para Castle Siege está abierto.</value>
    </data>
@@ -1232,10 +1268,10 @@ index d3fe9d83971d5c2f812469a09c5993cd675537b9..5eb547c886446afb3869ba3d418a3ba0
      <value>Los preparativos de Castle Siege están en curso.</value>
    </data>
 diff --git a/src/GameLogic/Properties/PlayerMessage.pt.resx b/src/GameLogic/Properties/PlayerMessage.pt.resx
-index 8a8857bad0e9a3092deba54bda7e948b840150c7..8040110e6de5e4cca957cacb925850f23dfe5947 100644
+index 8a8857bad0e9a3092deba54bda7e948b840150c7..ae6bd5009e5b96055e06bea20eabb7f06522aee3 100644
 --- a/src/GameLogic/Properties/PlayerMessage.pt.resx
 +++ b/src/GameLogic/Properties/PlayerMessage.pt.resx
-@@ -1327,6 +1327,219 @@ Extensões de inventário: {18}</value>
+@@ -1327,6 +1327,228 @@ Extensões de inventário: {18}</value>
    <data name="MossMerchantRareReward" xml:space="preserve">
      <value>{0} ganhou um item raro de Moss, o Apostador!</value>
    </data>
@@ -1446,6 +1482,15 @@ index 8a8857bad0e9a3092deba54bda7e948b840150c7..8040110e6de5e4cca957cacb925850f2
 +  <data name="PvpSwitchNotAvailable" xml:space="preserve">
 +    <value>O PvP não pode ser alterado neste servidor.</value>
 +  </data>
++  <data name="ClassChangeDoneFormat" xml:space="preserve">
++    <value>Missões de mudança de classe concluídas: {0}. Sua classe: {1}. Novos pontos: {2}.</value>
++  </data>
++  <data name="ClassChangeNextLevelFormat" xml:space="preserve">
++    <value>A próxima missão de mudança de classe é para o nível {0}.</value>
++  </data>
++  <data name="ClassChangeAllDone" xml:space="preserve">
++    <value>Não há mais mudanças de classe para este personagem.</value>
++  </data>
 +  <data name="LookNobodyIsNear" xml:space="preserve">
 +    <value>Não há ninguém por perto. Adicione o nome ao comando, ex. /look Nome.</value>
 +  </data>
@@ -1455,7 +1500,7 @@ index 8a8857bad0e9a3092deba54bda7e948b840150c7..8040110e6de5e4cca957cacb925850f2
    <data name="NotEnoughMoneyToWarp" xml:space="preserve">
      <value>Você precisa de {0} zen para usar este warp.</value>
    </data>
-@@ -1378,6 +1591,87 @@ Extensões de inventário: {18}</value>
+@@ -1378,6 +1600,87 @@ Extensões de inventário: {18}</value>
    <data name="CastleSiegeMarkRegistrationOpen" xml:space="preserve">
      <value>O registro de marcas para o Castle Siege está aberto.</value>
    </data>
@@ -1544,10 +1589,10 @@ index 8a8857bad0e9a3092deba54bda7e948b840150c7..8040110e6de5e4cca957cacb925850f2
      <value>Os preparativos do Castle Siege estão em andamento.</value>
    </data>
 diff --git a/src/GameLogic/Properties/PlayerMessage.resx b/src/GameLogic/Properties/PlayerMessage.resx
-index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..17c713c238f435289c93ea89f4580ac673b9a7d9 100644
+index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..9ec1f22471d10a293c336c1affb3df3f377b7add 100644
 --- a/src/GameLogic/Properties/PlayerMessage.resx
 +++ b/src/GameLogic/Properties/PlayerMessage.resx
-@@ -1327,6 +1327,219 @@ Inventory Extensions: {18}</value>
+@@ -1327,6 +1327,228 @@ Inventory Extensions: {18}</value>
    <data name="MossMerchantRareReward" xml:space="preserve">
      <value>{0} won a rare item from Moss the Gambler!</value>
    </data>
@@ -1758,6 +1803,15 @@ index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..17c713c238f435289c93ea89f4580ac6
 +  <data name="PvpSwitchNotAvailable" xml:space="preserve">
 +    <value>PvP can't be switched on this server.</value>
 +  </data>
++  <data name="ClassChangeDoneFormat" xml:space="preserve">
++    <value>Class change quests completed: {0}. Your class: {1}. New points: {2}.</value>
++  </data>
++  <data name="ClassChangeNextLevelFormat" xml:space="preserve">
++    <value>The next class change quest is for level {0}.</value>
++  </data>
++  <data name="ClassChangeAllDone" xml:space="preserve">
++    <value>There is no other class change for this character.</value>
++  </data>
 +  <data name="LookNobodyIsNear" xml:space="preserve">
 +    <value>Nobody is near you. Add the name to the command, e.g. /look Name.</value>
 +  </data>
@@ -1767,7 +1821,7 @@ index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..17c713c238f435289c93ea89f4580ac6
    <data name="NotEnoughMoneyToWarp" xml:space="preserve">
      <value>You need {0} zen in order to warp.</value>
    </data>
-@@ -1378,6 +1591,87 @@ Inventory Extensions: {18}</value>
+@@ -1378,6 +1600,87 @@ Inventory Extensions: {18}</value>
    <data name="CastleSiegeMarkRegistrationOpen" xml:space="preserve">
      <value>Castle Siege mark registration is open.</value>
    </data>
@@ -1856,10 +1910,10 @@ index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..17c713c238f435289c93ea89f4580ac6
      <value>Castle Siege preparations are in progress.</value>
    </data>
 diff --git a/src/GameLogic/Properties/PlayerMessage.zh-CN.resx b/src/GameLogic/Properties/PlayerMessage.zh-CN.resx
-index b4d30db1738b4205f691a4b42a83f7671e5fc752..3efb9c70d9233fb8e4ec06cb87bf8d1766e1cfd1 100644
+index b4d30db1738b4205f691a4b42a83f7671e5fc752..361e74c1f29b75fa0d4620b7a9b06ee908391ed2 100644
 --- a/src/GameLogic/Properties/PlayerMessage.zh-CN.resx
 +++ b/src/GameLogic/Properties/PlayerMessage.zh-CN.resx
-@@ -99,6 +99,1291 @@
+@@ -99,6 +99,1300 @@
    <data name="MossMerchantRareReward" xml:space="preserve">
      <value>{0} 在赌徒莫斯处赢得了稀有物品！</value>
    </data>
@@ -3142,6 +3196,15 @@ index b4d30db1738b4205f691a4b42a83f7671e5fc752..3efb9c70d9233fb8e4ec06cb87bf8d17
 +  <data name="TradeZenLimitReachedByPartner" xml:space="preserve">
 +    <value>交易已取消：{0} 收到的金币会超过上限。</value>
 +  </data>
++  <data name="ClassChangeDoneFormat" xml:space="preserve">
++    <value>完成了 {0} 个转职任务。现在的职业：{1}，获得 {2} 点升级点数。</value>
++  </data>
++  <data name="ClassChangeNextLevelFormat" xml:space="preserve">
++    <value>下一次转职任务要到 {0} 级。</value>
++  </data>
++  <data name="ClassChangeAllDone" xml:space="preserve">
++    <value>这个角色已经完成全部转职。</value>
++  </data>
 +  <data name="LookNobodyIsNear" xml:space="preserve">
 +    <value>附近没有别的玩家。可以加上名字，例如 /look 名字。</value>
 +  </data>
@@ -3151,7 +3214,20 @@ index b4d30db1738b4205f691a4b42a83f7671e5fc752..3efb9c70d9233fb8e4ec06cb87bf8d17
    <data name="NotEnoughMoneyToWarp" xml:space="preserve">
      <value>传送需要 {0} 金币。</value>
    </data>
-@@ -150,10 +1435,100 @@
+@@ -139,21 +1433,111 @@
+     <value>你的等级至少需要达到 {0} 级</value>
+   </data>
+   <data name="AlreadyInGuild" xml:space="preserve">
+-    <value>你已经加入了一个公会</value>
++    <value>你已经加入了一个战盟</value>
+   </data>
+   <data name="CastleSiegeStartsInMinutes" xml:space="preserve">
+     <value>攻城战将在 {0} 分钟后开始。</value>
+   </data>
+   <data name="CastleSiegeGuildRegistrationOpen" xml:space="preserve">
+-    <value>攻城战公会登记已开放。</value>
++    <value>攻城战战盟登记已开放。</value>
+   </data>
    <data name="CastleSiegeMarkRegistrationOpen" xml:space="preserve">
      <value>攻城战标记登记已开放。</value>
    </data>
@@ -3253,7 +3329,7 @@ index b4d30db1738b4205f691a4b42a83f7671e5fc752..3efb9c70d9233fb8e4ec06cb87bf8d17
 +  </data>
  </root>
 diff --git a/src/GameLogic/Properties/PlugInResources.Designer.cs b/src/GameLogic/Properties/PlugInResources.Designer.cs
-index cfea3b545f07b4e20b2a33b7bac151abec155bcc..ae5ee08d19d1001636fec9bbf2977a402ec1250b 100644
+index cfea3b545f07b4e20b2a33b7bac151abec155bcc..cecc48db9dfb2e0a19aa6a06aaa79fce44dc55c2 100644
 --- a/src/GameLogic/Properties/PlugInResources.Designer.cs
 +++ b/src/GameLogic/Properties/PlugInResources.Designer.cs
 @@ -600,6 +600,24 @@ namespace MUnique.OpenMU.GameLogic.Properties {
@@ -3294,7 +3370,7 @@ index cfea3b545f07b4e20b2a33b7bac151abec155bcc..ae5ee08d19d1001636fec9bbf2977a40
          /// <summary>Gets the localized InitialItem_CharacterClass_Name text.</summary>
          public static string InitialItem_CharacterClass_Name => ResourceManager.GetString("InitialItem_CharacterClass_Name", resourceCulture)!;
  
-@@ -9708,6 +9732,309 @@ namespace MUnique.OpenMU.GameLogic.Properties {
+@@ -9708,6 +9732,327 @@ namespace MUnique.OpenMU.GameLogic.Properties {
          /// <summary>Gets the localized InitialItem_Duration_Description text.</summary>
          public static string InitialItem_Duration_Description => ResourceManager.GetString("InitialItem_Duration_Description", resourceCulture)!;
  
@@ -3508,6 +3584,24 @@ index cfea3b545f07b4e20b2a33b7bac151abec155bcc..ae5ee08d19d1001636fec9bbf2977a40
 +        /// <summary>Gets the localized RegularTeamAtLoginPlugIn_Name text.</summary>
 +        public static string RegularTeamAtLoginPlugIn_Name => ResourceManager.GetString("RegularTeamAtLoginPlugIn_Name", resourceCulture)!;
 +
++        /// <summary>Gets the localized EvolveChatCommandPlugIn_Description text.</summary>
++        public static string EvolveChatCommandPlugIn_Description => ResourceManager.GetString("EvolveChatCommandPlugIn_Description", resourceCulture)!;
++
++        /// <summary>Gets the localized EvolveChatCommandPlugIn_Name text.</summary>
++        public static string EvolveChatCommandPlugIn_Name => ResourceManager.GetString("EvolveChatCommandPlugIn_Name", resourceCulture)!;
++
++        /// <summary>Gets the localized ExcellenceJewelConsumeHandlerPlugIn_Description text.</summary>
++        public static string ExcellenceJewelConsumeHandlerPlugIn_Description => ResourceManager.GetString("ExcellenceJewelConsumeHandlerPlugIn_Description", resourceCulture)!;
++
++        /// <summary>Gets the localized ExcellenceJewelConsumeHandlerPlugIn_Name text.</summary>
++        public static string ExcellenceJewelConsumeHandlerPlugIn_Name => ResourceManager.GetString("ExcellenceJewelConsumeHandlerPlugIn_Name", resourceCulture)!;
++
++        /// <summary>Gets the localized ExcellentOptionsRerollConsumeHandlerPlugIn_Description text.</summary>
++        public static string ExcellentOptionsRerollConsumeHandlerPlugIn_Description => ResourceManager.GetString("ExcellentOptionsRerollConsumeHandlerPlugIn_Description", resourceCulture)!;
++
++        /// <summary>Gets the localized ExcellentOptionsRerollConsumeHandlerPlugIn_Name text.</summary>
++        public static string ExcellentOptionsRerollConsumeHandlerPlugIn_Name => ResourceManager.GetString("ExcellentOptionsRerollConsumeHandlerPlugIn_Name", resourceCulture)!;
++
 +        /// <summary>Gets the localized LookChatCommandPlugIn_Name text.</summary>
 +        public static string LookChatCommandPlugIn_Name => ResourceManager.GetString("LookChatCommandPlugIn_Name", resourceCulture)!;
 +
@@ -3628,7 +3722,7 @@ index aee0f5773686b42b2585d1b9154cf8c477cc0fa6..c1d166fdeb61009463574ffcbb35c286
      <value>Chaos-Castle-Regeln</value>
    </data>
 diff --git a/src/GameLogic/Properties/PlugInResources.resx b/src/GameLogic/Properties/PlugInResources.resx
-index ccfc3a52358decb9f236ddbb85395c1db1736708..a009efe1d939da9e400b397d6d68d664974ed3d5 100644
+index ccfc3a52358decb9f236ddbb85395c1db1736708..80bd622ca5644442a7200f882058f68a9c03539e 100644
 --- a/src/GameLogic/Properties/PlugInResources.resx
 +++ b/src/GameLogic/Properties/PlugInResources.resx
 @@ -897,7 +897,7 @@
@@ -3671,7 +3765,7 @@ index ccfc3a52358decb9f236ddbb85395c1db1736708..a009efe1d939da9e400b397d6d68d664
    <data name="InitialItem_CharacterClass_Name" xml:space="preserve">
      <value>Character class</value>
    </data>
-@@ -2663,6 +2673,303 @@
+@@ -2663,6 +2673,321 @@
    <data name="InitialItem_Duration_Description" xml:space="preserve">
      <value>The time for which the item is usable, starting when the character is created. 0 means that the item doesn't expire. A time-limited item can't be traded or stored, and it stays in the inventory without effect when it expired.</value>
    </data>
@@ -3876,6 +3970,24 @@ index ccfc3a52358decb9f236ddbb85395c1db1736708..a009efe1d939da9e400b397d6d68d664
 +  <data name="PvpChatCommandPlugIn_Description" xml:space="preserve">
 +    <value>Handles the chat command '/pvp'. '/pvp on' and '/pvp off' switch the fights between players, '/pvp' shows the current state.</value>
 +  </data>
++  <data name="EvolveChatCommandPlugIn_Description" xml:space="preserve">
++    <value>Completes the class change quests for which the level is high enough, without their items, monster kills and costs. Usage: /evolve</value>
++  </data>
++  <data name="EvolveChatCommandPlugIn_Name" xml:space="preserve">
++    <value>Chat command: change the class</value>
++  </data>
++  <data name="ExcellenceJewelConsumeHandlerPlugIn_Description" xml:space="preserve">
++    <value>Makes a normal item excellent when a Jewel of Elevation is used on it. The item gets one to three random excellent options.</value>
++  </data>
++  <data name="ExcellenceJewelConsumeHandlerPlugIn_Name" xml:space="preserve">
++    <value>Jewel of Elevation Consume Handler</value>
++  </data>
++  <data name="ExcellentOptionsRerollConsumeHandlerPlugIn_Description" xml:space="preserve">
++    <value>Replaces the excellent options of an excellent item by one to three random ones when a Jewel of Extension is used on it.</value>
++  </data>
++  <data name="ExcellentOptionsRerollConsumeHandlerPlugIn_Name" xml:space="preserve">
++    <value>Jewel of Extension Consume Handler</value>
++  </data>
 +  <data name="LookChatCommandPlugIn_Description" xml:space="preserve">
 +    <value>Handles the chat command '/look [character]'. Shows the equipment of another player, by default of the nearest one.</value>
 +  </data>
@@ -3976,10 +4088,10 @@ index ccfc3a52358decb9f236ddbb85395c1db1736708..a009efe1d939da9e400b397d6d68d664
      <value>Chaos Castle rules</value>
    </data>
 diff --git a/src/GameLogic/Properties/PlugInResources.zh-CN.resx b/src/GameLogic/Properties/PlugInResources.zh-CN.resx
-index 1ea7644421432dcd49303953e60a6bb58fbf4c87..2d1531f396b4b6f03ad0609c4405598fd88d1ee1 100644
+index 1ea7644421432dcd49303953e60a6bb58fbf4c87..d9bf7116b826132efd3bc04eb658cab9865876e7 100644
 --- a/src/GameLogic/Properties/PlugInResources.zh-CN.resx
 +++ b/src/GameLogic/Properties/PlugInResources.zh-CN.resx
-@@ -2122,6 +2122,321 @@
+@@ -2122,6 +2122,339 @@
    <data name="KalimaGateOnKundunKilledPlugInConfiguration_WarpDelay_Name" xml:space="preserve">
      <value>入口开始传送前的延迟</value>
    </data>
@@ -4201,6 +4313,24 @@ index 1ea7644421432dcd49303953e60a6bb58fbf4c87..2d1531f396b4b6f03ad0609c4405598f
 +  </data>
 +  <data name="InitialItemsConfiguration_Money_Description" xml:space="preserve">
 +    <value>新建角色获得的金币。</value>
++  </data>
++  <data name="EvolveChatCommandPlugIn_Description" xml:space="preserve">
++    <value>等级够了就直接完成转职任务，不用物品、不用打怪、不收金币。用法：/evolve</value>
++  </data>
++  <data name="EvolveChatCommandPlugIn_Name" xml:space="preserve">
++    <value>聊天命令：直接转职</value>
++  </data>
++  <data name="ExcellenceJewelConsumeHandlerPlugIn_Description" xml:space="preserve">
++    <value>把卓越宝石（提升宝石）用在普通装备上，装备变成卓越，随机得到 1 到 3 条卓越属性。</value>
++  </data>
++  <data name="ExcellenceJewelConsumeHandlerPlugIn_Name" xml:space="preserve">
++    <value>卓越宝石使用</value>
++  </data>
++  <data name="ExcellentOptionsRerollConsumeHandlerPlugIn_Description" xml:space="preserve">
++    <value>把“刷新卓越属性”宝石（延长宝石）用在卓越装备上，原来的卓越属性换成随机的 1 到 3 条。</value>
++  </data>
++  <data name="ExcellentOptionsRerollConsumeHandlerPlugIn_Name" xml:space="preserve">
++    <value>刷新卓越属性宝石使用</value>
 +  </data>
 +  <data name="LookChatCommandPlugIn_Description" xml:space="preserve">
 +    <value>处理聊天命令“/look [角色名]”。显示另一个玩家身上的装备，不写名字就是离得最近的那个。</value>

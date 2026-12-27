@@ -41,12 +41,14 @@ my %shops = (
 # Only things which do something on this server: consumables without a handler or an effect are left out.
 my %goods = (
     SKL => '15:0-36 12:21-24 12:35 12:48 12:7-10 12:11+0-6 12:12-14 12:16-19 12:44-47',
-    JWL => '14:13 14:14 12:15 14:16 14:22 14:31 14:41-44 12:30-31+0-2 12:141+0-2 12:136-140+0-2 12:142-143+0-2 13:14+0-1 13:52-53 13:31+0-1 13:32-36',
+    JWL => '14:13 14:14 12:15 14:16 14:22 14:31 14:161 14:160 14:41-44 12:30-31+0-2 12:141+0-2 12:136-140+0-2 12:142-143+0-2 13:14+0-1 13:52-53 13:31+0-1 13:32-36',
     SOC => '12:60-65+0-5 12:70-74 12:112-129+0-5',
     POT => '14:0-3+0-1 14:4-6 14:35-40 14:8 14:70-71 14:94 14:133 14:7+0-1 4:15+0-3 4:7+0-3 14:46-50 14:85-87 13:43-45 13:62-63 13:81-82 13:93-95 13:104-105 13:69-70 13:54-58 13:15+0-4 14:9-10 14:78-82 14:72-77 14:97-98 14:140',
     TIC => '14:19+1-7 13:46-48 13:61 13:66 13:121 13:125 13:18+1-8 13:51+1-6 13:29 14:28-29+1-7 14:101-109 14:23-24+0-1 14:25-26 14:65-68',
     ACC => '13:0-3 13:64-65 13:67 13:80 13:106 13:123 13:4-5+1 13:37 13:8-9 13:21-24 13:20 13:107 13:109-112 13:12-13 13:25-28 13:113-115 13:10+0-5 13:38-41 13:68 13:76 13:122',
 );
+# The Horn of Fenrir is also sold in its colors, by the number of the option: black (damage), blue (protection) and gold (illusion).
+my ($FenrirNumber, @FenrirColors) = ('13 37', 1, 2, 4);
 my %good;
 for my $shop (keys %goods) {
     my $order = 0;
@@ -83,7 +85,9 @@ while (<$f>) {
     if (my $good = $good{"$group $number"}) {
         $good->{found} = 1;
         for my $itemLevel ($good->{low} .. ($good->{high} < $maximumLevel ? $good->{high} : $maximumLevel)) {
-            $units{$good->{shop}}{"$group $number+$itemLevel"} = { level => $good->{order} * 100 + $itemLevel, items => [{ id => $id, group => $group, number => $number, name => $name, width => $width, height => $height, sockets => 0, skill => ($group == 13 ? $skill : "f"), durability => $durability, level => $itemLevel, luck => $luck, option => $option }] };
+            for my $color (0, "$group $number" eq $FenrirNumber ? @FenrirColors : ()) {
+                $units{$good->{shop}}{"$group $number+$itemLevel-$color"} = { level => $good->{order} * 100 + $itemLevel + $color, items => [{ id => $id, group => $group, number => $number, name => $name, width => $width, height => $height, sockets => 0, skill => ($group == 13 ? $skill : "f"), durability => $durability, level => $itemLevel, luck => $luck, option => $option, color => $color }] };
+            }
         }
         next;
     }
@@ -185,6 +189,10 @@ for my $entry (@grid) {
     # The additional option of level 3 is +12, or +15 for the defense rate of shields. The database has luck with level 0.
     my @options = map { my $place = $_; my $item = $_->{item}; map { [$item_id->($place), $item->{$_->[0]}, $_->[1]] } grep { $item->{$_->[0]} } ['luck', 0], ['option', 3] } @placed;
     print $sql qq{insert into data."ItemOptionLink" ("Id","ItemId","ItemOptionId","Level","Index") values\n} . join(",\n", map { "(gen_random_uuid(),'$_->[0]','$_->[1]',$_->[2],0)" } @options) . ";\n" if @options;
+    for my $place (grep { $_->{item}{color} } @placed) {
+        my $definitions = qq{select "ItemOptionDefinitionId" from config."ItemDefinitionItemOptionDefinition" where "ItemDefinitionId"='$place->{item}{id}'};
+        print $sql qq{insert into data."ItemOptionLink" ("Id","ItemId","ItemOptionId","Level","Index") select gen_random_uuid(),'} . $item_id->($place) . qq{',"Id",0,0 from config."IncreasableItemOption" where "Number"=$place->{item}{color} and "ItemOptionDefinitionId" in ($definitions);\n};
+    }
     my $figure = ref $shop->{figure} ? player_figure(@{$shop->{figure}[$part]}) : qq{      "model": "$shop->{figure}",\n};
     push @client, <<"JSON";
     {

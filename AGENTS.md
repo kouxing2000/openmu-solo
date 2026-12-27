@@ -14,11 +14,11 @@
 | `patches/openmu/2-commands.patch` | 新的聊天命令，查看装备用的网络包 |
 | `patches/openmu/3-castle-siege.patch` | 随时开攻城战，复活点和双方人数平衡 |
 | `patches/openmu/4-texts.patch` | 服务端提示：主要是英文和简体中文，玩家提示还有西班牙文和葡萄牙文 |
-| `patches/openmu/5-game-rules.patch` | 必定成功、PvP 开关、不误伤自己人、初始金币、随时进活动，和几处原版错误的修复 |
+| `patches/openmu/5-game-rules.patch` | 必定成功、直接转职、卓越宝石和刷新卓越属性、收购价、PvP 开关、不误伤自己人、初始金币、随时进活动，和几处原版错误的修复 |
 | `patches/openmu/6-tests-and-docs.patch` | 上面这些的测试和说明 |
-| `patches/mumain/client-source.patch` | 客户端：查看装备的窗口、敌方名字变红、中文角色名、聊天栏图标 |
+| `patches/mumain/client-source.patch` | 客户端：查看装备的窗口、敌方名字变红、中文角色名、聊天栏图标、宝石上限、中文断行 |
 | `server/settings/*.sql` | 数据库设置：倍率、掉落、电脑玩家数量、台词和名字。每个文件开头写了用途 |
-| `tools/shops` | 生成勇者大陆的 27 个商人和他们的货 |
+| `tools/shops` | 生成勇者大陆的 27 个商人和他们的货，改客户端的物品数据 |
 | `tools/zh-client` | 客户端汉化的词表和编译脚本 |
 
 两个 `base.txt` 是补丁对应的原版提交，补丁只保证能打在这个版本上。
@@ -43,11 +43,12 @@ dotnet build src/Startup/MUnique.OpenMU.Startup.csproj -c Release -p:ci=true
 1. 启动一次服务端，它会建好数据库 `openmu`，然后停掉。
 2. 按文件名顺序执行 `server/settings/*.sql`。后面的文件会覆盖前面的，比如掉落改过好几次。
 3. 运行 `tools/shops/items.sql` 和 `make-shops.pl`，再执行生成的 SQL。它同时改客户端的 `Data/Monsters/Monsters.json`。
+   再运行 `tools/shops/client-items.pl`，它改客户端的 `Data/Items`。
 4. 运行 `tools/zh-client/server-texts.pl`，把公告换成中文。
 
-**客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名。要这些就用 `tools/zh-client/build-client.cmd` 重新编译。
+**客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，灵魂宝石也只能砸到 +9，整组宝石和收购价显示成原版的数字。要这些就用 `tools/zh-client/build-client.cmd` 重新编译。
 
-**检查：** 打完补丁后 `git diff --cached --stat` 应该是 238 个文件。
+**检查：** 打完补丁后 `git diff --cached --stat` 应该是 249 个文件。
 
 ```bash
 dotnet build tests/MUnique.OpenMU.Tests -p:ci=true
@@ -69,13 +70,19 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 | `/gather`、`/gather off` | 把电脑玩家叫到当前地图 |
 | `/pvp`、`/pvp on`、`/pvp off` | 玩家互相攻击的开关 |
 | `/look [名字]` | 查看别人身上的装备 |
+| `/evolve` | 等级到了直接转职，不做任务，不要物品 |
 
 原有的 `/war` 也能向电脑战盟宣战，`/language` 能选中文。GM 命令没有改，设置里多打开了 `/setmasterlevel` 和 `/setmasterleveluppoints` 两条。
 
 ## 容易弄错的规则
 
-- **转职：** 电脑玩家不做任务，到 200 级和 400 级自动转职。真人玩家要做任务，任务物品只在商店卖。
+- **转职：** 电脑玩家不做任务，到 200 级和 400 级自动转职。真人玩家做任务，或者用 `/evolve`，任务物品只在商店卖。
   `2026-12-27-quest-items-only-in-the-shop.sql` 和 `make-shops.pl` 要一起用，否则任务做不完。
+- **宝石：** 灵魂宝石一级一级升到 +15，生命宝石升到追 28，卓越宝石（原来没用的 14 组 161 号）把普通装备变成卓越，
+  “刷新卓越属性”（14 组 160 号）把卓越属性重新随机，都是 1 到 3 条。
+  上限在 `2026-12-27-upgrades.sql` 里。客户端自己也检查，要一起改 `client-items.pl` 和 `JewelTargets.h`。
+- **价格：** 宝石价格在 `2026-12-27-jewel-prices.sql` 和 `2026-12-27-upgrades.sql`，客户端的在 `client-items.pl`，两边要一样，否则显示的和扣的不同。
+  商人收购只算到 +6，也不算翅膀的追加；这条规则服务端在 `ItemPriceCalculator.cs`，客户端在 `ZzzInfomation.cpp` 的 `ItemValue`。
 - **掉落：** 只掉卓越装备、宝石、药水和金币，其余都在商店卖。要停掉一样掉落，先确认商店有卖。
 - **阵营：** 正义联盟是玩家这边，邪恶联盟是对手。同队、同战盟、同联盟互相打不到。
 - **人数：** 野外打架和守城时，两边人数相等。

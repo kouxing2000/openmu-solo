@@ -159,6 +159,7 @@ try {
         Invoke-Sql 'openmu' @('-A', '-t', '-F', '|', '-f', (Join-Path $root 'tools\shops\items.sql'), '-o', $items)
         $monsters = Join-Path $client 'Data\Monsters\Monsters.json'
         Invoke-Program $perl @((Join-Path $root 'tools\shops\make-shops.pl'), $items, $shops, $monsters) | Out-Null
+        Invoke-Program $perl @((Join-Path $root 'tools\shops\client-items.pl'), (Join-Path $client 'Data\Items')) | Out-Null
         Invoke-Sql 'openmu' @('-f', $shops)
 
         # Only the line breaks are removed. The type jsonb would sort the properties, but the server needs "$id" as the first one.

@@ -433,6 +433,305 @@ index c7955a14dcd72d62e5df52fc491b4c6be8d78f4f..4dfebe1dfeb3842b4816f58dc0881e17
      // Leads to the chat commands the server offers to this player.
      COMMAND_SPECIAL,
      COMMAND_END
+diff --git a/src/source/Core/Text/TextLineWrap.cpp b/src/source/Core/Text/TextLineWrap.cpp
+index 6bf319f9edf901e9a001682be48d77874889675f..7353bb3cd2e515919917fbae39d7bcf1ddec7f2e 100644
+--- a/src/source/Core/Text/TextLineWrap.cpp
++++ b/src/source/Core/Text/TextLineWrap.cpp
+@@ -1,16 +1,12 @@
+ #include "TextLineWrap.h"
+ 
++#include <algorithm>
+ #include <string>
++#include <string_view>
+ #include <cwchar>
+ #include <cstring>
+ #include "Core/Platform/SecureCrt.h"  // wcsncpy_s / _TRUNCATE on non-Windows (#462)
+ 
+-namespace
+-{
+-// True for codepoints drawn at twice the width of a half-width glyph (CJK
+-// ideographs, kana, Hangul, full-width Latin/punctuation, ...). A naive
+-// `c > 255` test misclassifies Cyrillic/Greek/Hebrew/Arabic, which sit above
+-// U+00FF but render at single width.
+ bool IsFullWidthCharacter(wchar_t c)
+ {
+     return (c >= 0x1100 && c <= 0x115F)   // Hangul Jamo
+@@ -22,6 +18,20 @@ bool IsFullWidthCharacter(wchar_t c)
+         || (c >= 0xFF00 && c <= 0xFF60)   // full-width Latin / punctuation
+         || (c >= 0xFFE0 && c <= 0xFFE6);  // full-width signs
+ }
++
++bool CanBreakBetween(wchar_t before, wchar_t after)
++{
++    if (before == L' ' || after == L' ' || (!IsFullWidthCharacter(before) && !IsFullWidthCharacter(after)))
++    {
++        return false;
++    }
++
++    // , . : ; ! ? and closing brackets and quotes, half-width and full-width: never at the start of a line.
++    constexpr std::wstring_view notAtStart =
++        L",.:;!?%)]}\u3001\u3002\u3009\u300B\u300D\u300F\u3011\uFF01\uFF09\uFF0C\uFF1A\uFF1B\uFF1F\u2019\u201D\u2026";
++    // Opening brackets and quotes: never at the end of a line.
++    constexpr std::wstring_view notAtEnd = L"([{\u3008\u300A\u300C\u300E\u3010\uFF08\u2018\u201C";
++    return notAtStart.find(after) == std::wstring_view::npos && notAtEnd.find(before) == std::wstring_view::npos;
+ }
+ 
+ int SeparateTextIntoLines(const wchar_t* lpszText, wchar_t* lpszSeparated, int iMaxLine, int iLineSize)
+@@ -126,6 +136,21 @@ std::vector<std::wstring> WrapTextToWidth(const std::wstring& text, int maxWidth
+     size_t breakAt = std::wstring::npos;
+ 
+     const auto fits = [&](size_t length) { return measureWidth(line.c_str(), length) <= maxWidth; };
++    // The last place behind breakAt where the line fits when it is broken
++    // beside a CJK character, or 0. Those have no spaces between their words.
++    const auto lastFittingBreakInWord = [&]() -> size_t
++    {
++        std::vector<size_t> places;
++        for (size_t i = breakAt == std::wstring::npos ? 1 : breakAt + 1; i < line.size(); ++i)
++        {
++            if (CanBreakBetween(line[i - 1], line[i]))
++            {
++                places.push_back(i);
++            }
++        }
++        const auto tooWide = std::ranges::partition_point(places, fits);
++        return tooWide == places.begin() ? 0 : *(tooWide - 1);
++    };
+     // Called when a word ends: the line is measured once per word, not after
+     // every letter (a tooltip is built every frame, and each measured piece
+     // is a new text for the renderer's text cache).
+@@ -133,14 +158,30 @@ std::vector<std::wstring> WrapTextToWidth(const std::wstring& text, int maxWidth
+     {
+         // Spaces never make a line too wide: it is measured up to its last
+         // word, and the spaces it ends with are dropped when it is broken.
+-        if (line.empty() || line.back() == L' ' || fits(line.size()))
++        if (line.empty() || line.back() == L' ')
+         {
+             return;
+         }
+-        if (breakAt != std::wstring::npos)
++        while (line.size() > 1 && !fits(line.size()))
+         {
+-            std::wstring word = line.substr(breakAt);
+-            line.erase(breakAt);
++            size_t length = lastFittingBreakInWord();
++            if (length == 0 && breakAt != std::wstring::npos)
++            {
++                length = breakAt;
++            }
++            // A single word which is wider than a whole line. It has to be broken
++            // somewhere, otherwise it would never fit: where it stops fitting.
++            if (length == 0)
++            {
++                length = 1;
++                while (length + 1 < line.size() && fits(length + 1))
++                {
++                    ++length;
++                }
++            }
++
++            std::wstring rest = line.substr(length);
++            line.erase(length);
+             TrimTrailingSpaces(line);
+             // Only spaces before the word (an indented line): no line of
+             // their own, or an empty line would appear above the word.
+@@ -148,21 +189,9 @@ std::vector<std::wstring> WrapTextToWidth(const std::wstring& text, int maxWidth
+             {
+                 lines.push_back(line);
+             }
+-            line = std::move(word);
++            line = std::move(rest);
+             breakAt = std::wstring::npos;
+         }
+-        // A single word which is wider than a whole line. It has to be broken
+-        // somewhere, otherwise it would never fit: where it stops fitting.
+-        while (line.size() > 1 && !fits(line.size()))
+-        {
+-            size_t length = 1;
+-            while (length + 1 < line.size() && fits(length + 1))
+-            {
+-                ++length;
+-            }
+-            lines.push_back(line.substr(0, length));
+-            line.erase(0, length);
+-        }
+     };
+ 
+     for (const wchar_t character : text)
+diff --git a/src/source/Core/Text/TextLineWrap.h b/src/source/Core/Text/TextLineWrap.h
+index 04124ebdfe5e478a160fe54ed92c18d656a67802..3cbb115bbb7f8f570519dd09eb3bb65f9879839f 100644
+--- a/src/source/Core/Text/TextLineWrap.h
++++ b/src/source/Core/Text/TextLineWrap.h
+@@ -18,6 +18,24 @@
+  */
+ int SeparateTextIntoLines(const wchar_t* lpszText, wchar_t* lpszSeparated, int iMaxLine, int iLineSize);
+ 
++/**
++ * @brief True for codepoints drawn at twice the width of a half-width glyph
++ *        (CJK ideographs, kana, Hangul, full-width Latin/punctuation, ...).
++ *
++ * A naive `c > 255` test misclassifies Cyrillic/Greek/Hebrew/Arabic, which sit
++ * above U+00FF but render at single width.
++ */
++bool IsFullWidthCharacter(wchar_t c);
++
++/**
++ * @brief Tells whether a line may be broken between two characters which have no space between them.
++ *
++ * That is the case beside a CJK character, because such a text has no spaces
++ * between its words - but not in front of a closing punctuation mark, and not
++ * behind an opening bracket or quote.
++ */
++bool CanBreakBetween(wchar_t before, wchar_t after);
++
+ /**
+  * @brief Measures how wide a piece of text is drawn, in the unit maxWidth is given in.
+  */
+@@ -28,8 +46,8 @@ using MeasureTextWidth = std::function<int(const wchar_t* text, size_t length)>;
+  *
+  * Unlike SeparateTextIntoLines, which counts characters, this asks the caller
+  * how wide a piece of text actually is - which is what a proportional font
+- * needs. Lines are broken at spaces; a single word which is wider than
+- * maxWidth on its own is broken where it doesn't fit anymore.
++ * needs. Lines are broken at spaces and beside CJK characters; a single word
++ * which is wider than maxWidth on its own is broken where it doesn't fit anymore.
+  *
+  * @param text         Source string. Line breaks in it start a new line.
+  * @param maxWidth     The width a line may take.
+diff --git a/src/source/Engine/Object/ZzzInfomation.cpp b/src/source/Engine/Object/ZzzInfomation.cpp
+index 6ff08f3ecadc755e19b40ec47b378081dd25a74e..bd63cba1183463ecc6134ebdb1e1e8f9cfb6d3b9 100644
+--- a/src/source/Engine/Object/ZzzInfomation.cpp
++++ b/src/source/Engine/Object/ZzzInfomation.cpp
+@@ -422,7 +422,10 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+             break;
+         }
+     }
+-    int Level2 = p->Level + Level * 3;
++    // A merchant pays only for the first six levels, and neither for the base price nor for the additional option of wings, as on the server.
++    const bool isSold = goldType == 1;
++    const int pricedLevel = isSold ? std::min<int>(Level, 6) : Level;
++    int Level2 = p->Level + pricedLevel * 3;
+     if (Excellent)
+         Level2 += 25;
+ 
+@@ -805,7 +808,7 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+     }
+     else
+     {
+-        switch (Level)
++        switch (pricedLevel)
+         {
+         case 5:Level2 += 4; break;
+         case 6:Level2 += 10; break;
+@@ -819,10 +822,11 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+         case 14:Level2 += 305; break;
+         case 15:Level2 += 365; break;
+         }
+-        if ((Type == 12 && ip->Type <= ITEM_WINGS_OF_DARKNESS) || ip->Type == ITEM_CAPE_OF_LORD || (ip->Type >= ITEM_WING_OF_STORM && ip->Type <= ITEM_WING_OF_DIMENSION)
+-            || (ip->Type == ITEM_CAPE_OF_OVERRULE))
++        const bool isWing = (Type == 12 && ip->Type <= ITEM_WINGS_OF_DARKNESS) || ip->Type == ITEM_CAPE_OF_LORD || (ip->Type >= ITEM_WING_OF_STORM && ip->Type <= ITEM_WING_OF_DIMENSION)
++            || ip->Type == ITEM_CAPE_OF_OVERRULE;
++        if (isWing)
+         {
+-            Gold = (long long)(40000000 + ((40 + Level2) * Level2 * Level2 * 11));
++            Gold = (isSold ? 0LL : 40000000LL) + (40LL + Level2) * Level2 * Level2 * 11;
+         }
+         else
+         {
+@@ -869,6 +873,11 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+             case AT_IMPROVE_CURSE:
+             case AT_IMPROVE_DEFENSE:
+             case AT_LIFE_REGENERATION:
++                if (isSold && isWing)
++                {
++                    break;
++                }
++
+                 if ((Type == 12 && ip->Type <= ITEM_WINGS_OF_DARKNESS)
+ 
+                     || (ip->Type >= ITEM_WING_OF_STORM && ip->Type <= ITEM_WING_OF_DIMENSION)
+@@ -880,7 +889,8 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+                     {
+                         iOption *= 4;
+                     }
+-                    switch (iOption)
++                    // Levels above the fourth don't raise the price, as on the server.
++                    switch (std::min<int>(iOption, 16))
+                     {
+                     case 4:Gold += (int64_t)((double)Gold * 6 / 10); break;
+                     case 8:Gold += (int64_t)((double)Gold * 14 / 10); break;
+@@ -890,7 +900,7 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+                 }
+                 else
+                 {
+-                    switch (ip->SpecialValue[i])
++                    switch (std::min<int>(ip->SpecialValue[i], 16))
+                     {
+                     case 4:Gold += (int64_t)((double)Gold * 6 / 10); break;
+                     case 8:Gold += (int64_t)((double)Gold * 14 / 10); break;
+@@ -900,7 +910,7 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+                 }
+                 break;
+             case AT_IMPROVE_BLOCKING:
+-                switch (ip->SpecialValue[i])
++                switch (std::min<int>(ip->SpecialValue[i], 20))
+                 {
+                 case 5:Gold += (int64_t)((double)Gold * 6 / 10); break;
+                 case 10:Gold += (int64_t)((double)Gold * 14 / 10); break;
+@@ -963,22 +973,24 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+         Gold = Gold / 3;
+     }
+ 
++    // The prices of the following items are the ones for which they are sold. A merchant takes three times as much.
++    const int priceFactor = goldType ? 1 : 3;
+     if (ip->Type == ITEM_SPLINTER_OF_ARMOR)
+-        Gold = (long long)ip->Durability * 50;
++        Gold = (long long)ip->Durability * 50 * priceFactor;
+     else if (ip->Type == ITEM_BLESS_OF_GUARDIAN)
+-        Gold = (long long)ip->Durability * 100;
++        Gold = (long long)ip->Durability * 100 * priceFactor;
+     else if (ip->Type == ITEM_CLAW_OF_BEAST)
+-        Gold = (long long)ip->Durability * 1000;
++        Gold = (long long)ip->Durability * 1000 * priceFactor;
+     else if (ip->Type == ITEM_FRAGMENT_OF_HORN)
+-        Gold = (long long)ip->Durability * 10000;
++        Gold = (long long)ip->Durability * 10000 * priceFactor;
+     else if (ip->Type == ITEM_BROKEN_HORN)
+-        Gold = 30000;
++        Gold = 30000 * priceFactor;
+     else if (ip->Type == ITEM_HORN_OF_FENRIR)
+-        Gold = 50000;
++        Gold = 50000 * priceFactor;
+ 
+     if (ip->Type >= ITEM_PUMPKIN_OF_LUCK && ip->Type <= ITEM_JACK_OLANTERN_DRINK)
+     {
+-        Gold = (long long)ip->Durability * 50;
++        Gold = (long long)ip->Durability * 50 * priceFactor;
+     }
+ 
+     if (GameLogic::Items::IsGambleItem(ip))
+@@ -1015,11 +1027,11 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+     case ITEM_RUBY_NECKLACE:
+     case ITEM_EMERALD_NECKLACE:
+     case ITEM_SAPPHIRE_NECKLACE:
+-        Gold = 1000;
++        Gold = 1000 * priceFactor;
+         break;
+     case ITEM_SKELETON_TRANSFORMATION_RING:
+     case ITEM_PET_SKELETON:
+-        Gold = 2000;
++        Gold = 2000 * priceFactor;
+         break;
+     case ITEM_SMALL_CAPE_OF_LORD:
+     case ITEM_SMALL_WING_OF_CURSE:
+@@ -1027,7 +1039,7 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+     case ITEM_SMALL_WINGS_OF_HEAVEN:
+     case ITEM_SMALL_WINGS_OF_SATAN:
+     case ITEM_LITTLE_WARRIORS_CLOAK:
+-        Gold = 80;
++        Gold = 80 * priceFactor;
+         break;
+     }
+ 
 diff --git a/src/source/GameLogic/Events/w_CursedTemple.cpp b/src/source/GameLogic/Events/w_CursedTemple.cpp
 index 5d8801d8b5fbe589d2d99ca2c90247939ca9fbd1..e4e5bf3c31d1be1a5d39dab7c67edcc77002c444 100644
 --- a/src/source/GameLogic/Events/w_CursedTemple.cpp
@@ -446,6 +745,190 @@ index 5d8801d8b5fbe589d2d99ca2c90247939ca9fbd1..e4e5bf3c31d1be1a5d39dab7c67edcc7
          {
              return result;
          }
+diff --git a/src/source/GameLogic/Items/CComGem.cpp b/src/source/GameLogic/Items/CComGem.cpp
+index 6d643030ffdc3f7a2486996af062d651afd2e4ca..76e9a9e2b506b8454cf673b9b2141d9463ef7fc4 100644
+--- a/src/source/GameLogic/Items/CComGem.cpp
++++ b/src/source/GameLogic/Items/CComGem.cpp
+@@ -255,30 +255,40 @@ int COMGEM::CalcCompiledCount(const ITEM* p)
+     return (p->Level + 1) * FIRST;
+ }
+ 
++namespace
++{
++    // The price of a single jewel: the one which is configured for the item, or else the one of the original game.
++    int GetJewelPrice(int jewelType, int originalPrice)
++    {
++        const int configuredPrice = static_cast<int>(ItemAttribute[jewelType].iZen);
++        return configuredPrice != 0 ? configuredPrice : originalPrice;
++    }
++}
++
+ int COMGEM::CalcItemValue(const ITEM* p)
+ {
+-    int Level = p->Level;
++    const int count = (p->Level + 1) * FIRST;
+     switch (CheckOneItem(p))
+     {
+     case NOGEM:
+         return 0;
+     case eBLESS_C:
+-        return 9000000 * (Level + 1) * FIRST;
++        return GetJewelPrice(ITEM_JEWEL_OF_BLESS, 9000000) * count;
+     case eSOUL_C:
+-        return 6000000 * (Level + 1) * FIRST;
++        return GetJewelPrice(ITEM_JEWEL_OF_SOUL, 6000000) * count;
+     case eLIFE_C:
+-        return 45000000 * (Level + 1) * FIRST;
++        return GetJewelPrice(ITEM_JEWEL_OF_LIFE, 45000000) * count;
+     case eCREATE_C:
+-        return 36000000 * (Level + 1) * FIRST;
++        return GetJewelPrice(ITEM_JEWEL_OF_CREATION, 36000000) * count;
+     case ePROTECT_C:
+-        return 60000000 * (Level + 1) * FIRST;
++        return GetJewelPrice(ITEM_JEWEL_OF_GUARDIAN, 60000000) * count;
+     case eCHAOS_C:
+-        return 810000 * (Level + 1) * FIRST;
++        return GetJewelPrice(ITEM_JEWEL_OF_CHAOS, 810000) * count;
+     case eGEMSTONE_C:
+     case eHARMONY_C:
+     case eLOW_C:
+     case eUPPER_C:
+-        return 18600 * (Level + 1) * FIRST;
++        return 18600 * count;
+     default:
+         return 0;
+     }
+diff --git a/src/source/GameLogic/Items/JewelTargets.cpp b/src/source/GameLogic/Items/JewelTargets.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..269a92673129d3d0fb3e1b33e2492103e0c1cf49
+--- /dev/null
++++ b/src/source/GameLogic/Items/JewelTargets.cpp
+@@ -0,0 +1,21 @@
++#include "stdafx.h"
++#include "GameLogic/Items/JewelTargets.h"
++
++#include "GameLogic/Items/ItemOptions.h"
++#include "Network/Server/SocketSystem.h"
++
++namespace
++{
++constexpr BYTE AnyExcellentFlag = 0x3F;
++} // namespace
++
++bool GameLogic::Items::CanBecomeExcellent(const ITEM& item)
++{
++    return item.ExcellentFlags == 0 && item.AncientDiscriminator == 0 && !g_SocketItemMgr.IsSocketItem(&item) &&
++           HasExcellentOptions(item.Type, AnyExcellentFlag);
++}
++
++bool GameLogic::Items::CanRerollExcellentOptions(const ITEM& item)
++{
++    return HasExcellentOptions(item);
++}
+diff --git a/src/source/GameLogic/Items/JewelTargets.h b/src/source/GameLogic/Items/JewelTargets.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..a6e85c63ff6d8b330f1a67e96d970411552bc90a
+--- /dev/null
++++ b/src/source/GameLogic/Items/JewelTargets.h
+@@ -0,0 +1,17 @@
++#pragma once
++
++typedef struct tagITEM ITEM;
++
++namespace GameLogic::Items
++{
++    // Bless and Soul raise an item's level only below these.
++    inline constexpr int BlessMaxTargetLevel = 6;
++    inline constexpr int SoulMaxTargetLevel = 15;
++
++    // Whether the Jewel of Elevation makes the item excellent: an item which can have excellent
++    // options, but has none, and is neither ancient nor has sockets. The server decides the same.
++    bool CanBecomeExcellent(const ITEM& item);
++
++    // Whether the Jewel of Extension replaces the excellent options of the item: only one which has some.
++    bool CanRerollExcellentOptions(const ITEM& item);
++}
+diff --git a/src/source/GameLogic/Quests/CSQuest.cpp b/src/source/GameLogic/Quests/CSQuest.cpp
+index f9aafa547ab10d2c6ece20a2c795fc784b4c0d4c..16e129897b5c5f0183741fb4615f9bbcf8d25cd7 100644
+--- a/src/source/GameLogic/Quests/CSQuest.cpp
++++ b/src/source/GameLogic/Quests/CSQuest.cpp
+@@ -3,6 +3,7 @@
+ #include "stdafx.h"
+ #include "I18N/All.h"
+ #include "Core/Content/ContentStore.h"
++#include "Core/Text/TextLineWrap.h"
+ #include "Data/DataHandler/DataFileIO.h"
+ #include "Data/Translation/ItemTextExpansion.h"
+ 
+@@ -565,13 +566,43 @@ std::uint8_t CSQuest::CheckQuestState(std::uint8_t state)
+     return m_byCurrState;
+ }
+ 
++namespace
++{
++    // The quest windows show the dialog in a box of 190 units with a font of 12. Characters are
++    // counted, not measured, because the lines are made before the window has its layout.
++    constexpr int DialogLineWidth = 180;
++    constexpr int DialogLetterWidth = 5;
++    constexpr int DialogFullWidthLetterWidth = 12;
++
++    int MeasureDialogText(const wchar_t* text, size_t length)
++    {
++        int width = 0;
++        for (size_t i = 0; i < length; ++i)
++        {
++            width += IsFullWidthCharacter(text[i]) ? DialogFullWidthLetterWidth : DialogLetterWidth;
++        }
++        return width;
++    }
++
++    template <size_t LineCount, size_t LineSize>
++    int WrapDialogText(const wchar_t* text, wchar_t (&lines)[LineCount][LineSize])
++    {
++        const auto wrapped = WrapTextToWidth(text, DialogLineWidth, MeasureDialogText);
++        const size_t count = std::min(wrapped.size(), LineCount);
++        for (size_t i = 0; i < count; ++i)
++        {
++            wcsncpy_s(lines[i], LineSize, wrapped[i].c_str(), _TRUNCATE);
++        }
++        return static_cast<int>(count);
++    }
++}
++
+ void CSQuest::ShowDialogText(int iDialogIndex)
+ {
+     g_iCurrentDialogScript = iDialogIndex;
+ 
+     const wchar_t* text = GameLogic::Quests::Dialog::GetText(iDialogIndex);
+-    g_iNumLineMessageBoxCustom = SeparateTextIntoLines(
+-        text, g_lpszMessageBoxCustom[0], NUM_LINE_CMB, MAX_LENGTH_CMB);
++    g_iNumLineMessageBoxCustom = WrapDialogText(text, g_lpszMessageBoxCustom);
+ 
+     wchar_t lpszAnswer[MAX_LENGTH_ANSWER + 8] {};
+     g_iNumAnswer = 0;
+@@ -584,7 +615,7 @@ void CSQuest::ShowDialogText(int iDialogIndex)
+     {
+         const wchar_t* answerText = GameLogic::Quests::Dialog::GetAnswerText(iDialogIndex, i);
+         mu_swprintf_s(lpszAnswer, std::size(lpszAnswer), L"%d) %ls", i + 1, answerText);
+-        int iNumLine = SeparateTextIntoLines(lpszAnswer, g_lpszDialogAnswer[i][0], NUM_LINE_DA, MAX_LENGTH_CMB);
++        int iNumLine = WrapDialogText(lpszAnswer, g_lpszDialogAnswer[i]);
+         if (iNumLine < NUM_LINE_DA - 1)
+         {
+             g_lpszDialogAnswer[i][iNumLine][0] = '\0';
+diff --git a/src/source/Guild/GuildInfoWindow.cpp b/src/source/Guild/GuildInfoWindow.cpp
+index 5b082853c03fb1354ba07bd36ddd8b87d1a785d5..1c1bffffc1d6284f8bb653bb2e518e69f9d2e3aa 100644
+--- a/src/source/Guild/GuildInfoWindow.cpp
++++ b/src/source/Guild/GuildInfoWindow.cpp
+@@ -550,7 +550,8 @@ void mu::ui::window::CGuildInfoWindow::SyncContent()
+         // The original's Render_Text() and each tab's Render_*().
+         const float tabWidth = static_cast<float>(GuildConstants::UILayout::TAB_WIDTH);
+         title = line(I18N::Game::Guild, false, 190.f);
+-        mu_swprintf(Text, L"%ls ( Score:%d )", GuildMark[Hero->GuildMarkIndex].GuildName, GuildTotalScore);
++        mu_swprintf(Text, L"%ls ( %ls: %d )", GuildMark[Hero->GuildMarkIndex].GuildName,
++                    I18N::Game::Score, GuildTotalScore);
+         guildName = line(Text, false, 120.f);
+         tabInfo = line(I18N::Game::Guild, false, tabWidth);
+         tabMembers = line(I18N::Game::Members, false, tabWidth);
 diff --git a/src/source/Guild/GuildTypes.h b/src/source/Guild/GuildTypes.h
 index b9bf83f0811f30100531d5d36484736ab30d24d5..5e3129d937574a469a4581120d7b4567325cdbb9 100644
 --- a/src/source/Guild/GuildTypes.h
@@ -687,6 +1170,50 @@ index 9c7618e1dd36d1697e982d699151ef21f02f154e..91b6cd3cf8dbb263d12e3912030b1def
          case 0x05: // receive level up
              ReceiveLevelUp(ReceiveBuffer, Size);
              break;
+diff --git a/src/source/Render/Text/TextWrap.cpp b/src/source/Render/Text/TextWrap.cpp
+index b3d4a188e0018d8550e1b1efc3fa46bee2fbf043..da17cbb0d774b3362d0e3d74df7b0f5540857d35 100644
+--- a/src/source/Render/Text/TextWrap.cpp
++++ b/src/source/Render/Text/TextWrap.cpp
+@@ -1,11 +1,29 @@
+ #include "stdafx.h"
+ #include "Render/Text/TextWrap.h"
+ 
++#include "Core/Text/TextLineWrap.h"
+ #include "Render/Text/CUIRenderText.h"
+ 
+ #include <cassert>
+ #include <string>
+ 
++namespace
++{
++// Where the last word of the line starts: at its last space, or beside a CJK
++// character. Without one of them, the line loses its last character.
++size_t FindLastBreak(const std::wstring& line)
++{
++    for (size_t i = line.length() - 1; i > 0; --i)
++    {
++        if (line[i] == L' ' || CanBreakBetween(line[i - 1], line[i]))
++        {
++            return i;
++        }
++    }
++    return line[0] == L' ' ? 0 : line.length() - 1;
++}
++} // namespace
++
+ int CutStr(const wchar_t* pszSrcText, wchar_t* pTextOut, const int iTargetPixelWidth, const int iMaxOutLine, const int iOutStrLength, const int iFirstLineTab /* = 0 */)
+ {
+     if (iFirstLineTab < 0)
+@@ -38,8 +56,7 @@ int CutStr(const wchar_t* pszSrcText, wchar_t* pTextOut, const int iTargetPixelW
+         if (isTooWideInPixels || isTooLongInCharacters)
+         {
+           // then remove the last word/token from the string and try next loop iteration again ...
+-          const auto iPosLastSpace = tempString.find_last_of(L' ');
+-          iCharIndex = (iPosLastSpace == std::wstring::npos) ? tempString.length() - 1 : iPosLastSpace;
++          iCharIndex = static_cast<int>(FindLastBreak(tempString));
+           tempString = tempString.substr(0, iCharIndex);
+         }
+         else
 diff --git a/src/source/UI/Character/NameWindow.cpp b/src/source/UI/Character/NameWindow.cpp
 index 77e532cc56cf3ede96a79203514de75fac9d71f3..dd44e3b1b93f873f9a082abc3c9d74aa43fb80b7 100644
 --- a/src/source/UI/Character/NameWindow.cpp
@@ -738,6 +1265,58 @@ index 0251d2c159501d65d2c0441370bec71864765b5a..3055ef9436fbf2e67079dfd164daf167
      else
      {
          SetPlayerColor(c->Color);
+diff --git a/src/source/UI/Dialogs/CustomMessageBox.cpp b/src/source/UI/Dialogs/CustomMessageBox.cpp
+index 9579cd46c2bbc86ad1cd8860dec09389692ccda6..1a4ae07767fbf394037f96dad3664bddec01485e 100644
+--- a/src/source/UI/Dialogs/CustomMessageBox.cpp
++++ b/src/source/UI/Dialogs/CustomMessageBox.cpp
+@@ -94,7 +94,7 @@ void SyncMatchResultView(MessageBoxView& view)
+         lines.push_back(std::move(line));
+     }
+ 
+-    MessageBoxView::Button button{L"OK"};
++    MessageBoxView::Button button{I18N::Game::OK};
+     button.okArt = true;
+     view.Sync(lines, {button});
+ }
+diff --git a/src/source/UI/Dialogs/GenericConfirmDialog.cpp b/src/source/UI/Dialogs/GenericConfirmDialog.cpp
+index 82fcc9435670c6a2ceed014b86a31dda8993e3f0..ce3ad2058f8488ebded06632483299419de9db52 100644
+--- a/src/source/UI/Dialogs/GenericConfirmDialog.cpp
++++ b/src/source/UI/Dialogs/GenericConfirmDialog.cpp
+@@ -561,13 +561,15 @@ void CGenericConfirmDialog::SyncRmlModel()
+         m_RmlView.MarkDirty("lines");
+     }
+ 
+-    const std::string primaryLabel = StringUtils::WideToNarrow(m_Active.primaryLabel.c_str());
++    // The stock labels only mark the buttons as such, the player sees them in the language of the interface.
++    const bool primaryIsStockOk = m_Active.primaryLabel == GenericDialogConfig{}.primaryLabel;
++    const std::string primaryLabel =
++        StringUtils::WideToNarrow(primaryIsStockOk ? I18N::Game::OK : m_Active.primaryLabel.c_str());
+     if (model.primaryLabel != primaryLabel)
+     {
+         model.primaryLabel = primaryLabel;
+         m_RmlView.MarkDirty("primary_label");
+     }
+-    const bool primaryIsStockOk = m_Active.primaryLabel == GenericDialogConfig{}.primaryLabel;
+     if (model.primaryIsStockOk != primaryIsStockOk)
+     {
+         model.primaryIsStockOk = primaryIsStockOk;
+@@ -599,13 +601,14 @@ void CGenericConfirmDialog::SyncRmlModel()
+         model.showCancel = m_Active.showCancel;
+         m_RmlView.MarkDirty("show_cancel");
+     }
+-    const std::string cancelLabel = StringUtils::WideToNarrow(m_Active.cancelLabel.c_str());
++    const bool cancelIsStockCancel = m_Active.cancelLabel == GenericDialogConfig{}.cancelLabel;
++    const std::string cancelLabel =
++        StringUtils::WideToNarrow(cancelIsStockCancel ? I18N::Game::Cancel : m_Active.cancelLabel.c_str());
+     if (model.cancelLabel != cancelLabel)
+     {
+         model.cancelLabel = cancelLabel;
+         m_RmlView.MarkDirty("cancel_label");
+     }
+-    const bool cancelIsStockCancel = m_Active.cancelLabel == GenericDialogConfig{}.cancelLabel;
+     if (model.cancelIsStockCancel != cancelIsStockCancel)
+     {
+         model.cancelIsStockCancel = cancelIsStockCancel;
 diff --git a/src/source/UI/HUD/CommandWindow.cpp b/src/source/UI/HUD/CommandWindow.cpp
 index 0efba5cc81b4398450bfb708efe1977af4c63053..9b06ee852dbea5490df2597bf8aaa29c6787203a 100644
 --- a/src/source/UI/HUD/CommandWindow.cpp
@@ -835,6 +1414,96 @@ index 47276987084664fa0e700b9b5e94920e8d14af7f..9e3e3b10eb51e942b91919f65d1048c9
  constexpr float kMillisPerSecond = 1000.0f;
  
  bool IsCastleSiegeOnlySkill(int skillType)
+diff --git a/src/source/UI/Inventory/InventoryActionController.cpp b/src/source/UI/Inventory/InventoryActionController.cpp
+index f64e283c99561ccdc02a76586841c4d25debff35..26c539aff70b79fa8e16b1045a51a7e12f788e37 100644
+--- a/src/source/UI/Inventory/InventoryActionController.cpp
++++ b/src/source/UI/Inventory/InventoryActionController.cpp
+@@ -20,6 +20,7 @@
+ #include "UI/Core/UIManager.h"
+ #include "GameLogic/Items/ChangeRingManager.h"
+ #include "GameLogic/Items/ItemCategories.h"
++#include "GameLogic/Items/JewelTargets.h"
+ #include "World/MapInfra/PortalMgr.h"
+ #include "GameLogic/Quests/CSQuest.h"
+ #include "I18N/All.h"
+@@ -32,11 +33,9 @@ namespace mu::ui::window
+ namespace
+ {
+ // The lucky item potions, dropped like a jewel: +160 needs durability left on a lucky item, +161 no refinement.
++// On other items +161, the Jewel of Elevation, adds excellent options, and +160, the Jewel of Extension, replaces them.
+ constexpr int LuckyItemDurabilityPotion = ITEM_POTION + 160;
+ constexpr int LuckyItemRefinePotion = ITEM_POTION + 161;
+-// Bless and Soul raise an item's level only below these.
+-constexpr int BlessMaxTargetLevel = 6;
+-constexpr int SoulMaxTargetLevel = 9;
+ constexpr int FenrirFullDurability = 255;
+ 
+ bool IsJewelType(const ITEM* pJewel)
+@@ -106,12 +105,20 @@ bool JewelAppliesTo(const ITEM* pJewel, const ITEM* pItem)
+     {
+         return LuckyItemPotionAppliesTo(pJewel, pItem);
+     }
++    if (pJewel->Type == LuckyItemRefinePotion)
++    {
++        return GameLogic::Items::CanBecomeExcellent(*pItem);
++    }
++    if (pJewel->Type == LuckyItemDurabilityPotion)
++    {
++        return GameLogic::Items::CanRerollExcellentOptions(*pItem);
++    }
+     if (!IsJewelTarget(pItem))
+     {
+         return false;
+     }
+-    if ((pJewel->Type == ITEM_JEWEL_OF_BLESS && pItem->Level >= BlessMaxTargetLevel) ||
+-        (pJewel->Type == ITEM_JEWEL_OF_SOUL && pItem->Level >= SoulMaxTargetLevel))
++    if ((pJewel->Type == ITEM_JEWEL_OF_BLESS && pItem->Level >= GameLogic::Items::BlessMaxTargetLevel) ||
++        (pJewel->Type == ITEM_JEWEL_OF_SOUL && pItem->Level >= GameLogic::Items::SoulMaxTargetLevel))
+     {
+         return false;
+     }
+diff --git a/src/source/UI/Inventory/InventoryCtrl.cpp b/src/source/UI/Inventory/InventoryCtrl.cpp
+index aa1388f17382236c0ff9ce79f15bb71b06b8be7c..9562523d391a348a74252003a1e80d388a3468a1 100644
+--- a/src/source/UI/Inventory/InventoryCtrl.cpp
++++ b/src/source/UI/Inventory/InventoryCtrl.cpp
+@@ -15,6 +15,7 @@
+ #include "World/MapInfra/MapManager.h"
+ #include "GameLogic/Items/MixMgr.h"
+ #include "GameLogic/Items/ItemCategories.h"
++#include "GameLogic/Items/JewelTargets.h"
+ #include "UI/RmlBridge/RmlTooltip.h"
+ #include "UI/Tooltip/LegacyTextListTooltip.h"
+ 
+@@ -1094,6 +1095,14 @@ bool mu::ui::window::CInventoryCtrl::DropActsOn(ITEM* pPickItem, ITEM* pTargetIt
+         if (pTargetItem->Jewel_Of_Harmony_Option != 0)
+             bSuccess = true;
+     }
++    else if (pPickItem->Type == ITEM_POTION + 161)
++    {
++        bSuccess = GameLogic::Items::CanBecomeExcellent(*pTargetItem);
++    }
++    else if (pPickItem->Type == ITEM_POTION + 160)
++    {
++        bSuccess = GameLogic::Items::CanRerollExcellentOptions(*pTargetItem);
++    }
+ 
+     if (pPickItem->Type == ITEM_JEWEL_OF_BLESS && iType == ITEM_HORN_OF_FENRIR && iDurability != 255)
+         bSuccess = true;
+@@ -1791,12 +1800,12 @@ bool mu::ui::window::CInventoryCtrl::CanUpgradeItem(ITEM* pSourceItem, ITEM* pTa
+         (pTargetItem->Type >= ITEM_WING && pTargetItem->Type <= ITEM_WINGS_OF_DARKNESS) ||
+         (pTargetItem->Type >= ITEM_WING_OF_STORM && pTargetItem->Type <= ITEM_WING_OF_DIMENSION))
+     {
+-        if ((pSourceItem->Type == ITEM_JEWEL_OF_BLESS) && (iTargetLevel >= 0 && iTargetLevel <= 5))
++        if ((pSourceItem->Type == ITEM_JEWEL_OF_BLESS) && iTargetLevel < GameLogic::Items::BlessMaxTargetLevel)
+         {
+             return true;
+         }
+ 
+-        if ((pSourceItem->Type == ITEM_JEWEL_OF_SOUL) && (iTargetLevel >= 0 && iTargetLevel <= 8))
++        if ((pSourceItem->Type == ITEM_JEWEL_OF_SOUL) && iTargetLevel < GameLogic::Items::SoulMaxTargetLevel)
+         {
+             return true;
+         }
 diff --git a/src/source/UI/NPCs/EquipmentViewUpdates.cpp b/src/source/UI/NPCs/EquipmentViewUpdates.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..a95faf2295b06e0bfc91492714a22bdd392477b4
@@ -1047,3 +1716,53 @@ index adfca2ca770480d2d70142b17177518f0604a672..0ca02b1f8206ad06ad317fd1350e42e6
          break;
      case RECEIVE_CREATE_CHARACTER_FAIL:
          g_CharMakeWin.Show(true);
+diff --git a/tests/text/test_text_line_wrap.cpp b/tests/text/test_text_line_wrap.cpp
+index f4684b1d96cc460dc7ae18a51ede5bc1185b41ed..c8e39748cfdd1410e5f7e8d0435e1378190d3bf4 100644
+--- a/tests/text/test_text_line_wrap.cpp
++++ b/tests/text/test_text_line_wrap.cpp
+@@ -321,3 +321,45 @@ TEST_CASE("wrap to width: an indented word wider than the line gets no empty lin
+     CHECK(afterBreak[4].empty());
+     CHECK(afterBreak[5] == L"end");
+ }
++
++TEST_CASE("wrap to width: text without spaces is broken beside cjk characters")
++{
++    const auto lines = WrapTextToWidth(L"献上1000金币，我就把神谕告诉你。", 8, OneUnitPerCharacter());
++
++    REQUIRE(lines.size() == 3);
++    CHECK(lines[0] == L"献上1000金");
++    CHECK(lines[1] == L"币，我就把神谕告");
++    CHECK(lines[2] == L"诉你。");
++}
++
++TEST_CASE("wrap to width: a cjk line is filled instead of broken at an early space")
++{
++    const auto lines = WrapTextToWidth(L"等 150 级以后再回来找我", 10, OneUnitPerCharacter());
++
++    REQUIRE(lines.size() == 2);
++    CHECK(lines[0] == L"等 150 级以后再");
++    CHECK(lines[1] == L"回来找我");
++}
++
++TEST_CASE("wrap to width: numbers and latin words stay whole between cjk characters")
++{
++    const auto lines = WrapTextToWidth(L"请到Lorencia去", 8, OneUnitPerCharacter());
++
++    REQUIRE(lines.size() == 3);
++    CHECK(lines[0] == L"请到");
++    CHECK(lines[1] == L"Lorencia");
++    CHECK(lines[2] == L"去");
++}
++
++TEST_CASE("break between: never in front of closing or behind opening punctuation")
++{
++    CHECK(CanBreakBetween(L'你', L'好'));
++    CHECK(CanBreakBetween(L'1', L'级'));
++    CHECK(CanBreakBetween(L'。', L'“'));
++    CHECK_FALSE(CanBreakBetween(L'好', L'，'));
++    CHECK_FALSE(CanBreakBetween(L'好', L'。'));
++    CHECK_FALSE(CanBreakBetween(L'（', L'你'));
++    CHECK_FALSE(CanBreakBetween(L'“', L'你'));
++    CHECK_FALSE(CanBreakBetween(L'a', L'b'));
++    CHECK_FALSE(CanBreakBetween(L'你', L' '));
++}
