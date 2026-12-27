@@ -1,0 +1,51 @@
+item 13,62	治疗印章
+item 13,63	神力印章
+item 13,96	力量印章
+item 13,97	魔剑士角色卡
+item 13,98	圣导师角色卡
+item 13,99	角色栏钥匙
+item 13,117	微量体力药水
+item 13,118	小瓶体力药水
+item 13,119	中瓶体力药水
+item 13,120	大瓶体力药水
+item 13,121	赤色要塞自由入场券
+item 13,124	收费服务器入场券
+item 14,114	大师技能初始化
+item 14,115	属性点调整
+item 14,116	角色转移服务
+item 14,117	角色改名服务
+item 14,118	服务器转移服务
+item 14,119	高级礼包
+item 14,120	哥布林金币
+item 14,126	30天通行证
+item 14,127	90天通行证
+item 14,128	30天通行证 - 点数
+item 14,129	90天通行证 - 点数
+item 14,130	3小时通行证
+item 14,131	5小时通行证
+item 14,132	10小时通行证
+monster 42	火龙
+monster 152	卡利玛之门1
+monster 153	卡利玛之门2
+monster 154	卡利玛之门3
+monster 155	卡利玛之门4
+monster 156	卡利玛之门5
+monster 157	卡利玛之门6
+monster 158	卡利玛之门7
+monster 297	PK 剑士
+monster 318	侦察兵
+monster 585	稻草人
+monster 658	被诅咒的石像
+monster 659	被抓的石像 (1)
+monster 660	被抓的石像 (2)
+monster 661	被抓的石像 (3)
+monster 662	被抓的石像 (4)
+monster 663	被抓的石像 (5)
+monster 664	被抓的石像 (6)
+monster 665	被抓的石像 (7)
+monster 666	被抓的石像 (8)
+monster 667	被抓的石像 (9)
+monster 668	被抓的石像 (10)
+item 13,5	天鹰
+monster 104	陷阱
+monster 378	游戏管理员

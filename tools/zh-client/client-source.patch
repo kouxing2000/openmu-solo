@@ -1,0 +1,1049 @@
+diff --git a/src/Localization/Game.de.resx b/src/Localization/Game.de.resx
+index be5c29b..7fea4af 100644
+--- a/src/Localization/Game.de.resx
++++ b/src/Localization/Game.de.resx
+@@ -9263,4 +9263,10 @@ Vollbild stellt den Monitor auf die gewählte Auflösung um.</value>
+   <data name="Warp resets %d" xml:space="preserve">
+     <value>R %d</value>
+   </data>
++  <data name="LookAtEquipment" xml:space="preserve">
++    <value>Ausrüstung</value>
++  </data>
++  <data name="EquipmentLevelD" xml:space="preserve">
++    <value>Ausrüstung, Level %d</value>
++  </data>
+ </root>
+diff --git a/src/Localization/Game.en.resx b/src/Localization/Game.en.resx
+index 729c6d8..a904501 100644
+--- a/src/Localization/Game.en.resx
++++ b/src/Localization/Game.en.resx
+@@ -9690,4 +9690,10 @@ Fullscreen changes the monitor to the chosen resolution.</value>
+   <data name="Warp resets %d" xml:space="preserve">
+     <value>R %d</value>
+   </data>
++  <data name="LookAtEquipment" xml:space="preserve">
++    <value>Equipment</value>
++  </data>
++  <data name="EquipmentLevelD" xml:space="preserve">
++    <value>Equipment, level %d</value>
++  </data>
+ </root>
+diff --git a/src/Localization/Game.pl.resx b/src/Localization/Game.pl.resx
+index 6630708..60612b3 100644
+--- a/src/Localization/Game.pl.resx
++++ b/src/Localization/Game.pl.resx
+@@ -9572,4 +9572,10 @@ Pełny ekran przełącza monitor na wybraną rozdzielczość.</value>
+   <data name="Warp resets %d" xml:space="preserve">
+     <value>R %d</value>
+   </data>
++  <data name="LookAtEquipment" xml:space="preserve">
++    <value>Ekwipunek</value>
++  </data>
++  <data name="EquipmentLevelD" xml:space="preserve">
++    <value>Ekwipunek, poziom %d</value>
++  </data>
+ </root>
+diff --git a/src/bin/Data/Interface/RmlUi/command_window.rml b/src/bin/Data/Interface/RmlUi/command_window.rml
+index 21da04b..ffe5782 100644
+--- a/src/bin/Data/Interface/RmlUi/command_window.rml
++++ b/src/bin/Data/Interface/RmlUi/command_window.rml
+@@ -7,7 +7,7 @@
+ 	<link type="text/rcss" href="command_window.rcss"/>
+ </head>
+ <body>
+-	<!-- The command window (CCommandWindow, D): twelve buttons that arm a command for the next
++	<!-- The command window (CCommandWindow, D): thirteen buttons that arm a command for the next
+ 	     right-click on a player, docked right. The workspace slot places and scales #panel;
+ 	     everything inside is reference px. Text is a .sharp-text layer: native size, counter-scaled out of the panel.
+ 
+diff --git a/src/bin/Data/Interface/RmlUi/quick_command.rml b/src/bin/Data/Interface/RmlUi/quick_command.rml
+index e727e9b..6649ab3 100644
+--- a/src/bin/Data/Interface/RmlUi/quick_command.rml
++++ b/src/bin/Data/Interface/RmlUi/quick_command.rml
+@@ -6,7 +6,7 @@
+ </head>
+ <body>
+ 	<!-- The quick command menu (CQuickCommandWindow): opened on a player beside the pointer, the
+-	     player's name and five actions. C++ places #panel (CObject::PlaceDocument()) and runs the
++	     player's name and six actions. C++ places #panel (CObject::PlaceDocument()) and runs the
+ 	     requests; the rows' hover and clicks are this document's. Everything inside is reference px,
+ 	     and the text is a .sharp-text layer at the native size, counter-scaled out of the panel. -->
+ 	<div id="panel" data-model="quick_command">
+@@ -21,6 +21,7 @@
+ 		<div class="line line-2"></div>
+ 		<div class="line line-3"></div>
+ 		<div class="line line-4"></div>
++		<div class="line line-5"></div>
+ 
+ 		<span class="sharp-text" id="name" data-style-font-size="bold_text_px + 'px'">{{target_name}}</span>
+ 
+diff --git a/src/bin/Data/Interface/RmlUi/themes/classic/command_window.rcss b/src/bin/Data/Interface/RmlUi/themes/classic/command_window.rcss
+index d966269..7ef048e 100644
+--- a/src/bin/Data/Interface/RmlUi/themes/classic/command_window.rcss
++++ b/src/bin/Data/Interface/RmlUi/themes/classic/command_window.rcss
+@@ -1,6 +1,6 @@
+ /* Classic (0.97) theme for CCommandWindow (D). 0.97 has no command window (its player commands
+    are chat commands: /trade, /party, /guild...), so this is legacy's window in classic art: the
+-   0.97 frame comes from docked_panel_frame.rcss (linked first); the twelve buttons are 0.97's text
++   0.97 frame comes from docked_panel_frame.rcss (linked first); the thirteen buttons are 0.97's text
+    plate, Message_box (213x64) squashed to the button box as the 0.97 Esc menu does, lit warm under
+    the mouse and while armed as its plates are; the target box at
+    the pointer is the 0.99b client's Cursorid_wnd (128x32). Positions are legacy's (InitButtons(),
+@@ -33,7 +33,7 @@
+ 	display: block;
+ 	position: relative;
+ 	width: 108px;
+-	height: 29px;
++	height: 26px;
+ 	margin-bottom: 1px;
+ 	decorator: image(classic-cmd-plate);
+ 	pointer-events: auto;
+diff --git a/src/bin/Data/Interface/RmlUi/themes/classic/quick_command.rcss b/src/bin/Data/Interface/RmlUi/themes/classic/quick_command.rcss
+index da5fcbc..5f60a1e 100644
+--- a/src/bin/Data/Interface/RmlUi/themes/classic/quick_command.rcss
++++ b/src/bin/Data/Interface/RmlUi/themes/classic/quick_command.rcss
+@@ -12,7 +12,7 @@
+ 	position: absolute;
+ 	transform-origin: left top;
+ 	width: 112px;
+-	height: 140px;
++	height: 159px;
+ 	font-family: "token(font-body)";
+ }
+ 
+@@ -21,7 +21,7 @@
+ 	left: 0;
+ 	top: 0;
+ 	width: 112px;
+-	height: 140px;
++	height: 159px;
+ 	box-sizing: border-box;
+ 	border-width: 1px;
+ 	border-color: #000000;
+diff --git a/src/bin/Data/Interface/RmlUi/themes/legacy/command_window.rcss b/src/bin/Data/Interface/RmlUi/themes/legacy/command_window.rcss
+index 9d7bf8d..16cc345 100644
+--- a/src/bin/Data/Interface/RmlUi/themes/legacy/command_window.rcss
++++ b/src/bin/Data/Interface/RmlUi/themes/legacy/command_window.rcss
+@@ -1,4 +1,4 @@
+-/* Legacy theme for CCommandWindow, reproducing the original's RenderBaseWindow(), its twelve
++/* Legacy theme for CCommandWindow, reproducing the original's RenderBaseWindow(), its thirteen
+    CButtons, the title, the exit button and the target box at the pointer. The frame is
+    docked_panel_frame.rcss's (linked first) at this window's own height: DockLogicalBottom (432)
+    rather than 429, with the 320-texel side pieces stretched over 323 units and the bottom piece
+@@ -37,7 +37,7 @@
+ 	display: block;
+ 	position: relative;
+ 	width: 108px;
+-	height: 29px;
++	height: 26px;
+ 	margin-bottom: 1px;
+ 	decorator: image(cmd-btn-up);
+ 	pointer-events: auto;
+diff --git a/src/bin/Data/Interface/RmlUi/themes/legacy/quick_command.rcss b/src/bin/Data/Interface/RmlUi/themes/legacy/quick_command.rcss
+index 0a0930f..ba742a7 100644
+--- a/src/bin/Data/Interface/RmlUi/themes/legacy/quick_command.rcss
++++ b/src/bin/Data/Interface/RmlUi/themes/legacy/quick_command.rcss
+@@ -21,15 +21,15 @@
+ 	position: absolute;
+ 	transform-origin: left top;
+ 	width: 112px;
+-	height: 140px;
++	height: 159px;
+ 	font-family: "token(font-body)";
+ }
+ 
+-#back { position: absolute; left: 0; top: 0; width: 112px; height: 140px; decorator: image(qcmd-back); }
++#back { position: absolute; left: 0; top: 0; width: 112px; height: 159px; decorator: image(qcmd-back); }
+ #frame_up { position: absolute; left: 0; top: 0; width: 112px; height: 45px; decorator: image(qcmd-up); }
+ .frame-middle { position: absolute; left: 0; width: 112px; height: 15px; decorator: image(qcmd-middle); }
+ .frame-middle-short { height: 5px; decorator: image(qcmd-middle-short); }
+-#frame_down { position: absolute; left: 0; top: 95px; width: 112px; height: 45px; decorator: image(qcmd-down); }
++#frame_down { position: absolute; left: 0; top: 114px; width: 112px; height: 45px; decorator: image(qcmd-down); }
+ .line { position: absolute; left: 15px; width: 82px; height: 2px; decorator: image(qcmd-line); }
+ 
+ /* RenderText(x, y + 14, name, 112, 0, RT3_SORT_CENTER): bold, (0, 255, 0). */
+@@ -67,11 +67,12 @@
+ .frame-middle-1 { top: 45px; }
+ .frame-middle-2 { top: 60px; }
+ .frame-middle-3 { top: 75px; }
+-.frame-middle-4 { top: 90px; }
++.frame-middle-4 { top: 90px; height: 24px; }
+ .line-1 { top: 55px; }
+ .line-2 { top: 74px; }
+ .line-3 { top: 93px; }
+ .line-4 { top: 112px; }
++.line-5 { top: 131px; }
+ 
+ /* Lengths inside counter-scaled layers: reference px times the panel's --root-scale. */
+ #name { width: calc(112px * var(--root-scale)); }
+diff --git a/src/bin/Data/Interface/RmlUi/themes/modern/chat_input.rcss b/src/bin/Data/Interface/RmlUi/themes/modern/chat_input.rcss
+index 93d0bc4..d339018 100644
+--- a/src/bin/Data/Interface/RmlUi/themes/modern/chat_input.rcss
++++ b/src/bin/Data/Interface/RmlUi/themes/modern/chat_input.rcss
+@@ -1,8 +1,31 @@
+ /* Modern theme for CChatInputBox. Geometry is identical to legacy's and traced to native's own
+    constants there -- see legacy/chat_input.rcss rather than repeating the derivation. What differs
+-   is that this theme draws no sprite art at all: legacy's background bitmap carries every button's
+-   OFF state, so an unlit button is invisible-but-present there, whereas here each button needs a
+-   visible resting state of its own. */
++   is that this theme draws its own panel instead of the background bitmap, which carries every
++   button's OFF state in legacy. So each button cuts its own resting state out of that bitmap here. */
++
++@spritesheet cib-back-sheet {
++	src: "../../../newui_chat_back.jpg";
++	cib-normal-off: 0px 0px 27px 26px;
++	cib-party-off: 27px 0px 27px 26px;
++	cib-guild-off: 54px 0px 27px 26px;
++	cib-gens-off: 81px 0px 27px 26px;
++	cib-whisper-off: 114px 0px 27px 26px;
++	cib-system-off: 141px 0px 27px 26px;
++	cib-chatlog-off: 168px 0px 27px 26px;
++	cib-frame-off: 201px 0px 27px 26px;
++	cib-size-off: 228px 0px 27px 26px;
++	cib-alpha-off: 255px 0px 27px 26px;
++}
++@spritesheet cib-normal-sheet { src: "../../../newui_chat_normal_on.jpg"; cib-normal-on: 0px 0px 27px 26px; }
++@spritesheet cib-party-sheet { src: "../../../newui_chat_party_on.jpg"; cib-party-on: 0px 0px 27px 26px; }
++@spritesheet cib-guild-sheet { src: "../../../newui_chat_guild_on.jpg"; cib-guild-on: 0px 0px 27px 26px; }
++@spritesheet cib-gens-sheet { src: "../../../newui_chat_gens_on.jpg"; cib-gens-on: 0px 0px 27px 26px; }
++@spritesheet cib-whisper-sheet { src: "../../../newui_chat_whisper_on.jpg"; cib-whisper-on: 0px 0px 27px 26px; }
++@spritesheet cib-system-sheet { src: "../../../newui_chat_system_on.jpg"; cib-system-on: 0px 0px 27px 26px; }
++@spritesheet cib-chatlog-sheet { src: "../../../newui_chat_chat_on.jpg"; cib-chatlog-on: 0px 0px 27px 26px; }
++@spritesheet cib-frame-sheet { src: "../../../newui_chat_frame_on.jpg"; cib-frame-on: 0px 0px 27px 26px; }
++@spritesheet cib-size-sheet { src: "../../../newui_chat_btn_size.jpg"; cib-size-on: 0px 0px 27px 26px; }
++@spritesheet cib-alpha-sheet { src: "../../../newui_chat_btn_alpha.jpg"; cib-alpha-on: 0px 0px 27px 26px; }
+ 
+ #panel.workspace-placed { bottom: auto; transform-origin: left top; }
+ #panel {
+@@ -20,32 +43,39 @@
+ 	pointer-events: auto;
+ }
+ 
+-/* Unlike legacy, the resting state is drawn here -- there is no background art underneath to
+-   supply it. `.on` is the lit state, not the only state. */
++/* `.on` is the lit state, not the only state: the resting state is drawn here, too. The hit area
++   has the size of the pictures, so that they keep their pixels. */
+ .cib-btn {
+ 	position: absolute;
+-	top: 3dp;
+-	width: 24dp;
+-	height: 20dp;
+-	background-color: token(metal-rail-dark);
+-	border-radius: token(radius-sm)px;
++	top: 1dp;
++	width: 27dp;
++	height: 26dp;
+ 	pointer-events: auto;
+ 	cursor: pointer;
+ }
+-.cib-btn:hover { background-color: token(metal-edge); }
+-.cib-btn.on { background-color: token(accent-gold); }
++.cib-btn:hover { filter: brightness(1.3); }
+ .cib-btn:active { filter: brightness(0.75); }
+ 
+-.cib-btn-normal  { left: 2dp; }
+-.cib-btn-party   { left: 29dp; }
+-.cib-btn-guild   { left: 56dp; }
+-.cib-btn-gens    { left: 83dp; }
+-.cib-btn-whisper { left: 116dp; }
+-.cib-btn-system  { left: 143dp; }
+-.cib-btn-chatlog { left: 170dp; }
+-.cib-btn-frame   { left: 203dp; }
+-.cib-btn-size    { left: 230dp; }
+-.cib-btn-alpha   { left: 257dp; }
++.cib-btn-normal { left: 0; decorator: image(cib-normal-off); }
++.cib-btn-party { left: 27dp; decorator: image(cib-party-off); }
++.cib-btn-guild { left: 54dp; decorator: image(cib-guild-off); }
++.cib-btn-gens { left: 81dp; decorator: image(cib-gens-off); }
++.cib-btn-whisper { left: 114dp; decorator: image(cib-whisper-off); }
++.cib-btn-system { left: 141dp; decorator: image(cib-system-off); }
++.cib-btn-chatlog { left: 168dp; decorator: image(cib-chatlog-off); }
++.cib-btn-frame { left: 201dp; decorator: image(cib-frame-off); }
++.cib-btn-size { left: 228dp; decorator: image(cib-size-off); }
++.cib-btn-alpha { left: 255dp; decorator: image(cib-alpha-off); }
++.cib-btn-normal.on { decorator: image(cib-normal-on); }
++.cib-btn-party.on { decorator: image(cib-party-on); }
++.cib-btn-guild.on { decorator: image(cib-guild-on); }
++.cib-btn-gens.on { decorator: image(cib-gens-on); }
++.cib-btn-whisper.on { decorator: image(cib-whisper-on); }
++.cib-btn-system.on { decorator: image(cib-system-on); }
++.cib-btn-chatlog.on { decorator: image(cib-chatlog-on); }
++.cib-btn-frame.on { decorator: image(cib-frame-on); }
++.cib-btn-size.on { decorator: image(cib-size-on); }
++.cib-btn-alpha.on { decorator: image(cib-alpha-on); }
+ 
+ .cib-whisper-field {
+ 	position: absolute;
+diff --git a/src/bin/Data/Interface/RmlUi/themes/modern/command_window.rcss b/src/bin/Data/Interface/RmlUi/themes/modern/command_window.rcss
+index 5d28bba..0a03508 100644
+--- a/src/bin/Data/Interface/RmlUi/themes/modern/command_window.rcss
++++ b/src/bin/Data/Interface/RmlUi/themes/modern/command_window.rcss
+@@ -1,5 +1,5 @@
+ /* Modern theme for CCommandWindow: docked_panel_frame.rcss's forged panel (linked first) at this
+-   window's own height, the twelve commands as base.rcss-style modern buttons, the armed command in
++   window's own height, the thirteen commands as base.rcss-style modern buttons, the armed command in
+    the gold selected accent. Geometry is the legacy one (reference px under the dock transform). */
+ 
+ #panel { height: 432px; pointer-events: auto; }
+@@ -21,7 +21,7 @@
+ 	display: block;
+ 	position: relative;
+ 	width: 108px;
+-	height: 28px;
++	height: 25px;
+ 	margin-bottom: 2px;
+ 	background-color: token(surface-raised);
+ 	border: 1px token(border-frame);
+diff --git a/src/bin/Data/Interface/RmlUi/themes/modern/command_window.rml b/src/bin/Data/Interface/RmlUi/themes/modern/command_window.rml
+index 731b814..03b9719 100644
+--- a/src/bin/Data/Interface/RmlUi/themes/modern/command_window.rml
++++ b/src/bin/Data/Interface/RmlUi/themes/modern/command_window.rml
+@@ -11,7 +11,7 @@
+ 	     button of docked_panel_frame.rcss's family instead of the frame sprites. Keep ids,
+ 	     data-model and event names in sync with ../../command_window.rml.
+ 
+-	     The command window (CCommandWindow, D): twelve buttons that arm a command for the next
++	     The command window (CCommandWindow, D): thirteen buttons that arm a command for the next
+ 	     right-click on a player, docked right. The workspace slot places and scales #panel;
+ 	     everything inside is reference px. Text is a .sharp-text layer: native size, counter-scaled out of the panel.
+ 
+diff --git a/src/bin/Data/Interface/RmlUi/themes/modern/my_inventory.rml b/src/bin/Data/Interface/RmlUi/themes/modern/my_inventory.rml
+index 2acd3d0..f915832 100644
+--- a/src/bin/Data/Interface/RmlUi/themes/modern/my_inventory.rml
++++ b/src/bin/Data/Interface/RmlUi/themes/modern/my_inventory.rml
+@@ -76,7 +76,7 @@
+ 
+ 		<div id="btn_repair" class="modern-icon-btn-px inv-btn-repair" data-class-hidden="!repair_visible"
+ 		     data-event-click="my_inventory_repair_click" data-attr-data-hint="repair_tooltip">
+-			<span class="modern-icon-btn-glyph-px">&#9099;</span>
++			<span class="modern-icon-btn-glyph-px">&#9874;</span>
+ 		</div>
+ 
+ 		<div id="btn_myshop" class="modern-icon-btn-px inv-btn-myshop" data-class-hidden="!myshop_visible"
+diff --git a/src/bin/Data/Interface/RmlUi/themes/modern/npc_shop.rml b/src/bin/Data/Interface/RmlUi/themes/modern/npc_shop.rml
+index 58d97dd..0547c91 100644
+--- a/src/bin/Data/Interface/RmlUi/themes/modern/npc_shop.rml
++++ b/src/bin/Data/Interface/RmlUi/themes/modern/npc_shop.rml
+@@ -54,12 +54,12 @@
+ 
+ 		<div id="btn_repair" class="modern-icon-btn-px shop-btn-repair" data-class-hidden="!repair_visible"
+ 		     data-event-click="npc_shop_repair_click" data-attr-data-hint="repair_tooltip">
+-			<span class="modern-icon-btn-glyph-px">&#9099;</span>
++			<span class="modern-icon-btn-glyph-px">&#9874;</span>
+ 		</div>
+ 
+ 		<div id="btn_repair_all" class="modern-icon-btn-px shop-btn-repair-all" data-class-hidden="!repair_visible"
+ 		     data-event-click="npc_shop_repair_all_click" data-attr-data-hint="repair_all_tooltip">
+-			<span class="modern-icon-btn-glyph-px">&#9099;</span>
++			<span class="modern-icon-btn-glyph-px">&#9874;</span>
+ 		</div>
+ 
+ 		<!-- Repair-money strip: base.rcss's shared .modern-wallet-px family (generalized from
+diff --git a/src/bin/Data/Interface/RmlUi/themes/modern/quick_command.rcss b/src/bin/Data/Interface/RmlUi/themes/modern/quick_command.rcss
+index 8a7a411..3ae23a2 100644
+--- a/src/bin/Data/Interface/RmlUi/themes/modern/quick_command.rcss
++++ b/src/bin/Data/Interface/RmlUi/themes/modern/quick_command.rcss
+@@ -7,7 +7,7 @@
+ 	position: absolute;
+ 	transform-origin: left top;
+ 	width: 112px;
+-	height: 140px;
++	height: 159px;
+ 	font-family: "token(font-body)";
+ 	background-color: token(surface-panel);
+ 	border: 1px token(border-frame);
+@@ -47,11 +47,12 @@
+ .frame-middle-1 { top: 45px; }
+ .frame-middle-2 { top: 60px; }
+ .frame-middle-3 { top: 75px; }
+-.frame-middle-4 { top: 90px; }
++.frame-middle-4 { top: 90px; height: 24px; }
+ .line-1 { top: 55px; }
+ .line-2 { top: 74px; }
+ .line-3 { top: 93px; }
+ .line-4 { top: 112px; }
++.line-5 { top: 131px; }
+ 
+ /* Lengths inside counter-scaled layers: reference px times the panel's --root-scale. */
+ #name { width: calc(112px * var(--root-scale)); }
+diff --git a/src/source/Character/CharMakeWin.cpp b/src/source/Character/CharMakeWin.cpp
+index 92fb057..1a340a8 100644
+--- a/src/source/Character/CharMakeWin.cpp
++++ b/src/source/Character/CharMakeWin.cpp
+@@ -43,6 +43,30 @@ namespace
+ {
+     constexpr std::size_t kMinCharacterNameLength = 4;
+ 
++    // A name with Chinese characters may be shorter. The server and the packets keep a name in 10 bytes
++    // of UTF-8, where a Chinese character takes 3 of them.
++    constexpr std::size_t kMinChineseNameLength = 2;
++    constexpr std::size_t kMaxCharacterNameBytes = 10;
++
++    bool IsChineseCharacter(wchar_t character)
++    {
++        return character >= 0x4E00 && character <= 0x9FFF;
++    }
++
++    bool HasChineseCharacter(const std::wstring& name)
++    {
++        return std::any_of(name.begin(), name.end(), IsChineseCharacter);
++    }
++
++    // CheckSpecialText() accepts nothing but latin letters and digits.
++    bool HasSymbol(const std::wstring& name)
++    {
++        std::wstring otherCharacters;
++        std::copy_if(name.begin(), name.end(), std::back_inserter(otherCharacters),
++            [](wchar_t character) { return !IsChineseCharacter(character); });
++        return CheckSpecialText(otherCharacters.data());
++    }
++
+     // A class's name, indexed by CLASS_*.
+     const wchar_t* const* const kJobNames[] = {
+         &I18N::Game::DarkWizard, &I18N::Game::DarkKnight, &I18N::Game::Elf,        &I18N::Game::MagicGladiator,
+@@ -432,11 +456,17 @@ void CCharMakeWin::RequestCreateCharacter()
+     const std::wstring characterName = InputText[0];
+ 
+     // todo: check with regex from server
+-    if (characterName.length() < kMinCharacterNameLength)
++    const std::size_t minimumLength = HasChineseCharacter(characterName) ? kMinChineseNameLength : kMinCharacterNameLength;
++    if (characterName.length() < minimumLength)
+         rUIMng.PopUpMsgWin(MESSAGE_MIN_LENGTH);
++    else if (m_RmlView.GetModel().charName.size() > kMaxCharacterNameBytes)
++    {
++        static wchar_t nameTooLong[] = L"名字太长：最多 3 个汉字，或 10 个字母和数字。";
++        rUIMng.PopUpMsgWin(MESSAGE_SPECIAL_NAME, nameTooLong);
++    }
+     else if (::CheckName())
+         rUIMng.PopUpMsgWin(MESSAGE_ID_SPACE_ERROR);
+-    else if (CheckSpecialText(InputText[0]))
++    else if (HasSymbol(characterName))
+         rUIMng.PopUpMsgWin(MESSAGE_SPECIAL_NAME);
+     else
+     {
+diff --git a/src/source/Core/Globals/_enum.h b/src/source/Core/Globals/_enum.h
+index c7955a1..4dfebe1 100644
+--- a/src/source/Core/Globals/_enum.h
++++ b/src/source/Core/Globals/_enum.h
+@@ -3787,6 +3787,7 @@ enum COMMAND_TYPE
+     COMMAND_ADD_FRIEND,
+     COMMAND_FOLLOW,
+     COMMAND_BATTLE,
++    COMMAND_LOOK,
+     // Leads to the chat commands the server offers to this player.
+     COMMAND_SPECIAL,
+     COMMAND_END
+diff --git a/src/source/GameLogic/Events/w_CursedTemple.cpp b/src/source/GameLogic/Events/w_CursedTemple.cpp
+index 5d8801d..e4e5bf3 100644
+--- a/src/source/GameLogic/Events/w_CursedTemple.cpp
++++ b/src/source/GameLogic/Events/w_CursedTemple.cpp
+@@ -105,7 +105,7 @@ bool CursedTemple::GetInterfaceState(int type, int subtype)
+         {
+             return false;
+         }
+-        else if (tempSubtype == COMMAND_TRADE || tempSubtype == COMMAND_PURCHASE || tempSubtype == COMMAND_BATTLE || tempSubtype == COMMAND_END)
++        else if (tempSubtype == COMMAND_TRADE || tempSubtype == COMMAND_PURCHASE || tempSubtype == COMMAND_BATTLE || tempSubtype == COMMAND_LOOK || tempSubtype == COMMAND_END)
+         {
+             return result;
+         }
+diff --git a/src/source/Guild/GuildTypes.h b/src/source/Guild/GuildTypes.h
+index b9bf83f..5e3129d 100644
+--- a/src/source/Guild/GuildTypes.h
++++ b/src/source/Guild/GuildTypes.h
+@@ -33,3 +33,8 @@ enum GUILD_RELATIONSHIP
+     GR_RIVAL = 0x02,
+     GR_RIVALUNION = 0x08
+ };
++
++inline bool IsRivalGuild(int guildRelationShip)
++{
++    return guildRelationShip == GR_RIVAL || guildRelationShip == GR_RIVALUNION;
++}
+diff --git a/src/source/Input/Selection.cpp b/src/source/Input/Selection.cpp
+index 9fd857c..7fc7475 100644
+--- a/src/source/Input/Selection.cpp
++++ b/src/source/Input/Selection.cpp
+@@ -49,6 +49,7 @@
+ #include "GameLogic/Items/ChangeRingManager.h"
+ #include "UI/HUD/GensRanking.h"
+ #include "Core/Input/UiInputRouter.h"
++#include "Guild/GuildTypes.h"
+ 
+ // File-scope state still owned by ZzzInterface.cpp (no shared header yet).
+ extern int SelectedCharacter, SelectedNpc, SelectedItem, SelectedOperate;
+@@ -61,6 +62,84 @@ extern int Attacking;
+ 
+ namespace Input::Selection
+ {
++namespace
++{
++// How much bigger the pick box of a rival gets while the player holds the control key to attack somebody.
++constexpr float RIVAL_PICK_SCALE = 1.8f;
++
++// Whether nobody wants to attack this player: a member of the own party, guild or alliance.
++bool IsAlly(int index)
++{
++    const CHARACTER* c = &CharactersClient[index];
++    if (g_pPartyManager->IsPartyMember(index) || c->GuildRelationShip == GR_UNION || c->GuildRelationShip == GR_UNIONMASTER)
++    {
++        return true;
++    }
++
++    if (Hero->GuildMarkIndex < 0 || c->GuildMarkIndex < 0 || IsRivalGuild(c->GuildRelationShip))
++    {
++        return false;
++    }
++
++    const auto& ownGuild = GuildMark[Hero->GuildMarkIndex];
++    const auto& guild = GuildMark[c->GuildMarkIndex];
++    return wcscmp(ownGuild.GuildName, guild.GuildName) == 0
++        || (ownGuild.UnionName[0] != 0 && wcscmp(ownGuild.UnionName, guild.UnionName) == 0);
++}
++
++// Finds the member of a rival guild under the cursor. When there are several, it's the one whose
++// centre is closest to the cursor, not the one in front.
++int SelectRival(float pickScale)
++{
++    vec3_t ray;
++    VectorSubtract(MouseTarget, MousePosition, ray);
++
++    int selected = -1;
++    float nearest = 0.0f;
++    for (int i = 0; i < MAX_CHARACTERS_CLIENT; i++)
++    {
++        CHARACTER* c = &CharactersClient[i];
++        const OBJECT* o = &c->Object;
++        if (c == Hero || !o->Live || !o->Visible || o->Alpha <= 0.f || o->Kind != KIND_PLAYER || c->Dead != 0
++            || !c->m_bIsSelected || !IsRivalGuild(c->GuildRelationShip))
++        {
++            continue;
++        }
++
++        // Grow the box around its centre.
++        OBB_t box = o->OBB;
++        vec3_t centre;
++        for (int axis = 0; axis < 3; axis++)
++        {
++            const float diagonal = box.XAxis[axis] + box.YAxis[axis] + box.ZAxis[axis];
++            centre[axis] = box.StartPos[axis] + diagonal * 0.5f;
++            box.StartPos[axis] = centre[axis] - diagonal * 0.5f * pickScale;
++            box.XAxis[axis] *= pickScale;
++            box.YAxis[axis] *= pickScale;
++            box.ZAxis[axis] *= pickScale;
++        }
++
++        if (!CollisionDetectLineToOBB(MousePosition, MouseTarget, box))
++        {
++            continue;
++        }
++
++        // The length of the cross product is proportional to the distance from the ray.
++        vec3_t toCentre, cross;
++        VectorSubtract(centre, MousePosition, toCentre);
++        CrossProduct(toCentre, ray, cross);
++        const float distance = VectorDotProduct(cross, cross);
++        if (selected == -1 || distance < nearest)
++        {
++            selected = i;
++            nearest = distance;
++        }
++    }
++
++    return selected;
++}
++}
++
+ int SelectItem()
+ {
+     for (int i = 0; i < MAX_ITEMS; i++)
+@@ -92,7 +171,7 @@ int SelectItem()
+     return -1;
+ }
+ 
+-int SelectCharacter(BYTE Kind)
++int SelectCharacter(BYTE Kind, bool skipAllies = false)
+ {
+     bool Main = true;
+     if (SceneFlag == CHARACTER_SCENE)
+@@ -159,6 +238,11 @@ int SelectCharacter(BYTE Kind)
+                 continue;
+             }
+ 
++            if (skipAllies && o->Kind == KIND_PLAYER && IsAlly(i))
++            {
++                continue;
++            }
++
+             if ((Kind & o->Kind) == o->Kind)
+             {
+                 if (o->Type == MODEL_SMELTING_NPC)
+@@ -368,6 +452,10 @@ void SelectObjects()
+             CKind_1 = KIND_MONSTER | KIND_EDIT;
+             CKind_2 = KIND_PLAYER;
+ 
++            // Holding the control key means to attack another player: a rival is easier to hit then, and an
++            // ally isn't in the way.
++            bool wantsToAttackPlayer = Core::Input::IsKeyDown(VK_CONTROL);
++
+             if (gCharacterManager.GetBaseClass(Hero->Class) == CLASS_ELF || gCharacterManager.GetBaseClass(Hero->Class) == CLASS_WIZARD)
+             {
+                 auto Skill = CharacterAttribute->Skill[Hero->CurrentSkill];
+@@ -388,6 +476,7 @@ void SelectObjects()
+                 {
+                     CKind_1 = KIND_PLAYER;
+                     CKind_2 = KIND_MONSTER | KIND_EDIT;
++                    wantsToAttackPlayer = false;
+                 }
+             }
+ 
+@@ -397,13 +486,21 @@ void SelectObjects()
+             }
+             else
+             {
++                if (SelectedCharacter == -1 && wantsToAttackPlayer)
++                {
++                    SelectedCharacter = SelectRival(RIVAL_PICK_SCALE);
++                }
+                 if (SelectedCharacter == -1)
+                 {
+                     SelectedCharacter = SelectCharacter(CKind_1);
+                 }
++                if (SelectedCharacter == -1 && CKind_2 == KIND_PLAYER)
++                {
++                    SelectedCharacter = SelectRival(1.0f);
++                }
+                 if (SelectedCharacter == -1)
+                 {
+-                    SelectedCharacter = SelectCharacter(CKind_2);
++                    SelectedCharacter = SelectCharacter(CKind_2, wantsToAttackPlayer);
+                     if (SelectedCharacter == -1)
+                     {
+                         SelectedNpc = SelectCharacter(KIND_NPC);
+diff --git a/src/source/Network/Server/WSclient.cpp b/src/source/Network/Server/WSclient.cpp
+index 9c7618e..91b6cd3 100644
+--- a/src/source/Network/Server/WSclient.cpp
++++ b/src/source/Network/Server/WSclient.cpp
+@@ -14,6 +14,7 @@
+ #include "UI/Events/LuckyCoinUpdates.h"
+ #include "UI/Events/KanturuUpdates.h"
+ #include "UI/Events/CursedTempleUpdates.h"
++#include "UI/NPCs/EquipmentViewUpdates.h"
+ #include "UI/NPCs/NpcDialogueUpdates.h"
+ #include "UI/Quests/QuestUpdates.h"
+ #include "UI/Options/OptionUpdates.h"
+@@ -1904,6 +1905,45 @@ BOOL ReceiveInventoryExtended(std::span<const BYTE> ReceiveBuffer)
+     return (TRUE);
+ }
+ 
++// The equipment of another player, asked for with /look: name, level and the items with their equipment slots.
++void ReceivePlayerEquipmentExtended(std::span<const BYTE> ReceiveBuffer)
++{
++    constexpr size_t kNameOffset = 5;
++    constexpr size_t kLevelOffset = kNameOffset + MAX_USERNAME_SIZE;
++    constexpr size_t kItemCountOffset = kLevelOffset + 2;
++    constexpr size_t kItemsOffset = kItemCountOffset + 1;
++    if (ReceiveBuffer.size() < kItemsOffset)
++    {
++        assert(false);
++        return;
++    }
++
++    wchar_t name[MAX_USERNAME_SIZE + 1] = {};
++    CMultiLanguage::ConvertFromUtf8(name, reinterpret_cast<const char*>(ReceiveBuffer.data() + kNameOffset), MAX_USERNAME_SIZE);
++    const int level = ReceiveBuffer[kLevelOffset] | (ReceiveBuffer[kLevelOffset + 1] << 8);
++
++    UI::EquipmentView::Open(name, level);
++
++    size_t offset = kItemsOffset;
++    for (int i = 0; i < ReceiveBuffer[kItemCountOffset] && offset < ReceiveBuffer.size(); i++)
++    {
++        auto itemStartData = safe_cast<PRECEIVE_INVENTORY_EXTENDED>(ReceiveBuffer.subspan(offset));
++        if (itemStartData == nullptr)
++        {
++            assert(false);
++            return;
++        }
++
++        offset++;
++        const auto remaining = ReceiveBuffer.subspan(offset);
++        const auto itemData = remaining.first(CalcItemLength(remaining));
++        UI::EquipmentView::InsertItem(itemStartData->Index, itemData);
++        offset += itemData.size();
++    }
++
++    PlayBuffer(SOUND_INTERFACE01);
++}
++
+ void ReceiveTradeInventoryExtended(std::span<const BYTE> ReceiveBuffer)
+ {
+     auto Data = safe_cast<PHEADER_DEFAULT_SUBCODE_WORD>(ReceiveBuffer);
+@@ -13671,6 +13711,9 @@ static void ProcessPacket(const BYTE* ReceiveBuffer, int32_t Size)
+         case 0x10: // receive inventory
+             ReceiveInventoryExtended(received_span);
+             break;
++        case 0x60: // receive the equipment of another player
++            ReceivePlayerEquipmentExtended(received_span);
++            break;
+         case 0x05: // receive level up
+             ReceiveLevelUp(ReceiveBuffer, Size);
+             break;
+diff --git a/src/source/UI/Character/NameWindow.cpp b/src/source/UI/Character/NameWindow.cpp
+index 77e532c..dd44e3b 100644
+--- a/src/source/UI/Character/NameWindow.cpp
++++ b/src/source/UI/Character/NameWindow.cpp
+@@ -20,6 +20,8 @@
+ #include "World/GameMaps/GMHellas.h"
+ #include "World/GameMaps/GM_Kanturu_3rd.h"
+ #include "Render/Text/CUIRenderText.h"
++#include "Core/Input/KeyState.h"
++#include "Guild/GuildTypes.h"
+ 
+ // DevEditor forward declarations (must be at global scope)
+ #ifdef _EDITOR
+@@ -147,15 +149,18 @@ bool mu::ui::window::CNameWindow::Update()
+     return true;
+ }
+ 
+-// The chat shows the selected NPC's or player's name (every player's, for a GM observing) while this keeps its tag.
++// The chat shows the selected NPC's or player's name (every player's, for a GM observing; every rival's, while the
++// control key is held to attack one) while this keeps its tag.
+ void mu::ui::window::CNameWindow::RefreshNameTags()
+ {
+-    if (g_bGMObservation == true)
++    const bool showsRivals = Core::Input::IsKeyDown(VK_CONTROL) && !gMapManager.InChaosCastle();
++    if (g_bGMObservation == true || showsRivals)
+     {
+         for (int i = 0; i < MAX_CHARACTERS_CLIENT; i++)
+         {
+             CHARACTER* c = &CharactersClient[i];
+-            if (c->Object.Live && c->Object.Kind == KIND_PLAYER && IsShopTitleVisible(c) == false)
++            if (c->Object.Live && c->Object.Kind == KIND_PLAYER && IsShopTitleVisible(c) == false
++                && (g_bGMObservation == true || (c->Dead == 0 && IsRivalGuild(c->GuildRelationShip))))
+             {
+                 UI::Chat::CreateChat(c->ID, L"", c);
+             }
+diff --git a/src/source/UI/Chat/Chat.cpp b/src/source/UI/Chat/Chat.cpp
+index 0251d2c..3055ef9 100644
+--- a/src/source/UI/Chat/Chat.cpp
++++ b/src/source/UI/Chat/Chat.cpp
+@@ -272,6 +272,11 @@ void RenderBoolean(int x, int y, CHAT* c)
+     {
+         g_pRenderText->SetTextColor(100, 250, 250, 255);
+     }
++    else if (c->Owner->GuildRelationShip == GR_RIVAL || c->Owner->GuildRelationShip == GR_RIVALUNION)
++    {
++        // The name of an enemy looks like its guild, so that it stands out in a crowd.
++        g_pRenderText->SetTextColor(GetGuildRelationShipTextColor(c->Owner->GuildRelationShip));
++    }
+     else
+     {
+         SetPlayerColor(c->Color);
+diff --git a/src/source/UI/HUD/CommandWindow.cpp b/src/source/UI/HUD/CommandWindow.cpp
+index 0efba5c..9b06ee8 100644
+--- a/src/source/UI/HUD/CommandWindow.cpp
++++ b/src/source/UI/HUD/CommandWindow.cpp
+@@ -41,7 +41,8 @@ constexpr int kTitleBoxWidth = 72;
+ const wchar_t* const* const kCommandLabels[COMMAND_END] = {
+     &I18N::Game::Trade,     &I18N::Game::Buy1124,  &I18N::Game::Party,          &I18N::Game::Whisper,
+     &I18N::Game::Guild,     &I18N::Game::Alliance, &I18N::Game::HostilityGuild, &I18N::Game::SuspendHostilities,
+-    &I18N::Game::AddFriend, &I18N::Game::Follow,   &I18N::Game::Duel,           &I18N::Game::SpecialCommands,
++    &I18N::Game::AddFriend, &I18N::Game::Follow,   &I18N::Game::Duel,           &I18N::Game::LookAtEquipment,
++    &I18N::Game::SpecialCommands,
+ };
+ 
+ } // namespace
+@@ -407,6 +408,11 @@ void mu::ui::window::CCommandWindow::RunCommand()
+             {
+                 CommandDual(pSelectedCha);
+             }break;
++
++            case COMMAND_LOOK:
++            {
++                CommandLook(pSelectedCha);
++            }break;
+             }
+         }
+         m_iCurSelectCommand = COMMAND_NONE;
+@@ -585,6 +591,18 @@ bool mu::ui::window::CCommandWindow::CommandFollow(int iSelectedChaIndex)
+     return true;
+ }
+ 
++bool mu::ui::window::CCommandWindow::CommandLook(CHARACTER* pSelectedCha)
++{
++    if (pSelectedCha == nullptr)
++        return false;
++
++    // A chat command of the server, which answers with the equipment (ReceivePlayerEquipmentExtended).
++    const std::wstring command = std::wstring(L"/look ") + pSelectedCha->ID;
++    SocketClient->ToGameServer()->SendPublicChatMessage(MU_C16(Hero->ID), MU_C16(command.c_str()));
++
++    return true;
++}
++
+ int mu::ui::window::CCommandWindow::CommandDual(CHARACTER* pSelectedCha)
+ {
+     int iLevel = CharacterAttribute->Level;
+diff --git a/src/source/UI/HUD/CommandWindow.h b/src/source/UI/HUD/CommandWindow.h
+index 289e457..63f6058 100644
+--- a/src/source/UI/HUD/CommandWindow.h
++++ b/src/source/UI/HUD/CommandWindow.h
+@@ -84,6 +84,8 @@ namespace mu::ui::window
+         bool CommandAddFriend(CHARACTER* pSelectedCha);
+         bool CommandFollow(int iSelectedChaIndex);
+         int CommandDual(CHARACTER* pSelectedCha);
++        // Asks the server for the equipment of the player.
++        bool CommandLook(CHARACTER* pSelectedCha);
+     private:
+         void BuildRmlUi();
+         void SyncRmlModel();
+diff --git a/src/source/UI/HUD/QuickCommandWindow.cpp b/src/source/UI/HUD/QuickCommandWindow.cpp
+index ae99701..2b2fab3 100644
+--- a/src/source/UI/HUD/QuickCommandWindow.cpp
++++ b/src/source/UI/HUD/QuickCommandWindow.cpp
+@@ -19,9 +19,10 @@ using namespace mu::ui::window;
+ 
+ namespace
+ {
+-// The five actions, top to bottom: trade, buy, party, follow, duel.
++// The six actions, top to bottom: trade, buy, party, follow, duel, look at the equipment.
+ const wchar_t* const* const kQuickCommandLabels[] = {
+     &I18N::Game::Trade, &I18N::Game::Buy1124, &I18N::Game::Party, &I18N::Game::Follow, &I18N::Game::Duel,
++    &I18N::Game::LookAtEquipment,
+ };
+ constexpr int kQuickCommandCount = static_cast<int>(std::size(kQuickCommandLabels));
+ } // namespace
+@@ -106,6 +107,9 @@ void mu::ui::window::CQuickCommandWindow::RunCommand(int index)
+     case 4:
+         g_pCommandWindow->CommandDual(pCha);
+         break;
++    case 5:
++        g_pCommandWindow->CommandLook(pCha);
++        break;
+     default:
+         return;
+     }
+diff --git a/src/source/UI/HUD/Skills/SkillTooltipModel.cpp b/src/source/UI/HUD/Skills/SkillTooltipModel.cpp
+index 4727698..9e3e3b1 100644
+--- a/src/source/UI/HUD/Skills/SkillTooltipModel.cpp
++++ b/src/source/UI/HUD/Skills/SkillTooltipModel.cpp
+@@ -29,7 +29,7 @@ const wchar_t* const* const kMasteryTypeTexts[] = {
+ };
+ 
+ // Delay is stored in ms; tooltip shows seconds with one decimal. No localized GlobalText entry exists yet.
+-constexpr wchar_t kCooldownFormat[] = L"Cooldown: %.1f sec";
++constexpr wchar_t kCooldownFormat[] = L"冷却时间：%.1f 秒";
+ constexpr float kMillisPerSecond = 1000.0f;
+ 
+ bool IsCastleSiegeOnlySkill(int skillType)
+diff --git a/src/source/UI/NPCs/EquipmentViewUpdates.cpp b/src/source/UI/NPCs/EquipmentViewUpdates.cpp
+new file mode 100644
+index 0000000..a95faf2
+--- /dev/null
++++ b/src/source/UI/NPCs/EquipmentViewUpdates.cpp
+@@ -0,0 +1,23 @@
++#include "stdafx.h"
++
++#include "UI/NPCs/EquipmentViewUpdates.h"
++
++#include "UI/Core/WindowAccess.h"
++#include "UI/Core/WindowSystem.h"
++#include "UI/NPCs/NPCShop.h"
++
++namespace UI::EquipmentView
++{
++void Open(const wchar_t* name, int level)
++{
++    // Closing first ends what the window showed before: a shop, or the equipment of somebody else.
++    UI::Windows::Hide(mu::ui::window::INTERFACE_NPCSHOP);
++    UI::Windows::Show(mu::ui::window::INTERFACE_NPCSHOP);
++    g_pNPCShop->ShowEquipmentOf(name, level);
++}
++
++void InsertItem(int slot, std::span<const BYTE> itemPacket)
++{
++    g_pNPCShop->InsertEquippedItem(slot, itemPacket);
++}
++}
+diff --git a/src/source/UI/NPCs/EquipmentViewUpdates.h b/src/source/UI/NPCs/EquipmentViewUpdates.h
+new file mode 100644
+index 0000000..6fa0c5d
+--- /dev/null
++++ b/src/source/UI/NPCs/EquipmentViewUpdates.h
+@@ -0,0 +1,12 @@
++#pragma once
++
++#include <span>
++
++// The equipment of another player, which the server sends as the answer to /look. Spans are borrowed for the call.
++namespace UI::EquipmentView
++{
++// Opens the window, or empties the opened one, so that it shows the equipment of the player.
++void Open(const wchar_t* name, int level);
++// Puts an item at the place of its equipment slot (EQUIPMENT_...).
++void InsertItem(int slot, std::span<const BYTE> itemPacket);
++}
+diff --git a/src/source/UI/NPCs/NPCShop.cpp b/src/source/UI/NPCs/NPCShop.cpp
+index 328172d..a7ad726 100644
+--- a/src/source/UI/NPCs/NPCShop.cpp
++++ b/src/source/UI/NPCs/NPCShop.cpp
+@@ -51,6 +51,8 @@ void mu::ui::window::CNPCShop::Init()
+     m_bIsNPCShopOpen = false;
+     m_dwStandbyItemKey = 0;
+     m_bSellingItem = false;
++    m_bEquipmentView = false;
++    m_iEquipmentOwnerLevel = 0;
+ }
+ 
+ bool mu::ui::window::CNPCShop::Create(CManager* pNewUIMng)
+@@ -143,12 +145,12 @@ bool mu::ui::window::CNPCShop::UpdateMouseEvent()
+             return false;
+         }
+ 
+-        if (InventoryProcess() == true)
++        if (!m_bEquipmentView && InventoryProcess() == true)
+         {
+             return false;
+         }
+ 
+-        if (m_pNewInventoryCtrl->ContainsPointer() == true)
++        if (!m_bEquipmentView && m_pNewInventoryCtrl->ContainsPointer() == true)
+         {
+             ITEM* pItem = m_pNewInventoryCtrl->FindItemAtPointer();
+ 
+@@ -223,7 +225,7 @@ bool mu::ui::window::CNPCShop::UpdateKeyEvent()
+         return true;
+     }
+ 
+-    if (mu::ui::window::IsRepeat(VK_SHIFT) && mu::ui::window::IsPress('L'))
++    if (!m_bEquipmentView && mu::ui::window::IsRepeat(VK_SHIFT) && mu::ui::window::IsPress('L'))
+     {
+         SocketClient->ToGameServer()->SendRepairItemRequest(0xFF, 0);
+         return false;
+@@ -308,10 +310,17 @@ void mu::ui::window::CNPCShop::SyncRmlModel()
+         syncText(field, boundName, StringUtils::WideToNarrow(text));
+     };
+ 
+-    syncWide(&NPCShopRmlModel::title, "title", I18N::Game::Merchant);
+-
+     wchar_t taxRateBuf[256];
+-    mu_swprintf(taxRateBuf, I18N::Game::TaxRateDChangedInRealTime, m_iTaxRate);
++    if (m_bEquipmentView)
++    {
++        syncWide(&NPCShopRmlModel::title, "title", m_strEquipmentOwner.c_str());
++        mu_swprintf(taxRateBuf, I18N::Game::EquipmentLevelD, m_iEquipmentOwnerLevel);
++    }
++    else
++    {
++        syncWide(&NPCShopRmlModel::title, "title", I18N::Game::Merchant);
++        mu_swprintf(taxRateBuf, I18N::Game::TaxRateDChangedInRealTime, m_iTaxRate);
++    }
+     syncWide(&NPCShopRmlModel::taxRateText, "tax_rate_text", taxRateBuf);
+ 
+     syncBool(&NPCShopRmlModel::repairVisible, "repair_visible", m_bRepairShop);
+@@ -440,6 +449,36 @@ void mu::ui::window::CNPCShop::DeleteAllItems()
+         m_pNewInventoryCtrl->RemoveAllItems();
+ }
+ 
++void mu::ui::window::CNPCShop::ShowEquipmentOf(const wchar_t* strName, int iLevel)
++{
++    m_bEquipmentView = true;
++    m_strEquipmentOwner = strName;
++    m_iEquipmentOwnerLevel = iLevel;
++    DeleteAllItems();
++    if (m_pNewInventoryCtrl)
++    {
++        m_pNewInventoryCtrl->SetToolTipType(TOOLTIP_TYPE_INVENTORY);
++    }
++}
++
++bool mu::ui::window::CNPCShop::InsertEquippedItem(int iSlot, std::span<const BYTE> pbyItemPacket)
++{
++    // The places in the 8x15 grid, like on the body: { column, row }, in the order of EQUIPMENT_WEAPON_RIGHT ...
++    static constexpr int kPlaces[MAX_EQUIPMENT][2] = {
++        { 0, 3 }, { 6, 3 },             // the weapons, up to 2x4
++        { 3, 3 }, { 3, 5 }, { 3, 8 },   // helm, armor, pants
++        { 0, 8 }, { 6, 8 },             // gloves, boots
++        { 0, 0 }, { 6, 0 },             // wings, up to 5x3, and the helper
++        { 0, 11 }, { 3, 11 }, { 6, 11 } // pendant and rings
++    };
++    if (!m_pNewInventoryCtrl || iSlot < 0 || iSlot >= MAX_EQUIPMENT)
++    {
++        return false;
++    }
++
++    return m_pNewInventoryCtrl->AddItem(kPlaces[iSlot][0], kPlaces[iSlot][1], pbyItemPacket);
++}
++
+ void mu::ui::window::CNPCShop::OpenningProcess()
+ {
+     if (mu::ui::window::IsRepeat(VK_LBUTTON))
+@@ -454,7 +493,18 @@ void mu::ui::window::CNPCShop::OpenningProcess()
+ 
+ void mu::ui::window::CNPCShop::ClosingProcess()
+ {
+-    SocketClient->ToGameServer()->SendCloseNpcRequest();
++    if (m_bEquipmentView)
++    {
++        m_bEquipmentView = false;
++        if (m_pNewInventoryCtrl)
++        {
++            m_pNewInventoryCtrl->SetToolTipType(TOOLTIP_TYPE_NPC_SHOP);
++        }
++    }
++    else
++    {
++        SocketClient->ToGameServer()->SendCloseNpcRequest();
++    }
+ 
+     m_dwShopState = SHOP_STATE_BUYNSELL;
+     m_iTaxRate = 0;
+diff --git a/src/source/UI/NPCs/NPCShop.h b/src/source/UI/NPCs/NPCShop.h
+index 3f26edf..f994fad 100644
+--- a/src/source/UI/NPCs/NPCShop.h
++++ b/src/source/UI/NPCs/NPCShop.h
+@@ -12,6 +12,7 @@
+ #include "UI/Inventory/MyInventory.h"
+ #include "UI/RmlBridge/RmlThemedView.h"
+ #include <span>
++#include <string>
+ 
+ namespace Rml { class ElementDocument; }
+ 
+@@ -43,6 +44,11 @@ namespace mu::ui::window
+ 
+         bool m_bSellingItem;
+ 
++        // The window shows the equipment of another player instead of a shop: nothing to buy, sell or repair.
++        bool m_bEquipmentView;
++        std::wstring m_strEquipmentOwner;
++        int m_iEquipmentOwnerLevel;
++
+         // Window frame/title/tax-rate line/repair buttons/repair-money strip are RmlUi; the
+         // inventory grid stays native since its icons are live 3D model renders (same reasoning
+         // as CMyInventory/CStorageInventoryExt).
+@@ -100,6 +106,12 @@ namespace mu::ui::window
+         void OpenningProcess();
+         void DeleteAllItems();
+ 
++        // Turns the opened window into the view of another player's equipment, until it's closed.
++        void ShowEquipmentOf(const wchar_t* strName, int iLevel);
++        // Puts an equipped item at the place of its slot (EQUIPMENT_...).
++        bool InsertEquippedItem(int iSlot, std::span<const BYTE> pbyItemPacket);
++        bool IsEquipmentView() const { return m_bEquipmentView; }
++
+         void ClosingProcess();
+         void SetRepairShop(bool bRepair);
+         bool IsRepairShop();
+diff --git a/src/source/UI/Windows/MsgWin.cpp b/src/source/UI/Windows/MsgWin.cpp
+index adfca2c..0ca02b1 100644
+--- a/src/source/UI/Windows/MsgWin.cpp
++++ b/src/source/UI/Windows/MsgWin.cpp
+@@ -413,7 +413,7 @@ void CMsgWin::PopUp(int nMsgCode, wchar_t* pszMsg)
+         lpszMsg = I18N::Game::ItContainsProhibitedWords;
+         break;
+     case MESSAGE_SPECIAL_NAME:
+-        lpszMsg = I18N::Game::CannotUseSymbols;
++        lpszMsg = pszMsg != nullptr ? pszMsg : I18N::Game::CannotUseSymbols;
+         break;
+     case RECEIVE_CREATE_CHARACTER_FAIL:
+         g_CharMakeWin.Show(true);

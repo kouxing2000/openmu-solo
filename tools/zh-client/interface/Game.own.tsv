@@ -1,0 +1,440 @@
+Unknown map	未知地图
+Combo	连击
++Option	+追加属性
+Guild	战盟
+Party	组队
+Cost	费用
+Level: %d	等级：%d
+Explanation	说明
+Hi	你好
+Welcome	欢迎
+Thanks	谢谢
+enjoy the game	玩得开心
+Bye280	拜拜
+Good	不错
+Wow	哇
+Nice	漂亮
+Here	这里
+Come	过来
+There	那里
+That	那边
+Not	不行
+Never	绝不
+Do not	不要
+Sorry	对不起
+Sad	伤心
+Cry	哭
+Hehe	呵呵
+Hoho	嘿嘿
+Great	太棒了
+Win	胜利
+Victory	赢了
+Sleep	睡觉
+Tired	好累
+Cold	好冷
+hurt	好疼
+Again	再来
+Respect	佩服
+Sir	长官
+Rush	冲啊
+Go go	上吧
+Display mode	显示模式
+Windowed	窗口
+Borderless fullscreen	无边框全屏
+Fullscreen	全屏
+Video	视频
+UI	界面
+Sunlight	阳光
+Tuning Locked Needs Dynamic Lights	阳光需要开启“动态光照”，地面阴影和它一起绘制。
+Enhanced Movement	增强移动
+Tuning Shadow Opacity	阴影深度
+Tuning Shadow Opacity Help	角色的阴影使地面变暗的程度。烛光、火光和技能的光仍会照亮阴影中的地面。
+Tuning Light Shadows	灯光阴影
+Tuning Light Shadows Help	最近的多少个烛光、火光和技能光会让角色投下影子。设为 0 时只保留太阳的影子。
+Tuning Contact Shadows	接触阴影
+Tuning Contact Shadows Help	物体相接处的柔和暗影，例如墙角、墙根和物体下方（环境光遮蔽）。设为 0 时关闭。开启抗锯齿时不绘制。
+Tuning Contact Shadow Reach	接触阴影范围
+Tuning Contact Shadow Reach Help	附近的物体在多远的距离内仍会使表面变暗，单位为游戏世界单位（一个地形格为 100）。
+Tuning Cloud Strength	云影
+Tuning Cloud Strength Help	飘过的云使地面和角色上的阳光变暗的程度。设为 0 时为晴空。需要开启太阳阴影。
+Tuning Cloud Scale	云的大小
+Tuning Cloud Scale Help	云有多大，单位为游戏世界单位（一个地形格为 100）。
+Tuning Cloud Speed	云的速度
+Tuning Cloud Speed Help	云飘动的速度，单位为每秒的游戏世界单位。设为 0 时云静止不动。
+Tuning Cloud Cover	云量
+Tuning Cloud Cover Help	云遮住天空的多少，从晴朗到阴天。
+Tuning Sky Fill	阴影偏蓝
+Tuning Sky Fill Help	阴影处被天空照亮、偏向蓝色的程度；阳光照到的地方保持太阳的颜色。需要开启太阳阴影。
+Tuning Rim Sun Follow	轮廓光跟随太阳
+Tuning Rim Sun Follow Help	角色的轮廓光有多少来自太阳：朝向太阳的一侧更亮并带有阳光的颜色，在阴影中消失。设为 0 时轮廓光保持均匀。
+Tuning Flat Sun Shadow	平面太阳阴影
+Tuning Flat Sun Shadow Help	关闭太阳阴影时，角色脚下平面阴影的深度。室内和地下地图会设为 0，只留下火把和法术产生的影子。
+Tuning Sun Shadows	太阳阴影
+Tuning Sun Shadows Help	太阳阴影的深度。所有实体都会沿阴影方向投影到地面、墙壁和角色上。设为 0 时关闭，改用角色的平面阴影。
+Tuning Sun Shadow Softness	太阳阴影柔和度
+Tuning Sun Shadow Softness Help	太阳阴影边缘的柔和程度。
+Tuning Sun Shadow Resolution	太阳阴影精度
+Tuning Sun Shadow Resolution Help	太阳阴影的清晰程度：1024、2048 或 4096。数值越高，占用的显存和时间越多。
+Tuning Preview Authoring	正在编辑画面效果，按原始设定显示，不使用这里的设置；输入 $look preview player 可恢复。
+VSync Always On	始终开启：这台显示器自行控制每一帧的节奏。
+S6 player models	S6 角色模型
+S6 Player Models Tooltip	开启：原版 S6 模型。关闭：改进的模型。重新启动游戏后生效。
+Legacy	旧版
+Modern	新版
+Operation	运营
+Connecting to the server	正在连接服务器
+That guild does not exist.	该战盟不存在。
+in case you fail on	如果合成失败，
+Congratulations!	恭喜！
+Character	角色
+Reward	奖励
+Proceed with quest	继续任务
+Loren (New)	罗兰（新）
+LorenIsTheNameOfA	罗兰是一个王国的名字，那里剑术大师辈出，也是许多著名剑士的故乡。
+Hustle	加油
+Lucky number registration period	幸运号码登记期间
+Oct. 28, 2003 ~ Nov. 30	2003 年 10 月 28 日 ~ 11 月 30 日
+Increase strength +%d	力量增加 +%d
+Increase agility +%d	敏捷增加 +%d
+Increase energy +%d	智力增加 +%d
+Increase stamina +%d	体力增加 +%d
+Next	下一步
+Re: %s	回复：%s
+ID does not exist.	账号不存在。
+Upgrade	升级
+Silver (Combined)	银（合并）
+Storm (Combined)	风暴（合并）
+OriginatesFromSilverHunterANickname	源自“银色猎人”，大陆上最伟大的神射手奥斯瓦尔德的绰号。他总是用银箭对付敌人，在魔族眼中就是死亡的使者。
+OriginatesFromStormKnightANickname	源自“风暴骑士”，十字军英雄克劳德的绰号。传说他作战时会掀起席卷一切的风暴。
+Alliance	联盟
+Suspend hostilities	解除敌对
+Failed	失败
+None	无
+Request to leave the guild alliance.	申请退出战盟联盟。
+Register	登记
+Truce period.	休战期间。
+Guard NPC	守卫 NPC
+Character %s is	角色 %s
+Standby period for sign registration.	等待登记徽章。
+Enter	进入
+Determination: %d	意志：%d
+Jewel of Bless	{item:14,13}
+Jewel of Soul	{item:14,14}
+To1816	到
+Le-Al (New)	莱尔（新）
+Hera (Integration)	赫拉（合并）
+Reign (Integration)	雷恩（合并）
+TheGoddessThatTheAncientForefathers	奇迹大陆诞生之前，远古先民所崇拜的女神。赫拉代表大地、丰收与繁衍之母。
+ReignClipperdIsTheNameOf	雷恩·克里帕德是奇迹大陆第一位大宗师的名字。他在与崇拜昆顿的暗影势力作战时立下了传奇功勋。
+Balgass	巴卡斯
+Arrow will not decrease during activation	效果期间不消耗箭矢
+Refine	提炼
+Restore	还原
+Jewel stone	{item:14,41}
+%s was successful.	%s成功。
+Kanturu3	坎特鲁遗址
+Jewel of Harmony	{item:14,42}
+Day	天
+Gift	赠送
+Max	最大
+Achieved Kill Point	已获得的击杀点数
+&lt;AM&gt; &lt;PM&gt;	&lt;上午&gt; &lt;下午&gt;
+You are selected as the %d visitor. Congratulations.	恭喜，你是第 %d 位访客。
+Would you like to save the location?	要保存当前位置吗？
+Duel Finished	决斗结束
+Enter after %d minutes	%d 分钟后可以进入
+You can only enter as a member of a party.	只有组队后才能进入。
+This item cannot be sent as a gift.	该物品不能赠送。
+%d sent you a gift.	%d 送给你一份礼物。
+Delete Item	删除物品
+error1	错误1
+error2	错误2
+An active Color Plan exists in the selected period.	所选期间已有生效的包月服务。
+A database access error has occurred.	访问数据库时发生错误。
+MUItemShopInformationDownloadFailed	商城信息下载失败！##请重新连接游戏。#版本 %d.%d.%d#%s
+Banner download failed!##Version %d.%d.%d#%s	横幅下载失败！##版本 %d.%d.%d#%s
+%d Pieces	%d 个
+Gain Contribution	获得贡献度
+My W Coin(P) : %s	我的 W币（P）：%s
+%s point	%s 点
+Jewel of Life	{item:14,16}
+Jewel of Creation	{item:14,22}
+Jewel of Guardian	{item:14,31}
+Jewel of Chaos	{item:12,15}
+Lower Refining Stone	{item:14,43}
+Higher Refining Stone	{item:14,44}
+WhatSGoingOnDoYou	怎么，你想去阿卡伦？去那里我可是要冒生命危险的。你心里应该有个合适的价钱吧？
+What? You wanted to go to Acheron without a map?	什么？没有地图你就想去阿卡伦？
+The ships are full. Let's wait until we can go.	船已经满了，等能出发时再走吧。
+Are you here to join the Arca War?	你是来参加阿卡战争的吗？
+1. Ask about the Arca War.	1. 询问阿卡战争。
+2. Register for the Arca War (Guild master)	2. 报名阿卡战争（盟主）
+3. Register to participate in the Arca War (Guild member)	3. 登记参加阿卡战争（战盟成员）
+4. Exchange Trophies of Battle	4. 兑换战利品
+5. Enter the Arca War	5. 进入阿卡战争
+TheArcaWarStartedInThe	阿卡战争起初由阿卡伦征服同盟发起，为的是拯救因昆顿的魔法而堕落的精灵。但当多普瑞恩暴露出谋害拉克斯·米隆大帝的野心后，它演变成了争夺阿卡的战斗。
+SuccessfullyRegisteredToParticipateInThe	已成功报名阿卡战争。请鼓励你的战盟成员一起参加。
+Successfully registered to participate in the Arca War. I wish you luck.	已成功登记参加阿卡战争。祝你好运。
+YouCannotParticipateOnlyTheGuild	无法参加。只有盟主才能报名阿卡战争。
+YouCannotParticipateOnlyGuildsWith	无法参加。只有成员超过 10 人的战盟才能参加阿卡战争。
+IMSorryTheMaximumNumber	很抱歉，参加人数已满，不再接受报名。请下次再来。
+You have already registered. Please get ready for the Arca War.	你已经报名了，请为阿卡战争做好准备。
+I'm sorry. The registration period has ended. Please try again next time.	很抱歉，报名时间已经结束。请下次再来。
+YouCannotParticipateYouNeedA	无法参加。参加阿卡战争需要 10 个以上的一组罗兰印记。
+YouCannotParticipateInTheArca	你不能参加阿卡战争，你不是已报名战盟的成员。
+IMSorryTheMaximumNumber3395	很抱歉，参加人数已满，不再接受登记。每个战盟最多 20 人参加。
+YouHaveAlreadyRegisteredTheGuild	你已经登记了。盟主会自动登记。
+YouCannotParticipateInTheArca3398	你不能参加阿卡战争，请先报名。
+The Arca War is not going on at the moment. Please enter during the Arca War.	现在没有进行阿卡战争，请在战争期间进入。
+View Details	查看详情
+My Quests	我的任务
+Life	生命值
+Attack Speed	攻击速度
+Leadership available	可用统率
+General	常规
+System	系统
+Chatting	聊天
+AMPM3409	上午/下午
+Rating	等级
+2nd	第2
+Event Entry Time	活动入场时间
+Event Entry Level	活动入场等级
+Chaos Castle (PC)	赤色要塞（PC）
+Help	帮助
+Hot Key	快捷键
+Chatting Mode Hot Key	聊天模式快捷键
+Feature	功能
+In-game Shop	游戏商城
+Community	社区
+View Map	查看地图
+Etc.	其他
+Guild Mark	战盟标志
+Choose color	选择颜色
+Guild Score	战盟积分
+Guild Members	战盟成员
+Choose Hostility Guild	选择敌对战盟
+Score3438	积分：
+People	人
+Normal Guild Members	普通战盟成员
+Move	移动
+Store Name	商店名称
+%sZen required	需要 %s 金币
+%d pieces combined	合成 %d 个
+Entrance Fee	入场费
+NPC Quest	NPC 任务
+Register Guild	登记战盟
+Trade Target	交易对象
+Price3464	价格
+You cannot do this during the Arca War event.	阿卡战争期间无法进行此操作。
+Improper items for combination/refinement	不适合合成/提炼的物品
+Exiting Game.	正在退出游戏。
+Moving back to server selection window.	正在返回服务器选择画面。
+Moving to safety.	正在移动到安全区。
+Moving back to character selection window.	正在返回角色选择画面。
+Moving to another area.	正在移动到其他区域。
+Auto Heal	自动治疗
+Range	范围
+Spirit Map Combination	精灵地图合成
+Trophies of Battle Combination	战利品合成
+Combination Available	可以合成
+[Combine] %d Level	[合成] %d 级
+You need ( %d~%d ) number of Trophies of Battle	需要（%d~%d）个战利品
+Success rate of combination	合成成功率
+Success rate of combination: Minimum %d%%, Increase by %d%%	合成成功率：最低 %d%%，每次增加 %d%%
+Entering Acheron	进入阿卡伦
+You can enter Acheron or combine Entrance Items.	可以进入阿卡伦，或合成入场物品。
+Participating guild member status	参战成员情况
+Currently, %d people are registered to participate.	目前有 %d 人登记参加。
+You're not in a guild.	你没有加入战盟。
+You can only participate in the Arca War if you're in a guild.	加入战盟后才能参加阿卡战争。
+Register to participate in the Arca War (Guild member)	登记参加阿卡战争（战盟成员）
+InOrderToProceedWithThe	要参加阿卡战争，必须先由盟主完成报名。
+The Arca War is not going on at the moment.	现在没有进行阿卡战争。
+Please wait until the next Arca War.	请等待下一次阿卡战争。
+You cannot enter because you don't have a Spirit Map.	没有精灵地图，无法进入。
+You need a Spirit Map to enter Acheron.	进入阿卡伦需要精灵地图。
+Need more guild members to register for the Arca War.	还需要更多战盟成员登记参加阿卡战争。
+Minimum participants: %d, Participants: %d	最少人数：%d，已登记：%d
+Cancel participation in the Arca War.	取消参加阿卡战争。
+YouDonTHaveEnoughPeople	你的战盟参加阿卡战争的人数不足，已取消参加。
+Acheron	阿卡伦
+Arca War	阿卡战争
+Arca War results	阿卡战争结果
+Are you going to participate in the Arca War?	要参加阿卡战争吗？
+Congratulations. You have successfully conquered Obelisk.	恭喜，你们成功占领了方尖碑。
+Sorry! Please conquer Obelisk on your next try.	很遗憾！下次再来占领方尖碑吧。
+Fire Tower	火之塔
+Water Tower	水之塔
+Earth Tower	土之塔
+Wind Tower	风之塔
+Darkness Tower	暗之塔
+Obtain Trophies of Battle	获得战利品
+Rewarded EXP	获得经验值
+No conquered guild	没有占领的战盟
+%s guild conquered	%s 战盟已占领
+%d points	%d 分
+Pentagram item	五芒星物品
+Slot of Anger (1)	愤怒之槽（1）
+Slot of Blessing (2)	祝福之槽（2）
+Slot of Integrity (3)	正直之槽（3）
+Slot of Divinity (4)	神圣之槽（4）
+Slot of Gale (5)	疾风之槽（5）
+No information regarding Errtel. (DB:%d)	没有艾尔特的信息。（DB:%d）
+Errtel List does not exist. (DB:%d)	艾尔特列表不存在。（DB:%d）
+%s-%d Rank	%s-%d 阶
+%d Rank Errtel	%d 阶艾尔特
+%d Rank Option +%d	%d 阶属性 +%d
+Option number (%d)	属性编号（%d）
+Errtel information does not exist or is incorrect. (%d)	艾尔特信息不存在或不正确。（%d）
+Element Master Adniel	元素大师阿德尼尔
+You can refine Pentagram items or upgrade Errtel.	可以提炼五芒星物品或升级艾尔特。
+Elemental items refinement/combination	元素物品提炼/合成
+Errtel Level up	艾尔特升级
+Errtel Rank up	艾尔特升阶
+Pentagram Item %d	五芒星物品 %d
+Errtel Level Upgrade	艾尔特等级提升
+Errtel Rank Upgrade	艾尔特阶数提升
+Refinement/Combination	提炼/合成
+Move the item in the inventory area and close the combination window.	请把物品移回背包，再关闭合成窗口。
+[Mithril Fragment Refinement]	[秘银碎片提炼]
+[Elixir Fragment Refinement]	[灵药碎片提炼]
+[Errtel Combination]	[艾尔特合成]
+[Pentagram item Combination]	[五芒星物品合成]
+1 Errtel	1 个艾尔特
+1 Errtel (Active rank +7 or more)	1 个艾尔特（当前阶 +7 以上）
+Set item +7 or more, additional options +4 or more. %d	+7 以上、追加属性 +4 以上的套装 %d 个
+Do you want to refine/combine items?	要提炼/合成物品吗？
+DoYouWantToUpgradeThe	要提升以下艾尔特的等级吗？（注意：物品可能会消失。）
+DoYouWantToUpgradeThe3700	要提升以下艾尔特的阶数吗？（注意：物品可能会消失。）
+There's not enough materials for item refinement/combination.	提炼/合成所需的材料不足。
+You don't have enough materials for an upgrade.	升级所需的材料不足。
+Combination window is already open. [0x%02X]	合成窗口已经打开。[0x%02X]
+You cannot combine while personal store is open. [0x%02X]	个人商店开启时无法合成。[0x%02X]
+Combination script does not match. [0x%02X]	合成脚本不匹配。[0x%02X]
+The item properties do not match for combination. Cannot combine items.	物品属性不符合合成条件，无法合成。
+Not enough material items for combination.	合成材料不足。
+NotEnoughZenToCombineItems3709	金币不足，无法合成。
+Combination failed. Item has disappeared.	合成失败，物品已消失。
+Upgrade failed.	升级失败。
+Refinement/Combination failed.	提炼/合成失败。
+(Fire element)	（火属性）
+(Water element)	（水属性）
+(Earth element)	（土属性）
+(Wind element)	（风属性）
+(Darkness element)	（暗属性）
+Invalid elements. (%d)	元素无效。（%d）
+%d Rank	%d 阶
+Do you want to equip the selected Errtel on the Pentagram?	要把所选的艾尔特装到五芒星上吗？
+WhenYouTakeAnErrtelOut	从五芒星取出艾尔特时，它可能会消失。仍要取出吗？
+YouCannotEquipTheSelectedItem	无法装上所选的物品。请装上适合该槽的艾尔特。
+ThereAlreadyIsAnEquippedErrtel	该槽已经装有艾尔特。请先取出，再重试。
+CannotEquipTheErrtelThatYou	无法装上。艾尔特与五芒星的属性不同，请选择正确的艾尔特。
+YouCanOnlyEquipOrTake	只能对背包中的五芒星装上或取出艾尔特。请把五芒星移到背包后重试。
+YourInventoryIsFullCannotTake	背包已满，无法取出艾尔特。请清理背包后重试。
+Pentagram item trade limits have been exceeded. Cannot trade.	五芒星物品的交易次数已用完，无法交易。
+You have more than 255 Errtels equipped on the Pentagram item you own.	你的五芒星物品上装有超过 255 个艾尔特。
+Errtel has been successfully equipped.	已装上艾尔特。
+Unequip has failed. The Errtel was destroyed.	取出失败，艾尔特已损坏。
+Errtel has been successfully unequipped.	已取出艾尔特。
+Confirm equipping of Errtel	确认装上艾尔特
+Confirm unequipping of Errtel	确认取出艾尔特
+YouCannotUseTheElementalChaos	元素玛雅集合符咒和元素幸运符咒不能同时使用。
+Congratulations. Combination successful.	恭喜，合成成功。
+Congratulations. Upgrade successful.	恭喜，升级成功。
+You cannot use the following feature in this area.	该功能无法在此区域使用。
+An error has occurred in the following feature.	该功能发生错误。
+You cannot combine while personal store is open.	个人商店开启时无法合成。
+Warning3750	注意
+You cannot restore a deleted character!!	删除的角色无法恢复！！
+(General items and cash items are not recoverable)	（普通物品和商城物品都无法找回）
+You cannot use this while the same buff and seals last for 6 hours or more.	同类增益和印章的剩余时间在 6 小时以上时无法使用。
+Client file has been corrupted. Please reinstall the client again.	客户端文件已损坏，请重新安装客户端。
+Monster wings	怪物翅膀
+Monster wings ingredient	怪物翅膀材料
+Socket items	镶嵌物品
+Item Refinement	物品提炼
+Sub-materials %d	辅助材料 %d
+Parent-materials %d	主材料 %d
+ICanFeelThePowerOf	我能感受到结界的力量。要进入伊达斯结界，请点击左边的进入按钮。修理镐的耐久需要使用宝石。
+IfYouWantToRepairClick	要修理的话，请点击右边的取消按钮，再用各种宝石强化它。可用于修理的有祝福宝石、灵魂宝石、创造宝石和玛雅之石（包括成组的宝石）。
+Only Level 170 and above may enter.	170 级以上才能进入。
+You cannot attack.	无法攻击。
+Use skills closely	请靠近后使用技能
+You can purchase it after a while.	请稍后再购买。
+You can gift it after a while.	请稍后再赠送。
+BasicAttackFallback	无技能时普通攻击
+Connection lost	连接已断开
+Checking server availability	正在检查服务器
+Logging in	正在登录
+Entering the game	正在进入游戏
+Retrying in seconds	%d 秒后重试...
+Reconnected after connection lost	已重新连接：刚才与服务器的连接中断了。
+Reconnect	重新连接
+ChatCommandsTitle	命令
+ChatCommandsNotSupported	此服务器不提供命令列表。
+ChatCommandsExecute	执行
+SpecialCommands	特殊
+ChatCommandsBack	返回
+ChatCommandsTemplates	模板
+ChatCommandsNoTemplates	还没有保存的模板。
+ChatCommandsSaveTemplate	保存为模板
+ChatCommandsAddFavourite	加入收藏
+ChatCommandsRemoveFavourite	移出收藏
+ChatCommandsFillRequired	请先填写必填的内容。
+ChatCommandsUnknownCommand	该命令已不可用。
+ChatCommandsValueOutOfRange	请先改正标红的内容。
+ChatCommandsOwnValue	我的
+MixLevelAtLeast	+%d 以上
+MixLevelAtMost	+%d 以下
+MixOption	追加属性 +%d
+MixOptionAtLeast	追加属性 +%d 以上
+MixOptionAtMost	追加属性 +%d 以下
+MixOptionRange	追加属性 +%d~%d
+MixCountAtLeast	x%d 以上
+MixCountAtMost	x%d 以下
+SummonedMonsterOwner	%ls（主人：%ls）
+UnknownMonsterName	未知怪物 %d
+UnknownMonsterMessage	我是个错误：%d
+JewelCombinationSucceeded	宝石合成成功。
+JewelCombinationFailed	宝石合成失败。
+JewelDismantlingSucceeded	宝石拆分成功。
+JewelDismantlingFailed	宝石拆分失败。
+ZoneDCleared	第 %d 区域已通过
+QuestRewardBuffBonus	奖励：%ls，持续 %lu 分钟
+CrownSwitchD	王冠开关 %d
+FruitStatIncreased	（%ls果实）增加了 %d 点属性。
+FruitStatDecreased	（%ls果实）减少了 %d 点属性。
+FruitStatCannotIncrease	该属性无法继续增加。
+FruitStatCannotDecrease	该属性无法继续减少。
+QuestCompletedSuccessfully	你成功完成了任务。
+QuestFailedUnfortunately	很遗憾，任务失败了。
+RequestHasFailed	请求失败。
+QuestRequirementMonster	怪物：%ls x %lu/%lu
+QuestRequirementItem	物品：%ls x %lu/%lu
+QuestRequirementLevel	等级：%lu 以上
+QuestRequirementZen	金币：%lu
+QuestRewardExp	经验值：%lu
+OperationRefining	提炼
+OperationRestoring	还原
+OperationChaosCardCombination	玛雅卡片合成
+OperationCherryBlossomAssembly	樱花枝合成
+OperationRegistration	登记
+OperationResurrecting	物品复活
+BloodCastleQuestCompleted	恭喜！你成功完成了血色城堡的任务！
+BloodCastleQuestFailed	很遗憾，你没能完成血色城堡的任务。
+FruitCaption	（%ls果实）
+QuestRequirementSkill	技能：%ls
+QuestRequirementBuff	增益：%ls
+MagicStoneOfOwner	%ls 的魔法石
+The files of this map could not be downloaded.	无法下载该地图的文件。
+Gulim	Gulim
+Display mode tooltip	无边框全屏：以桌面分辨率铺满屏幕，⏎可以立刻切换到其他窗口。⏎全屏：把显示器切换到所选的分辨率。
+Attack Power (Rate)	攻击力
+Dmg(rate): %d~%d (%d)	攻击力：%d~%d（%d）
+Defense (rate):%d (%d +%d)	防御力：%d（%d +%d）
+Defense (rate):%d (%d)	防御力：%d（%d）
+Battle Zone	纷争
+one of the certain weapons to 50%%.	耐久降低到50%
+and you can join the guild.	盟主同意后即可加入战盟
+LookAtEquipment	查看装备
+EquipmentLevelD	装备 · 等级 %d

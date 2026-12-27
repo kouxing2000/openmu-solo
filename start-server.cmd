@@ -1,0 +1,39 @@
+@echo off
+rem Starts the local OpenMU server with the PostgreSQL database.
+rem Press Ctrl+C in this window to stop the server.
+setlocal
+title OpenMU Server
+
+set "ROOT=%~dp0"
+set "ENVFILE=%ROOT%server\db.env"
+set "APP=%ROOT%OpenMU\src\Startup\bin\Release"
+
+netstat -ano -p TCP | findstr /r /c:":44406 .*LISTENING" >nul
+if not errorlevel 1 (
+  echo The server is already running.
+  if not defined NO_PAUSE pause
+  exit /b 0
+)
+
+if not exist "%ENVFILE%" (
+  echo Database settings not found: %ENVFILE%
+  pause
+  exit /b 1
+)
+if not exist "%APP%\MUnique.OpenMU.Startup.dll" (
+  echo Server build not found: %APP%
+  pause
+  exit /b 1
+)
+
+for /f "usebackq tokens=1,* delims==" %%A in ("%ENVFILE%") do set "%%A=%%B"
+
+rem The admin panel is reachable from this computer only.
+set "ASPNETCORE_URLS=http://localhost:80"
+
+cd /d "%APP%"
+dotnet MUnique.OpenMU.Startup.dll -autostart -resolveIP:loopback %*
+
+echo.
+echo The server has stopped.
+if not defined NO_PAUSE pause

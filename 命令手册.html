@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>奇迹 MU 命令手册</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --card: #ffffff; --text: #23211c; --dim: #6b665a; --line: #e0dbcf;
+    --accent: #8a5a00; --code: #f1ece0; --on: #1d6b3a; --off: #8c2f22; --mark: #ffe9a8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16171b; --card: #1f2126; --text: #e8e4da; --dim: #a39d8f; --line: #34363d;
+      --accent: #e3b04b; --code: #2a2c33; --on: #7fce9b; --off: #f09a8b; --mark: #5a4710;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 130px; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+  .top { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); padding: 14px 0 12px; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+  h1 { font-size: 22px; margin: 0; }
+  #q { flex: 1 1 240px; min-width: 0; font: inherit; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); }
+  #q:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  nav { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; font-size: 15px; }
+  a { color: var(--accent); }
+  h2 { font-size: 20px; margin: 36px 0 6px; }
+  h3 { font-size: 16px; margin: 24px 0 8px; }
+  p { margin: 6px 0 12px; max-width: 46em; }
+  .dim { color: var(--dim); }
+  .box { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 14px; border-bottom: 1px solid var(--line); }
+  tr:last-child td { border-bottom: 0; }
+  th { color: var(--dim); font-weight: 600; white-space: nowrap; }
+  code { font-family: Consolas, "Cascadia Mono", monospace; background: var(--code); border-radius: 5px; padding: 1px 6px; white-space: nowrap; }
+  .cmds td:first-child { white-space: nowrap; }
+  .state { white-space: nowrap; font-weight: 600; }
+  .s1 { color: var(--on); } .s0, .s2 { color: var(--off); }
+  .num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #none { display: none; margin: 40px 0; }
+  footer { margin: 40px 0 60px; color: var(--dim); font-size: 14px; }
+  @media print { .top { position: static; } #q, nav { display: none; } }
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <div class="bar">
+    <h1>奇迹 MU 命令手册</h1>
+    <input id="q" type="search" placeholder="搜索命令、地图或物品，例如：祝福、传送、冰风谷" aria-label="搜索">
+  </div>
+  <nav>
+    <a href="#how">怎么用</a><a href="#rates">经验和掉率</a><a href="#shops">买东西</a><a href="#excellent">改成卓越</a><a href="#player">普通玩家</a><a href="#bots">电脑玩家</a><a href="#team">带小队</a><a href="#chat">电脑玩家聊天</a><a href="#gestures">表情动作</a><a href="#soccer">踢足球</a><a href="#siege">打攻城战</a><a href="#gm">GM</a><a href="#item">造装备</a><a href="#maps">地图编号</a><a href="#items">物品编号</a>
+  </nav>
+</div></div>
+
+<main class="wrap">
+  <section id="how" data-static>
+    <h2>怎么用</h2>
+    <p>在游戏里按回车打开聊天框，输入命令再按回车。命令以 <code>/</code> 开头，各部分用一个空格隔开。聊天框左边的私聊框里有名字也没关系，命令照样执行。</p>
+    <p>写法里的 <code>[方括号]</code> 表示可以不填，输入时不要打方括号。GM 命令只有 GM 角色能用，例如账号 <code>testgm</code> 和 <code>testgm2</code> 下的角色。</p>
+    <p>显示“已关闭”的命令，可以在管理后台的 Plugins 页面找到后点 Activate 打开，不用重启服务端。</p>
+  </section>
+
+  <section id="rates" data-static>
+    <h2>新角色、经验和掉落</h2>
+    <p>新建角色自带 100 万金币。名字可以用中文，2 到 3 个汉字；纯字母和数字的名字是 3 到 10 个字符。</p>
+    <p>经验是原版的 50 倍，电脑玩家也一样。一个人打合适的怪，大约 110 只到 100 级，460 只到 200 级，1800 只到 300 级，2.1 万只到 400 级。怪物掉的金币按经验算，也跟着变多。</p>
+    <p>怪物不掉武器、防具这些装备了，要装备就去商人那里买。它们只掉金币、宝石、药水，还有门票材料和任务物品。大约 70% 的怪掉金币（原来是 50%），每次的金额是原来的 2 倍，合起来大约是原来的 2.8 倍；另有大约 12% 的怪掉药水。Boss、宝箱和活动的奖励不变。</p>
+    <p>宝石掉率是原版的 100 倍，平均 20 只怪掉一颗：祝福、灵魂、玛雅、生命、创造各占五分之一。守护天使、小恶魔、彩云兽之角、酒和回城卷轴也会一起变多。</p>
+    <p>成功率全部是 100%：祝福、灵魂、生命、再生宝石和进化宝石，玛雅合成机的 +10 到 +15、翅膀、门票等所有合成，还有果实；电脑玩家也一样。合成机的窗口里仍然显示原来的成功率，那是客户端自己算的，实际不会失败。想恢复原版，在管理后台的 Plugins 页面找到“必定成功”（Guaranteed success），点 Deactivate。</p>
+    <p>想自己调：经验倍率在管理后台的 <code>http://localhost/game-rules</code> 页面改；宝石在“物品掉落组”（Drop item groups）里改 jewels 那一组的几率，现在是 0.1，也就是 10%。装备、金币和药水也在那里：想让怪物重新掉装备，把 random items 那一组从 0 改回 0.3。改完重启一次服务端才保险。</p>
+  </section>
+
+  <section id="gestures" data-static>
+    <h2>怎么做表情动作</h2>
+    <p>不用命令。站着不动，在聊天框里打出下面的字再按回车，角色就会做动作，旁边的人也看得到。这些字夹在一句话里也行，例如“哈哈，又爆了”。</p>
+    <p>走路、打怪的时候不会做。骑着坐骑时只在城里有效，在野外要先下来。</p>
+    <div class="box"><table>
+      <tr><th>动作</th><th>打哪些字</th></tr>
+      <tr><td>高兴、大笑</td><td>哈哈、呵呵、嘿嘿、^^</td></tr>
+      <tr><td>欢呼</td><td>太棒了、耶、加油</td></tr>
+      <tr><td>胜利</td><td>胜利、赢了</td></tr>
+      <tr><td>鼓掌</td><td>不错、漂亮、哇</td></tr>
+      <tr><td>伤心、哭</td><td>伤心、哭、T_T</td></tr>
+      <tr><td>尴尬、抱歉</td><td>对不起</td></tr>
+      <tr><td>不屑</td><td>哼、呸、-_-</td></tr>
+      <tr><td>拒绝</td><td>不行、不要、绝不</td></tr>
+      <tr><td>打招呼</td><td>你好、欢迎、谢谢</td></tr>
+      <tr><td>告别</td><td>再见、拜拜、玩得开心</td></tr>
+      <tr><td>叫人过来</td><td>过来、这里</td></tr>
+      <tr><td>指方向</td><td>那里、那边</td></tr>
+      <tr><td>冲锋</td><td>冲啊、上吧</td></tr>
+      <tr><td>再来一次</td><td>再来</td></tr>
+      <tr><td>佩服</td><td>佩服、服了</td></tr>
+      <tr><td>敬礼</td><td>长官</td></tr>
+      <tr><td>犯困</td><td>睡觉、好累</td></tr>
+      <tr><td>发冷、疼</td><td>好冷、好疼</td></tr>
+      <tr><td>跳舞</td><td>舞蹈</td></tr>
+      <tr><td>东张西望</td><td>张望</td></tr>
+    </table></div>
+  </section>
+  <section id="shops" data-static>
+    <h2>哪里买装备、魔法书和宝石</h2>
+    <p>都在勇者大陆的出生广场。装备商人有 21 个，同一职业的站在一起，等级从低到高排。武器、盾牌、防具和翅膀都有，每件都是 +0、幸运、追加 +12，能带技能的都带技能，能镶嵌的都开满孔。有几对翅膀和披风原版就不能带幸运，所以没有。</p>
+    <div class="box"><table>
+      <tr><th>商人</th><th>人数</th><th>位置（左上角显示的坐标）</th></tr>
+      <tr><td>法师装备</td><td>3</td><td>137 到 141，118</td></tr>
+      <tr><td>战士装备</td><td>3</td><td>137 到 141，123</td></tr>
+      <tr><td>召唤术士装备</td><td>2</td><td>151 到 153，118</td></tr>
+      <tr><td>圣导师装备</td><td>2</td><td>151 到 153，123</td></tr>
+      <tr><td>弓箭手装备</td><td>3</td><td>137 到 141，132</td></tr>
+      <tr><td>魔剑士装备</td><td>2</td><td>151 到 153，132</td></tr>
+      <tr><td>通用装备</td><td>3</td><td>149 到 153，137</td></tr>
+      <tr><td>格斗家装备</td><td>1</td><td>144，114</td></tr>
+      <tr><td>翅膀</td><td>2</td><td>151 到 153，114，在仓库使者旁边</td></tr>
+    </table></div>
+    <p>几个职业都能用的装备只在“通用装备”卖。魔剑士的商人只卖专用装备，其余的去法师、战士和通用商人那里买。弓箭手最低级的弓和防具摆不下，在仙踪林的工匠尤达和精灵安吉拉那里买。</p>
+    <p>另外 6 个商人卖其他东西：</p>
+    <div class="box"><table>
+      <tr><th>商人</th><th>卖什么</th><th>位置</th></tr>
+      <tr><td>技能书·技能石</td><td>所有职业的魔法书、技能石和卷轴</td><td>132，137</td></tr>
+      <tr><td>宝石·合成材料</td><td>祝福、灵魂、生命、创造、玛雅等宝石和合成用的材料</td><td>134，137</td></tr>
+      <tr><td>荧光宝石</td><td>镶嵌用的荧之石和荧光宝石</td><td>136，137</td></tr>
+      <tr><td>药水·消耗品</td><td>药水、箭、果实、卷轴等用掉就没有的东西</td><td>129，142</td></tr>
+      <tr><td>活动门票</td><td>血色城堡、恶魔广场等活动的门票和材料</td><td>131，142</td></tr>
+      <tr><td>首饰·宠物·坐骑</td><td>戒指、项链、守护天使、彩云兽等</td><td>133，142</td></tr>
+    </table></div>
+    <p>药水的快捷键：打开背包，鼠标停在药水上，按 <code>Ctrl+Q</code>、<code>Ctrl+W</code>、<code>Ctrl+E</code> 或 <code>Ctrl+R</code>。之后按 Q、W、E、R 就能喝。</p>
+  </section>
+
+  <section id="excellent" data-static>
+    <h2>把手上的装备改成卓越</h2>
+    <p>原版没有这种宝石，但管理后台可以直接改，不需要 GM 账号：</p>
+    <ol>
+      <li>退出游戏。角色在线时后台不让改。</li>
+      <li>打开 <code>http://localhost/characters/角色名</code>，点“Items”标签。</li>
+      <li>找到那件装备，点“Edit”，在“Excellent options”里勾上想要的属性。等级、幸运、技能、追加也能一起改。</li>
+      <li>点“Save”，再进游戏。</li>
+    </ol>
+    <p>左边菜单下面可以把语言换成简体中文，这几个按钮就会显示成“物品”“编辑”“保存”。</p>
+  </section>
+
+  <section id="player"><h2>普通玩家命令</h2><p class="dim">GM 也能用。</p><div class="box"><table class="cmds" data-list="player"></table></div></section>
+
+  <section id="bots"><h2>电脑玩家和盟战</h2><p class="dim">普通角色也能用。电脑玩家分成两个联盟，各占一半：正义联盟是你这边的，邪恶联盟是对手。</p><div class="box"><table class="cmds" data-list="bots"></table></div></section>
+
+  <section id="war" data-static>
+    <h2>怎么打第一场盟战</h2>
+    <p>1. 用任意角色输入 <code>/leader</code>，成为正义联盟的盟主。</p>
+    <p>2. 等十几秒，正义联盟的 4 个电脑战盟会自动加入你的联盟。没有加入就输入 <code>/ally</code>。</p>
+    <p>3. 站到开阔的野外地图，输入 <code>/war Nemesis</code>。邪恶联盟几秒后应战，双方的电脑玩家会赶到你所在的地图。</p>
+    <p>4. 杀一个敌人得 1 分，杀对方盟主得 2 分，先到目标分的一方赢，结束时会显示胜负和比分。实测 45 人左右对打，一场大约一分半钟；30 分钟没分出胜负就比分数高低。你中途退出游戏，盟战就取消。</p>
+    <p>正义联盟：Justice（你的）、Aurora、Phoenix、Sentinel、Vanguard。邪恶联盟：Nemesis、Reapers、Shadow、Warlords。向其中哪个战盟宣战都一样，整个邪恶联盟都会来。</p>
+    <p>想用自己取名的战盟也可以：100 级以上的角色到冰风谷找“战盟使者罗兰斯”（坐标 215, 45）创建。但正义联盟同一时间只跟随一个玩家战盟。</p>
+  </section>
+
+  <section id="team" data-static>
+    <h2>怎么带小队玩，包括血色城堡和恶魔广场</h2>
+    <p>1. 输入 <code>/team</code>，电脑队友几秒内就来到你身边。你去哪张地图，他们大约 3 秒后就跟到，不用等级也不花金币。你打怪他们也打，会加血的会照顾你。平时他们在你周围 3 到 5 格活动：太近会让开，太远会跟上来。</p>
+    <p>小队里一定先有一个智力型弓箭手，她给全队加血、加攻击、加防御；等级相近的没有，就叫等级最接近的那个来。剩下的位置先凑齐不同职业，再考虑同职业的不同加点：每个职业都有两种大的加点方向，每个人再各有一点偏重。</p>
+    <p>电脑玩家的打扮各不相同：大约六成穿整套套装，四分之一自由混搭，其余的只挑最好的。武器也看个人喜好：单手配盾、双手武器、双持、弓或弩都有。每个人还会得到卓越首饰，款式和属性各不相同：13 级起有一条项链，17 级起有两枚戒指。</p>
+    <p>电脑玩家自己挑地图练级，只去怪物适合自己实力的几张，所以你在野外碰到的人一般和那张地图的等级差不多。城里除外，各种等级的人都会去买东西。</p>
+    <p>你和邪恶联盟的人打起来，队友会一起打，不管谁先动手；没加入战盟的队友也帮你。队伍以外的盟友不会来帮忙。</p>
+    <p>野外打架两边人数相等：你的队伍在这张地图上有几个人，对面就有几个人应战，先是挨打那个人的队友，不够再由附近的人补上。旁边的人不插手，被群攻扫到也不还手；倒下一个，你再打谁，谁才接上。你一个人时就是单挑。</p>
+    <p>你组队时，同一张地图上的电脑玩家也按你队伍的人数组队，大约 10 秒内调整好，凑不满一队的人单走；你一个人时，他们也都单走。盟战、攻城战和活动不受这些规则影响。</p>
+    <p>敌方联盟的名字是红色的，鼠标点上去就能打；周围人多点不准时，按住 Ctrl 会显示所有敌人的名字，也更容易点中。同队、同战盟、同联盟的人互相打不到。</p>
+    <p>队友先挑和你等级最接近的。1 到 400 级都备着电脑玩家：30 个账号，每个账号在 1~50、51~100、101~200、201~300、301~400 级各有一个角色，职业、装备和加点都不同；等级相近的人里总有一个会加血。所以新角色也能马上组到队。他们平时不升级，跟你组队以后才和你一起升。</p>
+    <p>你的每个角色都有自己的固定班底：第一次 <code>/team</code> 叫来的 4 个人，以后优先叫回，跟着这个角色一起升级，不会去别的角色那里。你没带他们、自己先升了级，他们会自己练着追上来，但不会超过你。谁一时来不了，就临时找人顶上。</p>
+    <p>班底在好友列表里能看到：按 <strong>F</strong> 打开，6 级以后能用。想换人就把他从好友里删掉，下次 <code>/team</code> 会补一个新的。班底占掉的位置，系统每小时检查时会补新角色，所以多开几个角色也不缺人。</p>
+    <p>队友升级后自己加点。你回到城里，他们也去找商人：卖东西、修装备、买更好的武器防具、学新技能，然后回到你身边；附近没有合适的商人就在原地办好。买来的装备会强化到 +3 或 +6，以他们穿得上为准。每次回城买一轮，钱不够的部分系统补给他们。所以练级时隔一段时间回一次城，他们就不会落后。他们买完常会在队伍频道说一声买了什么。商人就在旁边时，他们几秒就买完，看不出走动；想看换了什么，对着队友按 Alt+右键，选“查看装备”。</p>
+    <p>2. 去血色城堡就输入 <code>/bc</code>，去恶魔广场就输入 <code>/ds</code>。不用等开放时间，不用门票，也不用 GM 角色；队友几秒内跟进来，大约 1 分钟后开始。想打别的层就加数字，例如 <code>/bc 3</code>。</p>
+    <p>3. 血色城堡的打法：先在桥上杀够怪物，桥尽头的路打开后打破城门，再打碎里面的雕像。队友会一路往前冲，跑在你前面开路；你落后太远（大约 16 格）他们会停下来等你，你冲在前面他们就赶上来。所以你要跟着往前走，别留在入口。雕像里掉出来的大天使武器他们不捡，由你捡起来，交给入口处的大天使就赢了。恶魔广场不用冲，队友一直围在你身边打。</p>
+    <p>4. 你在活动里倒下或者提前离开，队友几秒后也会出来找你，之后可以再进一场。队友倒下会回到城里，等你出来再跟上。</p>
+    <p>原来的入口也能用：恶魔广场在 0、4、8、12、16、20 点开放，找仙踪林的“卡隆”；血色城堡在 1、5、9、13、17、21 点开放，找冰风谷的“大天使的使者”（夏令时期间都晚 1 小时）。入口只开 5 分钟，你自己要带门票、等级要合适，队友不用。赤色要塞不允许组队，进去后小队就解散，出来再输一次 <code>/team</code>。</p>
+    <p>5. 不需要他们了就输入 <code>/team off</code>。你掉线的话，队伍会给你保留 10 分钟。</p>
+  </section>
+
+  <section id="chat" data-static>
+    <h2>电脑玩家聊天</h2>
+    <p>组队以后，你的电脑队友大约每 1 分半在队伍频道聊上两三句，在城里和野外说的不一样。一共 197 段，说完一轮才会重复。至少要有两个电脑队友才聊得起来；没组队时，路过的电脑玩家不闲聊。你在他们聊完 30 秒内接一句话，他们还会回你：开头加 <code>~</code> 发到队伍频道，或者在他们旁边直接说。</p>
+    <p>你进游戏、升级、爆好东西、打倒他们的时候，附近的电脑玩家偶尔也会说一句。想让路过的电脑玩家也闲聊，就在“Bot chat”的设置里关掉“只有队友闲聊”。</p>
+    <p>台词在 <code>server/settings/bot-chat</code> 文件夹的两个文本文件里，每行一段，可以自己加减。嫌吵就在管理后台的 Plugins 页面找到“Bot chat”，点 Deactivate。</p>
+  </section>
+
+  <section id="soccer" data-static>
+    <h2>怎么踢足球</h2>
+    <p>1. 输入 <code>/soccer</code>，或者 <code>/soccer 3</code> 指定每队 3 人。大家直接进足球场，约 10 秒后开球。</p>
+    <p>2. 你们是红队，朝屏幕右上方进攻，那半场的地面是蓝色花纹。攻击球就能踢球，球朝远离你的方向飞：普通攻击 2 格，技能 3 格，碰到墙会弹回来。用直线射出的技能最准，例如极光术、多重箭、三重箭和穿透箭；黑龙波这类向四周打的技能，球往哪飞说不准。</p>
+    <p>3. 电脑玩家也用技能踢球，抢球和防守时会攻击身边的对手，你也可以打他们。被打倒的人在球场上复活，不影响比分。</p>
+    <p>4. 先进 5 球获胜；踢满 5 分钟就看谁进球多，平局时再踢最多 2 分钟，下一球定胜负。</p>
+    <p>5. 结束后所有人回到原来的地方。想提前结束就输入 <code>/soccer off</code>。</p>
+  </section>
+
+  <section id="gm"><h2>GM 命令</h2><div id="gmgroups"></div></section>
+
+  <section id="item" data-static>
+    <h2>用 /item 造装备</h2>
+    <p>物品会掉在你脚边，捡起来就行。完整写法，后面的可以从右往左省略：</p>
+    <p><code>/item 组 编号 [强化] [卓越] [技能] [幸运] [追加] [套装] [套装加成]</code></p>
+    <div class="box"><table>
+      <tr><th>部分</th><th>填什么</th></tr>
+      <tr><td>组、编号</td><td>在下面的<a href="#items">物品编号</a>里查</td></tr>
+      <tr><td>强化</td><td>0 到该物品的上限，装备一般是 15</td></tr>
+      <tr><td>卓越</td><td>把想要的属性对应的数字加起来，全部都要就填 63，一个都不要就填 0</td></tr>
+      <tr><td>技能、幸运</td><td>1 是有，0 是没有。只对本来就支持的物品填 1</td></tr>
+      <tr><td>追加</td><td>0 到 4，数字越大加得越多</td></tr>
+      <tr><td>套装、套装加成</td><td>套装 0 是没有，1 或 2 是两种套装；加成填 1 或 2。只对有套装版本的装备有效</td></tr>
+    </table></div>
+    <h3>卓越属性对应的数字</h3>
+    <div class="box"><table>
+      <tr><th>数字</th><th>武器</th><th>防具和盾</th></tr>
+      <tr><td class="num">1</td><td>杀怪回复魔法</td><td>杀怪金币 +40%</td></tr>
+      <tr><td class="num">2</td><td>杀怪回复生命</td><td>防御成功率 +10%</td></tr>
+      <tr><td class="num">4</td><td>攻击速度 +7</td><td>反射伤害 5%</td></tr>
+      <tr><td class="num">8</td><td>攻击力（或魔法攻击力）+2%</td><td>减少受到的伤害 4%</td></tr>
+      <tr><td class="num">16</td><td>攻击力按等级增加，每 20 级 +1</td><td>最大魔法 +4%</td></tr>
+      <tr><td class="num">32</td><td>卓越一击几率 +10%</td><td>最大生命 +4%</td></tr>
+    </table></div>
+    <h3>例子</h3>
+    <div class="box"><table>
+      <tr><td><code>/item 14 13</code></td><td>一颗祝福宝石</td></tr>
+      <tr><td><code>/item 14 14</code></td><td>一颗灵魂宝石</td></tr>
+      <tr><td><code>/item 0 16 15 63 1 1 4</code></td><td>破坏之剑 +15，全卓越、带技能、带幸运、追加最高</td></tr>
+      <tr><td><code>/item 13 37</code></td><td>炎狼兽的角</td></tr>
+    </table></div>
+  </section>
+
+  <section id="siege" data-static>
+    <h2>怎么打攻城战</h2>
+    <p>1. 随时输入 <code>/siege</code> 攻城，或者 <code>/siege defend</code> 守城，任何角色都行。你还不是盟主的话，会自动当上正义联盟的盟主。你和双方的电脑玩家直接到罗兰峡谷，3 分钟后开打，最多打 30 分钟。</p>
+    <p>2. 你攻城时，50 名电脑盟友打 30 名电脑守军；你守城时是 50 对 50。城堡有三层城门，每层打破一道就能过。攻城时盟友都打同一道门：先打已经受伤的，没有就打离你最近的，所以开打前你站在哪边，他们就打哪边。</p>
+    <p>3. 鼠标直接点敌人就能打，不用按 Ctrl。守城时，城门没破之前只有弓箭手、法师、召唤师这些远程职业够得着门外的敌人，所以他们守在门后，战士站后排、守后面几层和皇冠大厅。</p>
+    <p>4. 被打倒后，在离正在争夺的城门不远的地方复活：攻方跑大约 30 步，守方大约 20 步。第三层打破后，攻方改在门里面复活，跑大约 30 步就到大厅的传送点；守方在门外复活，大约 50 步。从这时起，两边的电脑玩家都直奔大厅：路上顺手打够得着的敌人，但不停下来追。</p>
+    <p>5. 第三层打破后，从里面的传送点进皇冠大厅。盟友会站住两个开关，你站到皇冠旁边累计守住 30 秒就赢，中途死了也不清零。你不去也行：第一次占住两个开关 1 分钟后，盟友会自己去拿。</p>
+    <p>6. 想看还剩多少时间、每层城门的血量和谁占着开关，输入 <code>/siege status</code>。想提前结束就输入 <code>/siege stop</code>，不算输赢。</p>
+    <p>7. 打完后电脑玩家回到原来的地方，你留在峡谷里，自己传送走就行。赢的一方成为城主，守城输了城堡就归对方，再用 <code>/siege</code> 可以打回来。</p>
+    <p class="dim">参考时间（12 月 26 日实测，从开打算起）：攻城约 7 分钟拿下；守城你站着不动的话，大约守 12 分钟。每周六原版的攻城战照旧，它进行时也能用 <code>/siege</code>，只有真的有战盟报名来进攻时才要等它打完。人数和时间可以在后台“插件”的电脑玩家设置里改。</p>
+  </section>
+
+  <section id="maps"><h2>地图编号</h2><p class="dim">GM 传送用编号。普通玩家用“可以传送到”里的名字，等级和金币要够。</p><div class="box"><table id="maptable"></table></div></section>
+
+  <section id="items"><h2>物品编号</h2><p class="dim">造装备时填“组”和“编号”。同名的物品可以看英文名区分。</p><div class="box"><table id="itemtable"></table></div></section>
+
+  <p id="none">没有找到。换个说法试试，或者只输入一两个字。</p>
+  <footer>整理于 2026 年 12 月 24 日。命令、参数、开关状态和编号来自本机服务端的代码和数据库，没有在游戏里逐条实测。</footer>
+</main>
+
+<script type="text/plain" id="mapdata">
+0|勇者大陆|Lorencia|勇者大陆~10~2000
+1|地下城|Dungeon|地下城~30~3000;地下城2~40~3500;地下城3~50~4000
+2|冰风谷|Devias|冰风谷~20~2000;冰风谷2~20~2500;冰风谷3~20~3000;冰风谷4~20~3500
+3|仙踪林|Noria|仙踪林~10~2000
+4|失落之塔|Lost Tower|失落之塔~50~5000;失落之塔2~50~5500;失落之塔3~50~6000;失落之塔4~60~6500;失落之塔5~60~7000;失落之塔6~70~7500;失落之塔7~70~8000
+5|流放地|Exile|
+6|竞技场|Arena|竞技场~50~2000
+7|亚特兰蒂斯|Atlans|亚特兰蒂斯~70~4000;亚特兰蒂斯2~80~4500;亚特兰蒂斯3~90~5000
+8|死亡沙漠|Tarkan|死亡沙漠~140~8000;死亡沙漠2~140~8500
+9|恶魔广场 1;恶魔广场 2;恶魔广场 3;恶魔广场 4|Devil Square 1|
+10|天空之城|Icarus|天空之城~170~10000
+11|血色城堡 1|Blood Castle 1|
+12|血色城堡 2|Blood Castle 2|
+13|血色城堡 3|Blood Castle 3|
+14|血色城堡 4|Blood Castle 4|
+15|血色城堡 5|Blood Castle 5|
+16|血色城堡 6|Blood Castle 6|
+17|血色城堡 7|Blood Castle 7|
+18|赤色要塞 1|Chaos Castle 1|
+19|赤色要塞 2|Chaos Castle 2|
+20|赤色要塞 3|Chaos Castle 3|
+21|赤色要塞 4|Chaos Castle 4|
+22|赤色要塞 5|Chaos Castle 5|
+23|赤色要塞 6|Chaos Castle 6|
+24|卡利玛神庙 1|Kalima 1|
+25|卡利玛神庙 2|Kalima 2|
+26|卡利玛神庙 3|Kalima 3|
+27|卡利玛神庙 4|Kalima 4|
+28|卡利玛神庙 5|Kalima 5|
+29|卡利玛神庙 6|Kalima 6|
+30|罗兰峡谷|Valley of Loren|
+31|魔炼之地|Land_of_Trials|
+32|恶魔广场 5;恶魔广场 6;恶魔广场 7|Devil Square 5|
+33|幽暗森林|Aida|幽暗森林1~150~8500;幽暗森林2~150~8500
+34|狼魂要塞|Crywolf Fortress|狼魂要塞~190~10000
+36|卡利玛神庙 7|Kalima 7|
+37|坎特鲁废墟|Kanturu_I|坎特鲁废墟1~160~9000;坎特鲁废墟2~160~9000;坎特鲁废墟3~160~15000
+38|坎特鲁遗址|Kanturu_III|坎特鲁遗址~230~12000
+39|提炼之塔|Kanturu Event|
+40|未知地图|Silent Map?|
+41|巴卡斯兵营|Barracks of Balgass|
+42|巴卡斯休息室|Balgass Refuge|
+45|幻影寺院 1|Illusion Temple 1|
+46|幻影寺院 2|Illusion Temple 2|
+47|幻影寺院 3|Illusion Temple 3|
+48|幻影寺院 4|Illusion Temple 4|
+49|幻影寺院 5|Illusion Temple 5|
+50|幻影寺院 6|Illusion Temple 6|
+51|幻术园|Elvenland|幻术园~10~2000;幻术园2~10~2500;幻术园3~10~3000
+52|血色城堡 8|Blood Castle 8|
+53|赤色要塞 7|Chaos Castle 7|
+56|安宁池|Swamp Of Calmness|安宁池~400~15000
+57|冰霜之城|LaCleon|冰霜之城~280~15000;冰霜之城~280~15000
+58|孵化魔地|LaCleon Boss|
+62|圣诞村|Santa Village|
+63|囚禁之岛|Vulcanus|囚禁之岛~30~15000
+64|角斗场|Duel Arena|
+65|生魂广场 1|Doppelgaenger 1|
+66|生魂广场 2|Doppelgaenger 2|
+67|生魂广场 3|Doppelgaenger 3|
+68|生魂广场 4|Doppelgaenger 4|
+69|帝国要塞 1|Fortress of Imperial Guardian 1|
+70|帝国要塞 2|Fortress of Imperial Guardian 2|
+71|帝国要塞 3|Fortress of Imperial Guardian 3|
+72|帝国要塞 4|Fortress of Imperial Guardian 4|
+79|罗兰市集|LorenMarket|罗兰市集~200~18000
+80|卡伦特 1|Karutan 1|卡伦特1~170~13000
+81|卡伦特 2|Karutan 2|卡伦特2~170~14000
+</script>
+<script type="text/plain" id="itemdata">
+0|0|波刃剑|Kris|15
+0|1|短剑|Short Sword|15
+0|2|西洋剑|Rapier|15
+0|3|东洋刀|Katache|15
+0|4|暗杀者|Sword of Assassin|15
+0|5|极光刀|Blade|15
+0|6|拉丁剑|Gladius|15
+0|7|偃月刀|Falchion|15
+0|8|巨蛇魔剑|Serpent Sword|15
+0|9|背叛者|Sword of Salamander|15
+0|10|天行者|Light Saber|15
+0|11|传说之剑|Legendary Sword|15
+0|12|太阳之剑|Heliacal Sword|15
+0|13|真红之剑|Double Blade|15
+0|14|雷神之剑|Lighting Sword|15
+0|15|帝王之剑|Giant Sword|15
+0|16|破坏之剑|Sword of Destruction|15
+0|17|屠龙刀|Dark Breaker|15
+0|18|奔雷剑|Thunder Blade|15
+0|19|大天使之剑|Divine Sword of Archangel|15
+0|20|断月之光|Knight Blade|15
+0|21|魔神剑|Dark Reign Blade|15
+0|22|龙骨巨晶剑|Bone Blade|15
+0|23|傲天魔剑|Explosion Blade|15
+0|24|暴风锯齿|Daybreak|15
+0|25|烈火巨刃|Sword Dancer|15
+0|26|虚伪之剑|Flamberge|15
+0|27|杀戮之剑|Sword Breaker|15
+0|28|双子之剑|Imperial Sword|15
+0|31|天雷剑|Rune Blade|15
+0|32|神圣火焰拳刃|Sacred Glove|15
+0|33|暴风毁灭拳刃|Storm Hard Glove|15
+0|34|刀锋拳刃|Piercing Blade Glove|15
+0|35|凤魂之星|Phoenix Soul Star|15
+1|0|短斧|Small Axe|15
+1|1|手斧|Hand Axe|15
+1|2|双刃斧|Double Axe|15
+1|3|飞翔斧|Tomahawk|15
+1|4|精灵之斧|Elven Axe|15
+1|5|战士之斧|Battle Axe|15
+1|6|斗士之斧|Nikkea Axe|15
+1|7|斗神之斧|Larkan Axe|15
+1|8|末日之斧|Crescent Axe|15
+2|0|石槌|Mace|15
+2|1|流星槌|Morning Star|15
+2|2|破坏之槌|Flail|15
+2|3|白金之槌|Great Hammer|15
+2|4|水晶流星|Crystal Morning Star|15
+2|5|玄冰剑|Crystal Sword|15
+2|6|玛雅龙斧|Chaos Dragon Axe|15
+2|7|精灵之槌|Elemental Mace|15
+2|8|战斗权杖|Battle Scepter|15
+2|9|征服权杖|Master Scepter|15
+2|10|圣剑权杖|Great Scepter|15
+2|11|王者权杖|Lord Scepter|15
+2|12|至尊权杖|Great Lord Scepter|15
+2|13|大天使权杖|Divine Scepter of Archangel|15
+2|14|圣尊天使之杖|Soleil Scepter|15
+2|15|弹奏权杖|Shining Scepter|15
+2|16|巨毒之刺|Frost Mace|15
+2|17|独裁权杖|Absolute Scepter|15
+2|18|圣光权杖|Striker Scepter|15
+3|0|黑武士|Light Spear|15
+3|1|鹤嘴矛|Spear|15
+3|2|战矛|Dragon Lance|15
+3|3|双鹤矛|Giant Trident|15
+3|4|巨蛇镰刀|Serpent Spear|15
+3|5|双刃矛|Double Poleaxe|15
+3|6|斧刃矛|Halberd|15
+3|7|巴迪之矛|Berdysh|15
+3|8|帝王镰刀|Great Scythe|15
+3|9|死神镰刀|Bill of Balrog|15
+3|10|青龙刀|Dragon Spear|15
+3|11|铰刀|Brova|15
+4|0|短弓|Short Bow|15
+4|1|长弓|Bow|15
+4|2|精灵之弓|Elven Bow|15
+4|3|巴特之弓|Battle Bow|15
+4|4|黄金之虎|Tiger Bow|15
+4|5|银翼之弓|Silver Bow|15
+4|6|玛雅神弓|Chaos Nature Bow|15
+4|7|弩箭|Bolt|15
+4|8|石弩|Crossbow|15
+4|9|黄金石弩|Golden Crossbow|15
+4|10|火神弩|Arquebus|15
+4|11|巨人弩|Light Crossbow|15
+4|12|诱惑之弩|Serpent Crossbow|15
+4|13|蓝翎弩|Bluewing Crossbow|15
+4|14|温蒂妮|Aquagold Crossbow|15
+4|15|弓箭|Arrows|15
+4|16|圣者之弩|Saint Crossbow|15
+4|17|圣灵之弓|Celestial Bow|15
+4|18|大天使之弓|Divine Crossbow of Archangel|15
+4|19|追月神弩|Great Reign Crossbow|15
+4|20|红羽神弓|Arrow Viper Bow|15
+4|21|紫焰之弓|Sylph Wind Bow|15
+4|22|神羽之弓|Albatross Bow|15
+4|23|傲视魔弓|Stinger Bow|15
+4|24|圣天使之弓|Aileen Bow|15
+5|0|骷髅杖|Skull Staff|15
+5|1|天使杖|Angelic Staff|15
+5|2|毒蛇杖|Serpent Staff|15
+5|3|闪电杖|Thunder Staff|15
+5|4|戈登之杖|Gorgon Staff|15
+5|5|传说之杖|Legendary Staff|15
+5|6|复活之杖|Staff of Resurrection|15
+5|7|玛雅雷杖|Chaos Lightning Staff|15
+5|8|毁灭之杖|Staff of Destruction|15
+5|9|麒麟之杖|Dragon Soul Staff|15
+5|10|大天使之杖|Divine Staff of Archangel|15
+5|11|昆顿之杖|Staff of Kundun|15
+5|12|死神之杖|Grand Viper Staff|15
+5|13|幻月雷杖|Platina Staff|15
+5|14|迷之杖|Mistery Stick|15
+5|15|飓风之杖|Violent Wind Stick|15
+5|16|红翼之杖|Red Wing Stick|15
+5|17|远古之杖|Ancient Stick|15
+5|18|魔灵之杖|Demonic Stick|15
+5|19|风影之杖|Storm Blitz Stick|15
+5|20|恒翼之杖|Eternal Wing Stick|15
+5|21|火龙兽之书|Book of Sahamutt|15
+5|22|异灵之书|Book of Neil|15
+5|23|污灵之书|Book of Lagle|15
+5|30|致命魔杖|Deadly Staff|15
+5|31|魔狱之杖|Imperial Staff|15
+5|33|多彩魔杖|Chromatic Staff|15
+5|34|乌鸦之杖|Raven Stick|15
+5|36|大天使绝对魔杖|Divine Stick of Archangel|15
+6|0|圆盾|Small Shield|15
+6|1|战士之盾|Horn Shield|15
+6|2|风之盾|Kite Shield|15
+6|3|魔法之盾|Elven Shield|15
+6|4|钢铁之盾|Buckler|15
+6|5|龙之盾|Dragon Slayer Shield|15
+6|6|骷髅之盾|Skull Shield|15
+6|7|尖刺之盾|Spiked Shield|15
+6|8|失落之盾|Tower Shield|15
+6|9|远古之盾|Plate Shield|15
+6|10|自由之盾|Big Round Shield|15
+6|11|毒蛇之盾|Serpent Shield|15
+6|12|布朗司|Bronze Shield|15
+6|13|火龙之盾|Dragon Shield|15
+6|14|传说之盾|Legendary Shield|15
+6|15|麒麟之盾|Grand Soul Shield|15
+6|16|精灵之盾|Elemental Shield|15
+6|17|荣誉之盾|Crimson Glory|15
+6|18|火蛇之盾|Salamander Shield|15
+6|19|寒冰之盾|Frost Barrier|15
+6|20|亡魂之盾|Guardian Shield|15
+6|21|十字架之盾|Cross Shield|15
+7|0|青铜盔|Bronze Helm|15
+7|1|龙王之盔|Dragon Helm|15
+7|2|革盔|Pad Helm|15
+7|3|传说之盔|Legendary Helm|15
+7|4|骷髅之盔|Bone Helm|15
+7|5|皮盔|Leather Helm|15
+7|6|翡翠盔|Scale Helm|15
+7|7|魔王之盔|Sphinx Mask|15
+7|8|黄金盔|Brass Helm|15
+7|9|白金盔|Plate Helm|15
+7|10|藤盔|Vine Helm|15
+7|11|天蚕之盔|Silk Helm|15
+7|12|风之盔|Wind Helm|15
+7|13|精灵之盔|Spirit Helm|15
+7|14|女神之盔|Guardian Helm|15
+7|16|黑龙王之盔|Black Dragon Helm|15
+7|17|黑凤凰之盔|Dark Phoenix Helm|15
+7|18|火麒麟之盔|Grand Soul Helm|15
+7|19|圣灵之盔|Divine Helm|15
+7|21|龙炎之盔|Great Dragon Helm|15
+7|22|黑炎之盔|Dark Soul Helm|15
+7|24|红羽之盔|Red Spirit Helm|15
+7|25|圣元之盔|Light Plate Mask|15
+7|26|圣魂之盔|Adamantine Mask|15
+7|27|神圣之盔|Dark Steel Mask|15
+7|28|至尊之盔|Dark Master Mask|15
+7|29|暗黑斗神之盔|Dragon Knight Helm|15
+7|30|法魂玄灵之盔|Venom Mist Helm|15
+7|31|紫灵之盔|Sylphid Ray Helm|15
+7|33|宙斯之盔|Sunlight Mask|15
+7|34|暴风之盔|Ashcrow Helm|15
+7|35|幻月之盔|Eclipse Helm|15
+7|36|碧影之盔|Iris Helm|15
+7|38|圣光之盔|Glorious Mask|15
+7|39|飓风之盔|Mistery Helm|15
+7|40|红翼之盔|Red Wing Helm|15
+7|41|远古之盔|Ancient Helm|15
+7|42|魔灵之盔|Black Rose Helm|15
+7|43|风影之盔|Aura Helm|15
+7|44|恒翼之盔|Lilium Helm|15
+7|45|泰坦之盔|Titan Helm|15
+7|46|勇气之盔|Brave Helm|15
+7|49|恐惧之盔|Seraphim Helm|15
+7|50|灵光之盔|Faith Helm|15
+7|51|霸王之盔|Paewang Mask|15
+7|52|冥王之盔|Hades Helm|15
+7|59|神圣火焰之盔|Sacred Helm|15
+7|60|暴风毁灭之盔|Storm Hard Helm|15
+7|61|刀锋之盔|Piercing Helm|15
+7|62|翡翠盔|Scale Helm|0
+7|63|天蚕之盔|Silk Helm|0
+7|64|魔王之盔|Sphinx Helm|0
+7|65|飓风之盔|Violent Wind Helm|0
+7|66|圣魂之盔|Adamantine Mask|0
+7|67|龙王之盔|Dragon Helm|0
+7|68|女神之盔|Guardian Helm|0
+7|69|传说之盔|Legendary Helm|0
+7|70|红翼之盔|Red Wing Helm|0
+7|72|暴风扎哈德之盔|Storm Jahad Helm|0
+7|73|凤魂之盔|Phoenix Soul Helmet|15
+8|0|青铜铠|Bronze Armor|15
+8|1|龙王之铠|Dragon Armor|15
+8|2|革铠|Pad Armor|15
+8|3|传说之铠|Legendary Armor|15
+8|4|骷髅铠|Bone Armor|15
+8|5|皮铠|Leather Armor|15
+8|6|翡翠铠|Scale Armor|15
+8|7|魔王铠|Sphinx Armor|15
+8|8|黄金铠|Brass Armor|15
+8|9|白金铠|Plate Armor|15
+8|10|藤铠|Vine Armor|15
+8|11|天蚕铠|Silk Armor|15
+8|12|风之铠|Wind Armor|15
+8|13|精灵之铠|Spirit Armor|15
+8|14|女神之铠|Guardian Armor|15
+8|15|亚特兰蒂斯之铠|Storm Crow Armor|15
+8|16|黑龙王铠|Black Dragon Armor|15
+8|17|黑凤凰之铠|Dark Phoenix Armor|15
+8|18|火麒麟之铠|Grand Soul Armor|15
+8|19|圣灵之铠|Divine Armor|15
+8|20|奔雷之铠|Thunder Hawk Armor|15
+8|21|龙炎之铠|Great Dragon Armor|15
+8|22|黑炎之铠|Dark Soul Armor|15
+8|23|魔神之铠|Hurricane Armor|15
+8|24|红羽之铠|Red Sprit Armor|15
+8|25|圣元之铠|Light Plate Armor|15
+8|26|圣魂之铠|Adamantine Armor|15
+8|27|神圣之铠|Dark Steel Armor|15
+8|28|至尊之铠|Dark Master Armor|15
+8|29|暗黑斗神之铠|Dragon Knight Armor|15
+8|30|法魂玄灵之铠|Venom Mist Armor|15
+8|31|紫灵之铠|Sylphid Ray Armor|15
+8|32|天魔斗神之铠|Volcano Armor|15
+8|33|宙斯之铠|Sunlight Armor|15
+8|34|暴风之铠|Ashcrow Armor|15
+8|35|幻月之铠|Eclipse Armor|15
+8|36|碧影之铠|Iris Armor|15
+8|37|烈火之铠|Valiant Armor|15
+8|38|圣光之铠|Glorious Armor|15
+8|39|飓风之铠|Mistery Armor|15
+8|40|红翼之铠|Red Wing Armor|15
+8|41|远古之铠|Ancient Armor|15
+8|42|魔灵之铠|Black Rose Armor|15
+8|43|风影之铠|Aura Armor|15
+8|44|恒翼之铠|Lilium Armor|15
+8|45|泰坦之铠|Titan Armor|15
+8|46|勇气之铠|Brave Armor|15
+8|47|巨石之铠|Phantom Armor|15
+8|48|破灭之铠|Destroy Armor|15
+8|49|恐惧之铠|Seraphim Armor|15
+8|50|灵光之铠|Faith Armor|15
+8|51|霸王之铠|Paewang Armor|15
+8|52|冥王之铠|Hades Armor|15
+8|59|神圣火焰之铠|Sacred Armor|15
+8|60|暴风毁灭之铠|Storm Hard Armor|15
+8|61|刀锋之铠|Piercing Armor|15
+8|62|翡翠铠|Scale Armor|0
+8|63|天蚕铠|Silk Armor|0
+8|64|魔王铠|Sphinx Armor|0
+8|65|飓风之铠|Violent Wind Armor|0
+8|66|圣魂之铠|Adamantine Armor|0
+8|67|龙王之铠|Dragon Armor|0
+8|68|女神之铠|Guardian Armor|0
+8|69|传说之铠|Legendary Armor|0
+8|70|红翼之铠|Red Wing Armor|0
+8|71|亚特兰蒂斯之铠|Atlans Armor|0
+8|72|暴风扎哈德之铠|Storm Jahad Armor|0
+8|73|凤魂之铠|Phoenix Soul Armor|15
+9|0|青铜护腿|Bronze Pants|15
+9|1|龙王护腿|Dragon Pants|15
+9|2|革护腿|Pad Pants|15
+9|3|传说护腿|Legendary Pants|15
+9|4|骷髅护腿|Bone Pants|15
+9|5|皮护腿|Leather Pants|15
+9|6|翡翠护腿|Scale Pants|15
+9|7|魔王护腿|Sphinx Pants|15
+9|8|黄金护腿|Brass Pants|15
+9|9|白金护腿|Plate Pants|15
+9|10|藤护腿|Vine Pants|15
+9|11|天蚕护腿|Silk Pants|15
+9|12|风之护腿|Wind Pants|15
+9|13|精灵之护腿|Spirit Pants|15
+9|14|女神护腿|Guardian Pants|15
+9|15|亚特兰蒂斯之护腿|Storm Crow Pants|15
+9|16|黑龙王护腿|Black Dragon Pants|15
+9|17|黑凤凰护腿|Dark Phoenix Pants|15
+9|18|火麒麟护腿|Grand Soul Pants|15
+9|19|圣灵护腿|Divine Pants|15
+9|20|奔雷护腿|Thunder Hawk Pants|15
+9|21|龙炎护腿|Great Dragon Pants|15
+9|22|黑炎护腿|Dark Soul Pants|15
+9|23|魔神护腿|Hurricane Pants|15
+9|24|红羽护腿|Red Spirit Pants|15
+9|25|圣元护腿|Light Plate Pants|15
+9|26|圣魂护腿|Adamantine Pants|15
+9|27|神圣护腿|Dark Steel Pants|15
+9|28|至尊护腿|Dark Master Pants|15
+9|29|暗黑斗神护腿|Dragon Knight Pants|15
+9|30|法魂玄灵护腿|Venom Mist Pants|15
+9|31|紫灵护腿|Sylphid Ray Pants|15
+9|32|天魔斗神护腿|Volcano Pants|15
+9|33|宙斯护腿|Sunlight Pants|15
+9|34|暴风护腿|Ashcrow Pants|15
+9|35|幻月护腿|Eclipse Pants|15
+9|36|碧影护腿|Iris Pants|15
+9|37|烈火护腿|Valiant Pants|15
+9|38|圣光护腿|Glorious Pants|15
+9|39|飓风之护腿|Mistery Pants|15
+9|40|红翼之护腿|Red Wing Pants|15
+9|41|远古之护腿|Ancient Pants|15
+9|42|魔灵护腿|Black Rose Pants|15
+9|43|风影护腿|Aura Pants|15
+9|44|恒翼护腿|Lilium Pants|15
+9|45|泰坦之护腿|Titan Pants|15
+9|46|勇气之护腿|Brave Pants|15
+9|47|巨石之护腿|Phantom Pants|15
+9|48|破灭之护腿|Destroy Pants|15
+9|49|恐惧之护腿|Seraphim Pants|15
+9|50|灵光之护腿|Faith Pants|15
+9|51|霸王之护腿|Paewang Pants|15
+9|52|冥王之护腿|Hades Pants|15
+9|59|神圣火焰护腿|Sacred Pants|15
+9|60|暴风毁灭护腿|Storm Hard Pants|15
+9|61|刀锋护腿|Piercing Pants|15
+9|62|翡翠护腿|Scale Pants|0
+9|63|天蚕护腿|Silk Pants|0
+9|64|魔王护腿|Sphinx Pants|0
+9|65|飓风之护腿|Violent Wind Pants|0
+9|66|圣魂护腿|Adamantine Pants|0
+9|67|龙王护腿|Dragon Pants|0
+9|68|女神护腿|Guardian Pants|0
+9|69|传说护腿|Legendary Pants|0
+9|70|红翼之护腿|Red Wing Pants|0
+9|71|亚特兰蒂斯之护腿|Atlans Pants|0
+9|72|暴风扎哈德之护腿|Storm Jahad Pants|0
+9|73|凤魂护腿|Phoenix Soul Pants|15
+10|0|青铜护手|Bronze Gloves|15
+10|1|龙王护手|Dragon Gloves|15
+10|2|革护手|Pad Gloves|15
+10|3|传说护手|Legendary Gloves|15
+10|4|骷髅护手|Bone Gloves|15
+10|5|皮护手|Leather Gloves|15
+10|6|翡翠护手|Scale Gloves|15
+10|7|魔王护手|Sphinx Gloves|15
+10|8|黄金护手|Brass Gloves|15
+10|9|白金护手|Plate Gloves|15
+10|10|藤护手|Vine Gloves|15
+10|11|天蚕护手|Silk Gloves|15
+10|12|风之护手|Wind Gloves|15
+10|13|精灵之护手|Spirit Gloves|15
+10|14|女神护手|Guardian Gloves|15
+10|15|亚特兰蒂斯之护手|Storm Crow Gloves|15
+10|16|黑龙王护手|Black Dragon Gloves|15
+10|17|黑凤凰护手|Dark Phoenix Gloves|15
+10|18|火麒麟护手|Grand Soul Gloves|15
+10|19|圣灵护手|Divine Gloves|15
+10|20|奔雷护手|Thunder Hawk Gloves|15
+10|21|龙炎护手|Great Dragon Gloves|15
+10|22|黑炎护手|Dark Soul Gloves|15
+10|23|魔神护手|Hurricane Gloves|15
+10|24|红羽护手|Red Spirit Gloves|15
+10|25|圣元护手|Light Plate Gloves|15
+10|26|圣魂护手|Adamantine Gloves|15
+10|27|神圣护手|Dark Steel Gloves|15
+10|28|至尊护手|Dark Master Gloves|15
+10|29|暗黑斗神护手|Dragon Knight Gloves|15
+10|30|法魂玄灵护手|Venom Mist Gloves|15
+10|31|紫灵护手|Sylphid Ray Gloves|15
+10|32|天魔斗神护手|Volcano Gloves|15
+10|33|宙斯护手|Sunlight Gloves|15
+10|34|暴风护手|Ashcrow Gloves|15
+10|35|幻月护手|Eclipse Gloves|15
+10|36|碧影护手|Iris Gloves|15
+10|37|烈火护手|Valiant Gloves|15
+10|38|圣光护手|Glorious Gloves|15
+10|39|飓风之护手|Mistery Gloves|15
+10|40|红翼之护手|Red Wing Gloves|15
+10|41|远古之护手|Ancient Gloves|15
+10|42|魔灵之护手|Black Rose Gloves|15
+10|43|风影护手|Aura Gloves|15
+10|44|恒翼护手|Lilium Gloves|15
+10|45|泰坦之护手|Titan Gloves|15
+10|46|勇气之护手|Brave Gloves|15
+10|47|巨石之护手|Phantom Gloves|15
+10|48|破灭之护手|Destroy Gloves|15
+10|49|恐惧之护手|Seraphim Gloves|15
+10|50|灵光之护手|Faith Gloves|15
+10|51|霸王之护手|Paewang Gloves|15
+10|52|冥王之护手|Hades Gloves|15
+10|62|翡翠护手|Scale Gloves|0
+10|63|天蚕护手|Silk Gloves|0
+10|64|魔王护手|Sphinx Gloves|0
+10|65|飓风之护手|Violent Wind Gloves|0
+10|66|圣魂护手|Adamantine Gloves|0
+10|67|龙王护手|Dragon Gloves|0
+10|68|女神护手|Guardian Gloves|0
+10|69|传说护手|Legendary Gloves|0
+10|70|红翼之护手|Red Wing Gloves|0
+10|71|亚特兰蒂斯之护手|Atlans Gloves|0
+11|0|青铜靴|Bronze Boots|15
+11|1|龙王之靴|Dragon Boots|15
+11|2|革靴|Pad Boots|15
+11|3|传说之靴|Legendary Boots|15
+11|4|骷髅靴|Bone Boots|15
+11|5|皮靴|Leather Boots|15
+11|6|翡翠靴|Scale Boots|15
+11|7|魔王靴|Sphinx Boots|15
+11|8|黄金靴|Brass Boots|15
+11|9|白金靴|Plate Boots|15
+11|10|藤靴|Vine Boots|15
+11|11|天蚕之靴|Silk Boots|15
+11|12|风之靴|Wind Boots|15
+11|13|精灵之靴|Spirit Boots|15
+11|14|女神之靴|Guardian Boots|15
+11|15|亚特兰蒂斯之靴|Storm Crow Boots|15
+11|16|黑龙王之靴|Black Dragon Boots|15
+11|17|黑凤凰之靴|Dark Phoenix Boots|15
+11|18|火麒麟靴|Grand Soul Boots|15
+11|19|圣灵之靴|Divine Boots|15
+11|20|奔雷之靴|Thunder Hawk Boots|15
+11|21|龙炎之靴|Great Dragon Boots|15
+11|22|黑炎之靴|Dark Soul Boots|15
+11|23|魔神之靴|Hurricane Boots|15
+11|24|红羽之靴|Red Spirit Boots|15
+11|25|圣元之靴|Light Plate Boots|15
+11|26|圣魂之靴|Adamantine Boots|15
+11|27|神圣之靴|Dark Steel Boots|15
+11|28|至尊之靴|Dark Master Boots|15
+11|29|暗黑斗神之靴|Dragon Knight Boots|15
+11|30|法魂玄灵之靴|Venom Mist Boots|15
+11|31|紫灵之靴|Sylphid Ray Boots|15
+11|32|天魔斗神之靴|Volcano Boots|15
+11|33|宙斯之靴|Sunlight Boots|15
+11|34|暴风之靴|Ashcrow Boots|15
+11|35|幻月之靴|Eclipse Boots|15
+11|36|碧影之靴|Iris Boots|15
+11|37|烈火之靴|Valiant Boots|15
+11|38|圣光之靴|Glorious Boots|15
+11|39|飓风之靴|Mistery Boots|15
+11|40|红翼之靴|Red Wing Boots|15
+11|41|远古之靴|Ancient Boots|15
+11|42|魔灵之靴|Black Rose Boots|15
+11|43|风影之靴|Aura Boots|15
+11|44|恒翼之靴|Lilium Boots|15
+11|45|泰坦之靴|Titan Boots|15
+11|46|勇气之靴|Brave Boots|15
+11|47|巨石之靴|Phantom Boots|15
+11|48|破灭之靴|Destroy Boots|15
+11|49|恐惧之靴|Seraphim Boots|15
+11|50|灵光之靴|Faith Boots|15
+11|51|霸王之靴|Phaewang Boots|15
+11|52|冥王之靴|Hades Boots|15
+11|59|神圣火焰之靴|Sacred Boots|15
+11|60|暴风毁灭之靴|Storm Hard Boots|15
+11|61|刀锋之靴|Piercing Boots|15
+11|62|翡翠靴|Scale Boots|0
+11|63|天蚕之靴|Silk Boots|0
+11|64|魔王靴|Sphinx Boots|0
+11|65|飓风之靴|Violent Wind Boots|0
+11|66|圣魂之靴|Adamantine Boots|0
+11|67|龙王之靴|Dragon Boots|0
+11|68|女神之靴|Guardian Boots|0
+11|69|传说之靴|Legendary Boots|0
+11|70|红翼之靴|Red Wing Boots|0
+11|71|亚特兰蒂斯之靴|Atlans Boots|0
+11|72|暴风扎哈德之靴|Storm Jahad Boots|0
+11|73|凤魂之靴|Phoenix Soul Boots|15
+12|0|精灵翅膀|Wings of Elf|15
+12|1|天使翅膀|Wings of Heaven|15
+12|2|恶魔翅膀|Wings of Satan|15
+12|3|圣灵之翼|Wings of Spirits|15
+12|4|魔魂之翼|Wings of Soul|15
+12|5|飞龙之翼|Wings of Dragon|15
+12|6|暗黑之翼|Wings of Darkness|15
+12|7|玄月斩之石|Orb of Twisting Slash|0
+12|8|治疗之石|Orb of Healing|0
+12|9|防御之石|Orb of Greater Defense|0
+12|10|攻击之石|Orb of Greater Damage|0
+12|11|召唤魔石|Orb of Summoning|6
+12|12|霹雳回旋斩之石|Orb of Rageful Blow|0
+12|13|钻云枪之石|Orb of Impale|0
+12|14|生命之光之石|Orb of Greater Fortitude|0
+12|15|玛雅之石|Jewel of Chaos|0
+12|16|玄月斩之石|Orb of Fire Slash|0
+12|17|穿透箭之石|Orb of Penetration|0
+12|18|冰封箭之石|Orb of Ice Arrow|0
+12|19|袭风刺之石|Orb of Death Stab|0
+12|21|星云火链卷轴|Scroll of FireBurst|0
+12|22|星云召唤卷轴|Scroll of Summon|0
+12|23|致命圣印卷轴|Scroll of Critical Damage|0
+12|24|圣极光卷轴|Scroll of Electric Spark|0
+12|30|祝福宝石组合|Packed Jewel of Bless|2
+12|31|灵魂宝石组合|Packed Jewel of Soul|2
+12|32|红色圣诞箱|Red Ribbon Box|0
+12|33|绿色圣诞箱|Green Ribbon Box|0
+12|34|蓝色圣诞箱|Blue Ribbon Box|0
+12|35|火舞旋风卷轴|Scroll of Fire Scream|0
+12|36|暴风之翼|Wing of Storm|15
+12|37|时空之翼|Wing of Eternal|15
+12|38|幻影之翼|Wing of Illusion|15
+12|39|破灭之翼|Wing of Ruin|15
+12|40|帝王披风|Cape of Emperor|15
+12|41|灾难之翼|Wings of Curse|15
+12|42|绝望之翼|Wings of Despair|15
+12|43|次元之翼|Wing of Dimension|15
+12|44|破坏一击之石|Crystal of Destruction|0
+12|45|五重箭之石|Crystal of Multi-Shot|0
+12|46|防护值恢复之石|Crystal of Recovery|0
+12|47|火剑袭之石|Crystal of Flame Strike|0
+12|48|黑暗之力卷轴|Scroll of Chaotic Diseier|0
+12|49|武者披风|Cape of Fighter|15
+12|50|斗皇披风|Cape of Overrule|15
+12|60|荧之石（火）|Seed (Fire)|5
+12|61|荧之石（水）|Seed (Water)|4
+12|62|荧之石（冰）|Seed (Ice)|4
+12|63|荧之石（风）|Seed (Wind)|5
+12|64|荧之石（雷）|Seed (Lightning)|3
+12|65|荧之石（土）|Seed (Earth)|0
+12|70|光之石（1阶）|Sphere (Mono)|0
+12|71|光之石（2阶）|Sphere (Di)|0
+12|72|光之石（3阶）|Sphere (Tri)|0
+12|73|光之石（4阶）|Sphere (4)|0
+12|74|光之石（5阶）|Sphere (5)|0
+12|100|荧光宝石（火，1阶）|Seed Sphere (Fire) (1)|5
+12|101|荧光宝石（水，1阶）|Seed Sphere (Water) (1)|4
+12|102|荧光宝石（冰，1阶）|Seed Sphere (Ice) (1)|4
+12|103|荧光宝石（风，1阶）|Seed Sphere (Wind) (1)|5
+12|104|荧光宝石（雷，1阶）|Seed Sphere (Lightning) (1)|3
+12|105|荧光宝石（土，1阶）|Seed Sphere (Earth) (1)|0
+12|106|荧光宝石（火，2阶）|Seed Sphere (Fire) (2)|5
+12|107|荧光宝石（水，2阶）|Seed Sphere (Water) (2)|4
+12|108|荧光宝石（冰，2阶）|Seed Sphere (Ice) (2)|4
+12|109|荧光宝石（风，2阶）|Seed Sphere (Wind) (2)|5
+12|110|荧光宝石（雷，2阶）|Seed Sphere (Lightning) (2)|3
+12|111|荧光宝石（土，2阶）|Seed Sphere (Earth) (2)|0
+12|112|荧光宝石（火，3阶）|Seed Sphere (Fire) (3)|5
+12|113|荧光宝石（水，3阶）|Seed Sphere (Water) (3)|4
+12|114|荧光宝石（冰，3阶）|Seed Sphere (Ice) (3)|4
+12|115|荧光宝石（风，3阶）|Seed Sphere (Wind) (3)|5
+12|116|荧光宝石（雷，3阶）|Seed Sphere (Lightning) (3)|3
+12|117|荧光宝石（土，3阶）|Seed Sphere (Earth) (3)|0
+12|118|荧光宝石（火，4阶）|Seed Sphere (Fire) (4)|5
+12|119|荧光宝石（水，4阶）|Seed Sphere (Water) (4)|4
+12|120|荧光宝石（冰，4阶）|Seed Sphere (Ice) (4)|4
+12|121|荧光宝石（风，4阶）|Seed Sphere (Wind) (4)|5
+12|122|荧光宝石（雷，4阶）|Seed Sphere (Lightning) (4)|3
+12|123|荧光宝石（土，4阶）|Seed Sphere (Earth) (4)|0
+12|124|荧光宝石（火，5阶）|Seed Sphere (Fire) (5)|5
+12|125|荧光宝石（水，5阶）|Seed Sphere (Water) (5)|4
+12|126|荧光宝石（冰，5阶）|Seed Sphere (Ice) (5)|4
+12|127|荧光宝石（风，5阶）|Seed Sphere (Wind) (5)|5
+12|128|荧光宝石（雷，5阶）|Seed Sphere (Lightning) (5)|3
+12|129|荧光宝石（土，5阶）|Seed Sphere (Earth) (5)|0
+12|130|小王者披风|Small Cape of Lord|15
+12|131|小灾难之翼|Small Wing of Curse|15
+12|132|小精灵之翼|Small Wings of Elf|15
+12|133|小天使之翼|Small Wings of Heaven|15
+12|134|小恶魔之翼|Small Wings of Satan|15
+12|135|小武者披风|Little Warrior's Cloak|15
+12|136|生命宝石组合|Packed Jewel of Life|2
+12|137|创造宝石组合|Packed Jewel of Creation|2
+12|138|守护宝石组合|Packed Jewel of Guardian|2
+12|139|再生原石组合|Packed Gemstone|2
+12|140|再生宝石组合|Packed Jewel of Harmony|2
+12|141|玛雅之石组合|Packed Jewel of Chaos|2
+12|142|低级进化宝石组合|Packed Lower refine stone|2
+12|143|高级进化宝石组合|Packed Higher refine stone|2
+13|0|守护天使|Guardian Angel|0
+13|1|小恶魔|Imp|0
+13|2|兽角|Horn of Uniria|0
+13|3|彩云兽|Horn of Dinorant|0
+13|4|黑王马|Dark Horse|50
+13|5|天鹰|Dark Raven|50
+13|8|冰之指环|Ring of Ice|4
+13|9|毒之指环|Ring of Poison|4
+13|10|变身指环|Transformation Ring|5
+13|11|生命之石|Life Stone|0
+13|12|雷之项链|Pendant of Lighting|4
+13|13|火之项链|Pendant of Fire|4
+13|14|洛克之羽|Loch's Feather|1
+13|15|果实|Fruits|4
+13|16|血灵之书|Scroll of Archangel|8
+13|17|血灵之骷|Blood Bone|8
+13|18|透明披风|Invisibility Cloak|8
+13|19|大天使武器|Weapon of Archangel|0
+13|20|战士指环|Wizard's Ring|2
+13|21|火之指环|Ring of Fire|4
+13|22|地之指环|Ring of Earth|4
+13|23|风之指环|Ring of Wind|4
+13|24|魔法戒指|Ring of Magic|4
+13|25|冰之项链|Pendant of Ice|4
+13|26|风之项链|Pendant of Wind|4
+13|27|水之项链|Pendant of Water|4
+13|28|紫晶项链|Pendant of Ability|4
+13|29|卫兵铠甲|Armor of Guardsman|0
+13|30|王者披风|Cape of Lord|15
+13|31|宠物灵魂|Spirit|1
+13|32|破烂的铠甲片|Splinter of Armor|0
+13|33|女神的智慧|Bless of Guardian|0
+13|34|猛兽的脚甲|Claw of Beast|0
+13|35|碎角片|Fragment of Horn|0
+13|36|折断的角|Broken Horn|0
+13|37|炎狼兽的角|Horn of Fenrir|0
+13|38|悬石|Moonstone Pendant|4
+13|39|骷髅战士变身指环|Elite Skeleton Transformation Ring|0
+13|40|南瓜变身指环|Jack O'lantern Transformation Ring|0
+13|41|圣诞变身指环|Christmas Transformation Ring|0
+13|42|GM变身指环|Game Master Transformation Ring|0
+13|43|晋升之印|Seal of Ascension|0
+13|44|财富之印|Seal of Wealth|0
+13|45|维持之印|Seal of Sustenance|0
+13|46|恶魔广场自由入场券|Devil Square Ticket|0
+13|47|血色城堡自由入场券|Blood Castle Ticket|0
+13|48|卡利玛门票|Kalima Ticket|0
+13|49|旧卷纸|Old Scroll|6
+13|50|幻影教药水|Illusion Sorcerer Covenant|6
+13|51|血的卷纸|Scroll of Blood|6
+13|52|神鹰火种|Flame of Condor|1
+13|53|神鹰之羽|Feather of Condor|1
+13|54|力量重置果实|Reset Fruit (Strength)|0
+13|55|敏捷重置果实|Reset Fruit (Agility)|0
+13|56|体力重置果实|Reset Fruit (Vitality)|0
+13|57|智力重置果实|Reset Fruit (Energy)|0
+13|58|统率重置果实|Reset Fruit (Command)|0
+13|61|幻影寺院自由入场券|Illusion Temple Ticket|0
+13|62|治愈之印|Seal of Healing|0
+13|63|神圣之印|Seal of Divinity|0
+13|64|恶魔|Demon|0
+13|65|守护精灵|Spirit of Guardian|0
+13|66|圣诞村邀请函|Invitation to Santa Village|0
+13|67|鲁道夫|Pet Rudolf|0
+13|68|雪人变身指环|Snowman Transformation Ring|0
+13|69|复活护身符|Talisman of Resurrection|0
+13|70|机动护身符|Talisman of Mobility|0
+13|71|剑/锤/矛|Sword/Mace/Spear|0
+13|72|法杖|Staff|0
+13|73|弓/弩|Bow/Crossbow|0
+13|74|权杖|Scepter|0
+13|75|短杖|Stick|0
+13|76|熊猫变身指环|Panda Transformation Ring|0
+13|80|熊猫|Pet Panda|0
+13|81|守护护身符|Talisman of Guardian|0
+13|82|物品保护护身符|Talisman of Item Protection|0
+13|93|大师晋升之印|Master Seal of Ascension|0
+13|94|大师财富之印|Master Seal of Wealth|0
+13|95|角斗士的荣耀|Gladiator's Honor|0
+13|104|最大AG提升光环|Max AG Boost Aura|0
+13|105|最大SD提升光环|Max SD Boost Aura|0
+13|106|独角兽|Pet Unicorn|0
+13|107|巫师致命指环|Lethal Wizard's Ring|0
+13|109|蓝宝石指环|Sapphire Ring|0
+13|110|红宝石指环|Ruby Ring|0
+13|111|黄宝石指环|Topaz Ring|0
+13|112|紫水晶指环|Amethyst Ring|0
+13|113|红宝石项链|Ruby Necklace|0
+13|114|绿宝石项链|Emerald Necklace|0
+13|115|蓝宝石项链|Sapphire Necklace|0
+13|116|财富之印|Seal of Wealth|0
+13|121|赤色要塞自由入场券|Open Access Ticket to Chaos Castle|0
+13|122|骨架变身指环|Skeleton Transformation Ring|0
+13|123|幼龙骨架|Pet Skeleton|0
+13|125|生魂广场自由入场券|Doppelganger Free Ticket|0
+13|128|鹰雕像|Hawk Figurine|0
+13|129|山羊雕像|Goat Figurine|0
+13|130|橡树护符|Oak Charm|0
+13|131|枫树护符|Maple Charm|0
+13|132|黄金橡树护符|Golden Oak Charm|0
+13|133|黄金枫树护符|Golden Maple Charm|0
+13|134|破旧的马蹄铁|Worn Horseshoe|0
+13|135|一阶幸运铠甲券|1st Lucky Armor Ticket|0
+13|136|一阶幸运护腿券|1st Lucky Pants Ticket|0
+13|137|一阶幸运头盔券|1st Lucky Helm Ticket|0
+13|138|一阶幸运护手券|1st Lucky Gloves Ticket|0
+13|139|一阶幸运靴子券|1st Lucky Boots Ticket|0
+13|140|二阶幸运铠甲券|2nd Lucky Armor Ticket|0
+13|141|二阶幸运护腿券|2nd Lucky Pants Ticket|0
+13|142|二阶幸运头盔券|2nd Lucky Helm Ticket|0
+13|143|二阶幸运护手券|2nd Lucky Gloves Ticket|0
+13|144|二阶幸运靴子券|2nd Lucky Boots Ticket|0
+14|0|苹果|Apple|1
+14|1|小瓶治疗药水|Small Healing Potion|1
+14|2|中瓶治疗药水|Medium Healing Potion|1
+14|3|大瓶治疗药水|Large Healing Potion|1
+14|4|小瓶魔力药水|Small Mana Potion|1
+14|5|中瓶魔力药水|Medium Mana Potion|1
+14|6|大瓶魔力药水|Large Mana Potion|1
+14|7|祝福药水;灵魂药水|Potion of Bless;Potion of Soul|1
+14|8|解毒剂|Antidote|0
+14|9|酒|Ale|0
+14|10|回城卷轴|Town Portal Scroll|0
+14|11|幸运宝箱|Box of Luck|15
+14|13|祝福宝石|Jewel of Bless|0
+14|14|灵魂宝石|Jewel of Soul|0
+14|16|生命宝石|Jewel of Life|0
+14|17|恶魔之眼|Devil's Eye|7
+14|18|恶魔之钥|Devil's Key|7
+14|19|恶魔广场入场券|Devil's Invitation|7
+14|21|蕾娜|Rena|3
+14|22|创造宝石|Jewel of Creation|0
+14|23|帝王之书;荣誉戒指|Scroll of Emperor;Ring of Honor|1
+14|24|断魂之剑;暗黑之石|Broken Sword;Dark Stone|1
+14|25|精灵之泪|Tear of Elf|0
+14|26|先知之魂|Soul Shard of Wizard|0
+14|28|失落地图|Lost Map|7
+14|29|昆顿印记|Symbol of Kundun|7
+14|31|守护宝石|Jewel of Guardian|0
+14|32|粉色巧克力盒|Pink Chocolate Box|0
+14|33|红色巧克力盒|Red Chocolate Box|0
+14|34|蓝色巧克力盒|Blue Chocolate Box|0
+14|35|SD恢复药水（小）|Small Shield Potion|0
+14|36|SD恢复药水（中）|Medium Shield Potion|0
+14|37|SD恢复药水（大）|Large Shield Potion|0
+14|38|小瓶复合药水|Small Complex Potion|0
+14|39|中瓶复合药水|Medium Complex Potion|0
+14|40|大瓶复合药水|Large Complex Potion|0
+14|41|再生原石|Gemstone|0
+14|42|再生宝石|Jewel of Harmony|0
+14|43|低级进化宝石|Lower refine stone|0
+14|44|高级进化宝石|Higher refine stone|0
+14|45|幸运南瓜|Pumpkin of Luck|0
+14|46|南瓜灯的祝福|Jack O'Lantern Blessings|0
+14|47|南瓜灯的愤怒|Jack O'Lantern Wrath|0
+14|48|南瓜灯的呐喊|Jack O'Lantern Cry|0
+14|49|南瓜灯的食物|Jack O'Lantern Food|0
+14|50|南瓜灯的饮料|Jack O'Lantern Drink|0
+14|51|圣诞之星|Christmas Star|0
+14|52|GM礼物宝箱|GM Gift|0
+14|53|幸运符咒|Talisman of Luck|0
+14|63|烟花|Firecracker|0
+14|64|诅咒城堡之水|Cursed Castle Water|0
+14|65|天魔菲尼斯的火种|Flame of Death Beam Knight|0
+14|66|炽炎魔的角|Horn of Hell Maine|0
+14|67|丛林召唤者的羽毛|Feather of Dark Phoenix|0
+14|68|深渊之眼|Eye of Abyssal|0
+14|70|精华治疗药水|Elite Healing Potion|0
+14|71|精华魔力药水|Elite Mana Potion|0
+14|72|迅捷卷轴|Scroll of Quickness|0
+14|73|防御卷轴|Scroll of Defense|0
+14|74|愤怒卷轴|Scroll of Wrath|0
+14|75|魔力卷轴|Scroll of Wizardry|0
+14|76|生命卷轴|Scroll of Health|0
+14|77|法力卷轴|Scroll of Mana|0
+14|78|力量秘药|Elixir of Strength|0
+14|79|敏捷秘药|Elixir of Agility|0
+14|80|体力秘药|Elixir of Health|0
+14|81|智力秘药|Elixir of Energy|0
+14|82|统率秘药|Elixir of Control|0
+14|84|樱花游戏箱|Cherry Blossom Play-Box|0
+14|85|樱花酒|Cherry Blossom Wine|0
+14|86|樱花年糕|Cherry Blossom Rice Cake|0
+14|87|樱花花瓣|Cherry Blossom Flower Petal|0
+14|90|黄色樱花树枝|Golden Cherry Blossom Branch|0
+14|91|召唤术师角色卡|Summoner Character Card|0
+14|94|中瓶精华治疗药水|Medium Elite Healing Potion|0
+14|96|混沌合成符咒|Talisman of Chaos Assembly|0
+14|97|战斗卷轴|Scroll of Battle|0
+14|98|强化卷轴|Scroll of Strength|0
+14|99|圣诞烟花|Christmas Firecracker|0
+14|100|幸运币|Lucky Coin|0
+14|101|奇怪的小纸条|Suspicious Scrap of Paper|0
+14|102|凯文的指令|Gaion's Order|0
+14|103|希克拉碎片1|First Secromicon Fragment|0
+14|104|希克拉碎片2|Second Secromicon Fragment|0
+14|105|希克拉碎片3|Third Secromicon Fragment|0
+14|106|希克拉碎片4|Fourth Secromicon Fragment|0
+14|107|希克拉碎片5|Fifth Secromicon Fragment|0
+14|108|希克拉碎片6|Sixth Secromicon Fragment|0
+14|109|完整的希克拉|Complete Secromicon|0
+14|110|次元标识|Sign of Dimensions|0
+14|111|次元魔镜|Mirror of Dimensions|0
+14|112|银钥匙|Silver Key|0
+14|113|金钥匙|Gold Key|0
+14|121|封印的金箱|Sealed Golden Box|0
+14|122|封印的银箱|Sealed Silver Box|0
+14|123|金箱|Golden Box|0
+14|124|银箱|Silver Box|0
+14|133|精华SD药水|Elite SD Potion|0
+14|140|治疗卷轴|Scroll of Healing|0
+14|141|闪耀首饰盒|Shining Jewellery Case|0
+14|142|精致首饰盒|Elegant Jewellery Case|0
+14|143|钢铁首饰盒|Steel Jewellery Case|0
+14|144|古旧首饰盒|Old Jewellery Case|0
+14|160|延长宝石|Jewel of Extension|0
+14|161|提升宝石|Jewel of Elevation|0
+14|162|魔法背包|Magic Backpack|0
+14|163|仓库扩展证书|Vault Expansion Certificate|0
+14|169|格斗家角色卡|Rage Fighter Character Card|0
+15|0|毒咒术|Scroll of Poison|0
+15|1|陨石术|Scroll of Meteorite|0
+15|2|掌心雷术|Scroll of Lighting|0
+15|3|火球术|Scroll of Fire Ball|0
+15|4|火龙术|Scroll of Flame|0
+15|5|瞬间移动术|Scroll of Teleport|0
+15|6|冰封术|Scroll of Ice|0
+15|7|龙卷风术|Scroll of Twister|0
+15|8|黑龙波术|Scroll of Evil Spirit|0
+15|9|地狱火术|Scroll of Hellfire|0
+15|10|真空波术|Scroll of Power Wave|0
+15|11|极光术|Scroll of Aqua Beam|0
+15|12|爆炎术|Scroll of Cometfall|0
+15|13|毁灭烈焰术|Scroll of Inferno|0
+15|14|小挪移术|Scroll of Teleport Ally|0
+15|15|守护之魂术|Scroll of Soul Barrier|0
+15|16|单毒炎术|Scroll of Decay|0
+15|17|暴风雪术|Scroll of Ice Storm|0
+15|18|星辰一怒术|Scroll of Nova|0
+15|19|链雷咒羊皮纸|Chain Lightning Parchment|0
+15|20|摄魂咒羊皮纸|Drain Life Parchment|0
+15|21|烈光闪羊皮纸|Lightning Shock Parchment|0
+15|22|伤害反射羊皮纸|Damage Reflection Parchment|0
+15|23|狂暴术羊皮纸|Berserker Parchment|0
+15|24|昏睡术羊皮纸|Sleep Parchment|0
+15|26|虚弱阵羊皮纸|Weakness Parchment|0
+15|27|破御阵羊皮纸|Innovation Parchment|0
+15|28|法神附体术|Scroll of Wizardry Enhance|0
+15|29|闪电轰顶术|Scroll of Gigantic Storm|0
+15|30|回旋踢羊皮纸|Chain Drive Parchment|0
+15|31|幽冥光速拳羊皮纸|Dark Side Parchment|0
+15|32|炎龙拳羊皮纸|Dragon Roar Parchment|0
+15|33|嗜血之龙羊皮纸|Dragon Slasher Parchment|0
+15|34|斗神-破羊皮纸|Ignore Defense Parchment|0
+15|35|斗神-命羊皮纸|Increase Health Parchment|0
+15|36|斗神-御羊皮纸|Increase Block Parchment|0
+</script>
+<script>
+const player = [
+  ['/add 属性 点数', '加属性点。属性写 str 力量、agi 敏捷、vit 体力、ene 智力、cmd 统率（只有圣导师有）', '/add vit 500', 1],
+  ['/move 地图', '传送到地图，要扣金币，等级要够', '/move 冰风谷', 1],
+  ['/offlevel', '离线挂机练级。要先开启游戏内的自动挂机，活动地图里不能用；重新登录就停止', '/offlevel', 1],
+  ['/post 内容', '发蓝色消息，全服都能看到', '/post 有人一起打怪吗', 1],
+  ['/world 内容', '在世界频道说话', '/world 大家好', 1],
+  ['/war 战盟名', '向对方盟主宣战，你要是盟主', '/war 战盟名', 1],
+  ['/battlesoccer 战盟名', '邀请对方盟主进行战盟足球赛', '/battlesoccer 战盟名', 1],
+  ['/pkclear', '清除自己的红名和杀人数，每杀过一人收 1000 万金币', '/pkclear', 1],
+  ['/waiting', '查看因背包满了而在等待领取的物品', '/waiting', 1],
+  ['/look [名字]', '查看别人身上穿的装备。不写名字就看离你最近的玩家。也可以按住 Alt 用右键点他，选“查看装备”；或者按 D 打开命令窗口，点“查看装备”再用右键点他', '/look', 1],
+  ['/language 语言', '更改服务端提示的语言，zh 是中文，en 是英文。每个账号设置一次就行，重新登录后仍然有效', '/language zh', 1],
+  ['/help [命令]', '查看某条命令的说明', '/help move', 1],
+  ['/list', '列出你能用的所有命令', '/list', 1],
+  ['/discord [link 或 unlink]', '把账号和 Discord 绑定或解绑，单机玩用不到', '/discord link', 1],
+  ['/reset', '转生。转生功能没有开启，现在用了没有效果', '/reset', 2],
+  ['/resetinfo', '查看转生的费用和奖励点数。转生功能没有开启', '/resetinfo', 2],
+  ['/resetstats', '洗点，重新分配属性点。洗点功能没有开启', '/resetstats', 2],
+  ['/addstr 点数', '加力量，可以用 /add str 代替', '/addstr 500', 0],
+  ['/addagi 点数', '加敏捷，可以用 /add agi 代替', '/addagi 500', 0],
+  ['/addvit 点数', '加体力，可以用 /add vit 代替', '/addvit 500', 0],
+  ['/addene 点数', '加智力，可以用 /add ene 代替', '/addene 500', 0],
+  ['/addcmd 点数', '加统率，可以用 /add cmd 代替', '/addcmd 500', 0],
+  ['/openware', '在任何地方打开仓库', '/openware', 0],
+  ['/npc', '在任何地方打开商店，要先在后台指定是哪个商人', '/npc', 0],
+  ['/clearinv', '清空背包，不包括身上穿的。10 秒内输入两次才执行，清掉的东西找不回来', '/clearinv', 0],
+  ['/shopprice [格子] [价格] [货币]', '设置自己摆摊物品的价格，不填就列出现在的价格', '/shopprice 1 50000', 0]
+];
+const bots = [
+  ['/team [人数]', '自动组队：先叫回这个角色的固定班底；第一次用时，先叫一个会加血、加攻防的智力型弓箭手，再挑等级最接近的电脑玩家，职业尽量不重复。不写人数就把队伍叫满（连你 5 人），可以写 1 到 4，是电脑队友的人数；少了人再输一次就补满。他们一直跟着你，换地图也会跟来', '/team', 1],
+  ['/team off', '让小队里的电脑玩家离开', '/team off', 1],
+  ['/bc [层]', '随时进血色城堡：不用等开放时间，不用门票，电脑队友一起进，里面只有你们这一队。默认按你的等级选层，也可以写 1 到 8 自己选。大约 1 分钟后开始', '/bc', 1],
+  ['/ds [层]', '随时进恶魔广场，规则同上，层数是 1 到 7', '/ds', 1],
+  ['/gather', '把所有电脑玩家叫到你当前的地图，大约 30 秒内陆续到达，站在你周围 4 到 14 格。正在盟战或和玩家组队的不会来；活动地图里不能用', '/gather', 1],
+  ['/gather off', '让它们散开。你离开这张地图 2 分钟后，它们也会自动散开', '/gather off', 1],
+  ['/pvp', '查看现在能不能互相攻击', '/pvp', 1],
+  ['/pvp on', '允许玩家和电脑玩家互相攻击', '/pvp on', 1],
+  ['/pvp off', '禁止互相攻击，重启后仍然有效。盟战、决斗和活动不受影响', '/pvp off', 1],
+  ['/leader', '让当前角色当正义联盟的盟主。任何角色都行，不限等级和职业；原来的盟主变成普通成员，不用在线。第一次用会自动创建战盟 Justice。已经是别的战盟盟主的角色，要先解散那个战盟；盟战和足球赛期间不能换', '/leader', 1],
+  ['/soccer [每队人数]', '踢足球：按等级相近、离你近的顺序挑电脑玩家，组成你的队和对手队，直接进足球场。不写人数是每队 5 人，可以写 1 到 11。你的队伍成员一定和你同队。攻击球就是踢球，先进 5 球或 5 分钟后进球多的赢，结束后送回原地', '/soccer 5', 1],
+  ['/soccer off', '提前结束足球赛', '/soccer off', 1],
+  ['/siege', '马上开一场攻城战：你和电脑盟友攻城，邪恶联盟守城。3 分钟后开打。不是盟主的话会自动当上', '/siege', 1],
+  ['/siege defend', '反过来，你守城，邪恶联盟来攻', '/siege defend', 1],
+  ['/siege status', '查看攻城战的剩余时间、双方人数、每层城门的血量和开关', '/siege status', 1],
+  ['/siege stop', '提前结束攻城战，不算输赢。只有发起的人和 GM 能用', '/siege stop', 1],
+  ['/guilds', '查看正义联盟的盟主，以及电脑战盟的阵营、盟主、在线人数和平均等级', '/guilds', 1],
+  ['/war 战盟名', '向邪恶联盟的战盟宣战，双方联盟都会参战，每边最多 50 人。你要是盟主', '/war Nemesis', 1],
+  ['/recruit [名字]', '把正义联盟的一个电脑玩家招进你的战盟，不写名字就招最近的。你要是盟主', '/recruit', 1],
+  ['/ally [战盟名]', '让正义联盟的电脑战盟加入你的联盟，平时会自动加入。你要是盟主', '/ally', 1]
+];
+const gm = [
+  ['找人和传送', [
+    ['/trace 角色名', '传送到这个玩家身边', '/trace 角色名', 1],
+    ['/track 角色名', '把这个玩家拉到你身边，一次一个', '/track 角色名', 1],
+    ['/move 角色名 地图编号 [x y]', '把某个角色（也可以是自己）传送到地图，不收费。没有列在普通传送里的地图，要填坐标', '/move testgmDk 2', 1],
+    ['/teleport x y', '在当前地图里传送到坐标', '/teleport 130 120', 1],
+    ['/guildmove 战盟名 地图编号 [x y]', '把整个战盟传送到地图', '/guildmove 战盟名 2', 1],
+    ['/online', '查看在线的 GM 和玩家人数', '/online', 1],
+    ['/charinfo 角色名', '查看角色的详细信息', '/charinfo 角色名', 1],
+    ['/hide', '隐身，别的玩家看不到你', '/hide', 1],
+    ['/unhide', '取消隐身', '/unhide', 1]
+  ]],
+  ['角色和物品', [
+    ['/item 组 编号 [更多]', '造一件物品，详见“造装备”', '/item 14 13', 1],
+    ['/setmasterlevel 等级 [角色名]', '设置大师等级，1 到 200。只改等级，不送技能点', '/setmasterlevel 200', 1],
+    ['/setmasterleveluppoints 点数 [角色名]', '设置剩余的大师技能点', '/setmasterleveluppoints 200', 1],
+    ['/setlevel 等级 [角色名]', '设置等级，最高 400', '/setlevel 400', 0],
+    ['/setleveluppoints 点数 [角色名]', '设置剩余的属性点', '/setleveluppoints 5000', 0],
+    ['/set 属性 数值 [角色名]', '直接设定一项属性，属性写法和 /add 一样，最高 65000', '/set vit 8000', 0],
+    ['/setmoney 金额 [角色名]', '设置身上的金币', '/setmoney 100000000', 0],
+    ['/setresets 次数 [角色名]', '设置转生次数', '/setresets 1', 0],
+    ['/pk 角色名 等级 数量', '让角色变红名。等级 1 到 3，数量是杀人数，同时也是红名的小时数', '/pk 角色名 1 1', 1],
+    ['/pkclear 角色名', '清除别人的红名，不收费', '/pkclear 角色名', 1],
+    ['/skin 怪物编号', '把自己的外观变成怪物，编号在后台的怪物列表里查', '/skin 7', 1]
+  ]],
+  ['查询角色数值', [
+    ['/getlevel [角色名]', '查等级', '/getlevel', 0],
+    ['/getleveluppoints [角色名]', '查剩余的属性点', '/getleveluppoints', 0],
+    ['/getmasterlevel [角色名]', '查大师等级', '/getmasterlevel', 0],
+    ['/getmasterleveluppoints [角色名]', '查剩余的大师技能点', '/getmasterleveluppoints', 0],
+    ['/get 属性 [角色名]', '查一项属性', '/get vit', 0],
+    ['/getmoney [角色名]', '查身上的金币', '/getmoney', 0],
+    ['/getresets [角色名]', '查转生次数', '/getresets', 0]
+  ]],
+  ['活动', [
+    ['/startbc', '开启血色城堡。会先结束正在进行的一场，在下一个允许的时机开始', '/startbc', 1],
+    ['/startds', '开启恶魔广场，规则同上', '/startds', 1],
+    ['/startcc', '开启赤色要塞，规则同上', '/startcc', 1],
+    ['/startit', '开启幻影寺院，规则同上', '/startit', 1],
+    ['/startkanturu', '开启坎特鲁副本，规则同上', '/startkanturu', 1],
+    ['/testevent 活动 [延迟] [等级]', '不要门票，自己单独进活动测试，默认 2 分钟后开始。bc 血色城堡、ds 恶魔广场、cc 赤色要塞、it 幻影寺院、dg 生魂广场、ig 帝国要塞', '/testevent bc 90s', 1],
+    ['/skipwait', '跳过活动当前的等待时间', '/skipwait', 1],
+    ['/crywolf', '开始狼魂要塞活动，或推进到下一阶段', '/crywolf', 1]
+  ]],
+  ['公告和效果', [
+    ['/goldnotice 内容', '发全服金色公告', '/goldnotice 今晚八点打盟战', 1],
+    ['/slidenotice 内容', '发在屏幕上方滚动的公告', '/slidenotice 欢迎来玩', 1],
+    ['/fireworks x y', '在坐标放烟花', '/fireworks 130 120', 1],
+    ['/xmasfireworks x y', '在坐标放圣诞烟花', '/xmasfireworks 130 120', 1],
+    ['/botsay 电脑玩家名 内容', '让某个电脑玩家说话', '/botsay 电脑玩家名 大家好', 1]
+  ]],
+  ['怪物和 NPC', [
+    ['/killall', '杀掉当前地图上的所有怪物', '/killall', 1],
+    ['/showids', '显示附近怪物和 NPC 的临时编号', '/showids', 1],
+    ['/createmonster 怪物编号 [0 或 1]', '造一只怪物，最后填 1 表示它会自己行动', '/createmonster 7 1', 1],
+    ['/movemonster 临时编号 x y', '把你造的怪物瞬移到坐标', '/movemonster 临时编号 130 120', 1],
+    ['/walkmonster 临时编号 x y', '让你造的怪物走到坐标', '/walkmonster 临时编号 130 120', 1],
+    ['/removenpc 临时编号', '移除一个怪物或 NPC，编号用 /showids 查', '/removenpc 临时编号', 1]
+  ]],
+  ['管理玩家', [
+    ['/disconnect 角色名', '把玩家踢下线', '/disconnect 角色名', 1],
+    ['/guilddisconnect 战盟名', '把整个战盟踢下线', '/guilddisconnect 战盟名', 1],
+    ['/chatban 角色名 分钟', '禁言', '/chatban 角色名 10', 1],
+    ['/chatunban 角色名', '解除禁言', '/chatunban 角色名', 1],
+    ['/banchar 角色名', '封禁这个角色所在的账号', '/banchar 角色名', 1],
+    ['/unbanchar 角色名', '解封这个角色所在的账号', '/unbanchar 角色名', 1],
+    ['/banacc 账号', '封禁账号', '/banacc 账号', 1],
+    ['/unbanacc 账号', '解封账号', '/unbanacc 账号', 1]
+  ]]
+];
+const states = ['已关闭', '已打开', '功能没开启'];
+const groups = ['剑、拳刃', '斧', '锤、权杖', '枪', '弓、弩', '杖、书', '盾', '头盔', '铠甲', '护腿', '护手', '靴子', '翅膀、技能石、荧之石', '宠物、首饰、门票', '药水、宝石、杂物', '魔法书、卷轴'];
+
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+const header = names => { const r = el('tr'); names.forEach(n => r.append(el('th', n))); return r; };
+const lines = id => document.getElementById(id).textContent.trim().split(/\r?\n/).map(l => l.split('|'));
+
+function fill(table, list) {
+  table.append(header(['命令', '作用', '例子', '状态']));
+  for (const [cmd, what, example, state] of list) {
+    const r = el('tr', undefined, 'row');
+    const c = el('td'); c.append(el('code', cmd));
+    const x = el('td'); x.append(el('code', example));
+    r.append(c, el('td', what), x, el('td', states[state], 'state s' + state));
+    table.append(r);
+  }
+}
+fill(document.querySelector('[data-list=player]'), player);
+fill(document.querySelector('[data-list=bots]'), bots);
+for (const [name, list] of gm) {
+  const d = el('div', undefined, 'group'), b = el('div', undefined, 'box'), t = el('table', undefined, 'cmds');
+  fill(t, list); b.append(t); d.append(el('h3', name), b);
+  document.getElementById('gmgroups').append(d);
+}
+
+const maps = document.getElementById('maptable');
+maps.append(header(['编号', '地图', '英文名', '可以传送到（最低等级，金币）']));
+for (const [no, names, en, warps] of lines('mapdata')) {
+  const r = el('tr', undefined, 'row');
+  const w = warps ? warps.split(';').map(x => { const [n, l, c] = x.split('~'); return `${n}（${l} 级，${c}）`; }).join('、') : '—';
+  r.append(el('td', no, 'num'), el('td', names.split(';').join('、')), el('td', en, 'dim'), el('td', w));
+  maps.append(r);
+}
+
+const items = document.getElementById('itemtable');
+items.append(header(['组', '编号', '名称', '英文名', '类别', '最高强化']));
+for (const [g, n, zh, en, max] of lines('itemdata')) {
+  const r = el('tr', undefined, 'row');
+  r.append(el('td', g, 'num'), el('td', n, 'num'), el('td', zh.split(';').join(' / ')), el('td', en.split(';').join(' / '), 'dim'), el('td', groups[g]), el('td', max === '0' ? '—' : '+' + max, 'num'));
+  items.append(r);
+}
+
+const rows = [...document.querySelectorAll('.row')].map(r => ({ r, t: r.textContent.toLowerCase() }));
+const input = document.getElementById('q');
+function filter() {
+  const words = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  let any = false;
+  for (const { r, t } of rows) { const hit = words.every(w => t.includes(w)); r.hidden = !hit; any ||= hit; }
+  document.querySelectorAll('[data-static]').forEach(s => s.hidden = words.length > 0);
+  document.querySelectorAll('.group, main section:not([data-static])').forEach(s => s.hidden = !s.querySelector('.row:not([hidden])'));
+  document.getElementById('none').style.display = any ? 'none' : 'block';
+}
+input.addEventListener('input', () => { filter(); window.scrollTo(0, 0); });
+document.querySelectorAll('nav a').forEach(a => a.addEventListener('click', () => { if (input.value) { input.value = ''; filter(); } }));
+filter();
+</script>
+</body>
+</html>

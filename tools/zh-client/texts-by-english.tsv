@@ -1,0 +1,472 @@
+GM	GM
+PvP	PvP
+{skill} Jewel	{skill}之石
+{bundleCount} Jewel of Bless is combined	由 {bundleCount} 个祝福宝石组合而成
+{bundleCount} Jewel of Soul is combined	由 {bundleCount} 个灵魂宝石组合而成
+{bundleCount} Jewel of Life is combined	由 {bundleCount} 个生命宝石组合而成
+{bundleCount} Jewel of Creation is combined	由 {bundleCount} 个创造宝石组合而成
+{bundleCount} Jewel of Guardian is combined	由 {bundleCount} 个守护宝石组合而成
+{bundleCount} Jewel stone is combined	由 {bundleCount} 个再生原石组合而成
+{bundleCount} Jewel of Harmony is combined	由 {bundleCount} 个再生宝石组合而成
+{bundleCount} Jewel of Chaos is combined	由 {bundleCount} 个玛雅之石组合而成
+{bundleCount} Lower Refining Stone is combined	由 {bundleCount} 个初级进化宝石组合而成
+{bundleCount} Higher Refining Stone is combined	由 {bundleCount} 个高级进化宝石组合而成
+Max HP +50 increased	最大生命值增加 +50
+Increase 30% of attacking & Wizardry Dmg	攻击力和魔法攻击力提升 30%
+Durability: [{durability}]	耐久度：[{durability}]
+{monster} Transformation Ring	{monster}变身戒指
+Used to upgrade wings	升级翅膀时使用
+Used in combining Cape of Lord & Warrior's Cloak	合成王者披风和武者披风时使用
+Crest of monarch	王者之羽
+Used when entering Blood Castle	进入血色城堡时使用
+Reward received when returned to the Archangel	交还给大天使时可获得奖励
+Wizardry Damage: 107 ~ 110	魔法攻击力：107 ~ 110
+One-Handed Damage: 110 ~ 120	单手攻击力：110 ~ 120
+Two-Handed Damage: 120 ~ 140	双手攻击力：120 ~ 140
+Attack speed: 20	攻击速度：20
+Attack speed: 35	攻击速度：35
+Strength Requirement: 132	所需力量：132
+Strength Requirement: 381	所需力量：381
+Strength Requirement: 140	所需力量：140
+Agility Requirement: 32	所需敏捷：32
+Agility Requirement: 149	所需敏捷：149
+Agility Requirement: 350	所需敏捷：350
+Luck (success rate of Jewel of Soul +25%)	幸运（灵魂宝石成功率 +25%）
+Luck (critical damage rate +5%)	幸运（幸运一击率 +5%）
+Wizardry Dmg 53% rise	魔法攻击力提升 53%
+Increase Wizardry Dmg +level/20	魔法攻击力增加 +等级/20
+Increase Wizardry Dmg +2%	魔法攻击力增加 +2%
+Cyclone Cutting skill (Mana:{mana})	天地十字剑（魔法值：{mana}）
+Increase Damage +2%	攻击力增加 +2%
+Triple Shot skill (Mana:{mana})	多重箭（魔法值：{mana}）
+Excellent Damage rate +10%	卓越一击率 +10%
+Increase Attacking(Wizardry)speed +7	攻击（魔法）速度增加 +7
+Increases acquisition rate of Life after hunting monsters +life/8	杀死怪物时获得的生命值增加 +生命值/8
+Absolute Staff of Archangel	大天使之绝对魔杖
+Absolute Sword of Archangel	大天使之绝对圣剑
+Absolute Crossbow of Archangel	大天使之绝对弩
+Can be dropped after level 40	40级以上才能丢出
+Can be dropped after level 80	80级以上才能丢出
+Ring of Warrior	勇士指环
+Ring of glory	荣耀指环
+Used in Dark Horse resurrection	复活黑王马时使用
+Used in Dark Raven resurrection	复活天鹰时使用
+{name} of Dark horse	{name}（黑王马）
+{name} of Dark Raven	{name}（天鹰）
+Fragment of horn can be made using the Divine protection of Goddess and fragment of armor.	用女神的灵智和破烂的铠甲片可以合成碎角片。
+Fenrir's horn can be made through item combination.	通过物品合成可以制作炎狼兽之角。
+{name} +Destroy	{name} +破坏
+{name} +Protect	{name} +守护
+{name} +Illusion	{name} +幻影
+Increase defensive skill +10%	防御力增加 +10%
+vitality +{heroLevel}	生命值 +{heroLevel}
+Additional Dmg +20	追加攻击力 +20
+Additional Wizardry Dmg +20	追加魔法攻击力 +20
+Merry Christmas.	圣诞快乐。
+Ice attribute skill increase damage +255	冰属性技能攻击力增加 +255
+Poison attribute skill increase damage +255	毒属性技能攻击力增加 +255
+Lightning attribute skill increase damage +255	雷属性技能攻击力增加 +255
+Fire attribute skill increase damage +255	火属性技能攻击力增加 +255
+Earth attribute skill increase damage +255	地属性技能攻击力增加 +255
+Wind attribute skill increase damage +255	风属性技能攻击力增加 +255
+Water attribute skill increase damage +255	水属性技能攻击力增加 +255
+Prevents experiences to be gained.	使用期间不会获得经验值。
+Enables entrance into Devil Square.	可以进入恶魔广场。
+Enables entrance into Blood Castle.	可以进入血色城堡。
+Enables entrance into Kalima.	可以进入卡利玛神庙。
+Assemble the Scroll of Blood with the contract from the Illusion Sorcery.	和幻影教的契约一起可以合成血的卷纸。
+Assemble the Scroll of Blood with the old scrolls.	和旧卷纸一起可以合成血的卷纸。
+This is a mark of Illusion Sorcery; this is required to enter the temple.	幻影教的标识，进入幻影寺院时需要。
+You may freely move onward.	可以自由移动。
+It reduces the killing rate.	降低杀人数值。
+Enables entrance into Illusion Temple.	可以进入幻影寺院。
+Experience rate is increased {addOptionValue1}%	经验值获得量提升 {addOptionValue1}%
+Automatic Life Recover increment {addOptionValue2}%	生命值自动恢复提升 {addOptionValue2}%
+EXP achievement and the automatic life recovery rate increases.	提升经验值获得量以及生命值自动恢复。
+Item drop rate is increased {addOptionValue1}%	物品掉落率提升 {addOptionValue1}%
+Automatic Mana recovery increment in {addOptionValue2}% rate	魔法值自动恢复提升 {addOptionValue2}%
+Item achievement and the automatic Mana recovery increases onward.	提升物品掉落率以及魔法值自动恢复。
+Increases Attack Power and Wizardry by 40%	攻击力和魔法攻击力提升 40%
+Alleviates monster's damage by 30%	被怪物攻击时吸收 30% 伤害
+Increases Maximum Life by 50	最大生命值 +50
+Relocate to the Santa's Village by the right-mouse click.	点击右键即可移动到圣诞之地。
+Save the application location.	可以保存该地点。
+Saves the location with the right-mouse-click.	点击右键即可保存。
+Returns to the saved location by a click.	点击即可返回到保存的地点。
+Transform into Panda.	变身为熊猫。
+Zen increase 50%	获得的金增加 50%
+Damage/Wizardry/Curse +30	攻击力/魔法攻击力/诅咒力 +30
+EXP rate 50% increase	经验值增加 50%
+Exp and item will be secured when character dies.	角色死亡时经验值以及装备保持不变。
+No penalty for dying.	死亡时无惩罚。
+Right click to use.	点击右键使用。
+Item durability will not be decrease for a certain period.	一定时间内不会消耗物品耐久度。
+Keeps item durable	维持物品耐久度
+Applicable to mountable items only besides pet.	只适用于宠物以外的可装备物品。
+Up to 170% EXP gain increase, depending on the number of members in your party.	根据组队人数，经验值获得量最多提升 170%。
+Increase Max. AG + Level	最大AG提高 +等级
+Increase Max. SD + Levelx10	最大SD提高 +等级x10
+Increases Max Mana 4%	最大魔法值增加 4%
+Increase Max HP +4%	最大生命值增加 +4%
+Increases acquisition rate of Zen after hunting monsters +30%	杀死怪物时获得的金增加 +30%
+Damage Decrease +4%	伤害减少 +4%
+Attack Speed increase +7	攻击速度增加 +7
+Boosts the item drop rate.	提升物品掉落率。
+Enables entrance into Chaos Castle.	可以进入赤色要塞。
+Equip to transform into a Skeleton Warrior.	装备后可以变身为骷髅战士。
+Damage/Wizardry/Curse +40	攻击力/魔法攻击力/诅咒力 +40
+Equipping along with a Pet Skeleton	和幼龙骨架一起装备时
+increases EXP by 30%.	经验值增加 30%。
+increases Damage, Wizardry and Curse by 20%	攻击力、魔法攻击力和诅咒力提升 20%，
+and EXP by 30%.	经验值增加 30%。
+Equipping along with a Skeleton Transformation Ring	和骷髅变身戒指一起装备时
+You can enter to Gold Channel.	可以进入收费服务器。
+7 Days until Expiration	使用期限 7 日
+Enables entrance into Doppelganger.	可以进入生魂广场。
+Enables entrance into Varka.	可以进入巴尔卡。
+Can enter the Monday - Saturday map.	可以进入周一至周六的地图。
+Enables entrance into Varka Map 7.	可以进入巴尔卡7。
+Can enter the Sunday map.	可以进入周日的地图。
+Damage +20% increase effect	攻击力提升 +20%
+Duration 60 seconds	持续时间 60 秒
+Only applicable for castle gate and statue	只对城门和石像有效
+Increase +8 AG recovery speed	AG恢复速度提升 +8
+Increase resistance of Lightning and Ice	雷、冰抗性提升
+Attacking speed will increase +20	攻击速度提升 +20
+Potion of bless	祝福药水
+Potion of soul	灵魂药水
+Warp to the corresponding area after 3 seconds	3秒后移动到该地图
+When you drop it on the ground,	扔到地上时，
+[Rena/Zen/Jewel/Item]	[奇迹通宝/金/宝石/装备]
+you will get one of the above items.	会得到以上物品中的一种。
+Free entrance to Kalima	可以自由进入卡利玛神庙
+Increase stamina	体力增加
+Star of Sacred Birth	圣诞之星
+Firecracker	爆竹
+Heart of love	爱心
+Silver medal	银牌
+Gold medal	金牌
+Box of Heaven	天堂宝箱
+Box of Kundun +1	昆顿宝箱 +1
+Box of Kundun +2	昆顿宝箱 +2
+Box of Kundun +3	昆顿宝箱 +3
+Box of Kundun +4	昆顿宝箱 +4
+Box of Kundun +5	昆顿宝箱 +5
+Heart of Dark Lord	圣导师之心
+Blue lucky pouch	蓝色福袋
+Red lucky pouch	红色福袋
+You can register by giving it to the NPC	交给NPC即可登记
+Zen	金
+Heart	心之记忆
+Chaos Event Gift Certificate	玛雅活动礼券
+Used in the online event	用于在线活动
+Used in the My Friend event.	用于“我的朋友”活动。
+Use in siege registration	登记攻城战时使用
+Stone	石头
+Stone of Friendship	友谊之石
+Sign of lord	领主标识
+Ring of Honor	荣誉指环
+Dark Stone	暗黑之石
+Lilac candy box	紫色糖果盒
+Orange candy box	橙色糖果盒
+Navy candy box	深蓝色糖果盒
+Attack Speed increase +{addOptionValue1}	攻击速度增加 +{addOptionValue1}
+Attack Power increase +{addOptionValue1}	攻击力增加 +{addOptionValue1}
+Defense Power increase +{addOptionValue1}	防御力增加 +{addOptionValue1}
+Increase max. life +{addOptionValue1}	最大生命值增加 +{addOptionValue1}
+Increase max. mana +{addOptionValue1}	最大魔法值增加 +{addOptionValue1}
+GM has gifted this special box.	GM 赠送的特别宝箱。
+Increases the combination rate,but only up to the maximum rate.	提高合成成功率，但不会超过最大值。
+{durability}% Combination success rate increase	合成成功率提高 {durability}%
+Mobility speed reduces upon achievement.	持有时移动速度会降低。
+Restores HP by 100% immediately.	立即恢复 100% 的生命值。
+Restores Mana by 100% immediately.	立即恢复 100% 的魔法值。
+Increases Attack Speed by {addOptionValue1}	攻击速度提升 {addOptionValue1}
+Increases Defense by {addOptionValue1}	防御力提升 {addOptionValue1}
+Increases Attack Power by {addOptionValue1}	攻击力提升 {addOptionValue1}
+Increases Wizardry by {addOptionValue1}	魔法攻击力提升 {addOptionValue1}
+Increases HP by {addOptionValue1}	生命值提升 {addOptionValue1}
+Increases Mana by {addOptionValue1}	魔法值提升 {addOptionValue1}
+Strength increment +{addOptionValue1}	力量提升 +{addOptionValue1}
+Quickness increment +{addOptionValue1}	敏捷提升 +{addOptionValue1}
+stamina increment +{addOptionValue1}	体力提升 +{addOptionValue1}
+Energy increment +{addOptionValue1}	智力提升 +{addOptionValue1}
+Control increment +{addOptionValue1}	统率提升 +{addOptionValue1}
+Dark Lord use only.	只有圣导师可以使用。
+700 Maximum Mana increment	最大魔法值提升 700
+700 Maximum Life increment	最大生命值提升 700
+Attack power increment +40	攻击力提升 +40
+Restores HP by 65% immediately.	立即恢复 65% 的生命值。
+Minimum +10 - +15 level item upgrade	+10 ~ +15 级物品升级时
+blocks the item dissipation.	防止物品消失。
++10~+15 When upgrading level item please put it in combination window.	升级 +10 ~ +15 物品时请放入合成窗口。
+Increases Critical Damage by 20%	幸运一击攻击力提升 20%
+Increses Excellent Damage by 20%	卓越一击攻击力提升 20%
+Register with the NPC to receive various gifts.	向NPC登记可获得多种礼物。
+It's a worn piece of paper containing incomprehensible text.	写着看不懂的文字的破旧纸条。
+It contains Gaion's plans for the destruction of the empire	里面写着凯文毁灭帝国的计划
+and orders for the Empire Guardians.	和对帝国守卫军的指令。
+You may enter the Fortress of Empire Guardians.	可以进入帝国要塞。
+Indestructible Metal Secromicon	不灭的金属希克拉
+Contains information about Grand Wizard Etramu Lenos' research.	记载着大魔法师艾特拉姆的研究内容。
+That's the only thing that will get Lugard to help you	这是得到陆迦德帮助
+enter the Doppelganger area.	进入生魂广场的唯一办法。
+You can do a Goblin combination with a Sealed Silver Box to create a Silver Box.	与封印的银箱子进行玛雅哥布林合成，可获得银箱子。
+You can do a Goblin combination with a Sealed Golden Box to create a Golden Box.	与封印的金箱子进行玛雅哥布林合成，可获得金箱子。
+You can acquire Goblin Points by using the MU Item Shop's storage.	使用奇迹商城的保管箱可以获得哥布林点数。
+You can do a Goblin combination with a Gold Key to create a Golden Box.	与金钥匙进行玛雅哥布林合成，可获得金箱子。
+You can do a Goblin combination with a Silver Key to create a Silver Box.	与银钥匙进行玛雅哥布林合成，可获得银箱子。
+Restores SD by 65% immediately.	立即恢复 65% 的SD。
+Max. HP increase +100	最大生命值增加 +100
+Ancient bonus: strength	套装属性：力量
+Ancient bonus: agility	套装属性：敏捷
+Ancient bonus: energy	套装属性：智力
+Ancient bonus: vitality	套装属性：体力
+Excellent defense	卓越防御
+Excellent physical attack	卓越物理攻击
+Excellent wizardry attack	卓越魔法攻击
+Luck	幸运
+Additional damage	追加攻击力
+Additional damage and wizardry damage	追加攻击力和魔法攻击力
+Additional wizardry damage	追加魔法攻击力
+Additional curse damage	追加诅咒攻击力
+Additional defense rate	追加防御率
+Additional defense	追加防御力
+Automatic HP recovery	生命自动恢复
+Maximum mana	最大魔法值
+Maximum AG	最大AG
+Wings of Elf	精灵之翼
+Wings of Heaven	天使之翼
+Wings of Satan	恶魔之翼
+Wing of Curse	灾难之翼
+Wings of Spirits	圣灵之翼
+Wings of Soul	魔魂之翼
+Wings of Dragon	飞龙之翼
+Wings of Darkness	暗黑之翼
+Wind of Despair	绝望之翼
+Cape of Fighter	武者披风
+Cape of Lord	王者披风
+Wing of Storm	暴风之翼
+Wing of Eternal	时空之翼
+Wing of Illusion	幻影之翼
+Wing of Ruin	破灭之翼
+Cape of Emperor	帝王披风
+Wing of Dimension	次元之翼
+Cape of Overrule	斗皇披风
+Second tier wing options	二代翅膀属性
+Cape of Fighter wing options	武者披风属性
+Cape of Lord wing options	王者披风属性
+Third tier wing options	三代翅膀属性
+Damage Increase in % (Arrows and Bolts)	攻击力提升 %（箭和弩箭）
+Damage Absorption in % (3rd Capes)	伤害吸收 %（三代披风）
+Damage Increase in % (Capes of Fighter and Lord, Small Capes)	攻击力提升 %（武者披风、王者披风、小披风）
+Damage Absorption in % (Cape of Fighter)	伤害吸收 %（武者披风）
+Damage Absorption in % (Cape of Lord)	伤害吸收 %（王者披风）
+Damage Increase (Weapons)	攻击力提升（武器）
+Defense Bonus (1st Wings)	防御力加成（一代翅膀）
+Defense Bonus (2nd Wings and Capes)	防御力加成（二代翅膀和披风）
+Defense Bonus (3rd Wings)	防御力加成（三代翅膀）
+Defense Increase (Armors)	防御力提升（防具）
+Defense Increase (Shields)	防御力提升（盾牌）
+Defense Rate Increase (Shields)	防御率提升（盾牌）
+Magic Defense Increase	魔法防御力提升
+Magic Power Increase	魔力提升
+Damage Absorption in % (Small Capes)	伤害吸收 %（小披风）
+Damage Absorption in % (1st and Small Wings)	伤害吸收 %（一代翅膀和小翅膀）
+Damage Absorption in % (2nd Wings)	伤害吸收 %（二代翅膀）
+Damage Absorption in % (3rd Wings)	伤害吸收 %（三代翅膀）
+Damage Increase in % (1st and Small Wings)	攻击力提升 %（一代翅膀和小翅膀）
+Damage Increase in % (2nd Wings)	攻击力提升 %（二代翅膀）
+Damage Increase in % (3rd Wings and Capes)	攻击力提升 %（三代翅膀和披风）
+Additional Curse Spell +{value}	追加诅咒攻击力 +{value}
+Additional Dmg +{value}	追加攻击力 +{value}
+Additional defense +{value}	追加防御力 +{value}
+Additional defense rate +{value}	追加防御率 +{value}
+Additional Wizardry Dmg +{value}	追加魔法攻击力 +{value}
+Automatic HP recovery {value}%	生命自动恢复 {value}%
+Damage Decrease +{value}%	伤害减少 +{value}%
+Defense success rate +{value}%	防御成功率 +{value}%
+Excellent Damage rate +{value}%	卓越一击率 +{value}%
+Complete recovery of life in {value}% rate	{value}% 几率恢复全部生命值
+Complete recover of Mana in {value}% rate	{value}% 几率恢复全部魔法值
+Ignor opponent's defensive power by {value}%	{value}% 几率无视对方防御力
+Increase agility +{value}	敏捷增加 +{value}
+Increase Attacking(Wizardry)speed +{value}	攻击（魔法）速度增加 +{value}
+Increase command +{value}	统率增加 +{value}
+Increase Damage +level/{divisor}	攻击力增加 +等级/{divisor}
+Increase Damage +{value}%	攻击力增加 +{value}%
+Increase energy +{value}	智力增加 +{value}
+Increase Max HP +{value}%	最大生命值增加 +{value}%
+Increase Max Mana +{value}%	最大魔法值增加 +{value}%
+Increase strength +{value}	力量增加 +{value}
+Increase stamina +{value}	体力增加 +{value}
+Increase Wizardry Dmg +level/{divisor}	魔法攻击力增加 +等级/{divisor}
+Increase Wizardry Dmg +{value}%	魔法攻击力增加 +{value}%
+Increases acquisition rate of Life after hunting monsters +life/{value}	杀死怪物时获得的生命值增加 +生命值/{value}
+Luck (critical damage rate +{value}%)	幸运（幸运一击率 +{value}%）
+Increases acquisition rate of Mana after hunting monsters +Mana/{value}	杀死怪物时获得的魔法值增加 +魔法值/{value}
+Max AG increased by {value}%	最大AG增加 {value}%
+Max mana increased by {value}%	最大魔法值增加 {value}%
+Reflect Damage +{value}%	伤害反射 +{value}%
+Return's the enemy's attack power in {value}%	{value}% 几率反弹敌人的攻击力
+Max AG +{value} increased	最大AG增加 +{value}
+HP +{value} increased	生命值增加 +{value}
+Mana +{value} increased	魔法值增加 +{value}
+Increases acquisition rate of Zen after hunting monsters +{value}%	杀死怪物时获得的金增加 +{value}%
+Used when creating a Cloak of Invisibility	合成透明披风时使用
+Increases experience gained.	提升经验值获得量。
+Warp Command Window available.	可以使用移动命令窗口。
+Not applicable to	不适用于
+Master Level Characters.	大师等级的角色。
+Increases experience gained and item drop rate.	提升经验值获得量和物品掉落率。
+Ingredients for the 3rd wing assembly.	合成三代翅膀的材料。
+Increases Attack Speed by 10	攻击速度 +10
+Surrounding Zens are automatically collected.	自动捡取周围的金。
+Auto-collects zen around you.	自动捡取周围的金。
+Increase Defensive Skill +50	防御力增加 +50
+Automatic HP recovery 3%	生命自动恢复 3%
+You can achieve special items with combinations.	通过合成可以获得特别的物品。
+Congratulations. Please contact CS team and change it to item.	恭喜您。请联系客服兑换物品。
+You can drop it with a fixed probability of it turning into a rare item.	扔到地上时，有一定几率变成稀有物品。
+It's a box containing various items.	装有各种物品的箱子。
+Throw it and you may receive some Zen or items	扔到地上可以获得金或物品
+Master Level EXP cannot be achieved during the item usage.	使用时无法获得大师等级经验值。
+You will be assigned to a stage according to your level.	会根据等级分配到相应的关卡。
+item/skill/luck/option will be randomly added.	物品/技能/幸运/追加属性会随机附加。
+Increases your luck to create wing of your wish.	提高合成指定翅膀的几率。
+Talisman of Wings of Satan	恶魔之翼合成符咒
+Talisman of Wings of Heaven	天使之翼合成符咒
+Talisman of Wings of Elf	精灵之翼合成符咒
+Talisman of Wing of Curse	灾难之翼合成符咒
+Talisman of Cape of Emperor	王者披风合成符咒
+Talisman of Wings of Dragon	飞龙之翼合成符咒
+Talisman of Wings of Soul	魔魂之翼合成符咒
+Talisman of Wings of Spirits	圣灵之翼合成符咒
+Talisman of Wing of Despair	绝望之翼合成符咒
+Talisman of Wings of Darkness	暗黑之翼合成符咒
+Attack rate and defense rate increase.	提升攻击力与防御力。
+Quest Item	任务物品
+You may continue to use the strengthener power.	可以继续使用强化的力量。
+Status for the set period	在规定的时间内
+There's an increase effect to it.	有提升效果。
+Available	可以使用
+Collect Cherry Blossoms and take it to the spirit for item compensation.	收集樱花交给樱花精灵，可以获得物品奖励。
+It's part of a Complete Secromicon.	完整的希克拉的一部分。
+Unable to Equip with a Different Transformation Ring	无法与其他变身戒指同时装备
+Increase Damage +level/20	攻击力增加 +等级/20
+Increases acquisition rate of Mana after hunting monsters +Mana/8	杀死怪物时获得的魔法值增加 +魔法值/8
+Broken horn can be made using the claw of beast and fragment of horn.	用猛兽的脚甲和碎角片可以合成折断的角。
+Fireworks will appear once thrown in the field.	扔到地上时会放出烟花。
+Drop it to receive the gift.	扔到地上即可获得礼物。
+Archer	弓箭兵
+Spearman	标枪兵
+Scroll of Guardian	守护卷轴
+Place Life Stone	设置复活石
+Olive of love	爱的橄榄
+Cannot be sold.	不能卖给商店。
+Can be used after dismantling	分解后可以使用
+Additional Dmg +1	追加攻击力 +1
+Can be equipped by {className}	{className}可以使用
+Expired Item	已过期的物品
+Expiration Day	到期日
+Gold	黄金
+Contract can be made for %d times.	还可以签订 %d 次契约。
+Would you like to proceed with the contract?	要签订契约吗？
+Contract can't be made when you are on a mount.	骑乘坐骑时无法签订契约。
+We need a guardian to protect the wolf.	需要守护者来保护狼魂。
+Further contract can't be done since the altar has been destroyed.	祭坛已被破坏，无法再签订契约。
+Contract is ongoing therefore dual compact is not possible.	契约正在进行中，无法重复签订。
+Only level above %d can do the Chaos Combination.	%d级以上才能进行玛雅合成。
+Werewolf Guardsman	暗黑血狼人扩雷
+'Do you even know about me? I've been both blessed and cursed from Lugard. You may be helped if you are appropriately qualified.'	“你知道我是谁吗？我既得到了陆迦德的祝福，也受到了他的诅咒。如果你有足够的资格，我可以帮助你。”
+If you have passed through the Apostle Devin's test, Werewolf Guardsman will send you and your party members Balgass' Barrack.	如果您已通过弟子黛彬的考验，暗黑血狼人会将您和您的队员送到巴卡斯兵营。
+You must be located closely together in order to enter Balgass' Barrack at once.	要一起进入巴卡斯兵营，队员之间必须靠近。
+In order to receive help from Werewolf Guardsman; you must pay him 3,000,000 Zen.	要得到暗黑血狼人扩雷的帮助，需要支付 3,000,000 金。
+You are short of Zen.	金不足。
+Gatekeeper	守门人
+'Hmm, who are you? I'm confused. Are you even approved of Balgass?	“嗯，你是谁？我有点糊涂了。你得到巴卡斯的许可了吗？”
+Lugadr's 12 apostles are helping by blinding the gatekeeper by the road to Balgass' Resting Place.	陆迦德的12位弟子正在帮忙蒙蔽通往巴卡斯休息室路上的守门人。
+Apostle Devin's third mission request enables entrance into the resting place.	接受弟子黛彬的第三个任务后，才能进入休息室。
+Health has been recovered of 100%.	恢复了100%的生命值。
+Mana has been recovered of 100%.	恢复了100%的魔法值。
+Shadow Phantom Soldier	幻影导师
+Safety Guardian	仓库使者塞弗特
+Entrance to Safe Zone	安全区入口
+Entrance to Devias	冰风谷入口
+Entrance to Noria	仙踪林入口
+Entrance to Lorencia	勇者大陆入口
+Entrance to Atlans	亚特兰蒂斯入口
+Entrance to the Valley of Loren	罗兰峡谷入口
+Entrance to Valley of Loren	罗兰峡谷入口
+Entrance to the Lost Tower	失落之塔入口
+Entrance to the Kanturu Ruins	坎特鲁废墟入口
+Entrance to the Kanturu Relics	坎特鲁遗址入口
+Entrance to Tarkan	死亡沙漠入口
+Entrance to Elveland	幻术园入口
+Entrance to Aida	幽暗森林入口
+Entrance to Icarus	天空之城入口
+Entrance to La Cleon	冰霜之城入口
+Entrance to the Hatchery	孵化场入口
+Entrance to Karutan	卡伦特入口
+Entrance to Karutan 1	卡伦特1入口
+Entrance to Karutan 2	卡伦特2入口
+Trainer	驯兽师
+Lahap	塞尔维斯
+Hanzo the Blacksmith	铁匠汉斯
+Wizard Izabel	魔导士露茜
+Werewolf Quarel	暗黑血狼人扩雷
+Weapons Merchant Zienna	武器商人苏菲
+Weapons Merchant Rhea	武器商人雷亚
+Weapons Merchant Bolo	武器商人贝莱
+Wandering Merchant Martin	流浪商人马丁
+Wandering Merchant Herald	流浪商人海罗德
+Wandering Merchant Alex	流浪商人阿莱斯
+Swamp of Peace Hunting Grounds Entrance (1)	安宁池狩猎场入口 (1)
+Swamp of Peace Hunting Grounds Entrance (2)	安宁池狩猎场入口 (2)
+Swamp of Peace Hunting Grounds Entrance (3)	安宁池狩猎场入口 (3)
+Swamp of Peace Hunting Grounds Entrance (4)	安宁池狩猎场入口 (4)
+Seed Researcher	荧之石研究员
+Seed Master	荧之石管理员
+Sebina the Priest	圣导士塞维娜
+Royal Guard Captain Lorence	战盟使者罗兰斯
+Potion Merchant Silvia	药水商人塞尔维亚
+Potion Girl Amy	少女安娜
+Pasi the Mage	魔导士帕希
+Osbourne	奥斯本
+Natasha the Firecracker Merchant	爆竹商人罗嗒莎
+Moss	摩斯
+Mirage	弥拉丘
+Messenger of Archangel	大天使的使者
+Mercenary Guild Manager Tercia	特蕾西亚
+Magic Shop Owner Marce	魔法商人摩尔塞
+Lumen the Barmaid	老板娘莉雅
+Lugard	陆迦德
+Lost Tower Level 7 Entrance	失落之塔7层入口
+Lost Tower Level 6 Entrance	失落之塔6层入口
+Lost Tower Level 5 Entrance	失落之塔5层入口
+Lost Tower Level 4 Entrance	失落之塔4层入口
+Lost Tower Level 3 Entrance	失落之塔3层入口
+Lost Tower Level 2 Entrance	失落之塔2层入口
+Leina, the General Goods Merchant	杂货商人蕾娜
+Jerridon	杰瑞敦
+Jerint the Assistant	辅佐官杰林特
+Guardsman	攻城卫兵
+Gens Vanert Steward	巴内尔特家族管家
+Gens Duprian Steward	多普瑞恩家族管家
+Gateway Machine	传送台
+Eo the Craftsman	工匠尤达
+Elf Lala	精灵安吉拉
+Dungeon Level 3 West Entrance	地下城3层西入口
+Dungeon Level 3 East Entrance	地下城3层东入口
+Dungeon Level 2 West Entrance	地下城2层西入口
+Dungeon Level 2 Entrance	地下城2层入口
+Dungeon Level 2 East Entrance	地下城2层东入口
+Dungeon Level 1 Entrance	地下城1层入口
+Dungeon Entrance	地下城入口
+Doorkeeper Titus	门卫泰徒斯
+David	戴彼得
+Charon	卡隆
+Chaos Goblin	玛雅哥布林
+Chaos Card Master	玛雅使者
+Caren the Barmaid	老板娘莉娜
+Apostle Devin	弟子黛彬

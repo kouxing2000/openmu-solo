@@ -1,0 +1,29 @@
+# Secrets: the database password must never be committed.
+/server/db.env
+
+# Left behind by setup.ps1 when it did not come to the end.
+/server/setup-pending
+
+# Database dumps contain accounts and password hashes.
+/server/backups/
+
+# Has its own git repository (https://github.com/MUnique/OpenMU); commit server code there.
+/OpenMU/
+
+# Downloaded game client (about 3 GB) and its archives.
+/MuMain/
+/downloads/
+
+*.log
+*.dump
+
+# Source code of the client, a clone of https://github.com/Mutizens/MuMain with its own git repository.
+/MuMainSrc/
+/tools/zh-client/interface/overlay/
+
+# Only on this computer: translations of others without a licence and their corrections, and internal notes.
+/tools/zh-client/interface/*.borrowed.tsv
+/tools/zh-client/interface/*.fix.tsv
+/docs/开源清单.md
+/docs/改动对照.md
+/docs/攻城战方案.md
