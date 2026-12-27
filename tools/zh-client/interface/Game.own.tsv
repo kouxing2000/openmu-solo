@@ -837,7 +837,7 @@ Valley of Loren	罗兰峡谷
 You've been given a chance to prove your bravery.	证明你勇气的机会来了。
 No one has ever entered the Devil Square yet.	还从来没有人进过恶魔广场。
 No human has ever gone there.	那里从来没有人类踏足过。
-Do not believe anything you see in there.	不要相信你在里面看到的任何东西。
+Do not believe anything you see in there.	别相信你在里面看到的东西。
 Only trust your bravery and strength	只相信你的勇气和力量
 Only your bravery and strength will keep you alive.	只有勇气和力量能让你活下来。
 Enter a new character name.	请输入新的角色名。
@@ -990,8 +990,8 @@ Entrance is allowed for %d times	可以进入 %d 次
 %d %s %s Schedule	%d %s %s 时间表
 Chaos Dragon Axe, Chaos Lightning Staff	玛雅雷龙斧、玛雅雷之杖
 Chaos Nature Bow	玛雅自然弓
-Wings(7 types), Fruit, Devil's Invitation	翅膀（7 种）、果实、恶魔广场入场券
-Dinorant, +10, +15 items, Cloak of Invisibility	彩云兽、+10 到 +15 物品、透明披风
+Wings(7 types), Fruit, Devil's Invitation	翅膀、果实、恶魔广场门票
+Dinorant, +10, +15 items, Cloak of Invisibility	彩云兽、透明披风、+10~+15
 Cape of Lord	王者披风
 Skill Damage: %d~%d	技能攻击力：%d~%d
 Mana Decrease: %d	魔法值消耗：%d
@@ -1318,7 +1318,7 @@ Change guild mark	更换战盟标志
 Back	返回
 Position	职位
 Dissolve	解散
-Release	解除
+Release	开除
 Guild member: %d	战盟成员：%d
 Appoint as assistant guild master	任命为副盟主
 Appoint as a battle master	任命为战斗队长
@@ -1332,7 +1332,7 @@ Page	页
 Not a guild master	不是盟主
 Hostility guild	敌对战盟
 Guild announcement	战盟公告
-Disband guild alliance	解散联盟
+Disband guild alliance	退出联盟
 Withdraw guild alliance	退出联盟
 Can no longer be appointed	不能再任命了
 Wrong appointment	任命错误
@@ -1372,7 +1372,7 @@ Also the guild ranking information will disappear.	战盟的排名信息也会�
 Would you like to disband the guild?	要解散战盟吗？
 Character '%s'	角色“%s”
 Would you like to cancel the ranking?	要取消职位吗？
-Would you like to release?	要解除吗？
+Would you like to release?	确定要移出吗？
 To change the guild mark	更换战盟标志
 X zen and N Jewel of Bless is	需要 X 金币和
 Required	N 个祝福宝石
@@ -1414,7 +1414,7 @@ Potion of soul	灵魂药水
 Life Stone	生命之石
 No. of signs	印记数量
 %u : %u : %u remained for the next stage.	距离下一阶段还有 %u : %u : %u。
-Disband alliance	解散联盟
+Disband alliance	移出联盟
 %s guild from the alliance	联盟中的 %s 战盟
 Castle Siege has been announced.	已宣布攻城。
 You have no ability	你没有
@@ -2432,12 +2432,12 @@ Fee: 5,000 Zens	费用：5,000 金币
 Julia	朱丽亚
 Christine	克里斯丁
 Raul	劳尔
-If you go to the market in Lorencia,	去勇者大陆的市场，
-you'll find many items you need	可以买到
-available for purchase.	很多需要的物品。
+If you go to the market in Lorencia,	勇者大陆的市场里，
+you'll find many items you need	有很多你需要的物品，
+available for purchase.	可以随意挑选。
 If you have items you want to sell,	如果有想卖的物品，
-you can sell them	也可以
-at the market.	在市场出售。
+you can sell them	也可以拿过去，
+at the market.	在市场里出售。
 Would you like to go to the market?	要去市场吗？
 Will you be going back to town now?	现在要回城镇了吗？
 Have another great day	祝你今天愉快，
@@ -2658,7 +2658,7 @@ Jewel/Gem	宝石
 Set Item	套装物品
 Excellent Item	卓越物品
 Add Extra Item	添加其他物品
-Distance	距离
+Distance	离开
 Min	分
 Basic Skill	基本技能
 Activation Skill 1	触发技能 1
@@ -2735,3 +2735,9 @@ Help is active	帮助已打开
 JToggleChatCommands	J：打开/关闭聊天命令
 QuestRewardZen	金币：%lu
 QuestRewardItem	物品：%ls x %lu
+Critical damage rate: %d%%	幸运一击率：%d%%
+Critical damage rate: %d%% (+%d%%)	幸运一击率：%d%% (+%d%%)
+Critical damage rate	幸运一击率
+Critical hit: %d	幸运一击：%d
+Critical damage	幸运一击伤害
+Beep sound for whispering	私聊提示音
