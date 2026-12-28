@@ -3350,7 +3350,7 @@ index b4d30db1738b4205f691a4b42a83f7671e5fc752..29c3352d2ea05f6a2ed7317f0ac329b8
 +  </data>
  </root>
 diff --git a/src/GameLogic/Properties/PlugInResources.Designer.cs b/src/GameLogic/Properties/PlugInResources.Designer.cs
-index cfea3b545f07b4e20b2a33b7bac151abec155bcc..91dea527d8b0352b0c4a05070c350e3665ae7c34 100644
+index cfea3b545f07b4e20b2a33b7bac151abec155bcc..0a6a1958b453edb84f5db50e87af4df1d4cbafa6 100644
 --- a/src/GameLogic/Properties/PlugInResources.Designer.cs
 +++ b/src/GameLogic/Properties/PlugInResources.Designer.cs
 @@ -600,6 +600,24 @@ namespace MUnique.OpenMU.GameLogic.Properties {
@@ -3378,7 +3378,50 @@ index cfea3b545f07b4e20b2a33b7bac151abec155bcc..91dea527d8b0352b0c4a05070c350e36
          /// <summary>
          ///   Looks up a localized string similar to Exchanges of two bots near a player, like the townsfolk of a role-playing game: one says the opener, the other answers. Drawn without repetition. Placeholders: {map}, {location}, {level}, {class} of the speaking bot, {partner} (the other bot)..
          /// </summary>
-@@ -9663,6 +9681,12 @@ namespace MUnique.OpenMU.GameLogic.Properties {
+@@ -4902,6 +4920,42 @@ namespace MUnique.OpenMU.GameLogic.Properties {
+             }
+         }
+         
++        /// <summary>
++        ///   Looks up a localized string similar to The share of the extra experience above level 255 which the characters still have to earn. 100 is the original game, 0 removes it..
++        /// </summary>
++        public static string HighLevelExperienceConfiguration_ExtraExperiencePercent_Description {
++            get {
++                return ResourceManager.GetString("HighLevelExperienceConfiguration_ExtraExperiencePercent_Description", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to Extra experience (%).
++        /// </summary>
++        public static string HighLevelExperienceConfiguration_ExtraExperiencePercent_Name {
++            get {
++                return ResourceManager.GetString("HighLevelExperienceConfiguration_ExtraExperiencePercent_Name", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to Shortens the way from level 255 to the maximum level, by giving more experience for each kill..
++        /// </summary>
++        public static string HighLevelExperiencePlugIn_Description {
++            get {
++                return ResourceManager.GetString("HighLevelExperiencePlugIn_Description", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to High level experience.
++        /// </summary>
++        public static string HighLevelExperiencePlugIn_Name {
++            get {
++                return ResourceManager.GetString("HighLevelExperiencePlugIn_Name", resourceCulture);
++            }
++        }
++        
+         /// <summary>
+         ///   Looks up a localized string similar to Plugin which handles the higher refine stone consumption..
+         /// </summary>
+@@ -9663,6 +9717,12 @@ namespace MUnique.OpenMU.GameLogic.Properties {
          /// <summary>Gets the localized InitialItemsConfiguration_Items_Description text.</summary>
          public static string InitialItemsConfiguration_Items_Description => ResourceManager.GetString("InitialItemsConfiguration_Items_Description", resourceCulture)!;
  
@@ -3391,7 +3434,7 @@ index cfea3b545f07b4e20b2a33b7bac151abec155bcc..91dea527d8b0352b0c4a05070c350e36
          /// <summary>Gets the localized InitialItem_CharacterClass_Name text.</summary>
          public static string InitialItem_CharacterClass_Name => ResourceManager.GetString("InitialItem_CharacterClass_Name", resourceCulture)!;
  
-@@ -9708,6 +9732,345 @@ namespace MUnique.OpenMU.GameLogic.Properties {
+@@ -9708,6 +9768,345 @@ namespace MUnique.OpenMU.GameLogic.Properties {
          /// <summary>Gets the localized InitialItem_Duration_Description text.</summary>
          public static string InitialItem_Duration_Description => ResourceManager.GetString("InitialItem_Duration_Description", resourceCulture)!;
  
@@ -3761,7 +3804,7 @@ index aee0f5773686b42b2585d1b9154cf8c477cc0fa6..c1d166fdeb61009463574ffcbb35c286
      <value>Chaos-Castle-Regeln</value>
    </data>
 diff --git a/src/GameLogic/Properties/PlugInResources.resx b/src/GameLogic/Properties/PlugInResources.resx
-index ccfc3a52358decb9f236ddbb85395c1db1736708..23f2e4dca25ba4d169610a21507a9d44dfaaffab 100644
+index ccfc3a52358decb9f236ddbb85395c1db1736708..d53f2e3a6b48e5f1282a6b041b2f3ff4c1d8796e 100644
 --- a/src/GameLogic/Properties/PlugInResources.resx
 +++ b/src/GameLogic/Properties/PlugInResources.resx
 @@ -897,7 +897,7 @@
@@ -3791,7 +3834,26 @@ index ccfc3a52358decb9f236ddbb85395c1db1736708..23f2e4dca25ba4d169610a21507a9d44
    <data name="BotChatConfiguration_RareDropLines_Name" xml:space="preserve"><value>Rare drop comments</value></data>
    <data name="BotChatConfiguration_RareDropLines_Description" xml:space="preserve"><value>Said by the nearest bot when a player's kill dropped an excellent or ancient item. Placeholders: {player}, {item}, {map}.</value></data>
    <data name="BotChatConfiguration_NotableMonsterLines_Name" xml:space="preserve"><value>Notable monster call-outs</value></data>
-@@ -2618,6 +2622,12 @@
+@@ -2166,6 +2170,18 @@
+   <data name="GladiatorsHonorConsumeHandlerPlugIn_Description" xml:space="preserve">
+     <value>Applies the effect of the Gladiator's Honor, which can only be used in Vulcanus.</value>
+   </data>
++  <data name="HighLevelExperiencePlugIn_Name" xml:space="preserve">
++    <value>High level experience</value>
++  </data>
++  <data name="HighLevelExperiencePlugIn_Description" xml:space="preserve">
++    <value>Shortens the way from level 255 to the maximum level, by giving more experience for each kill.</value>
++  </data>
++  <data name="HighLevelExperienceConfiguration_ExtraExperiencePercent_Name" xml:space="preserve">
++    <value>Extra experience (%)</value>
++  </data>
++  <data name="HighLevelExperienceConfiguration_ExtraExperiencePercent_Description" xml:space="preserve">
++    <value>The share of the extra experience above level 255 which the characters still have to earn. 100 is the original game, 0 removes it.</value>
++  </data>
+   <data name="VulcanusExperiencePlugIn_Name" xml:space="preserve">
+     <value>Vulcanus experience bonus</value>
+   </data>
+@@ -2618,6 +2634,12 @@
    <data name="InitialItemsConfiguration_Items_Description" xml:space="preserve">
      <value>The items which newly created characters get.</value>
    </data>
@@ -3804,7 +3866,7 @@ index ccfc3a52358decb9f236ddbb85395c1db1736708..23f2e4dca25ba4d169610a21507a9d44
    <data name="InitialItem_CharacterClass_Name" xml:space="preserve">
      <value>Character class</value>
    </data>
-@@ -2663,6 +2673,339 @@
+@@ -2663,6 +2685,339 @@
    <data name="InitialItem_Duration_Description" xml:space="preserve">
      <value>The time for which the item is usable, starting when the character is created. 0 means that the item doesn't expire. A time-limited item can't be traded or stored, and it stays in the inventory without effect when it expired.</value>
    </data>
@@ -4145,10 +4207,29 @@ index ccfc3a52358decb9f236ddbb85395c1db1736708..23f2e4dca25ba4d169610a21507a9d44
      <value>Chaos Castle rules</value>
    </data>
 diff --git a/src/GameLogic/Properties/PlugInResources.zh-CN.resx b/src/GameLogic/Properties/PlugInResources.zh-CN.resx
-index 1ea7644421432dcd49303953e60a6bb58fbf4c87..36ef964aac1a031fd90323a53796d3d8d561e2f7 100644
+index 1ea7644421432dcd49303953e60a6bb58fbf4c87..3ecc0d6d5e86351c7475511ddb30f43babbca71e 100644
 --- a/src/GameLogic/Properties/PlugInResources.zh-CN.resx
 +++ b/src/GameLogic/Properties/PlugInResources.zh-CN.resx
-@@ -2122,6 +2122,357 @@
+@@ -1855,6 +1855,18 @@
+   <data name="GladiatorsHonorConsumeHandlerPlugIn_Description" xml:space="preserve">
+     <value>应用角斗士的荣耀的效果，该物品只能在囚禁之岛使用。</value>
+   </data>
++  <data name="HighLevelExperiencePlugIn_Name" xml:space="preserve">
++    <value>高等级经验</value>
++  </data>
++  <data name="HighLevelExperiencePlugIn_Description" xml:space="preserve">
++    <value>255 级以后打怪获得更多经验，缩短练到满级的时间。</value>
++  </data>
++  <data name="HighLevelExperienceConfiguration_ExtraExperiencePercent_Name" xml:space="preserve">
++    <value>额外经验（%）</value>
++  </data>
++  <data name="HighLevelExperienceConfiguration_ExtraExperiencePercent_Description" xml:space="preserve">
++    <value>255 级以后升级要的额外经验保留多少。100 是原版，0 是全部去掉。</value>
++  </data>
+   <data name="VulcanusExperiencePlugIn_Name" xml:space="preserve">
+     <value>囚禁之岛经验加成</value>
+   </data>
+@@ -2122,6 +2134,357 @@
    <data name="KalimaGateOnKundunKilledPlugInConfiguration_WarpDelay_Name" xml:space="preserve">
      <value>入口开始传送前的延迟</value>
    </data>
