@@ -8,24 +8,26 @@
 ## 全图
 
 ```mermaid
-flowchart LR
+flowchart TD
+    LLM["大模型<br/>云端或者本地"]
+
+    subgraph Brain["大脑：玩家自己运行的程序"]
+        Tools["think 和 get_friend<br/>密钥和模型设置<br/>老朋友的档案"]
+    end
+
     Client["玩家和<br/>游戏客户端"]
 
     subgraph Server["游戏服务端 OpenMU"]
-        Mate["AI 队友<br/>什么时候说、知道什么<br/>记住什么、能决定什么"]
-        Auto["自动化<br/>打怪、加血、跟随<br/>买东西、加点"]
+        Mate["AI 队友<br/>什么时候说<br/>知道和记住什么<br/>能决定什么"]
+        Auto["自动化<br/>打怪、加血<br/>跟随、买东西<br/>加点"]
         DB[("数据库<br/>记忆、决定<br/>老朋友档案")]
     end
 
-    subgraph Brain["大脑：玩家自己运行的小程序"]
-        Tools["think、get_friend<br/>密钥和模型设置<br/>老朋友档案的原件"]
-    end
-
+    LLM <--> Tools
+    Tools <-->|"MCP"| Mate
     Client <-->|"聊天"| Mate
     Mate <-->|"事件、改主意"| Auto
     Mate <-->|"记忆"| DB
-    Mate <-->|"MCP"| Tools
-    Tools <--> LLM["大模型<br/>云端或者本地"]
 ```
 
 三句话说完：
@@ -130,12 +132,12 @@ flowchart LR
 他能改的只有五件事：加点方式、武器、穿衣风格、最喜欢的套装、首饰上的属性。
 
 ```mermaid
-flowchart LR
-    O["游戏列出选项<br/>shield：单手武器加盾牌"] --> C["大模型选一个<br/>choose：shield"]
-    C --> V{"选项里有吗？"}
+flowchart TD
+    O["游戏列出选项<br/>shield：拿盾"] --> C["大模型选一个<br/>choose：shield"]
+    C --> V{{"选项里有吗？"}}
     V -->|"没有"| N["不理它"]
     V -->|"有"| K["存成他的偏好"]
-    K --> G["下次回城，自动化照新的偏好买盾"]
+    K --> G["下次回城<br/>自动化就去买盾"]
 ```
 
 普通电脑玩家的偏好由名字算出来，所以千人千面。AI 队友只是用自己的选择盖过那个结果，
