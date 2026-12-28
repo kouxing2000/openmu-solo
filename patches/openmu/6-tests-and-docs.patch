@@ -9912,3 +9912,35 @@ index 9a341c3d5edd34a9e82e037b96f8d110de21a011..9801a39efb28f2a2d053d91b3e8b998a
      public void PlayerMessageIsResolvedInCulture(string culture, string expected)
      {
          var format = MUnique.OpenMU.GameLogic.Properties.PlayerMessage.ResourceManager.GetString(nameof(MUnique.OpenMU.GameLogic.Properties.PlayerMessage.MuHelperRequiresMoney), CultureInfo.GetCultureInfo(culture));
+diff --git a/tests/MUnique.OpenMU.Web.Tests/Mcp/OperationalPanelErrorTests.cs b/tests/MUnique.OpenMU.Web.Tests/Mcp/OperationalPanelErrorTests.cs
+index 649eba0ea08308ad3e52c12e110e225e6560acb5..a068b1fad536cc42d30ac4ddfe9e090aa1cb7ee7 100644
+--- a/tests/MUnique.OpenMU.Web.Tests/Mcp/OperationalPanelErrorTests.cs
++++ b/tests/MUnique.OpenMU.Web.Tests/Mcp/OperationalPanelErrorTests.cs
+@@ -74,6 +74,27 @@ public sealed class OperationalPanelErrorTests
+         source.Verify(s => s.GetContextAsync(It.IsAny<System.Threading.CancellationToken>()), Times.Never);
+     }
+ 
++    /// <summary>The messages of the game have the language in which the panel was used to create the account.</summary>
++    /// <param name="culture">The culture of the panel.</param>
++    /// <param name="expectedLanguage">The expected language of the account.</param>
++    [TestCase("zh-CN", "zh")]
++    [TestCase("en", "en")]
++    [SetUICulture("en")]
++    public async Task CreatedAccountHasLanguageOfPanelAsync(string culture, string expectedLanguage)
++    {
++        var account = new Account();
++        var context = new Mock<IContext>();
++        context.Setup(c => c.CreateNew<Account>(It.IsAny<object?[]>())).Returns(account);
++        var source = new Mock<IDataSource<Account>>();
++        source.Setup(s => s.GetContextAsync(It.IsAny<System.Threading.CancellationToken>())).ReturnsAsync(context.Object);
++        using var service = new AccountService(source.Object, new TestModalService(true), AdminOperationTestServices.CreateExecutor(), Mock.Of<IToastService>());
++        System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo(culture);
++
++        await service.CreateNewInModalDialogAsync().ConfigureAwait(false);
++
++        Assert.That(account.LanguageIsoCode, Is.EqualTo(expectedLanguage));
++    }
++
+     /// <summary>The account list reads with a fresh context, so it shows the changes which the editor saved with its own one.</summary>
+     [Test]
+     public async Task AccountListIsNotStaleAsync()

@@ -2535,3 +2535,32 @@ index b9d6fd1725644ee9450aeebf03cb18baa724132a..27131f0294a4f09d84ecb9de9b309051
      /// <summary>
      /// Gets a value indicating whether the game configuration doesn't contain the plug-in.
      /// </summary>
+diff --git a/src/Web/Shared/Services/AccountService.cs b/src/Web/Shared/Services/AccountService.cs
+index c7f78ad4482348f1b92294c6162c50d7a31a3e35..342d18532b6cb9587c3b40552ace1ea9688bbe1f 100644
+--- a/src/Web/Shared/Services/AccountService.cs
++++ b/src/Web/Shared/Services/AccountService.cs
+@@ -6,6 +6,7 @@ namespace MUnique.OpenMU.Web.Shared.Services;
+ 
+ using System.ComponentModel.DataAnnotations;
+ using System.Diagnostics.CodeAnalysis;
++using System.Globalization;
+ using System.Threading;
+ using MUnique.OpenMU.DataModel.Entities;
+ using MUnique.OpenMU.Persistence;
+@@ -122,6 +123,8 @@ public class AccountService : IDataService<Account>, ISupportDataChangedNotifica
+     /// </summary>
+     public async Task CreateNewInModalDialogAsync()
+     {
++        // Most likely, the messages of the game should have the same language as this panel. The player can change it with a chat command.
++        var language = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+         var accountParameters = new AccountCreationParameters();
+         var parameters = new ModalParameters();
+         parameters.Add(nameof(ModalCreateNew<AccountCreationParameters>.Item), accountParameters);
+@@ -155,6 +158,7 @@ public class AccountService : IDataService<Account>, ISupportDataChangedNotifica
+                         item.EMail = accountParameters.EMail;
+                         item.State = accountParameters.State;
+                         item.SecurityCode = accountParameters.SecurityCode;
++                        item.LanguageIsoCode = language;
+                         item.RegistrationDate = DateTime.UtcNow;
+                         await context.SaveChangesAsync().ConfigureAwait(false);
+                         this.DataChanged?.Invoke(this, EventArgs.Empty);
