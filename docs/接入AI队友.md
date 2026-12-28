@@ -44,16 +44,18 @@
 ### 您在用 Claude Code、Codex 或 Gemini CLI
 
 它们自己已经登录好了，大脑只是替您运行一次命令，所以不用填密钥。先在命令行窗口里单独运行一次，确认已经登录。
+只有 Claude 桌面应用的话，最好另外装命令行版：应用里带的那个也要单独登录，而且每次更新都会换位置。
 
 把 `mode` 改成 `"command"`，再填 `command`：
 
 | 用哪个 | `program` | `arguments` |
 |---|---|---|
-| [Claude Code](https://code.claude.com/docs/en/setup) | `"claude"` | `[ "-p", "Follow the instructions in the input. Write only the answer.", "--tools", "", "--no-session-persistence" ]` |
+| [Claude Code](https://code.claude.com/docs/en/setup) | `"claude"` | `[ "-p", "--system-prompt", "Follow the instructions in the input. Write only the answer.", "--model", "sonnet", "--effort", "low", "--tools", "", "--safe-mode", "--no-session-persistence" ]` |
 | [Codex](https://developers.openai.com/codex/cli) | `"codex"` | `[ "exec", "--skip-git-repo-check", "--ephemeral", "--sandbox", "read-only", "-" ]` |
 | [Gemini CLI](https://github.com/google-gemini/gemini-cli) | `"gemini"` | `[ "-p", "Follow the instructions in the input. Write only the answer." ]` |
 
-这三行照各家的官方文档写成，我们还没有在每个工具上实测。接不通时，大脑的窗口里以 `!` 开头的那行会说明原因。
+Claude Code 这一行在游戏里实测过：Sonnet 2 到 6 秒回一句，聊得自然。Codex 和 Gemini CLI 两行照官方文档写成，还没有实测。
+接不通时，大脑的窗口里以 `!` 开头的那行会说明原因。
 
 别的命令也行，只要它从标准输入读问题，把回答打印出来。
 
@@ -114,7 +116,11 @@
 
 - 队友在游戏里的名字不会变，还是电脑玩家自己的名字；变的是他知道自己是谁。
 - 档案最多带上 6000 字，每次说话都会发给大模型，所以写重点就好。
-- 一位队友只当一位老朋友。想请回另一位，就用另一位队友。
+- **一位老朋友可以有好几个角色。** 他当年又玩精灵又玩战士，就在档案里都写上。今天 `/adopt 小蘑菇 小明`，明天 `/adopt 六味丸 小明`，
+  都是同一个小明，聊过的都记得，也知道自己现在用的是哪个角色。您换了同一个账号里的别的角色，他也认得。
+- 加点和穿衣各角色算各角色的，不会跟着人走。
+- 同一位队友也可以换一位老朋友来当，用新名字再 `/adopt` 一次。各人的记忆分开，跟小明说过的话，小红不知道。
+- 不写朋友的名字，就还是上一次的那位。
 - 档案只在您的电脑上：`friends` 文件夹不会进仓库，认领时会存一份到游戏的数据库。
   用云端模型时，它会随对话发给那家公司，别人的隐私请斟酌着写；不想发出去就用本地模型。
 
@@ -137,9 +143,9 @@
 | 事情 | 什么时候见效 |
 |---|---|
 | 加点方式 | 以后升级得到的点数。已经加上去的不变 |
-| 双持武器还是拿盾（战士和用剑的魔剑士） | 下次回城买东西时 |
-| 穿整套、混搭还是只看防御 | 下次回城买东西时 |
-| 最喜欢哪一套 | 下次回城买东西时，点数不够要先升几级 |
+| 双持武器还是拿盾（战士和用剑的魔剑士） | 在城里马上去买，在野外等下次回城 |
+| 穿整套、混搭还是只看防御 | 同上 |
+| 最喜欢哪一套 | 同上，点数不够要先升几级 |
 | 项链和戒指上想要的卓越属性 | 下次整理首饰时 |
 
 他有自己的主意，可能会跟您争两句。您坚持，他就改，而且会记住。
@@ -187,7 +193,7 @@
 | `me`、`friend` | 他和您的角色：`name`、`class`、`level`、`stats`、`unspentPoints`、`money`、`healthPercent`、`gear`；您还有 `nextClassChangeLevel` |
 | `team` | 其他队友的 `name`、`class`、`level` |
 | `map`、`time` | 所在地图，服务端的当地时间 |
-| `memory` | `background`（老朋友档案）、`friendsSince`、`lastContact`、`notes`（他记下的事）、`related`（和这个话题有关的往事）、`recent`（最近的话）。`related` 和 `recent` 每条有 `at`、`who`（`friend`、`me` 或 `event`）、`text` |
+| `memory` | `background`（老朋友档案）、`friendsSince`、`lastContact`、`notes`（他记下的事）、`related`（和这个话题有关的往事）、`recent`（最近的话）。`related` 和 `recent` 每条有 `at`、`who`（`friend`、`me` 或 `event`）、`text`；当时用的是别的角色，才有 `myCharacter`（他的）或 `friendCharacter`（您的） |
 | `decisions` | 他能决定的事：`name`、`title`、`current`、`options`（每个有 `id` 和 `text`）、`note` |
 | `limits` | `language`、`maximumCharacters`、`gestures`（可以做的动作） |
 
@@ -212,7 +218,7 @@
 
 ```json
 {
-  "say": "行，听你的，下次回城我就去买面盾。",
+  "say": "行，听你的，我这就去买面盾。",
   "gesture": "smile",
   "remember": ["他觉得战士就该拿盾"],
   "choose": { "weapons": "shield" }

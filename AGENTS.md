@@ -50,7 +50,7 @@ dotnet build src/Startup/MUnique.OpenMU.Startup.csproj -c Release -p:ci=true
 
 **客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，不能起中文角色名，灵魂宝石只能砸到 +9，卓越宝石和“刷新卓越属性”用不了，整组宝石和收购价显示成原版的数字。要这些就用 `tools/zh-client/build-client.cmd` 重新编译。
 
-**检查：** 打完补丁后 `git diff --cached --stat` 应该是 324 个文件。
+**检查：** 打完补丁后 `git diff --cached --stat` 应该是 327 个文件。
 
 ```bash
 dotnet build tests/MUnique.OpenMU.Tests -p:ci=true
@@ -97,6 +97,7 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 - **AI 队友：** 大模型只管说话和五个决定（加点、武器、穿法、套装、首饰），动作仍然自动。游戏是 MCP 客户端，大脑是玩家自己运行的程序。
   整体怎么做的见 [架构](docs/AI队友的架构.md)。接口写在 [接入说明](docs/接入AI队友.md) 和 `OpenMU/src/TeammateBrain/Readme.md`，改了要两处一起改；旧的大脑会用不了时才增加 `version`。
   服务端不能有存密钥的地方。老朋友档案由大脑提供（`tools/brain/friends`），认领时存进数据库。记忆在数据库的 `teammate` 里，和游戏数据一起备份。
+  老朋友的记忆按「玩家的账号 + 朋友的名字」共用，不管用哪个角色；加点和穿法的决定每个角色各存各的。
 
 ## 改代码时
 
