@@ -31,6 +31,9 @@ for /f "usebackq tokens=1,* delims==" %%A in ("%ENVFILE%") do set "%%A=%%B"
 rem The admin panel is reachable from this computer only.
 set "ASPNETCORE_URLS=http://localhost:80"
 
+rem Give the memory back which is not needed anymore, instead of keeping it for a busy server.
+if not defined DOTNET_gcServer set "DOTNET_gcServer=0"
+
 cd /d "%APP%"
 dotnet MUnique.OpenMU.Startup.dll -autostart -resolveIP:loopback %*
 

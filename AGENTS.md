@@ -48,7 +48,7 @@ dotnet build src/Startup/MUnique.OpenMU.Startup.csproj -c Release -p:ci=true
 
 **客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，灵魂宝石也只能砸到 +9，整组宝石和收购价显示成原版的数字。要这些就用 `tools/zh-client/build-client.cmd` 重新编译。
 
-**检查：** 打完补丁后 `git diff --cached --stat` 应该是 256 个文件。
+**检查：** 打完补丁后 `git diff --cached --stat` 应该是 264 个文件。
 
 ```bash
 dotnet build tests/MUnique.OpenMU.Tests -p:ci=true
@@ -87,6 +87,8 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 - **掉落：** 只掉卓越装备、宝石、药水和金币，其余都在商店卖。要停掉一样掉落，先确认商店有卖。
 - **阵营：** 正义联盟是玩家这边，邪恶联盟是对手。同队、同战盟、同联盟互相打不到。
 - **人数：** 野外打架和守城时，两边人数相等。
+- **谁在线：** 电脑玩家只在玩家所在的地图出现（`BotPopulation.cs`，设置里的 `PopulationOnDemand`），平时只有 8 位盟主在线：
+  盟主全下线的话战盟会被卸载，编号就变了。新功能要用电脑玩家时，先从 `BotPopulation` 叫人，不要只在在线的人里找。
 
 ## 改代码时
 

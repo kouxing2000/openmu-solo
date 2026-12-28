@@ -52,7 +52,7 @@
     <input id="q" type="search" placeholder="搜索命令、地图或物品，例如：祝福、传送、冰风谷" aria-label="搜索">
   </div>
   <nav>
-    <a href="#how">怎么用</a><a href="#rates">经验和掉率</a><a href="#shops">买东西</a><a href="#excellent">宝石升级</a><a href="#player">普通玩家</a><a href="#bots">电脑玩家</a><a href="#team">带小队</a><a href="#chat">电脑玩家聊天</a><a href="#gestures">表情动作</a><a href="#soccer">踢足球</a><a href="#siege">打攻城战</a><a href="#gm">GM</a><a href="#item">造装备</a><a href="#maps">地图编号</a><a href="#items">物品编号</a>
+    <a href="#how">怎么用</a><a href="#rates">经验和掉率</a><a href="#shops">买东西</a><a href="#excellent">宝石升级</a><a href="#player">普通玩家</a><a href="#bots">电脑玩家</a><a href="#population">哪里有人</a><a href="#team">带小队</a><a href="#chat">电脑玩家聊天</a><a href="#gestures">表情动作</a><a href="#soccer">踢足球</a><a href="#siege">打攻城战</a><a href="#gm">GM</a><a href="#item">造装备</a><a href="#maps">地图编号</a><a href="#items">物品编号</a>
   </nav>
 </div></div>
 
@@ -173,6 +173,14 @@
   <section id="player"><h2>普通玩家命令</h2><p class="dim">GM 也能用。</p><div class="box"><table class="cmds" data-list="player"></table></div></section>
 
   <section id="bots"><h2>电脑玩家和盟战</h2><p class="dim">普通角色也能用。电脑玩家分成两个联盟，各占一半：正义联盟是你这边的，邪恶联盟是对手。</p><div class="box"><table class="cmds" data-list="bots"></table></div></section>
+
+  <section id="population" data-static>
+    <h2>哪里有电脑玩家</h2>
+    <p>你在哪张地图，电脑玩家就在哪里出现，没去的地图是空的，这样服务器轻松很多。没人玩的时候，只有 8 个电脑战盟的盟主在线。</p>
+    <p>到了一张地图，几秒后开始有人来，每秒一两个，一共大约 30 个。他们的等级跟你和这张地图都相配，敌友各占一半左右，来的时候散在各处打怪。失落之塔这类分层的地图，人只来你所在的那一层。你离开后，他们再待大约两分钟才陆续下线。</p>
+    <p>需要更多人时会临时叫来：<code>/team</code>、<code>/soccer</code>、<code>/war</code> 和 <code>/siege</code> 都从全部电脑玩家里挑，不管他们在不在线；<code>/gather</code> 最多把在线人数补到 100。固定班底在你进游戏时上线，一直跟着你；你下线后，他们再等你 10 分钟才走。</p>
+    <p>想改人数，就在管理后台的 Plugins 页面打开“Bots”的设置：“每张地图来多少电脑玩家”改大，野外就更热闹；把“电脑玩家只在玩家附近出现”关掉再重启服务端，就跟以前一样，所有人一直在线。</p>
+  </section>
 
   <section id="war" data-static>
     <h2>怎么打第一场盟战</h2>
@@ -1219,7 +1227,7 @@ const bots = [
   ['/team off', '让小队里的电脑玩家离开。下次进游戏，固定班底还会自动归队', '/team off', 1],
   ['/bc [层]', '随时进血色城堡：不用等开放时间，不用门票，电脑队友一起进，里面只有你们这一队。默认按你的等级选层，也可以写 1 到 8 自己选。大约 1 分钟后开始', '/bc', 1],
   ['/ds [层]', '随时进恶魔广场，规则同上，层数是 1 到 7', '/ds', 1],
-  ['/gather', '把所有电脑玩家叫到你当前的地图，大约 30 秒内陆续到达，站在你周围 4 到 14 格。正在盟战或和玩家组队的不会来；活动地图里不能用', '/gather', 1],
+  ['/gather', '把电脑玩家叫到你当前的地图，最多 100 个，大约 30 秒内陆续到达，站在你周围 4 到 14 格。正在盟战或和玩家组队的不会来；活动地图里不能用', '/gather', 1],
   ['/gather off', '让它们散开。你离开这张地图 2 分钟后，它们也会自动散开', '/gather off', 1],
   ['/pvp', '查看现在能不能互相攻击', '/pvp', 1],
   ['/pvp on', '允许玩家和电脑玩家互相攻击', '/pvp on', 1],
@@ -1231,7 +1239,7 @@ const bots = [
   ['/siege defend', '反过来，你守城，邪恶联盟来攻', '/siege defend', 1],
   ['/siege status', '查看攻城战的剩余时间、双方人数、每层城门的血量和开关', '/siege status', 1],
   ['/siege stop', '提前结束攻城战，不算输赢。只有发起的人和 GM 能用', '/siege stop', 1],
-  ['/guilds', '查看正义联盟的盟主，以及电脑战盟的阵营、盟主、在线人数和平均等级', '/guilds', 1],
+  ['/guilds', '查看正义联盟的盟主，以及电脑战盟的阵营、盟主、人数和平均等级', '/guilds', 1],
   ['/war 战盟名', '向邪恶联盟的战盟宣战，双方联盟都会参战，每边最多 50 人。你要是盟主', '/war Nemesis', 1],
   ['/recruit [名字]', '把正义联盟的一个电脑玩家招进你的战盟，不写名字就招最近的。你要是盟主', '/recruit', 1],
   ['/ally [战盟名]', '让正义联盟的电脑战盟加入你的联盟，平时会自动加入。你要是盟主', '/ally', 1]

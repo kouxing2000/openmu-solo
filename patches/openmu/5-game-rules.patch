@@ -2132,6 +2132,32 @@ index 23c65dcd8e7cdf07cbf48806a31ed1bcf7bb9ac9..70c1c4dd0e549068617eb0b44e1a66c5
          // No self-defense between rival guild members - they can fight without consequences.
          if (attackerPlayer.GuildStatus is { } attackerGuildStatus
              && defender.GuildStatus is { } defenderGuildStatus
+diff --git a/src/GameLogic/PlugIns/ShowMessageToAllWhenPlayerEnteredWorldPlugIn.cs b/src/GameLogic/PlugIns/ShowMessageToAllWhenPlayerEnteredWorldPlugIn.cs
+index 0158990758da2129237c7557f7056b9f98e7d6ab..3e50a82b0f625c919a2b6ac3429777cfc5b01011 100644
+--- a/src/GameLogic/PlugIns/ShowMessageToAllWhenPlayerEnteredWorldPlugIn.cs
++++ b/src/GameLogic/PlugIns/ShowMessageToAllWhenPlayerEnteredWorldPlugIn.cs
+@@ -5,6 +5,7 @@
+ namespace MUnique.OpenMU.GameLogic.PlugIns;
+ 
+ using System.Runtime.InteropServices;
++using MUnique.OpenMU.GameLogic.Bots;
+ using MUnique.OpenMU.Interfaces;
+ using MUnique.OpenMU.PlugIns;
+ 
+@@ -24,6 +25,12 @@ public class ShowMessageToAllWhenPlayerEnteredWorldPlugIn : IPlayerStateChangedP
+             return;
+         }
+ 
++        if (player is BotPlayer && BotPopulation.Get(player.GameContext) is not null)
++        {
++            // About 30 of them come whenever a player goes to another map.
++            return;
++        }
++
+         await player.GameContext.ShowGlobalLocalizedMessageAsync(MessageType.BlueNormal, nameof(PlayerMessage.PlayerEnteredGameMessage), selectedCharacter.Name).ConfigureAwait(false);
+     }
+ }
+\ No newline at end of file
 diff --git a/src/GameLogic/SoccerGameMap.cs b/src/GameLogic/SoccerGameMap.cs
 index 3becd3fea193f9a4208a1ed26aa65c8e84496cac..7997e68014a8b1a984a241a415b1d919e9909ebb 100644
 --- a/src/GameLogic/SoccerGameMap.cs

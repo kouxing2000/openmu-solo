@@ -796,6 +796,70 @@ index 0000000000000000000000000000000000000000..eb4f23ed72143581c5597c97158feea6
 +        this._campsByGuildId = camps;
 +    }
 +}
+diff --git a/src/GameLogic/Bots/BotCandidate.cs b/src/GameLogic/Bots/BotCandidate.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..cbb1426c1283436f98cb7f3c7a0fb0f14ead8d36
+--- /dev/null
++++ b/src/GameLogic/Bots/BotCandidate.cs
+@@ -0,0 +1,58 @@
++// <copyright file="BotCandidate.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots;
++
++using MUnique.OpenMU.DataModel.Configuration;
++using MUnique.OpenMU.GameLogic.Offline;
++
++/// <summary>
++/// Somebody who can be chosen for the team of a player, no matter whether it's in the game at the moment.
++/// </summary>
++/// <param name="Name">The name of the character.</param>
++/// <param name="CharacterClass">The class of the character.</param>
++/// <param name="Level">The level.</param>
++/// <param name="Camp">The camp of its guild, or <c>null</c> if it belongs to none.</param>
++/// <param name="RegularLeaderName">The name of the character to whose regular team it belongs.</param>
++/// <param name="FormerRegularLeaderName">The name of the character which sent it away from its regular team.</param>
++internal sealed record BotCandidate(string Name, CharacterClass? CharacterClass, int Level, BotCamp? Camp, string? RegularLeaderName, string? FormerRegularLeaderName)
++{
++    /// <summary>
++    /// Gets the bot, or <c>null</c> if it's not in the game.
++    /// </summary>
++    public OfflinePlayer? Bot { get; private init; }
++
++    /// <summary>
++    /// Gets what is known about the bot which is not in the game.
++    /// </summary>
++    public BotRosterEntry? Entry { get; private init; }
++
++    /// <summary>
++    /// Gets a value indicating whether it's an elf who heals.
++    /// </summary>
++    public bool IsHealer => BotBuild.IsSupportElf(this.CharacterClass, this.Name);
++
++    /// <summary>
++    /// Gets the line of the class and the build.
++    /// </summary>
++    public (byte Line, int Slot) BuildKey => BotBuild.GetBuildKey(this.CharacterClass, this.Name);
++
++    /// <summary>
++    /// Creates the candidate for a bot in the game.
++    /// </summary>
++    /// <param name="bot">The bot.</param>
++    /// <param name="camps">The camps of the bot guilds.</param>
++    /// <returns>The candidate.</returns>
++    public static BotCandidate Create(OfflinePlayer bot, BotCamps? camps)
++        => new(bot.Name, bot.SelectedCharacter?.CharacterClass, bot.Level, camps?.GetCamp(bot), bot.RegularLeaderName, bot.FormerRegularLeaderName) { Bot = bot };
++
++    /// <summary>
++    /// Creates the candidate for a bot which is not in the game.
++    /// </summary>
++    /// <param name="entry">What is known about the bot.</param>
++    /// <param name="camp">The camp of its guild.</param>
++    /// <returns>The candidate.</returns>
++    public static BotCandidate Create(BotRosterEntry entry, BotCamp? camp)
++        => new(entry.Name, entry.CharacterClass, entry.Level, camp, entry.RegularLeaderName, entry.FormerRegularLeaderName) { Entry = entry };
++}
 diff --git a/src/GameLogic/Bots/BotChatComposer.cs b/src/GameLogic/Bots/BotChatComposer.cs
 index 60204317a927ded214bd6cd86499eb2c2570ed3c..517667e6281f8fc395f7cabb122c3611eb1e2cbe 100644
 --- a/src/GameLogic/Bots/BotChatComposer.cs
@@ -1139,10 +1203,10 @@ index 187ab9972a66738bf4a19e939c637d7e0b997e01..9f8303d60a9380a6ed12e562e7ed5bca
              throttle.RememberConversation(first, second, now + riposteDelay + ConversationChimeInWindow, now);
 diff --git a/src/GameLogic/Bots/BotCompanions.cs b/src/GameLogic/Bots/BotCompanions.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..e84955904789ccce355d628979c8250142af9b3e
+index 0000000000000000000000000000000000000000..66688c82e34124a846821a840f79073c90a2109a
 --- /dev/null
 +++ b/src/GameLogic/Bots/BotCompanions.cs
-@@ -0,0 +1,160 @@
+@@ -0,0 +1,167 @@
 +// <copyright file="BotCompanions.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -1195,7 +1259,14 @@ index 0000000000000000000000000000000000000000..e84955904789ccce355d628979c82501
 +    /// <param name="player">The player.</param>
 +    /// <returns><c>true</c>, if the player is a companion; otherwise, <c>false</c>.</returns>
 +    public static bool IsCompanion(Player player)
-+        => player.Account is { IsBot: true, LoginName: { } loginName } && loginName.StartsWith(LoginPrefix, StringComparison.Ordinal);
++        => player.Account is { IsBot: true, LoginName: { } loginName } && IsCompanion(loginName);
++
++    /// <summary>
++    /// Determines whether the account of a bot is one of companions.
++    /// </summary>
++    /// <param name="loginName">The login name.</param>
++    /// <returns><c>true</c>, if it is; otherwise, <c>false</c>.</returns>
++    public static bool IsCompanion(string loginName) => loginName.StartsWith(LoginPrefix, StringComparison.Ordinal);
 +
 +    /// <summary>
 +    /// Gets the stages of the levels.
@@ -1304,13 +1375,36 @@ index 0000000000000000000000000000000000000000..e84955904789ccce355d628979c82501
 +    }
 +}
 diff --git a/src/GameLogic/Bots/BotConfiguration.cs b/src/GameLogic/Bots/BotConfiguration.cs
-index cb035352acaa6a718818a3ac02d8b3cf3be3b284..4678224182f5e5dc9c96abebcc14af3a53d3f38e 100644
+index cb035352acaa6a718818a3ac02d8b3cf3be3b284..08f85fb7067e0387ec5c63ad881a308de8cbb2a8 100644
 --- a/src/GameLogic/Bots/BotConfiguration.cs
 +++ b/src/GameLogic/Bots/BotConfiguration.cs
-@@ -65,6 +65,14 @@ public class BotConfiguration
+@@ -65,6 +65,37 @@ public class BotConfiguration
      [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_MinOnlineSharePercent_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_MinOnlineSharePercent_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
      public int MinOnlineSharePercent { get; set; } = 60;
  
++    /// <summary>
++    /// Gets or sets a value indicating whether bots are only in the game where a player can meet them, or when somebody
++    /// needs them: for a team, a guild war, a soccer match or a castle siege (see <see cref="BotPopulation"/>). The
++    /// <see cref="PresenceRotation"/> doesn't apply then.
++    /// </summary>
++    [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_PopulationOnDemand_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_PopulationOnDemand_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
++    public bool PopulationOnDemand { get; set; }
++
++    /// <summary>
++    /// Gets or sets the number of bots which come to the map of a player, if <see cref="PopulationOnDemand"/> is active.
++    /// </summary>
++    [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_BotsPerPlayerMap_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_BotsPerPlayerMap_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
++    [Range(0, 500)]
++    public int BotsPerPlayerMap { get; set; } = 30;
++
++    /// <summary>
++    /// Gets or sets the highest number of bots in the game when a player calls them with a command, if
++    /// <see cref="PopulationOnDemand"/> is active.
++    /// </summary>
++    [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_BotsPerGathering_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_BotsPerGathering_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
++    [Range(0, 1000)]
++    public int BotsPerGathering { get; set; } = 100;
++
 +    /// <summary>
 +    /// Gets or sets which bots come on their own to the map on which a player stays, so that a player
 +    /// who is alone on the server always has company. Off by default. Applied without a restart. A
@@ -1322,7 +1416,7 @@ index cb035352acaa6a718818a3ac02d8b3cf3be3b284..4678224182f5e5dc9c96abebcc14af3a
      /// <summary>
      /// Gets or sets the number of bot accounts. Together with <see cref="MaxCharactersPerAccount"/>
      /// this defines the generated bot population, e.g. 10 accounts × 5 characters = 50 bot characters.
-@@ -122,6 +130,96 @@ public class BotConfiguration
+@@ -122,6 +153,96 @@ public class BotConfiguration
      [Range(10, 255)]
      public int PotionStockCharges { get; set; } = 60;
  
@@ -1419,7 +1513,7 @@ index cb035352acaa6a718818a3ac02d8b3cf3be3b284..4678224182f5e5dc9c96abebcc14af3a
      /// <summary>
      /// Gets or sets the maps bots never warp to: they don't pick them as hunting grounds, don't follow
      /// a party leader there, don't enter events held on them, and a bot which logs in on one leaves it.
-@@ -131,6 +229,22 @@ public class BotConfiguration
+@@ -131,6 +252,22 @@ public class BotConfiguration
      [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_MapsForbiddenForBots_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_MapsForbiddenForBots_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
      public ICollection<GameMapDefinition> MapsForbiddenForBots { get; set; } = new List<GameMapDefinition>();
  
@@ -1442,7 +1536,7 @@ index cb035352acaa6a718818a3ac02d8b3cf3be3b284..4678224182f5e5dc9c96abebcc14af3a
      /// <summary>
      /// Gets or sets a comma separated list of login names of existing accounts to animate as bots.
      /// This is an optional extra hook alongside the generated population (see
-@@ -193,4 +307,15 @@ public class BotConfiguration
+@@ -193,4 +330,15 @@ public class BotConfiguration
              .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
              .Distinct(StringComparer.OrdinalIgnoreCase)
              .ToList();
@@ -1458,6 +1552,27 @@ index cb035352acaa6a718818a3ac02d8b3cf3be3b284..4678224182f5e5dc9c96abebcc14af3a
 +            .Distinct(StringComparer.OrdinalIgnoreCase)
 +            .ToList();
  }
+diff --git a/src/GameLogic/Bots/BotEntrance.cs b/src/GameLogic/Bots/BotEntrance.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..dca040c40df0d06ab436991848223df2c70a6829
+--- /dev/null
++++ b/src/GameLogic/Bots/BotEntrance.cs
+@@ -0,0 +1,15 @@
++// <copyright file="BotEntrance.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots;
++
++using MUnique.OpenMU.DataModel.Configuration;
++using MUnique.OpenMU.Pathfinding;
++
++/// <summary>
++/// The place at which a bot enters the game, instead of the one where it left.
++/// </summary>
++/// <param name="Map">The map.</param>
++/// <param name="Position">The position on the map.</param>
++internal sealed record BotEntrance(GameMapDefinition Map, Point Position);
 diff --git a/src/GameLogic/Bots/BotEquipmentHandler.cs b/src/GameLogic/Bots/BotEquipmentHandler.cs
 index d96d52c262b14f064a83cb4c055b28ba56f5a181..9e9e3ed6190f5094557b7740ed11b5da3386bc6f 100644
 --- a/src/GameLogic/Bots/BotEquipmentHandler.cs
@@ -1728,10 +1843,10 @@ index d96d52c262b14f064a83cb4c055b28ba56f5a181..9e9e3ed6190f5094557b7740ed11b5da
      /// A planned equip: the slot the candidate goes into, and the equipped pieces which have to come off
      /// for it (the gear in the target slot, plus the other hand's item when a two-handed weapon needs it).
 diff --git a/src/GameLogic/Bots/BotFeaturePlugIn.cs b/src/GameLogic/Bots/BotFeaturePlugIn.cs
-index 4c7cead36b69d06204baccfe2998c0a53e826c33..65382fdaad1a64a3d0e19d56ce3663e4d48562d9 100644
+index 4c7cead36b69d06204baccfe2998c0a53e826c33..7fa722356918680cb38ae1e7f05e5c2efa512af9 100644
 --- a/src/GameLogic/Bots/BotFeaturePlugIn.cs
 +++ b/src/GameLogic/Bots/BotFeaturePlugIn.cs
-@@ -121,6 +121,22 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
+@@ -121,6 +121,27 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
  
          if (state.StartupState == (int)StartupPhase.Done)
          {
@@ -1740,6 +1855,11 @@ index 4c7cead36b69d06204baccfe2998c0a53e826c33..65382fdaad1a64a3d0e19d56ce3663e4
 +                await state.GetGatheringHandler(gameContext).UpdateAsync(configuration.FollowMode, DateTime.UtcNow).ConfigureAwait(false);
 +                await state.GetSoccerHandler(gameContext).UpdateAsync(DateTime.UtcNow).ConfigureAwait(false);
 +                await state.GetSiegeHandler(gameContext).UpdateAsync(DateTime.UtcNow).ConfigureAwait(false);
++                if (configuration.PopulationOnDemand)
++                {
++                    await state.GetPopulation(gameContext).UpdateAsync(configuration, state.GetGatheringHandler(gameContext).Caller, DateTime.UtcNow).ConfigureAwait(false);
++                }
++
 +                if (configuration.EqualFights)
 +                {
 +                    await state.GetPartyMatcher(gameContext).UpdateAsync(DateTime.UtcNow).ConfigureAwait(false);
@@ -1748,13 +1868,13 @@ index 4c7cead36b69d06204baccfe2998c0a53e826c33..65382fdaad1a64a3d0e19d56ce3663e4
 +            catch (Exception ex)
 +            {
 +                // The maintenance has to run anyway.
-+                gameContext.LoggerFactory.CreateLogger<BotFeaturePlugIn>().LogError(ex, "The bots which are called to a player, play soccer, besiege the castle or form parties around a player couldn't be updated.");
++                gameContext.LoggerFactory.CreateLogger<BotFeaturePlugIn>().LogError(ex, "The bots which come to a player, play soccer, besiege the castle or form parties around a player couldn't be updated.");
 +            }
 +
              await this.RunMaintenanceAsync(gameContext, state).ConfigureAwait(false);
              return;
          }
-@@ -160,6 +176,58 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
+@@ -160,6 +181,68 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
          return CreateDefaultConfiguration();
      }
  
@@ -1789,6 +1909,16 @@ index 4c7cead36b69d06204baccfe2998c0a53e826c33..65382fdaad1a64a3d0e19d56ce3663e4
 +            : null;
 +
 +    /// <summary>
++    /// Gets the bots of the game server which come and go with the players.
++    /// </summary>
++    /// <param name="gameContext">The game context.</param>
++    /// <returns>The population, or <c>null</c> if all bots are in the game anyway.</returns>
++    internal static BotPopulation? GetPopulation(IGameContext gameContext)
++        => gameContext.FeaturePlugIns.GetPlugIn<BotFeaturePlugIn>() is { Configuration: { Enabled: true, PopulationOnDemand: true } } plugIn
++            ? plugIn._states.GetOrAdd(gameContext, _ => new ServerState()).GetPopulation(gameContext)
++            : null;
++
++    /// <summary>
 +    /// Determines whether the bots of the game server were spawned, so that a decision about all of them
 +    /// can be made.
 +    /// </summary>
@@ -1813,7 +1943,33 @@ index 4c7cead36b69d06204baccfe2998c0a53e826c33..65382fdaad1a64a3d0e19d56ce3663e4
      /// <summary>
      /// Determines whether a requested reset (<see cref="BotConfiguration.ResetBots"/>) is still pending
      /// in the database. The generator server clears the flag there right after it deleted the accounts,
-@@ -202,17 +270,6 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
+@@ -197,22 +280,32 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
+         }
+     }
+ 
++    private static int GetCharactersPerAccount(IGameContext gameContext, BotConfiguration configuration)
++        => Math.Clamp(
++            Math.Min(configuration.MaxCharactersPerAccount, gameContext.Configuration.MaximumCharactersPerAccount),
++            1,
++            BotConfiguration.MaxCharactersPerAccountLimit);
++
++    /// <summary>
++    /// Determines whether new companions have to be generated.
++    /// </summary>
++    private static bool AreCompanionsMissing(BotConfiguration configuration, IReadOnlyCollection<(string LoginName, byte Slot, int Level, bool IsRegular)> companions)
++    {
++        var withStages = companions
++            .GroupBy(companion => companion.LoginName)
++            .Where(account => BotCompanions.HasStages(account.Select(companion => (companion.Slot, companion.Level))))
++            .SelectMany(account => account)
++            .ToList();
++        var levels = withStages.Where(companion => !companion.IsRegular).Select(companion => companion.Level).ToList();
++        return companions.Count == 0
++               || BotCompanions.GetMissing(configuration.CompanionMaximumLevel, configuration.CompanionsPerStage, levels, withStages.Count - levels.Count).Sum() > 0;
++    }
++
+     private static BotConfiguration CreateDefaultConfiguration()
+     {
          return new BotConfiguration();
      }
  
@@ -1831,7 +1987,7 @@ index 4c7cead36b69d06204baccfe2998c0a53e826c33..65382fdaad1a64a3d0e19d56ce3663e4
      /// <summary>
      /// Logs that this server waits for a reset: when the wait starts, and as a warning when it takes
      /// long, e.g. because the generator server is not running or its reset failed.
-@@ -240,6 +297,18 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
+@@ -240,6 +333,18 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
              (now - waitStart).TotalMinutes);
      }
  
@@ -1850,7 +2006,15 @@ index 4c7cead36b69d06204baccfe2998c0a53e826c33..65382fdaad1a64a3d0e19d56ce3663e4
      /// <summary>
      /// Stops every bot this server animates and puts it back to the state before the startup pass, so
      /// the population is spawned from scratch if the feature is switched on again. Nothing is deleted.
-@@ -332,7 +401,7 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
+@@ -270,6 +375,7 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
+         {
+             var stopped = state.Manager.BotCount;
+             await state.Manager.StopAllAsync().ConfigureAwait(false);
++            state.GetPopulation(gameContext).Clear();
+             state.PendingRespawns.Clear();
+             if (stopped > 0)
+             {
+@@ -332,7 +438,7 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
              configuration.Enabled = false;
              configuration.PurgeBots = false;
              configuration.ResetBots = false;
@@ -1859,7 +2023,7 @@ index 4c7cead36b69d06204baccfe2998c0a53e826c33..65382fdaad1a64a3d0e19d56ce3663e4
  
              logger.LogInformation("Purge requested: deleted {Deleted} bot account(s) and switched the bot feature off.", deleted);
          }
-@@ -393,7 +462,7 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
+@@ -393,7 +499,7 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
  
                  // Clear the flag (in memory and persisted) so the next restart does not purge again.
                  configuration.ResetBots = false;
@@ -1868,9 +2032,33 @@ index 4c7cead36b69d06204baccfe2998c0a53e826c33..65382fdaad1a64a3d0e19d56ce3663e4
              }
              catch (Exception ex)
              {
-@@ -475,10 +544,11 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
+@@ -421,14 +527,10 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
+             }
          }
  
+-        var charactersPerAccount = Math.Clamp(
+-            Math.Min(configuration.MaxCharactersPerAccount, gameContext.Configuration.MaximumCharactersPerAccount),
+-            1,
+-            BotConfiguration.MaxCharactersPerAccountLimit);
+-
++        var charactersPerAccount = GetCharactersPerAccount(gameContext, configuration);
+         var started = 0;
+         var total = 0;
+-        for (var i = partition.FirstAccount; i < partition.FirstAccount + partition.AccountCount; i++)
++        for (var i = partition.FirstAccount; !configuration.PopulationOnDemand && i < partition.FirstAccount + partition.AccountCount; i++)
+         {
+             var loginName = BotGenerator.GetLoginName(i);
+             for (byte slot = 0; slot < charactersPerAccount; slot++)
+@@ -474,11 +576,18 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
+             }
+         }
+ 
++        if (configuration.PopulationOnDemand)
++        {
++            await this.LoadPopulationAsync(gameContext, state, configuration, logger).ConfigureAwait(false);
++            return true;
++        }
++
          logger.LogInformation("Bot feature started {Started} of {Total} bots.", started, total);
 +        await this.SpawnCompanionsAsync(gameContext, state, configuration, logger).ConfigureAwait(false);
  
@@ -1881,26 +2069,67 @@ index 4c7cead36b69d06204baccfe2998c0a53e826c33..65382fdaad1a64a3d0e19d56ce3663e4
          }
          catch (Exception ex)
          {
-@@ -489,6 +559,45 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
+@@ -489,6 +598,86 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
          return true;
      }
  
++    /// <summary>
++    /// Reads which bots there are, and brings only those into the game which have to be there even when nobody plays
++    /// (see <see cref="BotPopulation"/>).
++    /// </summary>
++    private async ValueTask LoadPopulationAsync(GameContext gameContext, ServerState state, BotConfiguration configuration, ILogger logger)
++    {
++        if (state.Partition is not { } partition)
++        {
++            return;
++        }
++
++        try
++        {
++            var population = state.GetPopulation(gameContext);
++            var loginNames = Enumerable.Range(partition.FirstAccount, partition.AccountCount).Select(BotGenerator.GetLoginName).ToList();
++            loginNames.AddRange(await this.EnsureCompanionsAsync(gameContext, state, configuration, logger).ConfigureAwait(false));
++            await population.LoadAsync(loginNames, GetCharactersPerAccount(gameContext, configuration), DateTime.UtcNow).ConfigureAwait(false);
++            var started = await population.BringPermanentBotsAsync(DateTime.UtcNow).ConfigureAwait(false);
++            logger.LogInformation("Bot feature started {Started} of {Total} bots. The others come when a player needs them.", started, population.Roster.Count);
++        }
++        catch (Exception ex)
++        {
++            logger.LogError(ex, "Failed to read the bot population.");
++        }
++    }
++
++    /// <summary>
++    /// Generates new companions for those which grew together with a player.
++    /// </summary>
++    /// <returns>The login names of the accounts of all companions, if they had to be read; otherwise, an empty list.</returns>
++    private async ValueTask<IReadOnlyCollection<string>> EnsureCompanionsAsync(GameContext gameContext, ServerState state, BotConfiguration configuration, ILogger logger)
++    {
++        var companions = state.GetPopulation(gameContext).Roster.Where(entry => entry.IsCompanion).ToList();
++        if (configuration.CompanionMaximumLevel <= 0
++            || state.Partition is not { IsGenerator: true }
++            || !AreCompanionsMissing(configuration, companions.Select(entry => (entry.LoginName, entry.Slot, entry.Level, entry.RegularLeaderName is not null)).ToList()))
++        {
++            return [];
++        }
++
++        var characters = await new BotGenerator(gameContext, logger).EnsureCompanionsAsync(configuration.CompanionMaximumLevel, configuration.CompanionsPerStage).ConfigureAwait(false);
++        return characters.Select(character => character.LoginName).ToHashSet();
++    }
++
 +    /// <summary>
 +    /// Brings the companions into the game, and generates new ones for those which grew together with a player
 +    /// (see <see cref="BotCompanions"/>). The server which generates the population animates them all.
 +    /// </summary>
 +    private async ValueTask SpawnCompanionsAsync(GameContext gameContext, ServerState state, BotConfiguration configuration, ILogger logger)
 +    {
-+        var companions = state.Manager.Bots.Where(BotCompanions.IsCompanion).ToList();
-+        var withStages = companions
-+            .GroupBy(bot => bot.Account)
-+            .Where(account => BotCompanions.HasStages(account.Select(bot => (bot.SelectedCharacter?.CharacterSlot ?? 0, bot.Level))))
-+            .SelectMany(account => account)
++        var companions = state.Manager.Bots
++            .Where(BotCompanions.IsCompanion)
++            .Select(bot => (bot.Account?.LoginName ?? string.Empty, bot.SelectedCharacter?.CharacterSlot ?? 0, bot.Level, bot.RegularLeaderName is not null))
 +            .ToList();
-+        var levels = withStages.Where(bot => bot.RegularLeaderName is null).Select(bot => bot.Level).ToList();
 +        if (configuration.CompanionMaximumLevel <= 0
 +            || state.Partition is not { IsGenerator: true }
-+            || (companions.Count > 0 && BotCompanions.GetMissing(configuration.CompanionMaximumLevel, configuration.CompanionsPerStage, levels, withStages.Count - levels.Count).Sum() == 0))
++            || !AreCompanionsMissing(configuration, companions))
 +        {
 +            return;
 +        }
@@ -1927,7 +2156,20 @@ index 4c7cead36b69d06204baccfe2998c0a53e826c33..65382fdaad1a64a3d0e19d56ce3663e4
      /// <summary>
      /// Warns when the population holds fewer buffers than parties need.
      /// Happens with populations generated before buffer planning:
-@@ -554,7 +663,8 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
+@@ -546,6 +735,12 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
+             await this.RestartFaultedBotsAsync(gameContext, state, logger).ConfigureAwait(false);
+             await this.EvolveDueMastersAsync(gameContext, state, logger).ConfigureAwait(false);
+ 
++            if (configuration.PopulationOnDemand)
++            {
++                await this.MaintainPopulationAsync(gameContext, state, configuration, logger).ConfigureAwait(false);
++                return;
++            }
++
+             if (configuration.PresenceRotation)
+             {
+                 await this.RotatePresenceAsync(gameContext, state, configuration, logger).ConfigureAwait(false);
+@@ -554,7 +749,8 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
              if (DateTime.UtcNow >= state.NextPartyReformUtc)
              {
                  state.NextPartyReformUtc = DateTime.UtcNow + PartyReformInterval;
@@ -1937,7 +2179,41 @@ index 4c7cead36b69d06204baccfe2998c0a53e826c33..65382fdaad1a64a3d0e19d56ce3663e4
              }
          }
          catch (Exception ex)
-@@ -614,9 +724,12 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
+@@ -567,6 +763,33 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
+         }
+     }
+ 
++    /// <summary>
++    /// Runs the maintenance of a population which comes and goes with the players: new companions, and parties for the bots
++    /// around the players. It's also read here, if the option was just switched on.
++    /// </summary>
++    private async ValueTask MaintainPopulationAsync(GameContext gameContext, ServerState state, BotConfiguration configuration, ILogger logger)
++    {
++        var population = state.GetPopulation(gameContext);
++        if (!population.IsLoaded)
++        {
++            await this.LoadPopulationAsync(gameContext, state, configuration, logger).ConfigureAwait(false);
++            return;
++        }
++
++        if (population.HasNewGuests)
++        {
++            population.HasNewGuests = false;
++            await FormPartiesAsync(gameContext, state, configuration).ConfigureAwait(false);
++        }
++
++        if (DateTime.UtcNow >= state.NextPartyReformUtc)
++        {
++            state.NextPartyReformUtc = DateTime.UtcNow + PartyReformInterval;
++            var loginNames = await this.EnsureCompanionsAsync(gameContext, state, configuration, logger).ConfigureAwait(false);
++            await population.LoadAsync(loginNames, GetCharactersPerAccount(gameContext, configuration), DateTime.UtcNow).ConfigureAwait(false);
++        }
++    }
++
+     /// <summary>
+     /// Restarts bots whose AI keeps throwing (see <see cref="BotPlayer.AwaitsFaultRestart"/>). The
+     /// engine's attribute system is not thread-safe, and a lost race can corrupt a character's attribute
+@@ -614,9 +837,12 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
      {
          foreach (var bot in state.Manager.Bots)
          {
@@ -1952,7 +2228,7 @@ index 4c7cead36b69d06204baccfe2998c0a53e826c33..65382fdaad1a64a3d0e19d56ce3663e4
                  || bot.PlayerState.CurrentState != PlayerState.EnteredWorld
                  || !bot.IsAlive)
              {
-@@ -723,7 +836,7 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
+@@ -723,7 +949,7 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
          // coincide; on a host set to the player base's zone, local time keeps the peak in their evening.
          var activity = ActivityByHour[DateTime.Now.Hour];
          var targetOnline = (int)Math.Round(totalPopulation * (minShare + ((1.0 - minShare) * activity)));
@@ -1961,7 +2237,7 @@ index 4c7cead36b69d06204baccfe2998c0a53e826c33..65382fdaad1a64a3d0e19d56ce3663e4
  
          if (online < targetOnline)
          {
-@@ -757,35 +870,6 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
+@@ -757,35 +983,6 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
          }
      }
  
@@ -1997,7 +2273,7 @@ index 4c7cead36b69d06204baccfe2998c0a53e826c33..65382fdaad1a64a3d0e19d56ce3663e4
      /// <summary>
      /// The bot feature's state of ONE game server: its own share of the population, its own bots, and
      /// its own startup and maintenance schedule (see <see cref="_states"/>).
-@@ -805,6 +889,14 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
+@@ -805,6 +1002,16 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
          /// </summary>
          private int _maintenanceRunning;
  
@@ -2009,10 +2285,12 @@ index 4c7cead36b69d06204baccfe2998c0a53e826c33..65382fdaad1a64a3d0e19d56ce3663e4
 +
 +        private BotPartyMatcher? _partyMatcher;
 +
++        private BotPopulation? _population;
++
          /// <summary>
          /// Gets the bots this server animates.
          /// </summary>
-@@ -857,5 +949,37 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
+@@ -857,5 +1064,45 @@ public class BotFeaturePlugIn : IFeaturePlugIn, IPeriodicTaskPlugIn, ISupportCus
          /// Gets a reference to the maintenance flag, for the interlocked guard of the maintenance pass.
          /// </summary>
          public ref int MaintenanceRunning => ref this._maintenanceRunning;
@@ -2048,6 +2326,14 @@ index 4c7cead36b69d06204baccfe2998c0a53e826c33..65382fdaad1a64a3d0e19d56ce3663e4
 +        /// <returns>The handler.</returns>
 +        public BotPartyMatcher GetPartyMatcher(IGameContext gameContext)
 +            => LazyInitializer.EnsureInitialized(ref this._partyMatcher, () => new BotPartyMatcher(gameContext));
++
++        /// <summary>
++        /// Gets the bots which come and go with the players. It's created with its first use.
++        /// </summary>
++        /// <param name="gameContext">The game context.</param>
++        /// <returns>The population.</returns>
++        public BotPopulation GetPopulation(IGameContext gameContext)
++            => LazyInitializer.EnsureInitialized(ref this._population, () => new BotPopulation(gameContext, this.Manager, gameContext.LoggerFactory.CreateLogger<BotPopulation>()));
      }
  }
 diff --git a/src/GameLogic/Bots/BotFight.cs b/src/GameLogic/Bots/BotFight.cs
@@ -2409,10 +2695,10 @@ index 0000000000000000000000000000000000000000..82e179f1e27affacb2d7f945cb44ea9c
 +}
 diff --git a/src/GameLogic/Bots/BotGatheringHandler.cs b/src/GameLogic/Bots/BotGatheringHandler.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..268c752068fb46ab7974c08e8c479afa7b3d37ae
+index 0000000000000000000000000000000000000000..6ce30fca0861b84624ceb41bd2b48580ba6c0d1f
 --- /dev/null
 +++ b/src/GameLogic/Bots/BotGatheringHandler.cs
-@@ -0,0 +1,344 @@
+@@ -0,0 +1,352 @@
 +// <copyright file="BotGatheringHandler.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -2461,6 +2747,11 @@ index 0000000000000000000000000000000000000000..268c752068fb46ab7974c08e8c479afa
 +    }
 +
 +    /// <summary>
++    /// Gets the player who called the bots, or <c>null</c> if nobody did or the player left the place.
++    /// </summary>
++    public Player? Caller => this._call is { LeftUtc: null } call ? call.Player : null;
++
++    /// <summary>
 +    /// Determines whether bots may come to the current place of the player: a normal map, no event, no
 +    /// running castle siege, and no map which is forbidden for bots.
 +    /// </summary>
@@ -2505,7 +2796,10 @@ index 0000000000000000000000000000000000000000..268c752068fb46ab7974c08e8c479afa
 +        var inPlayerParty = bots.Count(BotPartyHandler.HasHumanCompanion);
 +        var atWar = bots.Count(bot => bot.Gathering is not null && BotWarRules.IsAtWar(bot));
 +        var busy = bots.Count(bot => bot.Gathering is not null && !BotWarRules.IsAtWar(bot) && IsBusy(bot));
-+        return new BotGatheringResult(true, bots.Count - inPlayerParty - atWar - busy, atWar, inPlayerParty, busy);
++        var arrivals = BotPopulation.Get(this._gameContext) is { } population && BotFeaturePlugIn.GetConfiguration(this._gameContext) is { } configuration
++            ? population.GetExpectedArrivals(configuration.BotsPerGathering)
++            : 0;
++        return new BotGatheringResult(true, bots.Count - inPlayerParty - atWar - busy + arrivals, atWar, inPlayerParty, busy);
 +    }
 +
 +    /// <summary>
@@ -3316,6 +3610,105 @@ index c5e0ca0a22fdea5d7c276c47bdaf872f086d04db..ee7659e0fdda12198cfdeaf92be65ea7
      private void CreateCharacter(IPlayerContext context, Account account, string name, CharacterClass characterClass, int level, byte slot, long[] experienceTable, int seededResets, byte starterItemLevel, bool equipStarterArmor, ResetConfiguration? resetConfiguration)
      {
          // A character generated beyond the class evolution level was created as its second-generation
+diff --git a/src/GameLogic/Bots/BotGuestPicker.cs b/src/GameLogic/Bots/BotGuestPicker.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..b61ed0e261310f7909fe694ef1f6593d8a6309ac
+--- /dev/null
++++ b/src/GameLogic/Bots/BotGuestPicker.cs
+@@ -0,0 +1,93 @@
++// <copyright file="BotGuestPicker.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots;
++
++/// <summary>
++/// Chooses the bots which a player meets on a map (see <see cref="BotPopulation"/>): those who left the game
++/// there come first, then others for whom the map is worth a visit. Nobody comes who is much stronger than
++/// the player, and rivals and others take turns.
++/// </summary>
++internal static class BotGuestPicker
++{
++    /// <summary>
++    /// The highest level at which a map is worth a visit, as multiple of the level of its strongest monster.
++    /// </summary>
++    private const int LevelsPerMonsterLevel = 4;
++
++    /// <summary>
++    /// The level step is the level of the player divided by this number.
++    /// </summary>
++    private const int LevelStepDivisor = 5;
++
++    private const int MinimumLevelStep = 3;
++
++    private const int MaximumLevelStep = 30;
++
++    /// <summary>
++    /// By how many level steps the level of a bot from elsewhere may differ.
++    /// </summary>
++    private const int MaximumVisitorSteps = 3;
++
++    /// <summary>
++    /// By how many levels a bot which is at home here may be stronger than the player, at least.
++    /// </summary>
++    private const int ToleratedLevels = 30;
++
++    /// <summary>
++    /// Bots from elsewhere come later, as if their level differed by this number of steps.
++    /// </summary>
++    private const double VisitorPenalty = 2;
++
++    /// <summary>
++    /// Picks the bots.
++    /// </summary>
++    /// <param name="absentBots">The bots which aren't in the game, with the camp of their guild.</param>
++    /// <param name="place">The place of the player.</param>
++    /// <param name="level">The level of the player.</param>
++    /// <param name="ownCamp">The camp of the player.</param>
++    /// <param name="presentRivals">The number of bots of the other camp which already are there.</param>
++    /// <param name="presentOthers">The number of the other bots which already are there.</param>
++    /// <param name="count">The wanted number of bots.</param>
++    /// <returns>The picked bots.</returns>
++    public static List<BotRosterEntry> Pick(
++        IEnumerable<(BotRosterEntry Entry, BotCamp? Camp)> absentBots,
++        BotPlace place,
++        int level,
++        BotCamp ownCamp,
++        int presentRivals,
++        int presentOthers,
++        int count)
++    {
++        var highestLevel = LevelsPerMonsterLevel * place.GetHighestMonsterLevel();
++        var suitableLevel = Math.Min(level, highestLevel);
++        var levelStep = (double)Math.Clamp(suitableLevel / LevelStepDivisor, MinimumLevelStep, MaximumLevelStep);
++        var tolerance = Math.Max(ToleratedLevels, 2 * levelStep);
++        var ranked = absentBots
++            .Select(bot => (bot.Entry, IsRival: bot.Camp is { } camp && camp != ownCamp, IsAtHome: place.Contains(bot.Entry.MapNumber, bot.Entry.Position), Steps: Math.Abs(bot.Entry.Level - suitableLevel) / levelStep))
++            .Where(bot => bot.IsAtHome ? bot.Entry.Level <= Math.Max(level, suitableLevel) + tolerance : highestLevel > 0 && bot.Steps <= MaximumVisitorSteps)
++            .OrderBy(bot => bot.Steps + (bot.IsAtHome ? 0 : VisitorPenalty) + Rand.NextDouble())
++            .ToLookup(bot => bot.IsRival, bot => bot.Entry);
++
++        var rivals = new Queue<BotRosterEntry>(ranked[true]);
++        var others = new Queue<BotRosterEntry>(ranked[false]);
++        var picked = new List<BotRosterEntry>();
++        while (picked.Count < count && rivals.Count + others.Count > 0)
++        {
++            var isRivalNext = others.Count == 0 || (rivals.Count > 0 && presentRivals <= presentOthers);
++            if (isRivalNext)
++            {
++                presentRivals++;
++                picked.Add(rivals.Dequeue());
++            }
++            else
++            {
++                presentOthers++;
++                picked.Add(others.Dequeue());
++            }
++        }
++
++        return picked;
++    }
++}
 diff --git a/src/GameLogic/Bots/BotGuild.cs b/src/GameLogic/Bots/BotGuild.cs
 new file mode 100644
 index 0000000000000000000000000000000000000000..2042b0097f520b778a5124f6a7dd6b404462e67f
@@ -4471,10 +4864,10 @@ index 0000000000000000000000000000000000000000..1ecdeba7333aeef81c25a89001057677
 +}
 diff --git a/src/GameLogic/Bots/BotGuildRecruiter.cs b/src/GameLogic/Bots/BotGuildRecruiter.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..78e518213e3868d681a18d9fef208a270d045394
+index 0000000000000000000000000000000000000000..bff06b8593ee0925c3efe4fd14e09412d9bcfc4e
 --- /dev/null
 +++ b/src/GameLogic/Bots/BotGuildRecruiter.cs
-@@ -0,0 +1,107 @@
+@@ -0,0 +1,128 @@
 +// <copyright file="BotGuildRecruiter.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -4524,6 +4917,7 @@ index 0000000000000000000000000000000000000000..78e518213e3868d681a18d9fef208a27
 +            return (BotRecruitmentResult.CampIsTaken, null);
 +        }
 +
++        await this.BringBotAsync(guildMaster, botName).ConfigureAwait(false);
 +        var bots = await BotGuildFounder.GetBotsAsync(this._gameContext).ConfigureAwait(false);
 +        var bot = string.IsNullOrWhiteSpace(botName)
 +            ? this.FindMostSuitable(bots, guildMaster, ownGuild.GuildId)
@@ -4548,6 +4942,26 @@ index 0000000000000000000000000000000000000000..78e518213e3868d681a18d9fef208a27
 +        await this._gameContext.GuildServer.KickMemberAsync(bot.GuildStatus!.GuildId, character.Name).ConfigureAwait(false);
 +        await this._gameContext.GuildServer.CreateGuildMemberAsync(ownGuild.GuildId, character.Id, character.Name, GuildPosition.NormalMember, this._gameContext.Id).ConfigureAwait(false);
 +        return (BotRecruitmentResult.Success, bot);
++    }
++
++    /// <summary>
++    /// Brings the wanted bot into the game, or if it's up to us, the ally with the most similar level.
++    /// </summary>
++    private async ValueTask BringBotAsync(Player guildMaster, string? botName)
++    {
++        if (BotPopulation.Get(this._gameContext) is not { } population)
++        {
++            return;
++        }
++
++        if (!string.IsNullOrWhiteSpace(botName))
++        {
++            await population.BringByNameAsync(botName).ConfigureAwait(false);
++            return;
++        }
++
++        var guilds = this._camps.GetGuilds(BotCamp.Ally).Select(guild => guild.Id).ToList();
++        await population.BringGuildMembersAsync(guilds, 1, entry => (entry.GuildPosition == GuildPosition.GuildMaster, Math.Abs(entry.Level - guildMaster.Level))).ConfigureAwait(false);
 +    }
 +
 +    private BotRecruitmentResult Check(OfflinePlayer bot, uint ownGuildId)
@@ -4638,10 +5052,10 @@ index 0000000000000000000000000000000000000000..b8e4d5a27ca2964726e548efee8fdbb0
 +}
 diff --git a/src/GameLogic/Bots/BotGuildWarHandler.cs b/src/GameLogic/Bots/BotGuildWarHandler.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..5e8951b75fdb0f3deedbe52d3918ca264e7ae320
+index 0000000000000000000000000000000000000000..20bbf0d062ffa264f7fe652cb69a8b794f055a8d
 --- /dev/null
 +++ b/src/GameLogic/Bots/BotGuildWarHandler.cs
-@@ -0,0 +1,397 @@
+@@ -0,0 +1,423 @@
 +// <copyright file="BotGuildWarHandler.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -4711,6 +5125,11 @@ index 0000000000000000000000000000000000000000..5e8951b75fdb0f3deedbe52d3918ca26
 +
 +            var players = await this._gameContext.GetPlayersAsync().ConfigureAwait(false);
 +            var battle = new BotBattle(playerSide, botSide, requester, botMaster, DateTime.UtcNow);
++            if (await this.BringFightersAsync(battle, configuration).ConfigureAwait(false))
++            {
++                players = await this._gameContext.GetPlayersAsync().ConfigureAwait(false);
++            }
++
 +            var (playerSideReserve, botSideReserve) = await this.GetReservesAsync(battle, players).ConfigureAwait(false);
 +            var sizes = BotGuildWarPlanner.GetSizes(
 +                1,
@@ -4974,6 +5393,27 @@ index 0000000000000000000000000000000000000000..5e8951b75fdb0f3deedbe52d3918ca26
 +            bot.Battle = battle;
 +            await GuildWarAnswerAction.JoinWarAsync(bot, side).ConfigureAwait(false);
 +        }
++    }
++
++    /// <summary>
++    /// Brings the bots which could join each side into the game.
++    /// </summary>
++    /// <returns><c>true</c>, if somebody came.</returns>
++    private async ValueTask<bool> BringFightersAsync(BotBattle battle, BotGuildConfiguration configuration)
++    {
++        if (BotPopulation.Get(this._gameContext) is not { } population)
++        {
++            return false;
++        }
++
++        var playerSideGuilds = await this.GetAlliedGuildsAsync(battle.RallyPlayer).ConfigureAwait(false);
++        var botSideGuilds = await this.GetAlliedGuildsAsync(battle.BotMaster).ConfigureAwait(false);
++        botSideGuilds.ExceptWith(playerSideGuilds);
++        var arrivals = await population.BringGuildMembersAsync(playerSideGuilds, configuration.MaximumWarFighters, GetLevelDifference).ConfigureAwait(false)
++                       + await population.BringGuildMembersAsync(botSideGuilds, configuration.MaximumWarFighters, GetLevelDifference).ConfigureAwait(false);
++        return arrivals > 0;
++
++        int GetLevelDifference(BotRosterEntry entry) => Math.Abs(entry.Level - battle.RallyPlayer.Level);
 +    }
 +
 +    /// <summary>
@@ -5273,7 +5713,7 @@ index 0000000000000000000000000000000000000000..71102a91e38185af238e4407136f0b6d
 +    }
 +}
 diff --git a/src/GameLogic/Bots/BotManager.cs b/src/GameLogic/Bots/BotManager.cs
-index e78ee61f8ecb322b33ec0c47531b6cbcee3c77fb..299365737d15eaca69f1a3dba62d4d921968b728 100644
+index e78ee61f8ecb322b33ec0c47531b6cbcee3c77fb..12f2fc498e8d138fb89764f72a07213334e5db37 100644
 --- a/src/GameLogic/Bots/BotManager.cs
 +++ b/src/GameLogic/Bots/BotManager.cs
 @@ -7,6 +7,7 @@ namespace MUnique.OpenMU.GameLogic.Bots;
@@ -5284,15 +5724,125 @@ index e78ee61f8ecb322b33ec0c47531b6cbcee3c77fb..299365737d15eaca69f1a3dba62d4d92
  
  /// <summary>
  /// Manages the lifecycle of server-side bots.
-@@ -78,6 +79,7 @@ public sealed class BotManager
+@@ -42,69 +43,8 @@ public sealed class BotManager
+     /// <param name="loginName">The login name of an existing account.</param>
+     /// <param name="characterSlot">The character slot to drive; <c>null</c> drives the first character by slot.</param>
+     /// <returns><c>true</c> if a bot was started; <c>false</c> if it could not be started or was already active.</returns>
+-    public async ValueTask<bool> SpawnBotAsync(IGameContext gameContext, string loginName, byte? characterSlot = null)
+-    {
+-        if (string.IsNullOrWhiteSpace(loginName))
+-        {
+-            return false;
+-        }
+-
+-        var bot = new BotPlayer(gameContext);
+-        var added = false;
+-        string? key = null;
+-        try
+-        {
+-            // Load the account through the bot's OWN persistence context (no cross-context attach).
+-            var account = await bot.PersistenceContext.GetAccountByLoginNameAsync(loginName).ConfigureAwait(false);
+-            var character = characterSlot is { } slot
+-                ? account?.Characters.FirstOrDefault(c => c.CharacterSlot == slot)
+-                : account?.Characters.OrderBy(c => c.CharacterSlot).FirstOrDefault();
+-            if (account is null || character is null)
+-            {
+-                bot.Logger.LogWarning("Bot account '{LoginName}' (slot {Slot}) could not be loaded or has no character.", loginName, characterSlot);
+-                await bot.DisposeAsync().ConfigureAwait(false);
+-                return false;
+-            }
+-
+-            key = GetKey(loginName, character.CharacterSlot);
+-            if (!this._bots.TryAdd(key, bot))
+-            {
+-                // Already animating this character.
+-                await bot.DisposeAsync().ConfigureAwait(false);
+-                return false;
+-            }
+-
+-            added = true;
+-
+-            // Provide AI settings so the bot actually hunts (a missing config means a single-tile range).
+-            bot.MuHelperSettings = new BotMuHelperSettings();
+-
+-            if (!await bot.InitializeAsync(loginName, character.Name).ConfigureAwait(false))
+-            {
+-                await this.RemoveAndDisposeAsync(key, bot).ConfigureAwait(false);
+-                return false;
+-            }
+-
+-            BotSkillProgressionPlugIn.CatchUpPendingProgress(bot);
+-
+-            bot.Logger.LogDebug("Bot started for account '{LoginName}', character '{Character}'.", loginName, character.Name);
+-            return true;
+-        }
+-        catch (Exception ex)
+-        {
+-            bot.Logger.LogError(ex, "Failed to spawn bot for account '{LoginName}' (slot {Slot}).", loginName, characterSlot);
+-            if (added && key is not null)
+-            {
+-                await this.RemoveAndDisposeAsync(key, bot).ConfigureAwait(false);
+-            }
+-            else
+-            {
+-                await bot.DisposeAsync().ConfigureAwait(false);
+-            }
+-
+-            return false;
+-        }
+-    }
++    public ValueTask<bool> SpawnBotAsync(IGameContext gameContext, string loginName, byte? characterSlot = null)
++        => this.SpawnBotAsync(gameContext, loginName, characterSlot, null);
  
-             // Provide AI settings so the bot actually hunts (a missing config means a single-tile range).
-             bot.MuHelperSettings = new BotMuHelperSettings();
-+            bot.RegularLeaderName = await BotRegularTeam.FindLeaderNameAsync(gameContext, character.Id).ConfigureAwait(false);
+     /// <summary>
+     /// Stops and removes all currently active bots.
+@@ -128,6 +68,45 @@ public sealed class BotManager
+     /// <param name="slot">The character slot.</param>
+     public bool IsActive(string loginName, byte slot) => this._bots.ContainsKey(GetKey(loginName, slot));
  
-             if (!await bot.InitializeAsync(loginName, character.Name).ConfigureAwait(false))
-             {
-@@ -136,7 +138,11 @@ public sealed class BotManager
++    /// <summary>
++    /// Finds the bot which animates the given character of the given account.
++    /// </summary>
++    /// <param name="loginName">The account login name.</param>
++    /// <param name="slot">The character slot.</param>
++    /// <returns>The bot, or <c>null</c> if it's not in the game.</returns>
++    public BotPlayer? Find(string loginName, byte slot) => this._bots.GetValueOrDefault(GetKey(loginName, slot));
++
++    /// <summary>
++    /// Stops the bot like a regular logout. If it leads a party of bots, the party is broken up.
++    /// </summary>
++    /// <param name="bot">The bot.</param>
++    /// <param name="reason">The reason, for the log.</param>
++    public async ValueTask StopBotAsync(BotPlayer bot, string reason)
++    {
++        if (bot.Account?.LoginName is not { } loginName || bot.SelectedCharacter is not { } character)
++        {
++            return;
++        }
++
++        var key = GetKey(loginName, character.CharacterSlot);
++        if (!this._bots.TryRemove(new(key, bot)))
++        {
++            return;
++        }
++
++        try
++        {
++            await BotPartyHandler.LeaveBotPartyAsync(bot).ConfigureAwait(false);
++        }
++        catch (Exception ex)
++        {
++            // The party cleans up a disconnected member itself.
++            bot.Logger.LogWarning(ex, "Bot '{Key}' couldn't leave its party ({Reason}).", key, reason);
++        }
++
++        await StopAndDisposeAsync(bot, key, reason).ConfigureAwait(false);
++    }
++
+     /// <summary>
+     /// Stops one randomly chosen bot (used by the presence rotation, so the population ebbs and flows
+     /// like a real player base). The bot leaves its party cleanly first, then disconnects - which also
+@@ -136,7 +115,11 @@ public sealed class BotManager
      /// <returns>The name of the stopped bot's character, or null if no bot was active.</returns>
      public async ValueTask<string?> StopRandomBotAsync()
      {
@@ -5305,7 +5855,7 @@ index e78ee61f8ecb322b33ec0c47531b6cbcee3c77fb..299365737d15eaca69f1a3dba62d4d92
          if (key is null || !this._bots.TryRemove(key, out var bot))
          {
              return null;
-@@ -243,21 +249,73 @@ public sealed class BotManager
+@@ -243,21 +226,154 @@ public sealed class BotManager
      /// Groups a share of the active bots into small hunting parties of level-wise similar characters.
      /// Members follow their leader, the elf heals the group, buffs are shared
      /// and the party experience bonus applies. The rest keeps hunting solo - and a bot on a market
@@ -5337,9 +5887,16 @@ index e78ee61f8ecb322b33ec0c47531b6cbcee3c77fb..299365737d15eaca69f1a3dba62d4d92
 +    /// <param name="bot">The bot.</param>
 +    /// <returns><c>true</c>, if nobody needs the bot.</returns>
 +    internal static bool CanLogOut(BotPlayer bot)
-+        => bot.GuildStatus?.Position != GuildPosition.GuildMaster
-+           && bot is { GuildWarContext: null, SiegeOrder: null, IsTeamMember: false, RegularLeaderName: null }
-+           && !BotCompanions.IsCompanion(bot);
++        => !IsIndispensable(bot) && bot.RegularLeaderName is null && !BotCompanions.IsCompanion(bot);
++
++    /// <summary>
++    /// Determines whether the bot has to stay in the game: as a guild master, a fighter or a member of a team.
++    /// </summary>
++    /// <param name="bot">The bot.</param>
++    /// <returns><c>true</c>, if the bot has to stay.</returns>
++    internal static bool IsIndispensable(BotPlayer bot)
++        => bot.GuildStatus?.Position == GuildPosition.GuildMaster
++           || bot is not { GuildWarContext: null, SiegeOrder: null, IsTeamMember: false };
 +
 +    /// <summary>
 +    /// Creates parties of bots.
@@ -5380,10 +5937,84 @@ index e78ee61f8ecb322b33ec0c47531b6cbcee3c77fb..299365737d15eaca69f1a3dba62d4d92
 +        }
 +    }
 +
++    /// <summary>
++    /// Spawns a bot which drives a specific character of the given account, at the given place.
++    /// </summary>
++    /// <param name="gameContext">The game context.</param>
++    /// <param name="loginName">The login name of an existing account.</param>
++    /// <param name="characterSlot">The character slot to drive; <c>null</c> drives the first character by slot.</param>
++    /// <param name="entrance">The place at which the bot enters the game; <c>null</c> for the one where it left.</param>
++    /// <returns><c>true</c> if a bot was started; <c>false</c> if it could not be started or was already active.</returns>
++    internal async ValueTask<bool> SpawnBotAsync(IGameContext gameContext, string loginName, byte? characterSlot, BotEntrance? entrance)
++    {
++        if (string.IsNullOrWhiteSpace(loginName))
++        {
++            return false;
++        }
++
++        var bot = new BotPlayer(gameContext);
++        var added = false;
++        string? key = null;
++        try
++        {
++            // Load the account through the bot's OWN persistence context (no cross-context attach).
++            var account = await bot.PersistenceContext.GetAccountByLoginNameAsync(loginName).ConfigureAwait(false);
++            var character = characterSlot is { } slot
++                ? account?.Characters.FirstOrDefault(c => c.CharacterSlot == slot)
++                : account?.Characters.OrderBy(c => c.CharacterSlot).FirstOrDefault();
++            if (account is null || character is null)
++            {
++                bot.Logger.LogWarning("Bot account '{LoginName}' (slot {Slot}) could not be loaded or has no character.", loginName, characterSlot);
++                await bot.DisposeAsync().ConfigureAwait(false);
++                return false;
++            }
++
++            key = GetKey(loginName, character.CharacterSlot);
++            if (!this._bots.TryAdd(key, bot))
++            {
++                // Already animating this character.
++                await bot.DisposeAsync().ConfigureAwait(false);
++                return false;
++            }
++
++            added = true;
++
++            // Provide AI settings so the bot actually hunts (a missing config means a single-tile range).
++            bot.MuHelperSettings = new BotMuHelperSettings();
++            bot.Entrance = entrance;
++            bot.RegularLeaderName = await BotRegularTeam.FindLeaderNameAsync(gameContext, character.Id).ConfigureAwait(false);
++
++            if (!await bot.InitializeAsync(loginName, character.Name).ConfigureAwait(false))
++            {
++                await this.RemoveAndDisposeAsync(key, bot).ConfigureAwait(false);
++                return false;
++            }
++
++            BotSkillProgressionPlugIn.CatchUpPendingProgress(bot);
++
++            bot.Logger.LogDebug("Bot started for account '{LoginName}', character '{Character}'.", loginName, character.Name);
++            return true;
++        }
++        catch (Exception ex)
++        {
++            bot.Logger.LogError(ex, "Failed to spawn bot for account '{LoginName}' (slot {Slot}).", loginName, characterSlot);
++            if (added && key is not null)
++            {
++                await this.RemoveAndDisposeAsync(key, bot).ConfigureAwait(false);
++            }
++            else
++            {
++                await bot.DisposeAsync().ConfigureAwait(false);
++            }
++
++            return false;
++        }
++    }
++
      private static string GetKey(string loginName, byte slot) => $"{loginName}/{slot}";
  
      /// <summary>
-@@ -301,40 +359,6 @@ public sealed class BotManager
+@@ -301,40 +417,6 @@ public sealed class BotManager
          }
      }
  
@@ -6997,7 +7628,7 @@ index 0000000000000000000000000000000000000000..35679e541155d48219663795396c45e0
 +    }
 +}
 diff --git a/src/GameLogic/Bots/BotNavigator.cs b/src/GameLogic/Bots/BotNavigator.cs
-index 485acd99e3434d4b5f39b5a23569e8fb13826151..d336ec650360e1f83db75b1e79e4eb3ddc3a31c0 100644
+index 485acd99e3434d4b5f39b5a23569e8fb13826151..db456aece9e094df6c1171cfb04d94c88e72af8e 100644
 --- a/src/GameLogic/Bots/BotNavigator.cs
 +++ b/src/GameLogic/Bots/BotNavigator.cs
 @@ -9,6 +9,7 @@ using System.Collections.Concurrent;
@@ -7516,7 +8147,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..d336ec650360e1f83db75b1e79e4eb3d
          {
              return null;
          }
-@@ -2633,7 +2805,8 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -2633,10 +2805,12 @@ internal sealed class BotNavigator : AsyncDisposable
          // A map can pass every check above and still pay the bot nothing: the safe monsters are a rare
          // kind among ones it must refuse, or stronger bots empty the grounds before it arrives. The bot
          // notices the way a player would - it has not landed a hit in minutes - and steps DOWN to easier
@@ -7525,8 +8156,13 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..d336ec650360e1f83db75b1e79e4eb3d
 +        // are other maps which suit it, it tries those.
          var mapIsBarren = DateTime.UtcNow - this._player.LastAttackUtc > BarrenMapDuration;
  
-         if ((plainLevel < this.GetMinWarpLevel() && !mustEscape && !mapIsBarren)
-@@ -2651,11 +2824,10 @@ internal sealed class BotNavigator : AsyncDisposable
+-        if ((plainLevel < this.GetMinWarpLevel() && !mustEscape && !mapIsBarren)
++        var isGuest = currentMap is not null && ReferenceEquals(currentMap, this._player.GuestOnMap);
++        if (((plainLevel < this.GetMinWarpLevel() || isGuest) && !mustEscape && !mapIsBarren)
+             || this.IsInWarpCooldown())
+         {
+             return false;
+@@ -2651,11 +2825,10 @@ internal sealed class BotNavigator : AsyncDisposable
          ExitGate targetGate;
          GameMapDefinition? targetMap;
          int targetLevel;
@@ -7541,7 +8177,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..d336ec650360e1f83db75b1e79e4eb3d
          }
          else if ((mustEscape || mapIsBarren)
                   && this.TryGetHomeEscapeGate(out var homeGate, out targetMap, out targetLevel))
-@@ -2807,107 +2979,12 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -2807,107 +2980,12 @@ internal sealed class BotNavigator : AsyncDisposable
      /// </summary>
      private async ValueTask EnsurePotionsAsync()
      {
@@ -7654,7 +8290,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..d336ec650360e1f83db75b1e79e4eb3d
      }
  
      /// <summary>
-@@ -3196,6 +3273,11 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -3196,6 +3274,11 @@ internal sealed class BotNavigator : AsyncDisposable
              && map.GetObject(death.KillerId) is Monster { SummonedBy: null })
          {
              this.RegisterMonsterDeath(map.Definition, this._player.Position);
@@ -7666,7 +8302,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..d336ec650360e1f83db75b1e79e4eb3d
          }
      }
  
-@@ -3259,7 +3341,8 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -3259,7 +3342,8 @@ internal sealed class BotNavigator : AsyncDisposable
      /// EASIER than where it stands now - one step down, not a retreat to the starter map. Used when the
      /// current map pays nothing (see <see cref="BarrenMapDuration"/>): the bot keeps stepping down every
      /// barren stretch until it finds ground it can actually farm, and the regular map choice carries it
@@ -7676,7 +8312,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..d336ec650360e1f83db75b1e79e4eb3d
      /// </summary>
      /// <param name="warp">The warp info of the chosen map.</param>
      /// <param name="mapDefinition">The chosen map.</param>
-@@ -3280,6 +3363,7 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -3280,6 +3364,7 @@ internal sealed class BotNavigator : AsyncDisposable
              currentLevel = int.MaxValue;
          }
  
@@ -7684,7 +8320,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..d336ec650360e1f83db75b1e79e4eb3d
          foreach (var candidate in this._player.GameContext.Configuration.Maps)
          {
              // The whole map is an upper bound for every part of it, and cheap to judge.
-@@ -3294,7 +3378,13 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -3294,7 +3379,13 @@ internal sealed class BotNavigator : AsyncDisposable
  
              foreach (var (candidateWarp, best) in this.GetHuntingWarps(candidate, 0))
              {
@@ -7699,7 +8335,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..d336ec650360e1f83db75b1e79e4eb3d
                  {
                      warp = candidateWarp;
                      mapDefinition = candidate;
-@@ -3303,7 +3393,7 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -3303,7 +3394,7 @@ internal sealed class BotNavigator : AsyncDisposable
              }
          }
  
@@ -7708,7 +8344,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..d336ec650360e1f83db75b1e79e4eb3d
      }
  
      /// <summary>
-@@ -3408,7 +3498,9 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -3408,7 +3499,9 @@ internal sealed class BotNavigator : AsyncDisposable
          // of bots on Vulcanus while Tarkan, Karutan and Kanturu, which their level opens, see nobody. The
          // strongest map still wins most of the picks (see BestCandidateShare); the runners-up share the
          // rest, so the population spreads over the maps a player of that band would choose between.
@@ -8528,14 +9164,126 @@ index 0000000000000000000000000000000000000000..97def90a80829768fb0c7a571fbe5769
 +        }
 +    }
 +}
+diff --git a/src/GameLogic/Bots/BotPlace.cs b/src/GameLogic/Bots/BotPlace.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..fd991c832c8ff67344cdf4f0c05b3aaa4ac334d4
+--- /dev/null
++++ b/src/GameLogic/Bots/BotPlace.cs
+@@ -0,0 +1,93 @@
++// <copyright file="BotPlace.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots;
++
++using MUnique.OpenMU.DataModel.Configuration;
++using MUnique.OpenMU.GameLogic.Attributes;
++using MUnique.OpenMU.GameLogic.NPC;
++using MUnique.OpenMU.Pathfinding;
++
++/// <summary>
++/// The part of a map on which a player is: all which can be reached from there on foot, e.g. one floor of the
++/// Lost Tower.
++/// </summary>
++/// <param name="Map">The map.</param>
++/// <param name="Region">The region of the map (see <see cref="BotMapRegions"/>), or 0 for the whole map.</param>
++internal sealed record BotPlace(GameMap Map, int Region)
++{
++    /// <summary>
++    /// The distance to a spawn area in which its monsters are looked for.
++    /// </summary>
++    private const int SpawnRange = BotMuHelperSettings.DefaultHuntingRange;
++
++    private const int GroundAttempts = 20;
++
++    /// <summary>
++    /// Creates the place of a player.
++    /// </summary>
++    /// <param name="map">The map.</param>
++    /// <param name="position">The position of the player.</param>
++    /// <returns>The place.</returns>
++    public static BotPlace Create(GameMap map, Point position) => new(map, BotMapRegions.Get(map.Definition).GetRegion(position));
++
++    /// <summary>
++    /// Determines whether a position belongs to this place.
++    /// </summary>
++    /// <param name="mapNumber">The number of the map.</param>
++    /// <param name="position">The position.</param>
++    /// <returns><c>true</c>, if it does; otherwise, <c>false</c>.</returns>
++    public bool Contains(short? mapNumber, Point position)
++        => mapNumber == this.Map.Definition.Number
++           && this.IsInRegion(position);
++
++    /// <summary>
++    /// Gets the level of the strongest monster which lives here.
++    /// </summary>
++    /// <returns>The level, or 0 if there are no monsters.</returns>
++    public int GetHighestMonsterLevel()
++        => this.GetHuntingGrounds()
++            .Select(area => (int)(area.MonsterDefinition!.Attributes.FirstOrDefault(attribute => attribute.AttributeDefinition == Stats.Level)?.Value ?? 0))
++            .DefaultIfEmpty()
++            .Max();
++
++    /// <summary>
++    /// Finds a random place among the monsters, where a bot could have been hunting for a while.
++    /// </summary>
++    /// <returns>The position, or <c>null</c> if there are no monsters.</returns>
++    public Point? FindHuntingGround()
++    {
++        var areas = this.GetHuntingGrounds();
++        for (var attempt = 0; attempt < GroundAttempts && areas.Count > 0; attempt++)
++        {
++            var area = areas[Rand.NextInt(0, areas.Count)];
++            var center = new Point(
++                (byte)Rand.NextInt(Math.Min(area.X1, area.X2), Math.Max(area.X1, area.X2) + 1),
++                (byte)Rand.NextInt(Math.Min(area.Y1, area.Y2), Math.Max(area.Y1, area.Y2) + 1));
++            if (BotStandingPlace.TryFind(this.Map, center, 0, SpawnRange, false) is { } position
++                && this.Contains(this.Map.Definition.Number, position))
++            {
++                return position;
++            }
++        }
++
++        return null;
++    }
++
++    private bool IsInRegion(Point position)
++    {
++        // A bot may stand at the edge of the walkable ground, which belongs to no region.
++        var region = this.Region == 0 ? 0 : BotMapRegions.Get(this.Map.Definition).GetRegion(position);
++        return region == 0 || region == this.Region;
++    }
++
++    private List<MonsterSpawnArea> GetHuntingGrounds()
++    {
++        var regions = BotMapRegions.Get(this.Map.Definition);
++        return this.Map.Definition.MonsterSpawns
++            .Where(area => area is { SpawnTrigger: SpawnTrigger.Automatic, MonsterDefinition.ObjectKind: NpcObjectKind.Monster }
++                           && (this.Region == 0 || regions.IsAreaWithin(area, [this.Region], 2 * SpawnRange, SpawnRange)))
++            .ToList();
++    }
++}
 diff --git a/src/GameLogic/Bots/BotPlayer.cs b/src/GameLogic/Bots/BotPlayer.cs
-index b25945b1a74720b52bb7db832ef7d70784a470ed..25c26bf68e939484064f1708230ee8e9aefa72b9 100644
+index b25945b1a74720b52bb7db832ef7d70784a470ed..ba5166006f970d0cfed7192373fe8d5964d71dc2 100644
 --- a/src/GameLogic/Bots/BotPlayer.cs
 +++ b/src/GameLogic/Bots/BotPlayer.cs
-@@ -60,6 +60,16 @@ public sealed class BotPlayer : OfflinePlayer
+@@ -5,6 +5,7 @@
+ namespace MUnique.OpenMU.GameLogic.Bots;
+ 
+ using System.Threading;
++using MUnique.OpenMU.DataModel.Entities;
+ using MUnique.OpenMU.GameLogic.Offline;
+ 
+ /// <summary>
+@@ -60,6 +61,21 @@ public sealed class BotPlayer : OfflinePlayer
      /// </summary>
      public bool AwaitsFaultRestart { get; set; }
  
++    /// <summary>
++    /// Gets or sets the place at which the bot enters the game, or <c>null</c> for the one where it left.
++    /// </summary>
++    internal BotEntrance? Entrance { get; set; }
++
 +    /// <inheritdoc />
 +    /// <remarks>
 +    /// A member of a regular team stays at the level of its leader: it only catches up while the leader plays without it.
@@ -8549,6 +9297,667 @@ index b25945b1a74720b52bb7db832ef7d70784a470ed..25c26bf68e939484064f1708230ee8e9
      /// <inheritdoc />
      /// <remarks>
      /// A bot opens its store only on a market shift (see <see cref="BotMarketShift"/>): a store which was
+@@ -74,6 +90,17 @@ public sealed class BotPlayer : OfflinePlayer
+         await base.StopAsync().ConfigureAwait(false);
+     }
+ 
++    /// <inheritdoc />
++    internal override void OnCharacterLoaded(Character character)
++    {
++        if (this.Entrance is { } entrance)
++        {
++            character.CurrentMap = entrance.Map;
++            character.PositionX = entrance.Position.X;
++            character.PositionY = entrance.Position.Y;
++        }
++    }
++
+     /// <inheritdoc />
+     internal override void OnAiTickSucceeded()
+     {
+diff --git a/src/GameLogic/Bots/BotPopulation.cs b/src/GameLogic/Bots/BotPopulation.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..ce695c8fc302f7cfc5e87437345ff47718adc38b
+--- /dev/null
++++ b/src/GameLogic/Bots/BotPopulation.cs
+@@ -0,0 +1,637 @@
++// <copyright file="BotPopulation.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots;
++
++using System.Collections.Concurrent;
++using System.Threading;
++using Microsoft.Extensions.Logging;
++using MUnique.OpenMU.GameLogic.Offline;
++using MUnique.OpenMU.Interfaces;
++
++/// <summary>
++/// Keeps only the bots in the game which somebody can meet or needs, if this is configured
++/// (<see cref="BotConfiguration.PopulationOnDemand"/>): some around each player, the regular teams of the
++/// players who are in the game, and who takes part in a battle, a match or an event. The masters of the bot guilds
++/// always stay, because the guilds can only be asked for a war or an alliance as long as they are there.
++/// All others are just known by what is written in their roster entry.
++/// </summary>
++internal sealed class BotPopulation
++{
++    /// <summary>
++    /// How long a player has to stay at a place until bots come, so that nobody comes to a place where the player just passes through.
++    /// </summary>
++    internal static readonly TimeSpan SettleTime = TimeSpan.FromSeconds(2);
++
++    /// <summary>
++    /// How long a bot stays in the game after nobody needs it anymore. It may go to town in the meantime.
++    /// </summary>
++    internal static readonly TimeSpan LeaveDelay = TimeSpan.FromMinutes(2);
++
++    /// <summary>
++    /// The highest number of bots which come to a player per update, so that not all of them appear at once.
++    /// </summary>
++    private const int ArrivalsPerUpdate = 2;
++
++    /// <summary>
++    /// The same for the bots which were called by the player.
++    /// </summary>
++    private const int CalledArrivalsPerUpdate = 6;
++
++    /// <summary>
++    /// The highest number of bots which leave the game per update.
++    /// </summary>
++    private const int DeparturesPerUpdate = 3;
++
++    /// <summary>
++    /// How many more bots than wanted may be around a player.
++    /// </summary>
++    private const int ToleratedSurplus = 5;
++
++    /// <summary>
++    /// The least distance to a player at which a bot may disappear.
++    /// </summary>
++    private const int OutOfSightDistance = 20;
++
++    /// <summary>
++    /// The number of bots which enter the game at the same time.
++    /// </summary>
++    private const int ParallelArrivals = 4;
++
++    /// <summary>
++    /// How long a bot doesn't return to the place of a player which it left on its own.
++    /// </summary>
++    private static readonly TimeSpan StayAwayTime = TimeSpan.FromMinutes(30);
++
++    /// <summary>
++    /// How long the bots without a guild stay after the start of the server, to found guilds or to be assigned to one.
++    /// </summary>
++    private static readonly TimeSpan FoundingTime = TimeSpan.FromMinutes(5);
++
++    /// <summary>
++    /// The time between two checks whether the guild masters are there.
++    /// </summary>
++    private static readonly TimeSpan MasterCheckInterval = TimeSpan.FromSeconds(30);
++
++    /// <summary>
++    /// How long to wait at most until the bots which just came know their guild.
++    /// </summary>
++    private static readonly TimeSpan MaximumGuildWait = TimeSpan.FromSeconds(3);
++
++    private readonly IGameContext _gameContext;
++    private readonly ILogger _logger;
++    private readonly ConcurrentDictionary<(string LoginName, byte Slot), BotRosterEntry> _roster = new();
++    private readonly Dictionary<Player, (BotPlace Place, DateTime SinceUtc)> _stays = new();
++    private int _isUpdating;
++    private DateTime _foundingEndUtc;
++    private DateTime _nextMasterCheckUtc;
++    private DateTime _lastUpdateUtc;
++
++    /// <summary>
++    /// Initializes a new instance of the <see cref="BotPopulation"/> class.
++    /// </summary>
++    /// <param name="gameContext">The game context.</param>
++    /// <param name="manager">The manager of the bots.</param>
++    /// <param name="logger">The logger.</param>
++    public BotPopulation(IGameContext gameContext, BotManager manager, ILogger logger)
++    {
++        this._gameContext = gameContext;
++        this.Manager = manager;
++        this._logger = logger;
++        this.IsShuttingDown = () => gameContext is GameContext context && BotFeaturePlugIn.IsServerShuttingDown(context);
++    }
++
++    /// <summary>
++    /// Gets the manager of the bots which are in the game.
++    /// </summary>
++    public BotManager Manager { get; }
++
++    /// <summary>
++    /// Gets or sets the function which determines whether the server is shutting down, so that nobody may come anymore.
++    /// </summary>
++    public Func<bool> IsShuttingDown { get; set; }
++
++    /// <summary>
++    /// Gets a value indicating whether the bots are known.
++    /// </summary>
++    public bool IsLoaded { get; private set; }
++
++    /// <summary>
++    /// Gets what is known about all bots.
++    /// </summary>
++    public IReadOnlyCollection<BotRosterEntry> Roster => this._roster.Values.ToList();
++
++    /// <summary>
++    /// Gets or sets a value indicating whether bots came to a player since this was reset, so that they may form parties.
++    /// </summary>
++    public bool HasNewGuests { get; set; }
++
++    /// <summary>
++    /// Gets the population of the game server.
++    /// </summary>
++    /// <param name="gameContext">The game context.</param>
++    /// <returns>The population, or <c>null</c> if all bots are in the game anyway.</returns>
++    public static BotPopulation? Get(IGameContext gameContext)
++        => BotFeaturePlugIn.GetPopulation(gameContext) is { IsLoaded: true } population ? population : null;
++
++    /// <summary>
++    /// Reads the characters of the accounts. The ones which are known already stay as they are.
++    /// </summary>
++    /// <param name="loginNames">The login names of the accounts.</param>
++    /// <param name="charactersPerAccount">The number of characters which are used of each account, except for those of the companions.</param>
++    /// <param name="now">The current time.</param>
++    public async ValueTask LoadAsync(IEnumerable<string> loginNames, int charactersPerAccount, DateTime now)
++    {
++        var guildServer = (this._gameContext as IGameServerContext)?.GuildServer;
++        foreach (var loginName in loginNames.Distinct().ToList())
++        {
++            // One context per account, so that the accounts don't stay in the memory.
++            using var context = this._gameContext.PersistenceContextProvider.CreateNewPlayerContext(this._gameContext.Configuration);
++            if (await context.GetAccountByLoginNameAsync(loginName).ConfigureAwait(false) is not { } account)
++            {
++                continue;
++            }
++
++            foreach (var character in account.Characters)
++            {
++                var key = (account.LoginName, character.CharacterSlot);
++                if (this._roster.ContainsKey(key)
++                    || (character.CharacterSlot >= charactersPerAccount && !BotCompanions.IsCompanion(account.LoginName)))
++                {
++                    continue;
++                }
++
++                var entry = BotRosterEntry.Create(account, character);
++                entry.RegularLeaderName = await BotRegularTeam.FindLeaderNameAsync(this._gameContext, character.Id).ConfigureAwait(false);
++                entry.GuildPosition = guildServer is null ? GuildPosition.Undefined : await guildServer.GetGuildPositionAsync(character.Id).ConfigureAwait(false);
++                this._roster.TryAdd(key, entry);
++            }
++        }
++
++        if (!this.IsLoaded)
++        {
++            this._foundingEndUtc = now + FoundingTime;
++            this.IsLoaded = true;
++        }
++    }
++
++    /// <summary>
++    /// Forgets all bots, e.g. because their accounts are going to be deleted.
++    /// </summary>
++    public void Clear()
++    {
++        this.IsLoaded = false;
++        this._roster.Clear();
++        this._stays.Clear();
++    }
++
++    /// <summary>
++    /// Brings the bots into the game which are needed even when nobody plays: the guild masters, and at first also the
++    /// bots which didn't join a guild yet.
++    /// </summary>
++    /// <param name="now">The current time.</param>
++    /// <returns>The number of bots which came.</returns>
++    public async ValueTask<int> BringPermanentBotsAsync(DateTime now)
++    {
++        this._nextMasterCheckUtc = now + MasterCheckInterval;
++        var bots = await this.BringAsync(this.GetAbsentEntries().Where(entry => entry.GuildPosition == GuildPosition.GuildMaster || this.IsFounding(entry, now)).ToList()).ConfigureAwait(false);
++        return bots.Count;
++    }
++
++    /// <summary>
++    /// Brings bots to the players, and lets the ones go which nobody needs anymore.
++    /// </summary>
++    /// <param name="configuration">The configuration.</param>
++    /// <param name="caller">The player who called the bots, if there is one (see <see cref="BotGatheringHandler"/>).</param>
++    /// <param name="now">The current time.</param>
++    public async ValueTask UpdateAsync(BotConfiguration configuration, Player? caller, DateTime now)
++    {
++        // The timer fires every second, and doesn't wait for the previous run.
++        if (!this.IsLoaded || Interlocked.CompareExchange(ref this._isUpdating, 1, 0) != 0)
++        {
++            return;
++        }
++
++        try
++        {
++            this._lastUpdateUtc = now;
++            if (now >= this._nextMasterCheckUtc)
++            {
++                await this.BringPermanentBotsAsync(now).ConfigureAwait(false);
++            }
++
++            var humans = await this.GetHumansAsync().ConfigureAwait(false);
++            this.UpdateStays(humans, now);
++            this.UpdateNeeds(humans, now);
++            await this.SendAwayAsync(now).ConfigureAwait(false);
++            await this.InviteAsync(configuration, caller, now).ConfigureAwait(false);
++        }
++        finally
++        {
++            Interlocked.Exchange(ref this._isUpdating, 0);
++        }
++    }
++
++    /// <summary>
++    /// Gets the bots which aren't in the game, as candidates for the team of a player.
++    /// </summary>
++    /// <returns>The candidates.</returns>
++    public async ValueTask<IReadOnlyList<BotCandidate>> GetAbsentCandidatesAsync()
++    {
++        var camps = await this.GetCampsByNameAsync().ConfigureAwait(false);
++        return this.GetAbsentEntries()
++            .Select(entry => BotCandidate.Create(entry, camps.TryGetValue(entry.Name, out var camp) ? camp : null))
++            .ToList();
++    }
++
++    /// <summary>
++    /// Gets the number of bots which come when a player calls all of them.
++    /// </summary>
++    /// <param name="maximum">The highest number of bots which come to a call.</param>
++    /// <returns>The number of bots which aren't in the game yet.</returns>
++    public int GetExpectedArrivals(int maximum)
++        => Math.Clamp(maximum - this.Manager.BotCount, 0, this.GetAbsentEntries().Count(IsFree));
++
++    /// <summary>
++    /// Brings a bot into the game, next to a player.
++    /// </summary>
++    /// <param name="entry">The bot.</param>
++    /// <param name="player">The player.</param>
++    /// <returns>The bot, or <c>null</c> if it couldn't come.</returns>
++    public async ValueTask<BotPlayer?> BringToAsync(BotRosterEntry entry, Player player)
++    {
++        const int minimumDistance = 2;
++        const int maximumDistance = 5;
++        BotEntrance? entrance = null;
++        if (player.CurrentMap is { } map
++            && BotGatheringHandler.IsPlaceAllowed(player)
++            && BotStandingPlace.TryFind(map, player.Position, minimumDistance, maximumDistance, map.Terrain.SafezoneMap[player.Position.X, player.Position.Y]) is { } position)
++        {
++            entrance = new BotEntrance(map.Definition, position);
++        }
++
++        return (await this.BringAsync([entry], _ => entrance).ConfigureAwait(false)).FirstOrDefault();
++    }
++
++    /// <summary>
++    /// Brings a bot into the game by the name of its character.
++    /// </summary>
++    /// <param name="name">The name of the character.</param>
++    public async ValueTask BringByNameAsync(string name)
++    {
++        if (this.GetAbsentEntries().FirstOrDefault(entry => string.Equals(entry.Name, name, StringComparison.OrdinalIgnoreCase)) is { } entry)
++        {
++            await this.BringAsync([entry]).ConfigureAwait(false);
++            await this.WaitForGuildsAsync([entry]).ConfigureAwait(false);
++        }
++    }
++
++    /// <summary>
++    /// Brings the most suitable members of some guilds into the game. They are counted together with the
++    /// ones which already are there.
++    /// </summary>
++    /// <typeparam name="TKey">The type of the key.</typeparam>
++    /// <param name="guildIds">The identifiers of the guilds.</param>
++    /// <param name="count">The wanted number of members.</param>
++    /// <param name="getKey">Gets the key by which the members are sorted. The ones with the lowest key come first.</param>
++    /// <returns>The number of bots which came.</returns>
++    public async ValueTask<int> BringGuildMembersAsync<TKey>(IReadOnlyCollection<uint> guildIds, int count, Func<BotRosterEntry, TKey> getKey)
++    {
++        if (count <= 0)
++        {
++            return 0;
++        }
++
++        var names = await this.GetMemberNamesAsync(guildIds).ConfigureAwait(false);
++        var absent = this._roster.Values
++            .Where(entry => names.Contains(entry.Name))
++            .OrderBy(getKey)
++            .Take(count)
++            .Where(this.IsAbsent)
++            .ToList();
++        await this.BringAsync(absent).ConfigureAwait(false);
++        await this.WaitForGuildsAsync(absent).ConfigureAwait(false);
++        return absent.Count;
++    }
++
++    /// <summary>
++    /// Gets the levels of the members of a guild, also of the ones which aren't in the game.
++    /// </summary>
++    /// <param name="guildId">The identifier of the guild.</param>
++    /// <returns>The levels of the bots.</returns>
++    public async ValueTask<IReadOnlyList<int>> GetGuildLevelsAsync(uint guildId)
++    {
++        var names = await this.GetMemberNamesAsync([guildId]).ConfigureAwait(false);
++        return this._roster.Values.Where(entry => names.Contains(entry.Name)).Select(entry => entry.Level).ToList();
++    }
++
++    /// <summary>
++    /// Brings the bots with the most similar level into the game.
++    /// </summary>
++    /// <param name="level">The level.</param>
++    /// <param name="count">The wanted number of bots.</param>
++    public async ValueTask BringSimilarBotsAsync(int level, int count)
++        => await this.BringAsync(this.GetAbsentEntries().Where(IsFree).OrderBy(entry => Math.Abs(entry.Level - level)).Take(count).ToList()).ConfigureAwait(false);
++
++    /// <summary>
++    /// Releases a bot from the regular team of a player, see <see cref="BotRegularTeam.Release"/>.
++    /// </summary>
++    /// <param name="leaderName">The name of the character of the player.</param>
++    /// <param name="botName">The name of the bot.</param>
++    public void Release(string leaderName, string botName)
++    {
++        if (this._roster.Values.FirstOrDefault(entry => entry.Name == botName) is { } entry && entry.RegularLeaderName == leaderName)
++        {
++            entry.RegularLeaderName = null;
++            entry.FormerRegularLeaderName = leaderName;
++        }
++    }
++
++    /// <summary>
++    /// Determines whether the bot isn't reserved for the regular team of a player.
++    /// </summary>
++    private static bool IsFree(BotRosterEntry entry) => entry.RegularLeaderName is null;
++
++    /// <summary>
++    /// Determines whether the bot does something which it has to finish.
++    /// </summary>
++    private static bool IsEngaged(BotPlayer bot)
++        => BotManager.IsIndispensable(bot)
++           || bot is { SoccerMatch: not null } or { CurrentMiniGame: not null } or { EventMeeting: not null } or { MarketShift: not null } or { DuelRoom: not null } or { Gathering.HasGivenUp: false }
++           || BotPartyHandler.HasHumanCompanion(bot);
++
++    private bool IsAbsent(BotRosterEntry entry) => !this.Manager.IsActive(entry.LoginName, entry.Slot);
++
++    private IEnumerable<BotRosterEntry> GetAbsentEntries() => this._roster.Values.Where(this.IsAbsent);
++
++    private BotRosterEntry? FindEntry(BotPlayer bot)
++        => bot.Account is { LoginName: { } loginName } && bot.SelectedCharacter is { } character && this._roster.TryGetValue((loginName, character.CharacterSlot), out var entry)
++            ? entry
++            : null;
++
++    private bool IsFounding(BotRosterEntry entry, DateTime now)
++        => entry is { GuildPosition: GuildPosition.Undefined, IsCompanion: false } && now < this._foundingEndUtc && BotCamps.Get(this._gameContext) is not null;
++
++    private async ValueTask<List<Player>> GetHumansAsync()
++        => (await this._gameContext.GetPlayersAsync().ConfigureAwait(false))
++            .Where(player => player is not OfflinePlayer
++                             && player.SelectedCharacter is not null
++                             && !player.PlayerState.CurrentState.IsDisconnectedOrFinished())
++            .ToList();
++
++    /// <summary>
++    /// Notes since when each player is at its place.
++    /// </summary>
++    private void UpdateStays(List<Player> humans, DateTime now)
++    {
++        foreach (var player in this._stays.Keys.Except(humans).ToList())
++        {
++            this._stays.Remove(player);
++        }
++
++        foreach (var player in humans)
++        {
++            if (player.CurrentMap is not { } map)
++            {
++                // The player is just changing the map.
++                continue;
++            }
++
++            var place = BotPlace.Create(map, player.Position);
++            if (!BotGatheringHandler.IsPlaceAllowed(player))
++            {
++                this._stays.Remove(player);
++            }
++            else if (!this._stays.TryGetValue(player, out var stay) || !stay.Place.Contains(map.Definition.Number, player.Position))
++            {
++                this._stays[player] = (place, now);
++            }
++            else
++            {
++                // The player still is where it was.
++            }
++        }
++    }
++
++    /// <summary>
++    /// Notes which bots are needed, and at which place.
++    /// </summary>
++    private void UpdateNeeds(List<Player> humans, DateTime now)
++    {
++        var humanNames = humans.Select(player => player.Name).ToHashSet();
++        var places = this._stays.Values.Select(stay => stay.Place).Distinct().ToList();
++        foreach (var bot in this.Manager.Bots)
++        {
++            if (this.FindEntry(bot) is not { } entry)
++            {
++                continue;
++            }
++
++            entry.Update(bot);
++            if (IsEngaged(bot) || (entry.RegularLeaderName is { } leaderName && humanNames.Contains(leaderName)) || this.IsFounding(entry, now))
++            {
++                entry.NeededUtc = now;
++                entry.Place = null;
++            }
++            else if (places.FirstOrDefault(place => place.Contains(entry.MapNumber, entry.Position)) is { } place)
++            {
++                entry.NeededUtc = now;
++                entry.Place = place;
++            }
++            else
++            {
++                // Maybe it just goes to town and comes back.
++            }
++        }
++    }
++
++    private async ValueTask SendAwayAsync(DateTime now)
++    {
++        var leaving = this.Manager.Bots
++            .Select(bot => (Bot: bot, Entry: this.FindEntry(bot)))
++            .Where(bot => bot.Entry is { } entry && now - entry.NeededUtc >= LeaveDelay)
++            .OrderBy(bot => bot.Entry!.NeededUtc)
++            .Take(DeparturesPerUpdate)
++            .ToList();
++        foreach (var (bot, entry) in leaving)
++        {
++            if (entry!.Place is { } place && this._stays.Values.Any(stay => stay.Place == place))
++            {
++                // It left the player on its own, so somebody else takes its place.
++                entry.LeftMapNumber = place.Map.Definition.Number;
++                entry.StaysAwayUntilUtc = now + StayAwayTime;
++            }
++
++            await this.SendAwayAsync(bot, entry).ConfigureAwait(false);
++        }
++    }
++
++    private async ValueTask SendAwayAsync(BotPlayer bot, BotRosterEntry entry)
++    {
++        if (IsEngaged(bot))
++        {
++            // Somebody just needed it.
++            return;
++        }
++
++        entry.Update(bot);
++        entry.Place = null;
++        await this.Manager.StopBotAsync(bot, "no player is around").ConfigureAwait(false);
++    }
++
++    /// <summary>
++    /// Brings the wanted number of bots to each player. Players at the same place share them.
++    /// </summary>
++    private async ValueTask InviteAsync(BotConfiguration configuration, Player? caller, DateTime now)
++    {
++        var bots = this.Manager.Bots.Select(bot => (Bot: bot, Entry: this.FindEntry(bot))).Where(bot => bot.Entry is not null).ToList();
++        if (caller is not null)
++        {
++            var missing = Math.Min(CalledArrivalsPerUpdate, configuration.BotsPerGathering - this.Manager.BotCount);
++            await this.BringSimilarBotsAsync(caller.Level, missing).ConfigureAwait(false);
++        }
++
++        foreach (var stays in this._stays.Where(stay => now - stay.Value.SinceUtc >= SettleTime && !ReferenceEquals(stay.Key, caller)).GroupBy(stay => stay.Value.Place).ToList())
++        {
++            var place = stays.Key;
++            var guests = bots.Where(bot => bot.Entry!.Place == place).ToList();
++            var missing = configuration.BotsPerPlayerMap - guests.Count;
++            if (missing > 0)
++            {
++                await this.InviteAsync(place, stays.First().Key, guests.Select(guest => guest.Bot).ToList(), Math.Min(missing, ArrivalsPerUpdate), now).ConfigureAwait(false);
++            }
++            else if (-missing > ToleratedSurplus
++                     && guests.FirstOrDefault(guest => IsOutOfSight(guest.Bot, stays.Select(stay => stay.Key))) is { Bot: { } bot, Entry: { } entry })
++            {
++                await this.SendAwayAsync(bot, entry).ConfigureAwait(false);
++            }
++            else
++            {
++                // There are enough of them.
++            }
++        }
++
++        static bool IsOutOfSight(BotPlayer bot, IEnumerable<Player> players)
++            => players.All(player => !ReferenceEquals(player.CurrentMap, bot.CurrentMap) || player.GetDistanceTo(bot) > OutOfSightDistance);
++    }
++
++    private async ValueTask InviteAsync(BotPlace place, Player player, IReadOnlyCollection<BotPlayer> guests, int count, DateTime now)
++    {
++        var camps = BotCamps.Get(this._gameContext);
++        var campsByName = await this.GetCampsByNameAsync().ConfigureAwait(false);
++        var ownCamp = camps?.GetCamp(player) ?? BotCamp.Ally;
++        var rivals = guests.Count(guest => camps?.GetCamp(guest) is { } camp && camp != ownCamp);
++        var mapNumber = place.Map.Definition.Number;
++        var absentBots = this.GetAbsentEntries()
++            .Where(entry => IsFree(entry)
++                            && entry.GuildPosition != GuildPosition.GuildMaster
++                            && !(entry.LeftMapNumber == mapNumber && now < entry.StaysAwayUntilUtc))
++            .Select(entry => (entry, campsByName.TryGetValue(entry.Name, out var camp) ? camp : (BotCamp?)null));
++        var picked = BotGuestPicker.Pick(absentBots, place, player.Level, ownCamp, rivals, guests.Count - rivals, count);
++        var bots = await this.BringAsync(
++            picked,
++            entry => place.Contains(entry.MapNumber, entry.Position)
++                ? null
++                : place.FindHuntingGround() is { } ground
++                    ? new BotEntrance(place.Map.Definition, ground)
++                    : null).ConfigureAwait(false);
++        foreach (var bot in bots)
++        {
++            // It doesn't go to a better map right away, but keeps the player company.
++            bot.GuestOnMap = place.Map.Definition;
++            if (this.FindEntry(bot) is { } entry)
++            {
++                entry.Place = place;
++            }
++        }
++
++        this.HasNewGuests |= bots.Count > 0;
++    }
++
++    /// <summary>
++    /// Gets the names of all members of the guilds.
++    /// </summary>
++    private async ValueTask<HashSet<string>> GetMemberNamesAsync(IEnumerable<uint> guildIds)
++    {
++        var names = new HashSet<string>();
++        if ((this._gameContext as IGameServerContext)?.GuildServer is not { } guildServer)
++        {
++            return names;
++        }
++
++        foreach (var guildId in guildIds)
++        {
++            names.UnionWith((await guildServer.GetGuildListAsync(guildId).ConfigureAwait(false)).Select(member => member.PlayerName).OfType<string>());
++        }
++
++        return names;
++    }
++
++    /// <summary>
++    /// Gets the camps of the members of the guilds.
++    /// </summary>
++    private async ValueTask<Dictionary<string, BotCamp>> GetCampsByNameAsync()
++    {
++        var result = new Dictionary<string, BotCamp>();
++        if (BotCamps.Get(this._gameContext) is not { } camps || (this._gameContext as IGameServerContext)?.GuildServer is not { } guildServer)
++        {
++            return result;
++        }
++
++        foreach (var guildId in camps.Guilds.Select(guild => guild.Id).Append(camps.AllyLeaderGuildId).Where(id => id != 0))
++        {
++            if (camps.GetCamp(guildId) is not { } camp)
++            {
++                continue;
++            }
++
++            foreach (var name in (await guildServer.GetGuildListAsync(guildId).ConfigureAwait(false)).Select(member => member.PlayerName).OfType<string>())
++            {
++                result[name] = camp;
++            }
++        }
++
++        return result;
++    }
++
++    private async ValueTask<IReadOnlyList<BotPlayer>> BringAsync(IReadOnlyCollection<BotRosterEntry> entries, Func<BotRosterEntry, BotEntrance?>? getEntrance = null)
++    {
++        if (entries.Count == 0 || this.IsShuttingDown())
++        {
++            return [];
++        }
++
++        var now = DateTime.UtcNow;
++        var neededUtc = now > this._lastUpdateUtc ? now : this._lastUpdateUtc;
++        await Parallel.ForEachAsync(
++            entries,
++            new ParallelOptions { MaxDegreeOfParallelism = ParallelArrivals },
++            async (entry, _) =>
++            {
++                entry.NeededUtc = neededUtc;
++                entry.Place = null;
++                await this.Manager.SpawnBotAsync(this._gameContext, entry.LoginName, entry.Slot, getEntrance?.Invoke(entry)).ConfigureAwait(false);
++            }).ConfigureAwait(false);
++        var bots = entries.Select(entry => this.Manager.Find(entry.LoginName, entry.Slot)).OfType<BotPlayer>().ToList();
++        this._logger.LogDebug("{Count} of {Requested} bots came into the game, {Total} are there now.", bots.Count, entries.Count, this.Manager.BotCount);
++        return bots;
++    }
++
++    /// <summary>
++    /// Waits until the bots know their guild. The guild server tells them a moment after they entered the game.
++    /// </summary>
++    private async ValueTask WaitForGuildsAsync(IReadOnlyCollection<BotRosterEntry> entries)
++    {
++        var members = entries
++            .Where(entry => entry.GuildPosition != GuildPosition.Undefined)
++            .Select(entry => this.Manager.Find(entry.LoginName, entry.Slot))
++            .OfType<BotPlayer>()
++            .ToList();
++        var end = DateTime.UtcNow + MaximumGuildWait;
++        while (members.Exists(member => member.GuildStatus is null) && DateTime.UtcNow < end)
++        {
++            await Task.Delay(50).ConfigureAwait(false);
++        }
++    }
++}
 diff --git a/src/GameLogic/Bots/BotProgression.cs b/src/GameLogic/Bots/BotProgression.cs
 index 318f1049e0bc4ff061576b4436653f9519c6265d..c10af66593cb232daff66b253086bf4351f558e0 100644
 --- a/src/GameLogic/Bots/BotProgression.cs
@@ -8871,10 +10280,10 @@ index 0000000000000000000000000000000000000000..50545de241e922b340116ffb97235afa
 +}
 diff --git a/src/GameLogic/Bots/BotRegularTeam.cs b/src/GameLogic/Bots/BotRegularTeam.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..5b483adb850be832cf7590736c7e13ac5d8b6c65
+index 0000000000000000000000000000000000000000..7e26852e3d5f938b2e70a45a1143bd2e93fe6e55
 --- /dev/null
 +++ b/src/GameLogic/Bots/BotRegularTeam.cs
-@@ -0,0 +1,121 @@
+@@ -0,0 +1,123 @@
 +// <copyright file="BotRegularTeam.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -8974,6 +10383,8 @@ index 0000000000000000000000000000000000000000..5b483adb850be832cf7590736c7e13ac
 +            bot.RegularLeaderName = null;
 +            bot.FormerRegularLeaderName = leader.Name;
 +        }
++
++        BotPopulation.Get(leader.GameContext)?.Release(leader.Name, friendName);
 +    }
 +
 +    /// <summary>
@@ -9014,6 +10425,159 @@ index 4ce2df2798794ca319cc63674060556e479a2d9c..7c443c9897fa453a43aecf2e2feaba57
          {
              bot.RegisterDeathByPlayer(killerPlayer);
          }
+diff --git a/src/GameLogic/Bots/BotRosterEntry.cs b/src/GameLogic/Bots/BotRosterEntry.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..3aca4f0816f19dfd4d364b35c45381a5433d2ad1
+--- /dev/null
++++ b/src/GameLogic/Bots/BotRosterEntry.cs
+@@ -0,0 +1,147 @@
++// <copyright file="BotRosterEntry.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots;
++
++using MUnique.OpenMU.DataModel.Configuration;
++using MUnique.OpenMU.DataModel.Entities;
++using MUnique.OpenMU.GameLogic.Attributes;
++using MUnique.OpenMU.Interfaces;
++using MUnique.OpenMU.Pathfinding;
++
++/// <summary>
++/// What is known about a bot, also while it's not in the game (see <see cref="BotPopulation"/>).
++/// </summary>
++internal sealed class BotRosterEntry
++{
++    /// <summary>
++    /// Initializes a new instance of the <see cref="BotRosterEntry"/> class.
++    /// </summary>
++    /// <param name="loginName">The login name of the account.</param>
++    /// <param name="slot">The slot of the character.</param>
++    /// <param name="name">The name of the character.</param>
++    public BotRosterEntry(string loginName, byte slot, string name)
++    {
++        this.LoginName = loginName;
++        this.Slot = slot;
++        this.Name = name;
++    }
++
++    /// <summary>
++    /// Gets the login name of the account.
++    /// </summary>
++    public string LoginName { get; }
++
++    /// <summary>
++    /// Gets the slot of the character.
++    /// </summary>
++    public byte Slot { get; }
++
++    /// <summary>
++    /// Gets the name of the character.
++    /// </summary>
++    public string Name { get; }
++
++    /// <summary>
++    /// Gets a value indicating whether the bot is a companion.
++    /// </summary>
++    public bool IsCompanion => BotCompanions.IsCompanion(this.LoginName);
++
++    /// <summary>
++    /// Gets or sets the class of the character.
++    /// </summary>
++    public CharacterClass? CharacterClass { get; set; }
++
++    /// <summary>
++    /// Gets or sets the level.
++    /// </summary>
++    public int Level { get; set; } = 1;
++
++    /// <summary>
++    /// Gets or sets the number of the map on which the bot is, or on which it left the game.
++    /// </summary>
++    public short? MapNumber { get; set; }
++
++    /// <summary>
++    /// Gets or sets the position on the map.
++    /// </summary>
++    public Point Position { get; set; }
++
++    /// <summary>
++    /// Gets or sets the position in its guild.
++    /// </summary>
++    public GuildPosition GuildPosition { get; set; }
++
++    /// <summary>
++    /// Gets or sets the name of the character to whose regular team the bot belongs, see <see cref="BotRegularTeam"/>.
++    /// </summary>
++    public string? RegularLeaderName { get; set; }
++
++    /// <summary>
++    /// Gets or sets the name of the character which sent the bot away from its regular team.
++    /// </summary>
++    public string? FormerRegularLeaderName { get; set; }
++
++    /// <summary>
++    /// Gets or sets the time at which the bot was needed for the last time.
++    /// </summary>
++    public DateTime NeededUtc { get; set; }
++
++    /// <summary>
++    /// Gets or sets the place of a player at which the bot is or was the last time.
++    /// </summary>
++    public BotPlace? Place { get; set; }
++
++    /// <summary>
++    /// Gets or sets the number of the map which the bot left although a player was there.
++    /// </summary>
++    public short? LeftMapNumber { get; set; }
++
++    /// <summary>
++    /// Gets or sets the time until which the bot doesn't return to the map which it left.
++    /// </summary>
++    public DateTime StaysAwayUntilUtc { get; set; }
++
++    /// <summary>
++    /// Creates the entry of a character.
++    /// </summary>
++    /// <param name="account">The account.</param>
++    /// <param name="character">The character.</param>
++    /// <returns>The entry.</returns>
++    public static BotRosterEntry Create(Account account, Character character)
++        => new(account.LoginName, character.CharacterSlot, character.Name)
++        {
++            CharacterClass = character.CharacterClass,
++            Level = (int)(character.Attributes.FirstOrDefault(attribute => attribute.Definition == Stats.Level)?.Value ?? 1),
++            MapNumber = (character.CurrentMap ?? character.CharacterClass?.HomeMap)?.Number,
++            Position = new Point(character.PositionX, character.PositionY),
++        };
++
++    /// <summary>
++    /// Takes over what changed since the bot entered the game.
++    /// </summary>
++    /// <param name="bot">The bot.</param>
++    public void Update(BotPlayer bot)
++    {
++        if (bot.SelectedCharacter is not { } character || bot.Attributes is null)
++        {
++            return;
++        }
++
++        this.CharacterClass = character.CharacterClass;
++        this.Level = bot.Level;
++        this.RegularLeaderName = bot.RegularLeaderName;
++        this.FormerRegularLeaderName = bot.FormerRegularLeaderName;
++        if (bot.CurrentMap is { } map)
++        {
++            this.MapNumber = map.Definition.Number;
++            this.Position = bot.Position;
++        }
++
++        if (bot.GuildStatus is { } guildStatus)
++        {
++            this.GuildPosition = guildStatus.Position;
++        }
++    }
++}
 diff --git a/src/GameLogic/Bots/BotSelfDefensePlugIn.cs b/src/GameLogic/Bots/BotSelfDefensePlugIn.cs
 index ec6556984c54e1c32095b2fbf938efe36a36f56b..bc5b0782a64a09e10710037ceaaf2a379df3d511 100644
 --- a/src/GameLogic/Bots/BotSelfDefensePlugIn.cs
@@ -10258,10 +11822,10 @@ index 0000000000000000000000000000000000000000..0e4496ed042985c963ef3f14f42af1cb
 +}
 diff --git a/src/GameLogic/Bots/BotSiegeHandler.cs b/src/GameLogic/Bots/BotSiegeHandler.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..e73ce37ac0108a388b6b87b8da2c94f478fe642b
+index 0000000000000000000000000000000000000000..5de2abfacd5a6f3dbecdb15f7ff27a1d6a455974
 --- /dev/null
 +++ b/src/GameLogic/Bots/BotSiegeHandler.cs
-@@ -0,0 +1,461 @@
+@@ -0,0 +1,486 @@
 +// <copyright file="BotSiegeHandler.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -10388,6 +11952,7 @@ index 0000000000000000000000000000000000000000..e73ce37ac0108a388b6b87b8da2c94f4
 +
 +        var siege = new BotSiege(host, context, battle, map, field, now) { HallGuards = configuration.SiegeHallGuards };
 +        this.Siege = siege;
++        await this.BringBotsAsync(siege, playerAttacks, configuration).ConfigureAwait(false);
 +        await this.AddBotsAsync(siege, configuration).ConfigureAwait(false);
 +        if (siege.Orders.All(order => order.IsAttacker == playerAttacks))
 +        {
@@ -10504,6 +12069,30 @@ index 0000000000000000000000000000000000000000..e73ce37ac0108a388b6b87b8da2c94f4
 +        return camps.GetCamp(guildId) != BotCamp.Enemy
 +            ? camps.EnemyLeaderGuildId
 +            : camps.AllyLeaderGuildId != 0 ? camps.AllyLeaderGuildId : camps.GetGuilds(BotCamp.Ally).FirstOrDefault()?.Id ?? 0;
++    }
++
++    /// <summary>
++    /// Brings the strongest bots of both sides into the game.
++    /// </summary>
++    private async ValueTask BringBotsAsync(BotSiege siege, bool playerAttacks, BotConfiguration configuration)
++    {
++        if (BotPopulation.Get(this._gameContext) is not { } population || BotCamps.Get(this._gameContext) is not { } camps)
++        {
++            return;
++        }
++
++        var start = DateTime.UtcNow;
++        await siege.Host.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.SiegeTroopsAreComing)).ConfigureAwait(false);
++        var guilds = camps.Guilds.Select(guild => guild.Id)
++            .Append(camps.AllyLeaderGuildId)
++            .Append(siege.Host.GuildStatus!.GuildId)
++            .Distinct()
++            .Select(id => (Id: id, Side: siege.Context.GetFinalGuild(id)?.Side))
++            .Where(guild => guild.Side is not (null or CastleSiegeJoinSide.None))
++            .ToLookup(guild => guild.Side != CastleSiegeJoinSide.Defense, guild => guild.Id);
++        var arrivals = await population.BringGuildMembersAsync(guilds[true].ToList(), configuration.SiegeMaximumAttackers, entry => -entry.Level).ConfigureAwait(false)
++                       + await population.BringGuildMembersAsync(guilds[false].ToList(), playerAttacks ? configuration.SiegeMaximumDefenders : configuration.SiegeMaximumAttackers, entry => -entry.Level).ConfigureAwait(false);
++        this._logger.LogInformation("{Count} bots came for the castle siege of '{Player}' after {Duration}.", arrivals, siege.HostName, DateTime.UtcNow - start);
 +    }
 +
 +    private async ValueTask AddBotsAsync(BotSiege siege, BotConfiguration configuration)
@@ -10943,10 +12532,10 @@ index 505c8c3adde1a123bed151c0dd86b475b475e203..a6d02fe76f2a7361936e07b7f32a0f20
              // No target item: skill orbs and scrolls are consumed on their own. Byte.MaxValue addresses
 diff --git a/src/GameLogic/Bots/BotSoccerHandler.cs b/src/GameLogic/Bots/BotSoccerHandler.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..c7c64ebcff0f37a1883e75dd52a9232f3b18ead7
+index 0000000000000000000000000000000000000000..6f1391bb68443de74fed29544c0436f5d6227f32
 --- /dev/null
 +++ b/src/GameLogic/Bots/BotSoccerHandler.cs
-@@ -0,0 +1,339 @@
+@@ -0,0 +1,366 @@
 +// <copyright file="BotSoccerHandler.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -11275,10 +12864,37 @@ index 0000000000000000000000000000000000000000..c7c64ebcff0f37a1883e75dd52a9232f
 +    private async ValueTask<(List<Player> RedTeam, List<Player> BlueTeam)> PickTeamsAsync(Player host, int teamSize)
 +    {
 +        var partyMembers = host.Party?.PartyList.OfType<Player>().Where(member => !ReferenceEquals(member, host) && IsFree(member)).ToList() ?? [];
++        await this.BringPlayersAsync(host, Math.Clamp(teamSize, 1, MaximumTeamSize)).ConfigureAwait(false);
 +        var bots = (await BotGuildFounder.GetBotsAsync(this._gameContext).ConfigureAwait(false))
 +            .Where(BotPartyHandler.IsAvailable)
 +            .ToList();
 +        return BotSoccerTeamPicker.Pick(host, partyMembers, bots, BotCamps.Get(this._gameContext), Math.Clamp(teamSize, 1, MaximumTeamSize));
++    }
++
++    /// <summary>
++    /// Brings enough bots for both teams into the game: comrades of the player, and the members of one guild of the other camp.
++    /// </summary>
++    private async ValueTask BringPlayersAsync(Player host, int teamSize)
++    {
++        if (BotPopulation.Get(this._gameContext) is not { } population)
++        {
++            return;
++        }
++
++        var camps = BotCamps.Get(this._gameContext);
++        var ownCamp = camps?.GetCamp(host) ?? BotCamp.Ally;
++        var comrades = camps?.GetGuilds(ownCamp) ?? [];
++        var opponents = camps?.GetGuilds(ownCamp == BotCamp.Ally ? BotCamp.Enemy : BotCamp.Ally).Where(guild => guild.MemberCount >= teamSize).ToList() ?? [];
++        if (comrades.Count == 0 || opponents.Count == 0)
++        {
++            await population.BringSimilarBotsAsync(host.Level, 2 * teamSize).ConfigureAwait(false);
++            return;
++        }
++
++        await population.BringGuildMembersAsync(comrades.Select(guild => guild.Id).ToList(), teamSize, GetLevelDifference).ConfigureAwait(false);
++        await population.BringGuildMembersAsync([opponents[Rand.NextInt(0, opponents.Count)].Id], teamSize, GetLevelDifference).ConfigureAwait(false);
++
++        int GetLevelDifference(BotRosterEntry entry) => Math.Abs(entry.Level - host.Level);
 +    }
 +
 +    private async ValueTask<string?> GetGuildNameAsync(Player player)
@@ -12164,10 +13780,10 @@ index 0000000000000000000000000000000000000000..f81fc9951a92b839f8f63781b0651227
 +}
 diff --git a/src/GameLogic/Bots/BotTeamHandler.cs b/src/GameLogic/Bots/BotTeamHandler.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..a4f0ddff83d8994cc98c4eb19d91dbdeec5acde8
+index 0000000000000000000000000000000000000000..65c479d48b3fb4b13951527e3be15d5d55975302
 --- /dev/null
 +++ b/src/GameLogic/Bots/BotTeamHandler.cs
-@@ -0,0 +1,146 @@
+@@ -0,0 +1,161 @@
 +// <copyright file="BotTeamHandler.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -12231,17 +13847,32 @@ index 0000000000000000000000000000000000000000..a4f0ddff83d8994cc98c4eb19d91dbde
 +        if (wanted > 0)
 +        {
 +            // The regular team comes first. The regulars of other characters stay with them.
-+            var bots = (await BotGuildFounder.GetBotsAsync(gameContext).ConfigureAwait(false)).Where(BotPartyHandler.IsAvailable).ToList();
 +            var camps = BotCamps.Get(gameContext);
-+            var picked = BotTeamPicker.Pick(leader, members, bots.Where(bot => bot.RegularLeaderName == leader.Name), camps, wanted);
-+            if (!onlyRegulars)
++            var population = BotPopulation.Get(gameContext);
++            var bots = (await BotGuildFounder.GetBotsAsync(gameContext).ConfigureAwait(false))
++                .Where(BotPartyHandler.IsAvailable)
++                .Select(bot => BotCandidate.Create(bot, camps))
++                .ToList();
++            if (population is not null)
 +            {
-+                picked.AddRange(BotTeamPicker.Pick(leader, [.. members, .. picked], bots.Where(bot => bot.RegularLeaderName is null && bot.FormerRegularLeaderName != leader.Name), camps, wanted - picked.Count));
++                bots.AddRange(await population.GetAbsentCandidatesAsync().ConfigureAwait(false));
 +            }
 +
-+            foreach (var bot in picked)
++            var picked = BotTeamPicker.Pick(leader, members, [], bots.Where(bot => bot.RegularLeaderName == leader.Name), camps, wanted);
++            if (!onlyRegulars)
 +            {
-+                if (await JoinAsync(leader, bot).ConfigureAwait(false))
++                picked.AddRange(BotTeamPicker.Pick(leader, members, picked, bots.Where(bot => bot.RegularLeaderName is null && bot.FormerRegularLeaderName != leader.Name), camps, wanted - picked.Count));
++            }
++
++            foreach (var candidate in picked)
++            {
++                var bot = candidate.Bot;
++                if (candidate.Entry is { } entry && population is not null)
++                {
++                    bot = await population.BringToAsync(entry, leader).ConfigureAwait(false);
++                }
++
++                if (bot is not null && await JoinAsync(leader, bot).ConfigureAwait(false))
 +                {
 +                    team.Add(bot);
 +                    joined.Add(bot);
@@ -12316,10 +13947,10 @@ index 0000000000000000000000000000000000000000..a4f0ddff83d8994cc98c4eb19d91dbde
 +}
 diff --git a/src/GameLogic/Bots/BotTeamPicker.cs b/src/GameLogic/Bots/BotTeamPicker.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..e5f37d9cc52d11379f15d96790fa740884023733
+index 0000000000000000000000000000000000000000..027570ce42102aa369809fdf58ea646db11ed1f4
 --- /dev/null
 +++ b/src/GameLogic/Bots/BotTeamPicker.cs
-@@ -0,0 +1,99 @@
+@@ -0,0 +1,116 @@
 +// <copyright file="BotTeamPicker.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -12372,12 +14003,25 @@ index 0000000000000000000000000000000000000000..e5f37d9cc52d11379f15d96790fa7408
 +    /// <param name="count">The wanted number of bots.</param>
 +    /// <returns>The picked bots.</returns>
 +    public static List<OfflinePlayer> Pick(Player leader, IReadOnlyCollection<Player> members, IEnumerable<OfflinePlayer> bots, BotCamps? camps, int count)
++        => Pick(leader, members, [], bots.Select(bot => BotCandidate.Create(bot, camps)), camps, count).Select(candidate => candidate.Bot!).ToList();
++
++    /// <summary>
++    /// Picks the bots, also some which aren't in the game at the moment.
++    /// </summary>
++    /// <param name="leader">The player who leads the team.</param>
++    /// <param name="members">The members of the player's party, including the player.</param>
++    /// <param name="newMembers">The bots which were picked before.</param>
++    /// <param name="bots">The bots which are free.</param>
++    /// <param name="camps">The camps of the bot guilds, or <c>null</c> if there are none.</param>
++    /// <param name="count">The wanted number of bots.</param>
++    /// <returns>The picked bots.</returns>
++    public static List<BotCandidate> Pick(Player leader, IReadOnlyCollection<Player> members, IReadOnlyCollection<BotCandidate> newMembers, IEnumerable<BotCandidate> bots, BotCamps? camps, int count)
 +    {
 +        var ownCamp = camps?.GetCamp(leader) ?? BotCamp.Ally;
 +        var levelStep = Math.Clamp(leader.Level / LevelStepDivisor, MinimumLevelStep, MaximumLevelStep);
 +        var ranked = bots
 +            .OrderBy(GetSteps)
-+            .ThenBy(bot => ReferenceEquals(bot.CurrentMap, leader.CurrentMap) ? bot.GetDistanceTo(leader.Position) : double.MaxValue)
++            .ThenBy(candidate => candidate.Bot is { } bot && ReferenceEquals(bot.CurrentMap, leader.CurrentMap) ? bot.GetDistanceTo(leader.Position) : double.MaxValue)
 +            .ThenBy(bot => Math.Abs(bot.Level - leader.Level))
 +            .ToList();
 +        if (ranked.Count == 0 || count <= 0)
@@ -12387,36 +14031,40 @@ index 0000000000000000000000000000000000000000..e5f37d9cc52d11379f15d96790fa7408
 +
 +        var maximumSteps = GetSteps(ranked[Math.Min(count, ranked.Count) - 1]) + ToleratedLevelSteps;
 +        var candidates = ranked.Where(bot => GetSteps(bot) <= maximumSteps).ToList();
-+        var picked = new List<OfflinePlayer>();
++        var picked = new List<BotCandidate>();
 +        if (!members.OfType<OfflinePlayer>().Any(BotBuild.IsSupportElf)
-+            && ranked.FirstOrDefault(BotBuild.IsSupportElf) is { } healer)
++            && !newMembers.Any(candidate => candidate.IsHealer)
++            && ranked.FirstOrDefault(candidate => candidate.IsHealer) is { } healer)
 +        {
 +            // The team always needs one, so it comes even when its level isn't similar.
 +            picked.Add(healer);
 +        }
 +
 +        // First one of each class which is missing, then another build of the same classes.
-+        AddDifferent(bot => BotBuild.GetBuildKey(bot).Line);
-+        AddDifferent(bot => BotBuild.GetBuildKey(bot));
++        AddDifferent(build => build.Line);
++        AddDifferent(build => build);
 +
 +        // When there aren't enough different ones, anybody is welcome.
 +        picked.AddRange(ranked.Except(picked).Take(count - picked.Count).ToList());
 +        return picked;
 +
-+        void AddDifferent<TKey>(Func<Player, TKey> getKey)
++        void AddDifferent<TKey>(Func<(byte Line, int Slot), TKey> getKey)
 +        {
-+            var keys = members.Concat(picked).Select(getKey).ToHashSet();
-+            foreach (var bot in candidates.Except(picked).Where(bot => !BotBuild.IsSupportElf(bot)).ToList())
++            var keys = members.Select(BotBuild.GetBuildKey)
++                .Concat(newMembers.Concat(picked).Select(candidate => candidate.BuildKey))
++                .Select(getKey)
++                .ToHashSet();
++            foreach (var bot in candidates.Except(picked).Where(candidate => !candidate.IsHealer).ToList())
 +            {
-+                if (picked.Count < count && keys.Add(getKey(bot)))
++                if (picked.Count < count && keys.Add(getKey(bot.BuildKey)))
 +                {
 +                    picked.Add(bot);
 +                }
 +            }
 +        }
 +
-+        int GetSteps(OfflinePlayer bot)
-+            => (Math.Abs(bot.Level - leader.Level) / levelStep) + (camps?.GetCamp(bot) is { } camp && camp != ownCamp ? EnemyPenaltySteps : 0);
++        int GetSteps(BotCandidate bot)
++            => (Math.Abs(bot.Level - leader.Level) / levelStep) + (bot.Camp is { } camp && camp != ownCamp ? EnemyPenaltySteps : 0);
 +    }
 +}
 diff --git a/src/GameLogic/Bots/BotTeamResult.cs b/src/GameLogic/Bots/BotTeamResult.cs
@@ -13341,10 +14989,18 @@ index 9f15e4950209a869f0ed358f4b022016e93cdea6..2f5fd83fa07b3a2c269eb9375bc1b89c
      /// Walks the player to the specified target position.
      /// </summary>
 diff --git a/src/GameLogic/Offline/OfflinePlayer.cs b/src/GameLogic/Offline/OfflinePlayer.cs
-index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..a988c1b37c93e915ed6c94b6a0c85d438c78f73b 100644
+index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..d4c5435862c2e0c62abd2b5b0205974da85d9e51 100644
 --- a/src/GameLogic/Offline/OfflinePlayer.cs
 +++ b/src/GameLogic/Offline/OfflinePlayer.cs
-@@ -63,6 +63,11 @@ public class OfflinePlayer : Player
+@@ -4,6 +4,7 @@
+ 
+ namespace MUnique.OpenMU.GameLogic.Offline;
+ 
++using MUnique.OpenMU.DataModel.Configuration;
+ using MUnique.OpenMU.DataModel.Entities;
+ using MUnique.OpenMU.GameLogic.MuHelper;
+ using MUnique.OpenMU.GameLogic.Views;
+@@ -63,6 +64,11 @@ public class OfflinePlayer : Player
      /// </summary>
      private volatile Aggression? _aggression;
  
@@ -13356,7 +15012,7 @@ index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..a988c1b37c93e915ed6c94b6a0c85d43
      /// <summary>
      /// The pending (not yet armed, <see cref="RevengeState.ExpiresAtUtc"/> is null) or armed revenge.
      /// The state object is immutable and the field is written atomically, so the death plugin and the
-@@ -181,6 +186,59 @@ public class OfflinePlayer : Player
+@@ -181,6 +187,65 @@ public class OfflinePlayer : Player
      /// </summary>
      internal Bots.BotMarketShift? MarketShift { get; set; }
  
@@ -13409,6 +15065,12 @@ index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..a988c1b37c93e915ed6c94b6a0c85d43
 +    internal Bots.BotGathering? Gathering { get; set; }
 +
 +    /// <summary>
++    /// Gets or sets the map on which the bot keeps a player company, so that it doesn't look for a better one there,
++    /// see <see cref="Bots.BotPopulation"/>.
++    /// </summary>
++    internal GameMapDefinition? GuestOnMap { get; set; }
++
++    /// <summary>
 +    /// Gets the answers which the bot is going to give as a guild master, see <see cref="Bots.BotGuildAnswerHandler"/>.
 +    /// </summary>
 +    internal System.Collections.Concurrent.ConcurrentQueue<Bots.PendingGuildAnswer> PendingGuildAnswers { get; } = new();
@@ -13416,7 +15078,15 @@ index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..a988c1b37c93e915ed6c94b6a0c85d43
      /// <summary>
      /// Gets or sets the earliest time at which the bot may start its next market shift.
      /// </summary>
-@@ -263,14 +321,36 @@ public class OfflinePlayer : Player
+@@ -227,6 +292,7 @@ public class OfflinePlayer : Player
+                 return false;
+             }
+ 
++            this.OnCharacterLoaded(character);
+             this.Account = account;
+ 
+             await this.AdvanceToCharacterSelectionStateAsync().ConfigureAwait(false);
+@@ -263,14 +329,36 @@ public class OfflinePlayer : Player
      }
  
      /// <summary>
@@ -13455,7 +15125,7 @@ index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..a988c1b37c93e915ed6c94b6a0c85d43
      /// <summary>
      /// Gets how often the player killed this bot recently (within the memory of the revenge logic).
      /// </summary>
-@@ -341,7 +421,7 @@ public class OfflinePlayer : Player
+@@ -341,7 +429,7 @@ public class OfflinePlayer : Player
          }
  
          this._revenge = revenge with { ExpiresAtUtc = DateTime.UtcNow + RevengeDuration };
@@ -13464,6 +15134,23 @@ index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..a988c1b37c93e915ed6c94b6a0c85d43
          this.Logger.LogInformation("Bot '{Name}' returns to avenge its death against '{Killer}'.", this.Name, revenge.Killer.Name);
      }
  
+@@ -430,6 +518,16 @@ public class OfflinePlayer : Player
+         }
+     }
+ 
++    /// <summary>
++    /// Called when the character was loaded, before it enters the world. Does nothing here - a bot uses it to
++    /// enter at another place.
++    /// </summary>
++    /// <param name="character">The character.</param>
++    internal virtual void OnCharacterLoaded(Character character)
++    {
++        // Nothing to do for a plain offline player.
++    }
++
+     /// <summary>
+     /// Called when an AI tick of this player finished without an exception. Does nothing here - a bot
+     /// uses it to forget earlier failures (see <see cref="Bots.BotPlayer"/>).
 diff --git a/src/GameLogic/Offline/OfflinePlayerMuHelper.cs b/src/GameLogic/Offline/OfflinePlayerMuHelper.cs
 index fb562a91e62608c3640fceba63b665435b6a2107..97f499a3d89ffb8a5e228c35d713340208a32aae 100644
 --- a/src/GameLogic/Offline/OfflinePlayerMuHelper.cs

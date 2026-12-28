@@ -28,10 +28,10 @@ index f5af86ef3bf7b4350925d2e0818289df577d02d8..563d46e338a88b1d7ee0595e2cab68d4
      {
          public static readonly IReadOnlyList<CultureInfo> Cultures =
 diff --git a/src/GameLogic/Properties/PlayerMessage.Designer.cs b/src/GameLogic/Properties/PlayerMessage.Designer.cs
-index 46bb6e776d8fa5fef6c6ee233f27dd959ce83145..bc5207d2e792bb4f707830573d41af27833066ab 100644
+index 46bb6e776d8fa5fef6c6ee233f27dd959ce83145..25244bb6e0c6fdd5cf03f04ab298b77e15f80f9d 100644
 --- a/src/GameLogic/Properties/PlayerMessage.Designer.cs
 +++ b/src/GameLogic/Properties/PlayerMessage.Designer.cs
-@@ -3780,5 +3780,914 @@ namespace MUnique.OpenMU.GameLogic.Properties {
+@@ -3780,5 +3780,923 @@ namespace MUnique.OpenMU.GameLogic.Properties {
                  return ResourceManager.GetString("TestRunInvalidDelayFormat", resourceCulture);
              }
          }
@@ -100,7 +100,7 @@ index 46bb6e776d8fa5fef6c6ee233f27dd959ce83145..bc5207d2e792bb4f707830573d41af27
 +        }
 +        
 +        /// <summary>
-+        ///   Looks up a localized string similar to {0} (Justice alliance) - master {1}, {2} members in the game, average level {3}.
++        ///   Looks up a localized string similar to {0} (Justice alliance) - master {1}, {2} members, average level {3}.
 +        /// </summary>
 +        public static string BotGuildAllyFormat {
 +            get {
@@ -109,7 +109,7 @@ index 46bb6e776d8fa5fef6c6ee233f27dd959ce83145..bc5207d2e792bb4f707830573d41af27
 +        }
 +        
 +        /// <summary>
-+        ///   Looks up a localized string similar to {0} (Evil alliance) - master {1}, {2} members in the game, average level {3}.
++        ///   Looks up a localized string similar to {0} (Evil alliance) - master {1}, {2} members, average level {3}.
 +        /// </summary>
 +        public static string BotGuildEnemyFormat {
 +            get {
@@ -937,6 +937,15 @@ index 46bb6e776d8fa5fef6c6ee233f27dd959ce83145..bc5207d2e792bb4f707830573d41af27
 +        }
 +
 +        /// <summary>
++        ///   Looks up a localized string similar to The troops of both sides are gathering. This takes a few seconds..
++        /// </summary>
++        public static string SiegeTroopsAreComing {
++            get {
++                return ResourceManager.GetString("SiegeTroopsAreComing", resourceCulture);
++            }
++        }
++
++        /// <summary>
 +        ///   Looks up a localized string similar to Use /siege to attack the castle, /siege defend to defend it, /siege status to see how it goes, and /siege stop to end it..
 +        /// </summary>
 +        public static string SiegeUsage {
@@ -947,7 +956,7 @@ index 46bb6e776d8fa5fef6c6ee233f27dd959ce83145..bc5207d2e792bb4f707830573d41af27
      }
  }
 diff --git a/src/GameLogic/Properties/PlayerMessage.es.resx b/src/GameLogic/Properties/PlayerMessage.es.resx
-index d3fe9d83971d5c2f812469a09c5993cd675537b9..8ad53045be085a7542f65097571737678486c531 100644
+index d3fe9d83971d5c2f812469a09c5993cd675537b9..73ef9df464403fa622d3c9d0deaa3d5fc778d27f 100644
 --- a/src/GameLogic/Properties/PlayerMessage.es.resx
 +++ b/src/GameLogic/Properties/PlayerMessage.es.resx
 @@ -1327,6 +1327,228 @@ Extensiones de inventario: {18}</value>
@@ -976,10 +985,10 @@ index d3fe9d83971d5c2f812469a09c5993cd675537b9..8ad53045be085a7542f6509757173767
 +    <value>Todavía no hay guilds de bots en este servidor.</value>
 +  </data>
 +  <data name="BotGuildAllyFormat" xml:space="preserve">
-+    <value>{0} (Alianza de la Justicia) - maestro {1}, {2} miembros en el juego, nivel medio {3}</value>
++    <value>{0} (Alianza de la Justicia) - maestro {1}, {2} miembros, nivel medio {3}</value>
 +  </data>
 +  <data name="BotGuildEnemyFormat" xml:space="preserve">
-+    <value>{0} (Alianza del Mal) - maestro {1}, {2} miembros en el juego, nivel medio {3}</value>
++    <value>{0} (Alianza del Mal) - maestro {1}, {2} miembros, nivel medio {3}</value>
 +  </data>
 +  <data name="BotGuildCommandNeedsGuildMaster" xml:space="preserve">
 +    <value>Solo un maestro de guild puede hacer esto.</value>
@@ -1179,7 +1188,7 @@ index d3fe9d83971d5c2f812469a09c5993cd675537b9..8ad53045be085a7542f6509757173767
    <data name="NotEnoughMoneyToWarp" xml:space="preserve">
      <value>Necesitas {0} zen para usar este warp.</value>
    </data>
-@@ -1378,6 +1600,87 @@ Extensiones de inventario: {18}</value>
+@@ -1378,6 +1600,90 @@ Extensiones de inventario: {18}</value>
    <data name="CastleSiegeMarkRegistrationOpen" xml:space="preserve">
      <value>El registro de marcas para Castle Siege está abierto.</value>
    </data>
@@ -1261,6 +1270,9 @@ index d3fe9d83971d5c2f812469a09c5993cd675537b9..8ad53045be085a7542f6509757173767
 +  <data name="SiegeSwitchesTakenFormat" xml:space="preserve">
 +    <value>Los atacantes ocupan ambos interruptores. Toman el castillo tras {0} segundos junto a la corona; las interrupciones no reinician el tiempo.</value>
 +  </data>
++  <data name="SiegeTroopsAreComing" xml:space="preserve">
++    <value>Las tropas de ambos bandos se están reuniendo. Tarda unos segundos.</value>
++  </data>
 +  <data name="SiegeUsage" xml:space="preserve">
 +    <value>Usa /siege para atacar el castillo, /siege defend para defenderlo, /siege status para ver la situación y /siege stop para terminarlo.</value>
 +  </data>
@@ -1268,7 +1280,7 @@ index d3fe9d83971d5c2f812469a09c5993cd675537b9..8ad53045be085a7542f6509757173767
      <value>Los preparativos de Castle Siege están en curso.</value>
    </data>
 diff --git a/src/GameLogic/Properties/PlayerMessage.pt.resx b/src/GameLogic/Properties/PlayerMessage.pt.resx
-index 8a8857bad0e9a3092deba54bda7e948b840150c7..ae6bd5009e5b96055e06bea20eabb7f06522aee3 100644
+index 8a8857bad0e9a3092deba54bda7e948b840150c7..61d036b457ca1dda3e246fb641f04f761db7d38f 100644
 --- a/src/GameLogic/Properties/PlayerMessage.pt.resx
 +++ b/src/GameLogic/Properties/PlayerMessage.pt.resx
 @@ -1327,6 +1327,228 @@ Extensões de inventário: {18}</value>
@@ -1297,10 +1309,10 @@ index 8a8857bad0e9a3092deba54bda7e948b840150c7..ae6bd5009e5b96055e06bea20eabb7f0
 +    <value>Ainda não há guilds de bots neste servidor.</value>
 +  </data>
 +  <data name="BotGuildAllyFormat" xml:space="preserve">
-+    <value>{0} (Aliança da Justiça) - mestre {1}, {2} membros no jogo, nível médio {3}</value>
++    <value>{0} (Aliança da Justiça) - mestre {1}, {2} membros, nível médio {3}</value>
 +  </data>
 +  <data name="BotGuildEnemyFormat" xml:space="preserve">
-+    <value>{0} (Aliança do Mal) - mestre {1}, {2} membros no jogo, nível médio {3}</value>
++    <value>{0} (Aliança do Mal) - mestre {1}, {2} membros, nível médio {3}</value>
 +  </data>
 +  <data name="BotGuildCommandNeedsGuildMaster" xml:space="preserve">
 +    <value>Somente um mestre de guild pode fazer isso.</value>
@@ -1500,7 +1512,7 @@ index 8a8857bad0e9a3092deba54bda7e948b840150c7..ae6bd5009e5b96055e06bea20eabb7f0
    <data name="NotEnoughMoneyToWarp" xml:space="preserve">
      <value>Você precisa de {0} zen para usar este warp.</value>
    </data>
-@@ -1378,6 +1600,87 @@ Extensões de inventário: {18}</value>
+@@ -1378,6 +1600,90 @@ Extensões de inventário: {18}</value>
    <data name="CastleSiegeMarkRegistrationOpen" xml:space="preserve">
      <value>O registro de marcas para o Castle Siege está aberto.</value>
    </data>
@@ -1582,6 +1594,9 @@ index 8a8857bad0e9a3092deba54bda7e948b840150c7..ae6bd5009e5b96055e06bea20eabb7f0
 +  <data name="SiegeSwitchesTakenFormat" xml:space="preserve">
 +    <value>Os atacantes ocupam os dois interruptores. Tomam o castelo após {0} segundos junto à coroa; as interrupções não reiniciam o tempo.</value>
 +  </data>
++  <data name="SiegeTroopsAreComing" xml:space="preserve">
++    <value>As tropas de ambos os lados estão a reunir-se. Demora alguns segundos.</value>
++  </data>
 +  <data name="SiegeUsage" xml:space="preserve">
 +    <value>Usa /siege para atacar o castelo, /siege defend para o defender, /siege status para ver a situação e /siege stop para o terminar.</value>
 +  </data>
@@ -1589,7 +1604,7 @@ index 8a8857bad0e9a3092deba54bda7e948b840150c7..ae6bd5009e5b96055e06bea20eabb7f0
      <value>Os preparativos do Castle Siege estão em andamento.</value>
    </data>
 diff --git a/src/GameLogic/Properties/PlayerMessage.resx b/src/GameLogic/Properties/PlayerMessage.resx
-index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..9ec1f22471d10a293c336c1affb3df3f377b7add 100644
+index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..a30a197cb55f68717756408f5fd8a96c55af2b09 100644
 --- a/src/GameLogic/Properties/PlayerMessage.resx
 +++ b/src/GameLogic/Properties/PlayerMessage.resx
 @@ -1327,6 +1327,228 @@ Inventory Extensions: {18}</value>
@@ -1618,10 +1633,10 @@ index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..9ec1f22471d10a293c336c1affb3df3f
 +    <value>There are no bot guilds on this server yet.</value>
 +  </data>
 +  <data name="BotGuildAllyFormat" xml:space="preserve">
-+    <value>{0} (Justice alliance) - master {1}, {2} members in the game, average level {3}</value>
++    <value>{0} (Justice alliance) - master {1}, {2} members, average level {3}</value>
 +  </data>
 +  <data name="BotGuildEnemyFormat" xml:space="preserve">
-+    <value>{0} (Evil alliance) - master {1}, {2} members in the game, average level {3}</value>
++    <value>{0} (Evil alliance) - master {1}, {2} members, average level {3}</value>
 +  </data>
 +  <data name="BotGuildCommandNeedsGuildMaster" xml:space="preserve">
 +    <value>Only a guild master can do this.</value>
@@ -1821,7 +1836,7 @@ index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..9ec1f22471d10a293c336c1affb3df3f
    <data name="NotEnoughMoneyToWarp" xml:space="preserve">
      <value>You need {0} zen in order to warp.</value>
    </data>
-@@ -1378,6 +1600,87 @@ Inventory Extensions: {18}</value>
+@@ -1378,6 +1600,90 @@ Inventory Extensions: {18}</value>
    <data name="CastleSiegeMarkRegistrationOpen" xml:space="preserve">
      <value>Castle Siege mark registration is open.</value>
    </data>
@@ -1903,6 +1918,9 @@ index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..9ec1f22471d10a293c336c1affb3df3f
 +  <data name="SiegeSwitchesTakenFormat" xml:space="preserve">
 +    <value>The attackers hold both switches. They take the castle after {0} seconds at the crown, interruptions don't reset the time.</value>
 +  </data>
++  <data name="SiegeTroopsAreComing" xml:space="preserve">
++    <value>The troops of both sides are gathering. This takes a few seconds.</value>
++  </data>
 +  <data name="SiegeUsage" xml:space="preserve">
 +    <value>Use /siege to attack the castle, /siege defend to defend it, /siege status to see how it goes, and /siege stop to end it.</value>
 +  </data>
@@ -1910,7 +1928,7 @@ index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..9ec1f22471d10a293c336c1affb3df3f
      <value>Castle Siege preparations are in progress.</value>
    </data>
 diff --git a/src/GameLogic/Properties/PlayerMessage.zh-CN.resx b/src/GameLogic/Properties/PlayerMessage.zh-CN.resx
-index b4d30db1738b4205f691a4b42a83f7671e5fc752..361e74c1f29b75fa0d4620b7a9b06ee908391ed2 100644
+index b4d30db1738b4205f691a4b42a83f7671e5fc752..29c3352d2ea05f6a2ed7317f0ac329b88cdbb974 100644
 --- a/src/GameLogic/Properties/PlayerMessage.zh-CN.resx
 +++ b/src/GameLogic/Properties/PlayerMessage.zh-CN.resx
 @@ -99,6 +99,1300 @@
@@ -1939,10 +1957,10 @@ index b4d30db1738b4205f691a4b42a83f7671e5fc752..361e74c1f29b75fa0d4620b7a9b06ee9
 +    <value>这个服务器上还没有电脑战盟。</value>
 +  </data>
 +  <data name="BotGuildAllyFormat" xml:space="preserve">
-+    <value>{0}（正义联盟）- 盟主 {1}，在线 {2} 人，平均等级 {3}</value>
++    <value>{0}（正义联盟）- 盟主 {1}，成员 {2} 人，平均等级 {3}</value>
 +  </data>
 +  <data name="BotGuildEnemyFormat" xml:space="preserve">
-+    <value>{0}（邪恶联盟）- 盟主 {1}，在线 {2} 人，平均等级 {3}</value>
++    <value>{0}（邪恶联盟）- 盟主 {1}，成员 {2} 人，平均等级 {3}</value>
 +  </data>
 +  <data name="BotGuildCommandNeedsGuildMaster" xml:space="preserve">
 +    <value>只有盟主才能这样做。</value>
@@ -3214,7 +3232,7 @@ index b4d30db1738b4205f691a4b42a83f7671e5fc752..361e74c1f29b75fa0d4620b7a9b06ee9
    <data name="NotEnoughMoneyToWarp" xml:space="preserve">
      <value>传送需要 {0} 金币。</value>
    </data>
-@@ -139,21 +1433,111 @@
+@@ -139,21 +1433,114 @@
      <value>你的等级至少需要达到 {0} 级</value>
    </data>
    <data name="AlreadyInGuild" xml:space="preserve">
@@ -3309,6 +3327,9 @@ index b4d30db1738b4205f691a4b42a83f7671e5fc752..361e74c1f29b75fa0d4620b7a9b06ee9
 +  <data name="SiegeSwitchesTakenFormat" xml:space="preserve">
 +    <value>攻方占住了两个开关！在皇冠旁累计守住 {0} 秒就能夺城，中断不清零。</value>
 +  </data>
++  <data name="SiegeTroopsAreComing" xml:space="preserve">
++    <value>双方的人正在集合，请稍等几秒。</value>
++  </data>
 +  <data name="SiegeUsage" xml:space="preserve">
 +    <value>/siege 攻城，/siege defend 守城，/siege status 查看战况，/siege stop 结束。</value>
 +  </data>
@@ -3329,7 +3350,7 @@ index b4d30db1738b4205f691a4b42a83f7671e5fc752..361e74c1f29b75fa0d4620b7a9b06ee9
 +  </data>
  </root>
 diff --git a/src/GameLogic/Properties/PlugInResources.Designer.cs b/src/GameLogic/Properties/PlugInResources.Designer.cs
-index cfea3b545f07b4e20b2a33b7bac151abec155bcc..cecc48db9dfb2e0a19aa6a06aaa79fce44dc55c2 100644
+index cfea3b545f07b4e20b2a33b7bac151abec155bcc..91dea527d8b0352b0c4a05070c350e3665ae7c34 100644
 --- a/src/GameLogic/Properties/PlugInResources.Designer.cs
 +++ b/src/GameLogic/Properties/PlugInResources.Designer.cs
 @@ -600,6 +600,24 @@ namespace MUnique.OpenMU.GameLogic.Properties {
@@ -3370,7 +3391,7 @@ index cfea3b545f07b4e20b2a33b7bac151abec155bcc..cecc48db9dfb2e0a19aa6a06aaa79fce
          /// <summary>Gets the localized InitialItem_CharacterClass_Name text.</summary>
          public static string InitialItem_CharacterClass_Name => ResourceManager.GetString("InitialItem_CharacterClass_Name", resourceCulture)!;
  
-@@ -9708,6 +9732,327 @@ namespace MUnique.OpenMU.GameLogic.Properties {
+@@ -9708,6 +9732,345 @@ namespace MUnique.OpenMU.GameLogic.Properties {
          /// <summary>Gets the localized InitialItem_Duration_Description text.</summary>
          public static string InitialItem_Duration_Description => ResourceManager.GetString("InitialItem_Duration_Description", resourceCulture)!;
  
@@ -3659,6 +3680,24 @@ index cfea3b545f07b4e20b2a33b7bac151abec155bcc..cecc48db9dfb2e0a19aa6a06aaa79fce
 +        /// <summary>Gets the localized BotConfiguration_ExcellentJewelry_Name text.</summary>
 +        public static string BotConfiguration_ExcellentJewelry_Name => ResourceManager.GetString("BotConfiguration_ExcellentJewelry_Name", resourceCulture)!;
 +
++        /// <summary>Gets the localized BotConfiguration_PopulationOnDemand_Description text.</summary>
++        public static string BotConfiguration_PopulationOnDemand_Description => ResourceManager.GetString("BotConfiguration_PopulationOnDemand_Description", resourceCulture)!;
++
++        /// <summary>Gets the localized BotConfiguration_PopulationOnDemand_Name text.</summary>
++        public static string BotConfiguration_PopulationOnDemand_Name => ResourceManager.GetString("BotConfiguration_PopulationOnDemand_Name", resourceCulture)!;
++
++        /// <summary>Gets the localized BotConfiguration_BotsPerPlayerMap_Description text.</summary>
++        public static string BotConfiguration_BotsPerPlayerMap_Description => ResourceManager.GetString("BotConfiguration_BotsPerPlayerMap_Description", resourceCulture)!;
++
++        /// <summary>Gets the localized BotConfiguration_BotsPerPlayerMap_Name text.</summary>
++        public static string BotConfiguration_BotsPerPlayerMap_Name => ResourceManager.GetString("BotConfiguration_BotsPerPlayerMap_Name", resourceCulture)!;
++
++        /// <summary>Gets the localized BotConfiguration_BotsPerGathering_Description text.</summary>
++        public static string BotConfiguration_BotsPerGathering_Description => ResourceManager.GetString("BotConfiguration_BotsPerGathering_Description", resourceCulture)!;
++
++        /// <summary>Gets the localized BotConfiguration_BotsPerGathering_Name text.</summary>
++        public static string BotConfiguration_BotsPerGathering_Name => ResourceManager.GetString("BotConfiguration_BotsPerGathering_Name", resourceCulture)!;
++
 +        /// <summary>Gets the localized BotConfiguration_RegularTeams_Description text.</summary>
 +        public static string BotConfiguration_RegularTeams_Description => ResourceManager.GetString("BotConfiguration_RegularTeams_Description", resourceCulture)!;
 +
@@ -3722,7 +3761,7 @@ index aee0f5773686b42b2585d1b9154cf8c477cc0fa6..c1d166fdeb61009463574ffcbb35c286
      <value>Chaos-Castle-Regeln</value>
    </data>
 diff --git a/src/GameLogic/Properties/PlugInResources.resx b/src/GameLogic/Properties/PlugInResources.resx
-index ccfc3a52358decb9f236ddbb85395c1db1736708..80bd622ca5644442a7200f882058f68a9c03539e 100644
+index ccfc3a52358decb9f236ddbb85395c1db1736708..23f2e4dca25ba4d169610a21507a9d44dfaaffab 100644
 --- a/src/GameLogic/Properties/PlugInResources.resx
 +++ b/src/GameLogic/Properties/PlugInResources.resx
 @@ -897,7 +897,7 @@
@@ -3765,7 +3804,7 @@ index ccfc3a52358decb9f236ddbb85395c1db1736708..80bd622ca5644442a7200f882058f68a
    <data name="InitialItem_CharacterClass_Name" xml:space="preserve">
      <value>Character class</value>
    </data>
-@@ -2663,6 +2673,321 @@
+@@ -2663,6 +2673,339 @@
    <data name="InitialItem_Duration_Description" xml:space="preserve">
      <value>The time for which the item is usable, starting when the character is created. 0 means that the item doesn't expire. A time-limited item can't be traded or stored, and it stays in the inventory without effect when it expired.</value>
    </data>
@@ -4048,6 +4087,24 @@ index ccfc3a52358decb9f236ddbb85395c1db1736708..80bd622ca5644442a7200f882058f68a
 +  <data name="BotConfiguration_ExcellentJewelry_Name" xml:space="preserve">
 +    <value>Excellent jewelry</value>
 +  </data>
++  <data name="BotConfiguration_PopulationOnDemand_Description" xml:space="preserve">
++    <value>Bots are only in the game around the players, or when they are needed for a team, a guild war, a soccer match or a castle siege. They come a few at a time and leave about two minutes after nobody needs them anymore. Only the masters of the bot guilds always stay. This takes load off the server. The presence rotation doesn't apply then.</value>
++  </data>
++  <data name="BotConfiguration_PopulationOnDemand_Name" xml:space="preserve">
++    <value>Bots only around players</value>
++  </data>
++  <data name="BotConfiguration_BotsPerPlayerMap_Description" xml:space="preserve">
++    <value>How many bots come to the map on which a player is, when bots are only around players. On a map with several floors, it's the number for the floor of the player. Their levels suit the player and the map.</value>
++  </data>
++  <data name="BotConfiguration_BotsPerPlayerMap_Name" xml:space="preserve">
++    <value>Bots per map of a player</value>
++  </data>
++  <data name="BotConfiguration_BotsPerGathering_Description" xml:space="preserve">
++    <value>The highest number of bots in the game when a player calls them with '/gather', when bots are only around players.</value>
++  </data>
++  <data name="BotConfiguration_BotsPerGathering_Name" xml:space="preserve">
++    <value>Bots per '/gather'</value>
++  </data>
 +  <data name="BotConfiguration_RegularTeams_Description" xml:space="preserve">
 +    <value>The bots which came when a character called a team for the first time come first at its next calls, too, and grow together with it. They are in the friend list of the character and don't join the team of another one. After deleting one there, somebody else comes.</value>
 +  </data>
@@ -4088,10 +4145,10 @@ index ccfc3a52358decb9f236ddbb85395c1db1736708..80bd622ca5644442a7200f882058f68a
      <value>Chaos Castle rules</value>
    </data>
 diff --git a/src/GameLogic/Properties/PlugInResources.zh-CN.resx b/src/GameLogic/Properties/PlugInResources.zh-CN.resx
-index 1ea7644421432dcd49303953e60a6bb58fbf4c87..d9bf7116b826132efd3bc04eb658cab9865876e7 100644
+index 1ea7644421432dcd49303953e60a6bb58fbf4c87..36ef964aac1a031fd90323a53796d3d8d561e2f7 100644
 --- a/src/GameLogic/Properties/PlugInResources.zh-CN.resx
 +++ b/src/GameLogic/Properties/PlugInResources.zh-CN.resx
-@@ -2122,6 +2122,339 @@
+@@ -2122,6 +2122,357 @@
    <data name="KalimaGateOnKundunKilledPlugInConfiguration_WarpDelay_Name" xml:space="preserve">
      <value>入口开始传送前的延迟</value>
    </data>
@@ -4391,6 +4448,24 @@ index 1ea7644421432dcd49303953e60a6bb58fbf4c87..d9bf7116b826132efd3bc04eb658cab9
 +  </data>
 +  <data name="BotConfiguration_ExcellentJewelry_Name" xml:space="preserve">
 +    <value>卓越首饰</value>
++  </data>
++  <data name="BotConfiguration_PopulationOnDemand_Description" xml:space="preserve">
++    <value>玩家在哪张地图，电脑玩家就在哪里出现，别的地图没有人。组队、盟战、足球和攻城战需要时再临时叫人，不用的人大约两分钟后下线，只有各战盟的盟主一直在线。这样服务器轻松很多。打开后“轮换在线”不起作用。</value>
++  </data>
++  <data name="BotConfiguration_PopulationOnDemand_Name" xml:space="preserve">
++    <value>电脑玩家只在玩家附近出现</value>
++  </data>
++  <data name="BotConfiguration_BotsPerPlayerMap_Description" xml:space="preserve">
++    <value>打开“电脑玩家只在玩家附近出现”后，玩家所在的地图来多少名电脑玩家。地图分几层时，指玩家所在的那一层。来的人等级和玩家、地图都相配。</value>
++  </data>
++  <data name="BotConfiguration_BotsPerPlayerMap_Name" xml:space="preserve">
++    <value>每张地图来多少电脑玩家</value>
++  </data>
++  <data name="BotConfiguration_BotsPerGathering_Description" xml:space="preserve">
++    <value>打开“电脑玩家只在玩家附近出现”后，用 /gather 召集时，在线的电脑玩家最多有多少名。</value>
++  </data>
++  <data name="BotConfiguration_BotsPerGathering_Name" xml:space="preserve">
++    <value>/gather 叫来多少电脑玩家</value>
 +  </data>
 +  <data name="BotConfiguration_RegularTeams_Description" xml:space="preserve">
 +    <value>每个角色第一次用 /team 叫来的电脑玩家就是它的固定班底：以后优先叫回他们，跟这个角色一起升级，不会加入别的角色的小队。他们会出现在好友列表里，删掉一个，下次就换一个新的。</value>
