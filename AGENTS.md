@@ -98,7 +98,13 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 - 原版的 `OpenMU` 和 `MuMainSrc` 里各有一份自己的 `AGENTS.md`，写代码的规矩以它们为准。
 - 在 `OpenMU` 或 `MuMainSrc` 里改，新文件先 `git add`，再运行 `tools/make-patches.ps1` 重新生成补丁。不要手改补丁。
 - 两个 fork 的 `main` 和补丁内容一样（`OpenMU`、`MuMainSrc` 里的远程 `fork`）。推送前先问用户，用 `git -c push.negotiate=true push fork main`，否则会重传整个项目。
-- 换原版版本：先更新 `base.txt` 并解决冲突，再重新生成补丁，从头装一遍确认。
+- 什么时候升级到新的原版，写在 [README](README.md) 的「什么时候跟着官方升级」。升级的步骤：
+  1. 在 `OpenMU` 和 `MuMainSrc` 的 `main` 里合并官方的新代码，解决冲突，跑测试。客户端取正式版的那个提交。
+  2. 更新两个 `base.txt`、`setup.ps1` 里客户端的下载地址和校验值，以及 README 里的版本表，重新生成补丁。
+  3. 从头装一遍，进游戏试登录、商店、宝石、`/team`、`/look` 和攻城。
+  4. 在安装说明里写清楚已经装好的玩家怎么换上新版。`setup.ps1` 只在建新数据库时改客户端的商店和物品数据，
+     所以老玩家换了客户端以后，`make-shops.pl` 和 `client-items.pl` 要再运行一次。
+  5. 两个 fork 和这个仓库一起推送，保持同一个版本。
 - 文字写进 `.resx`，不写死在代码里：`PlayerMessage` 要补英、中、西、葡四种，`PlugInResources` 要补英、中两种。`*.Designer.cs` 要手动改。
 - 改数据库前先停服务端（`tools/stop-server.ps1`）并备份。恢复用 `restore.ps1 -Backup 文件`，它会先另存现在的状态。改设置就新建一个带日期的 SQL 文件，不要改旧的。
 - 插件设置是 JSON 文本，不要转成 `jsonb`：它会打乱顺序，而服务端要求 `$id` 排第一。
