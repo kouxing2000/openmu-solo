@@ -27,6 +27,9 @@ settings.FriendsFolder = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(set
 
 var builder = WebApplication.CreateBuilder();
 builder.Logging.SetMinimumLevel(LogLevel.Warning);
+
+// The brain says itself what went wrong, in one line.
+builder.Logging.AddFilter("ModelContextProtocol", LogLevel.None);
 if (new Uri(settings.Listen).IsLoopback)
 {
     // A web page in the browser can't pretend to be this computer.
