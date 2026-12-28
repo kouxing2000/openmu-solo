@@ -183,7 +183,8 @@ try {
         $links = @(
             @('开始游戏', $powershell, "$launch game", "$root\MuMain\Main.exe", 0),
             @('管理后台', $powershell, "$launch admin", "$env:SystemRoot\System32\imageres.dll", 109),
-            @('命令手册', "$root\命令手册.html", '', '', 0)
+            @('命令手册', "$root\命令手册.html", '', '', 0),
+            @('恢复存档', $powershell, "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$root\restore.ps1`"", "$env:SystemRoot\System32\rstrui.exe", 0)
         )
         foreach ($link in $links) {
             $path = Join-Path $desktop "奇迹 - $($link[0]).lnk"

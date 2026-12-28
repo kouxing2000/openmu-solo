@@ -96,7 +96,7 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 - 在 `OpenMU` 或 `MuMainSrc` 里改，新文件先 `git add`，再运行 `tools/make-patches.ps1` 重新生成补丁。不要手改补丁。
 - 换原版版本：先更新 `base.txt` 并解决冲突，再重新生成补丁，从头装一遍确认。
 - 文字写进 `.resx`，不写死在代码里：`PlayerMessage` 要补英、中、西、葡四种，`PlugInResources` 要补英、中两种。`*.Designer.cs` 要手动改。
-- 改数据库前先停服务端并备份。改设置就新建一个带日期的 SQL 文件，不要改旧的。
+- 改数据库前先停服务端（`tools/stop-server.ps1`）并备份。恢复用 `restore.ps1 -Backup 文件`，它会先另存现在的状态。改设置就新建一个带日期的 SQL 文件，不要改旧的。
 - 插件设置是 JSON 文本，不要转成 `jsonb`：它会打乱顺序，而服务端要求 `$id` 排第一。
 - `.ps1` 和 `.cmd` 用 CRLF 换行；含中文的 `.ps1` 要带 BOM，否则 Windows PowerShell 5.1 读成乱码。
 - 编译会改动 `BasicModelConverter.Generated.cs` 和 `src/Web/Map/wwwroot/js`，不要提交。
