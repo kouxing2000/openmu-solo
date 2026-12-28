@@ -1286,6 +1286,149 @@ index 0000000000000000000000000000000000000000..dafc757cc85b484bee57b6c9e4a89f48
 +        await this._gameContext.AddPlayerAsync(player).ConfigureAwait(false);
 +    }
 +}
+diff --git a/tests/MUnique.OpenMU.Tests/BotCostsTest.cs b/tests/MUnique.OpenMU.Tests/BotCostsTest.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..3caa6ac4b54ee06a77ed47c5ce064b52eafc43ba
+--- /dev/null
++++ b/tests/MUnique.OpenMU.Tests/BotCostsTest.cs
+@@ -0,0 +1,137 @@
++// <copyright file="BotCostsTest.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Tests;
++
++using MUnique.OpenMU.DataModel;
++using MUnique.OpenMU.DataModel.Configuration;
++using MUnique.OpenMU.GameLogic;
++using MUnique.OpenMU.GameLogic.Attributes;
++using MUnique.OpenMU.GameLogic.Bots;
++using MUnique.OpenMU.GameLogic.Offline;
++using MUnique.OpenMU.Tests.QuestScenarios;
++
++/// <summary>
++/// Tests that the bots pay for what they use, like the players do.
++/// </summary>
++[TestFixture]
++internal class BotCostsTest
++{
++    private const short LargeHealingPotion = 3;
++    private const short LargeManaPotion = 6;
++
++    /// <summary>
++    /// Tests that a bot which runs out of potions pays for the new ones. Only without money, it gets them for free.
++    /// </summary>
++    /// <param name="money">The money of the bot.</param>
++    /// <param name="pays">Whether it should pay.</param>
++    [TestCase(1_000_000, true)]
++    [TestCase(10, false)]
++    public async ValueTask BotPaysForPotionsAsync(int money, bool pays)
++    {
++        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 60).ConfigureAwait(false);
++        var bot = (await CreateBotsAsync(scenario).ConfigureAwait(false))[0];
++        foreach (var potion in bot.Inventory!.Items.Where(item => item.Definition is { Group: 14 }).ToList())
++        {
++            await bot.DestroyInventoryItemAsync(potion).ConfigureAwait(false);
++        }
++
++        bot.Money = money;
++        await BotNavigator.EnsurePotionStackAsync(bot, LargeManaPotion).ConfigureAwait(false);
++
++        var charges = bot.Inventory.Items.Where(item => item.Definition is { Group: 14, Number: LargeManaPotion }).Sum(item => (int)item.Durability);
++        Assert.That(charges, Is.GreaterThanOrEqualTo(20));
++        Assert.That(bot.Money, pays ? Is.LessThan(money) : Is.EqualTo(money));
++
++        var moneyAfterRefill = bot.Money;
++        await BotNavigator.EnsurePotionStackAsync(bot, LargeManaPotion).ConfigureAwait(false);
++        Assert.That(bot.Money, Is.EqualTo(moneyAfterRefill), "It has enough potions now.");
++    }
++
++    /// <summary>
++    /// Tests that a bot goes to town when its healing potions run low, but not for mana potions alone. When it is
++    /// there anyway, it buys both.
++    /// </summary>
++    /// <param name="lowPotion">The number of the potion which runs low.</param>
++    /// <param name="goesToTown">Whether the bot should go to town.</param>
++    [TestCase(LargeHealingPotion, true)]
++    [TestCase(LargeManaPotion, false)]
++    public async ValueTask BotGoesToTownForHealingPotionsAsync(short lowPotion, bool goesToTown)
++    {
++        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 60).ConfigureAwait(false);
++        var bot = (await CreateBotsAsync(scenario).ConfigureAwait(false))[0];
++        foreach (var item in bot.Inventory!.Items.Where(item => item.ItemSlot > InventoryConstants.LastEquippableItemSlotIndex).ToList())
++        {
++            await bot.DestroyInventoryItemAsync(item).ConfigureAwait(false);
++        }
++
++        bot.Money = 1_000_000;
++        foreach (var number in new[] { LargeHealingPotion, LargeManaPotion })
++        {
++            await BotNavigator.EnsurePotionStackAsync(bot, number).ConfigureAwait(false);
++            bot.Inventory.Items.First(item => item.Definition is { Group: 14 } definition && definition.Number == number).Durability = number == lowPotion ? 1 : 100;
++        }
++
++        Assert.That(BotShoppingHandler.NeedsShopping(bot, () => 0), Is.EqualTo(goesToTown));
++        Assert.That(BotShoppingHandler.NeedsSupplies(bot), Is.True);
++    }
++
++    /// <summary>
++    /// Tests that an elf needs mana to heal the members of its party.
++    /// </summary>
++    /// <param name="hasMana">Whether the elf has mana.</param>
++    [TestCase(true)]
++    [TestCase(false)]
++    public async ValueTask HealingCostsManaAsync(bool hasMana)
++    {
++        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 60).ConfigureAwait(false);
++        var bots = await CreateBotsAsync(scenario).ConfigureAwait(false);
++        var elf = bots.First(bot => bot.SkillList!.Skills.Any(entry => entry.Skill!.SkillType == SkillType.Regeneration));
++        var other = bots.First(bot => bot != elf);
++        var party = scenario.GameContext.PartyManager.CreateParty();
++        await party.AddAsync(elf).ConfigureAwait(false);
++        await party.AddAsync(other).ConfigureAwait(false);
++        await WarpToHuntingGroundAsync(scenario, elf, other).ConfigureAwait(false);
++        foreach (var potion in elf.Inventory!.Items.Where(item => item.Definition is { Group: 14 }).ToList())
++        {
++            await elf.DestroyInventoryItemAsync(potion).ConfigureAwait(false);
++        }
++
++        var mana = elf.Attributes![Stats.CurrentMana] = hasMana ? elf.Attributes[Stats.MaximumMana] : 0;
++        var health = other.Attributes![Stats.CurrentHealth] = other.Attributes[Stats.MaximumHealth] * 0.1f;
++
++        await new HealingHandler(elf, new BotMuHelperSettings()).PerformHealthRecoveryAsync().ConfigureAwait(false);
++
++        Assert.That(other.Attributes[Stats.CurrentHealth], hasMana ? Is.GreaterThan(health) : Is.EqualTo(health));
++        if (hasMana)
++        {
++            Assert.That(elf.Attributes[Stats.CurrentMana], Is.LessThan(mana));
++        }
++    }
++
++    private static async ValueTask<List<BotPlayer>> CreateBotsAsync(QuestScenario scenario)
++    {
++        var generator = await BotCompanionTest.CreateGeneratorAsync(scenario).ConfigureAwait(false);
++        var characters = await generator.EnsureCompanionsAsync(100).ConfigureAwait(false);
++        var bots = (await BotCompanionTest.SpawnAsync(scenario.GameContext, characters).ConfigureAwait(false)).ToList();
++        foreach (var bot in bots)
++        {
++            await bot.DrainPendingBotActionsAsync().ConfigureAwait(false);
++        }
++
++        return bots;
++    }
++
++    private static async ValueTask WarpToHuntingGroundAsync(QuestScenario scenario, params Player[] players)
++    {
++        var map = (await scenario.GameContext.GetMapAsync(0).ConfigureAwait(false))!;
++        var (x, y) = Enumerable.Range(30, 200)
++            .SelectMany(column => Enumerable.Range(30, 200).Select(row => (X: (byte)column, Y: (byte)row)))
++            .First(point => map.Terrain.WalkMap[point.X, point.Y] && !map.Terrain.SafezoneMap[point.X, point.Y]);
++        foreach (var player in players)
++        {
++            await player.WarpToAsync(new ExitGate { Map = map.Definition, X1 = x, X2 = x, Y1 = y, Y2 = y }).ConfigureAwait(false);
++        }
++    }
++}
 diff --git a/tests/MUnique.OpenMU.Tests/BotEqualFightTest.cs b/tests/MUnique.OpenMU.Tests/BotEqualFightTest.cs
 new file mode 100644
 index 0000000000000000000000000000000000000000..4b424eb65e96bfa9602b41bad5b2d434d9cfa57f
@@ -5331,6 +5474,125 @@ index 0000000000000000000000000000000000000000..bf99f56669c013dca7a76ab237816db2
 +        public void Advance(TimeSpan duration) => this._utcNow += duration;
 +    }
 +}
+diff --git a/tests/MUnique.OpenMU.Tests/BotSkillChoiceTest.cs b/tests/MUnique.OpenMU.Tests/BotSkillChoiceTest.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..0ad8f38cda32336befb8741f685d8d2ccff4a006
+--- /dev/null
++++ b/tests/MUnique.OpenMU.Tests/BotSkillChoiceTest.cs
+@@ -0,0 +1,113 @@
++// <copyright file="BotSkillChoiceTest.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Tests;
++
++using Moq;
++using MUnique.OpenMU.DataModel.Configuration;
++using MUnique.OpenMU.GameLogic;
++using MUnique.OpenMU.GameLogic.Attributes;
++using MUnique.OpenMU.GameLogic.Bots;
++using MUnique.OpenMU.GameLogic.NPC;
++using MUnique.OpenMU.GameLogic.Offline;
++using MUnique.OpenMU.Pathfinding;
++using MUnique.OpenMU.Tests.QuestScenarios;
++using BasicModel = MUnique.OpenMU.Persistence.BasicModel;
++
++/// <summary>
++/// Tests how the bots choose between their skills during a fight.
++/// </summary>
++[TestFixture]
++internal class BotSkillChoiceTest
++{
++    private const short TwistingSlashSkill = 41;
++
++    /// <summary>
++    /// The number of the test monster. <see cref="CombatHandler"/> caches the combat stats of a monster by its
++    /// number, so it must not be shared with other tests.
++    /// </summary>
++    private const short MonsterNumber = 30018;
++
++    /// <summary>
++    /// Tests that a bot which ran out of ability points saves them for a while, instead of casting its strong
++    /// skill whenever the points suffice for a single cast. Otherwise it would change its skill every few seconds.
++    /// </summary>
++    [Test]
++    public async ValueTask BotSavesAbilityForItsStrongSkillAsync()
++    {
++        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 60).ConfigureAwait(false);
++        var knight = await CreateKnightAmongMonstersAsync(scenario).ConfigureAwait(false);
++        var settings = new BotMuHelperSettings();
++        var handler = new CombatHandler(knight, settings, new MovementHandler(knight, settings));
++
++        Assert.That(await UsesAbilityAsync(1f).ConfigureAwait(false), Is.True, "It starts with its strong skill.");
++        Assert.That(await UsesAbilityAsync(0.3f).ConfigureAwait(false), Is.True, "It uses the strong skill as long as it can.");
++        Assert.That(await UsesAbilityAsync(0f).ConfigureAwait(false), Is.False, "It has no points left.");
++        Assert.That(await UsesAbilityAsync(0.5f).ConfigureAwait(false), Is.False, "It saves the points, although they suffice for a cast.");
++        Assert.That(await UsesAbilityAsync(0.8f).ConfigureAwait(false), Is.True, "It saved enough points.");
++        Assert.That(await UsesAbilityAsync(0.3f).ConfigureAwait(false), Is.True, "It uses the strong skill until the points are used up again.");
++
++        async ValueTask<bool> UsesAbilityAsync(float share)
++        {
++            var before = knight.Attributes![Stats.CurrentAbility] = knight.Attributes[Stats.MaximumAbility] * share;
++            knight.LastAttackUtc = DateTime.UtcNow.AddMilliseconds(-500);
++            var lastAttack = knight.LastAttackUtc;
++            await handler.PerformAttackAsync().ConfigureAwait(false);
++            Assert.That(knight.LastAttackUtc, Is.GreaterThan(lastAttack), "It should attack in any case.");
++            return knight.Attributes[Stats.CurrentAbility] < before;
++        }
++    }
++
++    /// <summary>
++    /// Creates a knight of a player's team between three monsters, so that its area skill is the strongest one.
++    /// </summary>
++    private static async ValueTask<BotPlayer> CreateKnightAmongMonstersAsync(QuestScenario scenario)
++    {
++        var generator = await BotCompanionTest.CreateGeneratorAsync(scenario).ConfigureAwait(false);
++        var characters = await generator.EnsureCompanionsAsync(400).ConfigureAwait(false);
++        var bots = await BotCompanionTest.SpawnAsync(scenario.GameContext, characters).ConfigureAwait(false);
++        var twistingSlash = scenario.Configuration.Skills.Single(skill => skill.Number == TwistingSlashSkill);
++        var knight = bots.First(bot => bot.SelectedCharacter!.CharacterClass!.Number == BotClassNumbers.DarkKnightNumber
++                                       && BotProgression.MeetsRequirements(twistingSlash, attribute => bot.Attributes![attribute]));
++        await knight.DrainPendingBotActionsAsync().ConfigureAwait(false);
++        await knight.SkillList!.AddLearnedSkillAsync(twistingSlash).ConfigureAwait(false);
++
++        var map = (await scenario.GameContext.GetMapAsync(0).ConfigureAwait(false))!;
++        var position = Enumerable.Range(30, 200)
++            .SelectMany(column => Enumerable.Range(30, 200).Select(row => new Point((byte)column, (byte)row)))
++            .First(point => Enumerable.Range(-3, 7).All(dx => Enumerable.Range(-3, 7).All(dy =>
++                map.Terrain.WalkMap[point.X + dx, point.Y + dy] && !map.Terrain.SafezoneMap[point.X + dx, point.Y + dy])));
++        await knight.WarpToAsync(new ExitGate { Map = map.Definition, X1 = position.X, X2 = position.X, Y1 = position.Y, Y2 = position.Y }).ConfigureAwait(false);
++        knight.HuntingOrigin = position;
++        knight.IsTeamMember = true;
++        knight.Attributes![Stats.CurrentMana] = knight.Attributes[Stats.MaximumMana];
++        foreach (var offset in new[] { -1, 0, 1 })
++        {
++            await AddMonsterAsync(scenario, map, new Point((byte)(position.X + 1), (byte)(position.Y + offset))).ConfigureAwait(false);
++        }
++
++        return knight;
++    }
++
++    private static async ValueTask AddMonsterAsync(QuestScenario scenario, GameMap map, Point position)
++    {
++        var definition = new BasicModel.MonsterDefinition { Id = Guid.NewGuid(), Number = MonsterNumber, ObjectKind = NpcObjectKind.Monster };
++        foreach (var (attribute, value) in new[] { (Stats.Level, 10f), (Stats.MaximumHealth, 1_000_000f) })
++        {
++            definition.Attributes.Add(new BasicModel.MonsterAttribute { AttributeDefinition = attribute, Value = value });
++        }
++
++        var spawnArea = new BasicModel.MonsterSpawnArea { MonsterDefinition = definition, GameMap = map.Definition, X1 = position.X, X2 = position.X, Y1 = position.Y, Y2 = position.Y, Quantity = 1 };
++        var monster = new Monster(
++            spawnArea,
++            definition,
++            map,
++            NullDropGenerator.Instance,
++            new Mock<INpcIntelligence>().Object,
++            scenario.GameContext.PlugInManager,
++            scenario.GameContext.PathFinderPool);
++        monster.Initialize();
++        await map.AddAsync(monster).ConfigureAwait(false);
++    }
++}
 diff --git a/tests/MUnique.OpenMU.Tests/BotSoccerTest.cs b/tests/MUnique.OpenMU.Tests/BotSoccerTest.cs
 new file mode 100644
 index 0000000000000000000000000000000000000000..a562b4481dbe3d11844421c845753fa6f1b3caf1
@@ -6057,6 +6319,216 @@ index 0000000000000000000000000000000000000000..a562b4481dbe3d11844421c845753fa6
 +        public double NextAction { get; set; }
 +
 +        public double NextKick { get; set; }
++    }
++}
+diff --git a/tests/MUnique.OpenMU.Tests/BotSummonTest.cs b/tests/MUnique.OpenMU.Tests/BotSummonTest.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..b7c0ef3a15a92b25c6416aad4e45af4d9986b12f
+--- /dev/null
++++ b/tests/MUnique.OpenMU.Tests/BotSummonTest.cs
+@@ -0,0 +1,204 @@
++// <copyright file="BotSummonTest.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Tests;
++
++using MUnique.OpenMU.DataModel.Configuration;
++using MUnique.OpenMU.DataModel.Configuration.Items;
++using MUnique.OpenMU.DataModel.Entities;
++using MUnique.OpenMU.GameLogic;
++using MUnique.OpenMU.GameLogic.Attributes;
++using MUnique.OpenMU.GameLogic.Bots;
++using MUnique.OpenMU.GameLogic.Offline;
++using MUnique.OpenMU.Tests.QuestScenarios;
++
++/// <summary>
++/// Tests that the elves among the bots learn to summon monsters, and do it when they hunt.
++/// </summary>
++[TestFixture]
++internal class BotSummonTest
++{
++    private const short AssassinSkill = 32;
++    private const short AssassinMonster = 21;
++
++    /// <summary>
++    /// Tests that an elf only buys the orb for the strongest monster which it has the energy for, and learns the skill at once.
++    /// It buys nothing without enough energy.
++    /// </summary>
++    /// <param name="energy">The energy of the elf.</param>
++    /// <param name="expectedSkill">The number of the skill which it should learn; 0, if none.</param>
++    [TestCase(80, 0)]
++    [TestCase(100, 30)]
++    [TestCase(200, AssassinSkill)]
++    [TestCase(400, 36)]
++    public async ValueTask ElfBuysTheBestOrbAsync(int energy, int expectedSkill)
++    {
++        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 60).ConfigureAwait(false);
++        var elf = await CreateElfAsync(scenario, energy).ConfigureAwait(false);
++        OfferAllOrbs(scenario);
++
++        await BotOutfitter.SupplyAsync(elf).ConfigureAwait(false);
++
++        Assert.That(GetSummonSkills(elf), Is.EqualTo(expectedSkill == 0 ? [] : new[] { expectedSkill }));
++        Assert.That(elf.Inventory!.Items.Any(IsOrb), Is.False);
++        Assert.That(BotOutfitter.FindNextMerchant(elf), Is.Null);
++    }
++
++    /// <summary>
++    /// Tests that an elf with more energy than before learns the skill for a stronger monster, but never one for a weaker monster.
++    /// </summary>
++    [Test]
++    public async ValueTask ElfOnlyWantsStrongerMonstersAsync()
++    {
++        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 60).ConfigureAwait(false);
++        var elf = await CreateElfAsync(scenario, 235).ConfigureAwait(false);
++        await LearnAsync(elf, AssassinSkill).ConfigureAwait(false);
++        var orb = scenario.Configuration.Items.Single(IsOrb);
++
++        var wanted = Enumerable.Range(0, 7)
++            .Where(level => BotSkillHandler.WantsSkillItem(elf, new Item { Definition = orb, Level = (byte)level, Durability = 1 }));
++
++        Assert.That(wanted, Is.EqualTo(new[] { 3 }), "The monster of level 2 is known, and the ones above 3 need more energy.");
++    }
++
++    /// <summary>
++    /// Tests that an elf summons the strongest monster when there is something to fight, pays for it, and doesn't
++    /// summon again as long as it has one.
++    /// </summary>
++    [Test]
++    public async ValueTask ElfSummonsWhenItHuntsAsync()
++    {
++        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 60).ConfigureAwait(false);
++        var elf = await CreateElfAsync(scenario, 200).ConfigureAwait(false);
++        await LearnAsync(elf, 30, AssassinSkill, 36).ConfigureAwait(false);
++        await GoHuntingAsync(scenario, elf).ConfigureAwait(false);
++        var mana = elf.Attributes![Stats.CurrentMana] = 300;
++        var handler = new SummonHandler(elf, new BotMuHelperSettings());
++
++        Assert.That(await handler.PerformSummonAsync(() => false).ConfigureAwait(false), Is.True);
++        Assert.That(elf.Summon, Is.Null, "There is nothing to fight.");
++
++        Assert.That(await handler.PerformSummonAsync(() => true).ConfigureAwait(false), Is.False);
++        var monster = elf.Summon!.Value.Item1;
++        Assert.That(monster.Definition.Number, Is.EqualTo(AssassinMonster), "It hasn't enough energy for the strongest one.");
++        Assert.That(monster.SummonedBy, Is.SameAs(elf));
++        Assert.That(elf.CurrentMap!.GetAttackablesInRange(elf.Position, 5), Does.Contain(monster));
++        Assert.That(elf.Attributes[Stats.CurrentMana], Is.EqualTo(mana - 110));
++
++        Assert.That(await handler.PerformSummonAsync(() => true).ConfigureAwait(false), Is.True);
++        Assert.That(elf.Summon!.Value.Item1, Is.SameAs(monster));
++        await elf.RemoveSummonAsync().ConfigureAwait(false);
++        Assert.That(await handler.PerformSummonAsync(() => true).ConfigureAwait(false), Is.True);
++        Assert.That(elf.Summon, Is.Null, "It waits a moment before it summons the next one.");
++    }
++
++    /// <summary>
++    /// Tests that the fight goes on when an elf can't summon: without the mana, the skill, or in the safezone.
++    /// </summary>
++    [Test]
++    public async ValueTask NothingHappensWhenElfCannotSummonAsync()
++    {
++        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 60).ConfigureAwait(false);
++        var elf = await CreateElfAsync(scenario, 200).ConfigureAwait(false);
++        await GoHuntingAsync(scenario, elf).ConfigureAwait(false);
++        elf.Attributes![Stats.CurrentMana] = 300;
++        await AssertNothingHappensAsync("It doesn't know how.").ConfigureAwait(false);
++
++        await LearnAsync(elf, AssassinSkill).ConfigureAwait(false);
++        elf.Attributes[Stats.CurrentMana] = 109;
++        await AssertNothingHappensAsync("It has not enough mana.").ConfigureAwait(false);
++
++        elf.Attributes[Stats.CurrentMana] = 300;
++        await GoToSafezoneAsync(scenario, elf).ConfigureAwait(false);
++        await AssertNothingHappensAsync("It is in the safezone.").ConfigureAwait(false);
++
++        async ValueTask AssertNothingHappensAsync(string reason)
++        {
++            Assert.That(await new SummonHandler(elf, new BotMuHelperSettings()).PerformSummonAsync(() => true).ConfigureAwait(false), Is.True, reason);
++            Assert.That(elf.Summon, Is.Null, reason);
++        }
++    }
++
++    /// <summary>
++    /// Tests that an elf sends its monster away in town, but keeps it where it hunts.
++    /// </summary>
++    [Test]
++    public async ValueTask ElfDismissesItsMonsterInTownAsync()
++    {
++        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 60).ConfigureAwait(false);
++        var elf = await CreateElfAsync(scenario, 200).ConfigureAwait(false);
++        await LearnAsync(elf, AssassinSkill).ConfigureAwait(false);
++        await GoHuntingAsync(scenario, elf).ConfigureAwait(false);
++        elf.Attributes![Stats.CurrentMana] = 300;
++        var handler = new SummonHandler(elf, new BotMuHelperSettings());
++        await handler.PerformSummonAsync(() => true).ConfigureAwait(false);
++        var monster = elf.Summon!.Value.Item1;
++
++        await handler.DismissIfUnwantedAsync().ConfigureAwait(false);
++        Assert.That(elf.Summon?.Item1, Is.SameAs(monster));
++
++        await GoToSafezoneAsync(scenario, elf).ConfigureAwait(false);
++        await handler.DismissIfUnwantedAsync().ConfigureAwait(false);
++        Assert.That(elf.Summon, Is.Null);
++        Assert.That(elf.CurrentMap!.GetAttackablesInRange(elf.Position, 20), Does.Not.Contain(monster));
++    }
++
++    private static bool IsOrb(ItemDefinition definition) => definition is { Group: 12, Number: 11 };
++
++    private static bool IsOrb(Item item) => IsOrb(item.Definition!);
++
++    private static IEnumerable<int> GetSummonSkills(Player elf)
++        => elf.SkillList!.Skills.Where(entry => entry.Skill!.SkillType == SkillType.SummonMonster).Select(entry => (int)entry.Skill!.Number);
++
++    private static async ValueTask<BotPlayer> CreateElfAsync(QuestScenario scenario, int energy)
++    {
++        var generator = await BotCompanionTest.CreateGeneratorAsync(scenario).ConfigureAwait(false);
++        var characters = await generator.EnsureCompanionsAsync(100).ConfigureAwait(false);
++        var bots = await BotCompanionTest.SpawnAsync(scenario.GameContext, characters).ConfigureAwait(false);
++
++        // The ones with enough energy know how to summon since they were created.
++        var elf = bots.First(bot => bot.SelectedCharacter!.CharacterClass!.Number == BotClassNumbers.FairyElfNumber && !GetSummonSkills(bot).Any());
++        await elf.DrainPendingBotActionsAsync().ConfigureAwait(false);
++        elf.Attributes![Stats.BaseEnergy] = energy;
++        Assert.That(elf.Attributes[Stats.TotalEnergy], Is.EqualTo(energy));
++        return elf;
++    }
++
++    private static async ValueTask LearnAsync(Player elf, params short[] skillNumbers)
++    {
++        foreach (var number in skillNumbers)
++        {
++            await elf.SkillList!.AddLearnedSkillAsync(elf.GameContext.Configuration.Skills.Single(skill => skill.Number == number)).ConfigureAwait(false);
++        }
++    }
++
++    /// <summary>
++    /// The default merchants only sell the orbs for the weaker monsters.
++    /// </summary>
++    private static void OfferAllOrbs(QuestScenario scenario)
++    {
++        var orb = scenario.Configuration.Items.Single(IsOrb);
++        var store = scenario.Configuration.Monsters.First(monster => monster is { ObjectKind: NpcObjectKind.PassiveNpc, MerchantStore.Items.Count: > 0 }).MerchantStore!;
++        for (byte level = 0; level <= 6; level++)
++        {
++            store.Items.Add(new Persistence.BasicModel.Item { Definition = orb, Level = level, Durability = 1, ItemSlot = (byte)(200 + level) });
++        }
++    }
++
++    private static ValueTask GoHuntingAsync(QuestScenario scenario, Player elf) => WarpAsync(scenario, elf, false);
++
++    private static ValueTask GoToSafezoneAsync(QuestScenario scenario, Player elf) => WarpAsync(scenario, elf, true);
++
++    private static async ValueTask WarpAsync(QuestScenario scenario, Player elf, bool isSafezone)
++    {
++        var lorencia = scenario.Configuration.Maps.Single(map => map.Number == 0);
++        var terrain = (await scenario.GameContext.GetMapAsync(0).ConfigureAwait(false))!.Terrain;
++        var (x, y) = Enumerable.Range(30, 200)
++            .SelectMany(column => Enumerable.Range(30, 200).Select(row => (X: (byte)column, Y: (byte)row)))
++            .First(point => Enumerable.Range(-3, 7).All(dx => Enumerable.Range(-3, 7).All(dy =>
++                terrain.WalkMap[point.X + dx, point.Y + dy] && terrain.SafezoneMap[point.X + dx, point.Y + dy] == isSafezone)));
++        await elf.WarpToAsync(new ExitGate { Map = lorencia, X1 = x, X2 = x, Y1 = y, Y2 = y }).ConfigureAwait(false);
++        Assert.That(elf.IsAtSafezone(), Is.EqualTo(isSafezone));
 +    }
 +}
 diff --git a/tests/MUnique.OpenMU.Tests/BotTeamFightTest.cs b/tests/MUnique.OpenMU.Tests/BotTeamFightTest.cs
@@ -8284,6 +8756,49 @@ index a68eb7dd1391e7bf6d6a9691e8b73961ef4b492b..b7a86f41ba7cb0ce8d0066ab16ad85eb
  
      private static Item Wear(ItemDefinition definition, byte level) => new TemporaryItem { Definition = definition, Level = level };
  
+diff --git a/tests/MUnique.OpenMU.Tests/Offline/BotProgressionTests.cs b/tests/MUnique.OpenMU.Tests/Offline/BotProgressionTests.cs
+index f648c3d3ade3caa19be00788020ab5e8f0430dce..43374e154abe7303d178ba46e485de592f6a9d3c 100644
+--- a/tests/MUnique.OpenMU.Tests/Offline/BotProgressionTests.cs
++++ b/tests/MUnique.OpenMU.Tests/Offline/BotProgressionTests.cs
+@@ -609,21 +609,34 @@ public class BotProgressionTests
+     }
+ 
+     /// <summary>
+-    /// Tests that non-combat skills stay out of the loot rotation: summons, excluded buffs and
+-    /// siege-only attacks alike.
++    /// Tests that non-combat skills stay out of the loot rotation: excluded buffs and siege-only
++    /// attacks alike.
+     /// </summary>
+     [Test]
+     public void MayBotOwnSkill_NonCombatSkill_ReturnsFalse()
+     {
+-        var summonGoblin = new Skill { Number = 30, Name = "Summon Goblin", SkillType = SkillType.SummonMonster, AttackDamage = 0 };
+         var defense = new Skill { Number = 18, Name = "Defense", SkillType = SkillType.Buff, AttackDamage = 0, MagicEffectDef = new MagicEffectDefinition() };
+         var crescentMoon = new Skill { Number = 44, Name = "Crescent Moon Slash", SkillType = SkillType.DirectHit, AttackDamage = 90 };
+ 
+-        Assert.That(BotProgression.MayBotOwnSkill(summonGoblin), Is.False);
+         Assert.That(BotProgression.MayBotOwnSkill(defense), Is.False);
+         Assert.That(BotProgression.MayBotOwnSkill(crescentMoon), Is.False);
+     }
+ 
++    /// <summary>
++    /// Tests that a bot may summon monsters, although the skill has neither damage nor an effect. All of these
++    /// skills come from the levels of one orb, so none of them is for free.
++    /// </summary>
++    [Test]
++    public void SummoningSkillsAreLearnedFromTheOrb()
++    {
++        var summonGoblin = new MUnique.OpenMU.Persistence.BasicModel.Skill { Number = 30, Name = "Summon Goblin", SkillType = SkillType.SummonMonster, AttackDamage = 0 };
++        var configuration = new MUnique.OpenMU.Persistence.BasicModel.GameConfiguration();
++        configuration.Items.Add(new MUnique.OpenMU.Persistence.BasicModel.ItemDefinition { Group = 12, Number = 11, MaximumItemLevel = 6, Skill = summonGoblin });
++
++        Assert.That(BotProgression.MayBotOwnSkill(summonGoblin), Is.True);
++        Assert.That(BotProgression.GetItemGrantedSkillNumbers(configuration), Is.EquivalentTo(new short[] { 30, 31, 32, 33, 34, 35, 36 }));
++    }
++
+     /// <summary>
+     /// Tests that a castable class buff with a magic effect is lootable from its orb.
+     /// </summary>
 diff --git a/tests/MUnique.OpenMU.Tests/Offline/ItemPickupHandlerTests.cs b/tests/MUnique.OpenMU.Tests/Offline/ItemPickupHandlerTests.cs
 index 080fd433394cc43424d818700d624a64e47881c9..5566c457dc231d0a1f2c479ce4e1dae7073dac3c 100644
 --- a/tests/MUnique.OpenMU.Tests/Offline/ItemPickupHandlerTests.cs

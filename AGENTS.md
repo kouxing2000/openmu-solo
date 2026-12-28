@@ -10,7 +10,7 @@
 
 | 位置 | 内容 |
 |---|---|
-| `patches/openmu/1-bots.patch` | 电脑玩家：组队跟随、固定班底、买装备、学技能、加点、战盟、足球、攻城、聊天、取名 |
+| `patches/openmu/1-bots.patch` | 电脑玩家：组队跟随、固定班底、买装备、学技能、弓箭手召唤怪物、加点、战盟、足球、攻城、聊天、取名 |
 | `patches/openmu/2-commands.patch` | 新的聊天命令，查看装备用的网络包 |
 | `patches/openmu/3-castle-siege.patch` | 随时开攻城战，复活点和双方人数平衡 |
 | `patches/openmu/4-texts.patch` | 服务端提示：主要是英文和简体中文，玩家提示还有西班牙文和葡萄牙文 |
@@ -48,7 +48,7 @@ dotnet build src/Startup/MUnique.OpenMU.Startup.csproj -c Release -p:ci=true
 
 **客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，灵魂宝石也只能砸到 +9，整组宝石和收购价显示成原版的数字。要这些就用 `tools/zh-client/build-client.cmd` 重新编译。
 
-**检查：** 打完补丁后 `git diff --cached --stat` 应该是 249 个文件。
+**检查：** 打完补丁后 `git diff --cached --stat` 应该是 256 个文件。
 
 ```bash
 dotnet build tests/MUnique.OpenMU.Tests -p:ci=true
@@ -76,6 +76,7 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 
 ## 容易弄错的规则
 
+- **电脑玩家不作弊：** 技能、加血和药水都要付和真人一样的代价。已知的例外：队友买东西缺钱时补足，跟着玩家换地图不花钱，箭自动补，药水喝光又没钱时白送。
 - **转职：** 电脑玩家不做任务，到 200 级和 400 级自动转职。真人玩家做任务，或者用 `/evolve`，任务物品只在商店卖。
   `2026-12-27-quest-items-only-in-the-shop.sql` 和 `make-shops.pl` 要一起用，否则任务做不完。
 - **宝石：** 灵魂宝石一级一级升到 +15，生命宝石升到追 28，卓越宝石（原来没用的 14 组 161 号）把普通装备变成卓越，

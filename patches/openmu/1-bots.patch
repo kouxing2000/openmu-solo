@@ -6997,10 +6997,18 @@ index 0000000000000000000000000000000000000000..35679e541155d48219663795396c45e0
 +    }
 +}
 diff --git a/src/GameLogic/Bots/BotNavigator.cs b/src/GameLogic/Bots/BotNavigator.cs
-index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef3099dad2b73 100644
+index 485acd99e3434d4b5f39b5a23569e8fb13826151..d336ec650360e1f83db75b1e79e4eb3ddc3a31c0 100644
 --- a/src/GameLogic/Bots/BotNavigator.cs
 +++ b/src/GameLogic/Bots/BotNavigator.cs
-@@ -24,7 +24,7 @@ using MUnique.OpenMU.Persistence;
+@@ -9,6 +9,7 @@ using System.Collections.Concurrent;
+ using System.Diagnostics.CodeAnalysis;
+ using System.Threading;
+ using MUnique.OpenMU.DataModel.Configuration;
++using MUnique.OpenMU.DataModel.Configuration.Items;
+ using MUnique.OpenMU.DataModel.Entities;
+ using MUnique.OpenMU.GameLogic.Attributes;
+ using MUnique.OpenMU.GameLogic.NPC;
+@@ -24,7 +25,7 @@ using MUnique.OpenMU.Persistence;
  /// at it. The existing offline movement handler then walks the bot there (using the server pathfinder)
  /// and the combat handler hunts locally - so a bot which spawns in town finds its own way to the monsters.
  /// </summary>
@@ -7009,7 +7017,18 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
  {
      /// <summary>
      /// A bot only warps to another map if it offers safe monsters at least this many levels stronger.
-@@ -135,19 +135,10 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -98,8 +99,8 @@ internal sealed class BotNavigator : AsyncDisposable
+     /// <summary>
+     /// Emergency refill threshold: normally the bot restocks potions by BUYING them at a merchant (see
+     /// <see cref="BotShoppingHandler"/>, triggered well above this level); only when a stack still runs
+-    /// this low (e.g. no Zen, merchant unreachable) is it topped up out of thin air as a last resort,
+-    /// so the bot never dies over an empty bottle.
++    /// this low (e.g. no Zen, merchant unreachable) is it topped up on the spot as a last resort, so the
++    /// bot never dies over an empty bottle. It pays the price of a merchant for it, if it can.
+     /// </summary>
+     private const int HealPotionRefillBelow = 10;
+ 
+@@ -135,19 +136,10 @@ internal sealed class BotNavigator : AsyncDisposable
  
      /// <summary>
      /// Follow trigger for mini-game events: a participant further than this (tiles) from its
@@ -7030,7 +7049,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
      /// <summary>
      /// Distance (tiles) from its leader beyond which a follower walks back even while there are monsters
      /// near the leader. Twice the hunting range: the combat handler only fights targets within
-@@ -181,6 +172,13 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -181,6 +173,13 @@ internal sealed class BotNavigator : AsyncDisposable
      /// </summary>
      private const double BestCandidateShare = 0.35;
  
@@ -7044,10 +7063,44 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
      /// <summary>The game's own warp action, so a bot travels on exactly a player's terms - fare included.</summary>
      private static readonly WarpAction WarpAction = new();
  
-@@ -456,6 +454,20 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -456,6 +455,54 @@ internal sealed class BotNavigator : AsyncDisposable
              PollInterval);
      }
  
++    /// <summary>
++    /// Refills one kind of potion when it runs low, and lets the bot pay for it.
++    /// </summary>
++    /// <param name="player">The bot player.</param>
++    /// <param name="potionNumber">The item number of the potion.</param>
++    internal static async ValueTask EnsurePotionStackAsync(OfflinePlayer player, int potionNumber)
++    {
++        if (player.Inventory is not { } inventory
++            || player.GameContext.Configuration.Items
++                .FirstOrDefault(d => d.Group == HealPotionGroup && d.Number == potionNumber) is not { } definition)
++        {
++            return;
++        }
++
++        var potions = inventory.Items
++            .Where(i => i.Definition?.Group == HealPotionGroup && i.Definition.Number == potionNumber)
++            .ToList();
++        var charges = potions.Sum(p => (int)p.Durability);
++        if (charges >= HealPotionRefillBelow)
++        {
++            return;
++        }
++
++        var refilledCharges = await RefillPotionsAsync(player, inventory, definition, potions, charges).ConfigureAwait(false) - charges;
++        if (refilledCharges > 0)
++        {
++            var refill = new TemporaryItem { Definition = definition, Durability = refilledCharges };
++            var price = new ItemPriceCalculator(player.GameContext.Configuration).CalculateFinalBuyingPrice(refill);
++
++            // Without enough money, the bot gets them for free.
++            _ = price <= player.Money && player.TryRemoveMoney((int)price);
++        }
++    }
++
 +    /// <summary>
 +    /// Creates a path finder which finds the way across a whole map.
 +    /// </summary>
@@ -7065,7 +7118,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
      /// <summary>
      /// Rates a spawn area as a hunting ground for a bot standing at the given point.
      /// </summary>
-@@ -756,22 +768,26 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -756,22 +803,26 @@ internal sealed class BotNavigator : AsyncDisposable
      /// <param name="map">The shared map of the bot and its leader.</param>
      /// <param name="leader">The party leader to regroup with.</param>
      /// <param name="cancellationToken">The cancellation token.</param>
@@ -7098,7 +7151,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
          }
  
          var now = this._timeProvider.GetUtcNow();
-@@ -909,8 +925,9 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -909,8 +960,9 @@ internal sealed class BotNavigator : AsyncDisposable
      /// </summary>
      /// <param name="map">The map to search on.</param>
      /// <param name="ground">The position of the chosen monster.</param>
@@ -7109,7 +7162,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
      {
          ground = default;
          var position = this._player.Position;
-@@ -926,6 +943,11 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -926,6 +978,11 @@ internal sealed class BotNavigator : AsyncDisposable
                  continue;
              }
  
@@ -7121,7 +7174,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
              if (avoidedZones is { } avoided && avoided.Avoided.Contains(avoided.Zones.GetZone(monster.Position)))
              {
                  // The bot keeps away from that zone - homing in on its monsters would lead it right back.
-@@ -1178,6 +1200,19 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1178,6 +1235,19 @@ internal sealed class BotNavigator : AsyncDisposable
          }
      }
  
@@ -7141,7 +7194,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
      /// <summary>
      /// Notes a death by a monster for <see cref="MonsterDeathThreshold"/>.
      /// </summary>
-@@ -1194,7 +1229,8 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1194,7 +1264,8 @@ internal sealed class BotNavigator : AsyncDisposable
      /// <see cref="Bots.BotMuHelperSettings.HuntingRange"/>) of the leader are fought via the combat
      /// handler (tethered through <see cref="OfflinePlayer.HuntingOrigin"/>, which is also set where the
      /// origin is decided so it holds on walking ticks), and only with nothing fightable near the leader
@@ -7151,7 +7204,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
      /// independent hunting grounds - the leader decides where the party hunts.
      /// </summary>
      /// <remarks>
-@@ -1208,17 +1244,20 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1208,17 +1279,20 @@ internal sealed class BotNavigator : AsyncDisposable
      internal async ValueTask EvaluateFollowerHuntingAsync(GameMap map, Player leader, bool inSafezone, CancellationToken cancellationToken)
      {
          // Tether combat to the leader, so the bot fights what is near him instead of wandering off.
@@ -7174,7 +7227,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
                  return;
              }
  
-@@ -1227,10 +1266,11 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1227,10 +1301,11 @@ internal sealed class BotNavigator : AsyncDisposable
              return;
          }
  
@@ -7189,7 +7242,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
          {
              // Something fightable near the leader: hold position and let the combat handler engage,
              // even when drifted out to hunting range - walking back now would interrupt the fight.
-@@ -1241,16 +1281,30 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1241,16 +1316,30 @@ internal sealed class BotNavigator : AsyncDisposable
  
          // Nothing to fight around the leader, or the bot fell so far behind that no fight explains it
          // (e.g. it holds for a monster it cannot reach while the leader runs on): close back into formation.
@@ -7224,24 +7277,56 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
      }
  
      /// <summary>
-@@ -1375,16 +1429,6 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1375,14 +1464,42 @@ internal sealed class BotNavigator : AsyncDisposable
          base.Dispose(disposing);
      }
  
 -    private static PathFinder CreateTravelPathFinder()
--    {
++    /// <summary>
++    /// Fills the stacks up to the emergency amount, and adds new ones when that's not enough.
++    /// </summary>
++    /// <returns>The number of charges which the bot has afterwards.</returns>
++    private static async ValueTask<int> RefillPotionsAsync(OfflinePlayer player, IInventoryStorage inventory, ItemDefinition definition, List<Item> potions, int charges)
+     {
 -        return new PathFinder(new FullGridNetwork(true))
--        {
++        // Only ever up to the emergency amount, never a full stack: a Large Healing Potion holds 255
++        // charges, four times what a bot stocks at a merchant, so handing out whole stacks here made the
++        // fallback the bot's normal potion supply and the shopping trip never had a reason to restock.
++        var stackSize = Math.Min(Math.Max((byte)1, definition.Durability), (byte)EmergencyPotionCharges);
++        foreach (var potion in potions.Where(p => p.Durability < stackSize))
+         {
 -            Heuristic = new ManhattanTravelHeuristic(),
 -            HeuristicEstimate = TravelHeuristicWeight,
 -            SearchLimit = TravelSearchLimit,
 -        };
--    }
--
++            charges += (int)(stackSize - potion.Durability);
++            potion.Durability = stackSize;
++            if (charges >= EmergencyPotionCharges)
++            {
++                return charges;
++            }
++        }
++
++        while (charges < EmergencyPotionCharges)
++        {
++            var item = player.PersistenceContext.CreateNew<Item>();
++            item.Definition = definition;
++            item.Durability = stackSize;
++            if (!await inventory.AddItemAsync(item).ConfigureAwait(false))
++            {
++                // Backpack full - drop the throw-away item again; what is stocked has to do.
++                await player.PersistenceContext.DeleteAsync(item).ConfigureAwait(false);
++                return charges;
++            }
++
++            charges += stackSize;
++        }
++
++        return charges;
+     }
+ 
      private static ConcurrentBag<PathFinder> CreateTravelPathFinderPool()
-     {
-         var pool = new ConcurrentBag<PathFinder>();
-@@ -1584,11 +1628,19 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1584,11 +1701,19 @@ internal sealed class BotNavigator : AsyncDisposable
              return;
          }
  
@@ -7261,7 +7346,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
              await this.EvaluateInsideMiniGameAsync(map, cancellationToken).ConfigureAwait(false);
              return;
          }
-@@ -1623,6 +1675,8 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1623,6 +1748,8 @@ internal sealed class BotNavigator : AsyncDisposable
              // they are earned at the classic level milestones instead (see BotWingHandler). Queued
              // for the same reason: equipping mount item power-ups.
              this._player.PendingBotActions.Enqueue(() => BotWingHandler.TryAdvanceWingsAsync(this._player));
@@ -7270,7 +7355,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
          }
  
          // Keep the combat centre on the bot's current position, so the combat handler always engages
-@@ -1638,7 +1692,7 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1638,7 +1765,7 @@ internal sealed class BotNavigator : AsyncDisposable
          // A follower which can't pay the fare to its leader stays in the party and hunts where it
          // stands, like a bot without a party - but without warps of its own, which would spend what
          // it is saving - until it can afford the trip.
@@ -7279,7 +7364,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
          if (isSavingForFollowFare)
          {
              leaderToFollow = null;
-@@ -1677,7 +1731,7 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1677,7 +1804,7 @@ internal sealed class BotNavigator : AsyncDisposable
          // nor suppresses the stuck watchdog.
          var monstersNearby = map.GetAttackablesInRange(this._player.Position, TravelStopRange)
              .OfType<Monster>()
@@ -7288,7 +7373,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
  
          // The bot counts as stuck when it has been frozen on the spot: quickly when there is nothing to
          // fight (a wedged walk or blocked path), and after a much longer grace when huntable monsters are
-@@ -1685,6 +1739,38 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1685,6 +1812,38 @@ internal sealed class BotNavigator : AsyncDisposable
          // frozen well beyond that, something is wedged (e.g. a monster in range that cannot be reached).
          var stuckTimeout = monstersNearby > 0 ? StuckWithMonstersTimeout : StuckTimeout;
          var stuck = DateTime.UtcNow - this._lastMoveUtc > stuckTimeout;
@@ -7327,7 +7412,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
          if (stuck)
          {
              // Break free: pick a fresh hunting ground and walk to it now. Issuing the walk resets the wedged
-@@ -1724,11 +1810,15 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1724,11 +1883,15 @@ internal sealed class BotNavigator : AsyncDisposable
              return;
          }
  
@@ -7344,7 +7429,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
          {
              return;
          }
-@@ -1745,7 +1835,7 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1745,7 +1908,7 @@ internal sealed class BotNavigator : AsyncDisposable
          // A shopping trip (selling junk loot, restocking potions with Zen) runs before everything else,
          // so it completes even for party members - the follow logic below would otherwise pull them
          // back to the leader mid-trade.
@@ -7353,7 +7438,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
          {
              return;
          }
-@@ -1753,14 +1843,14 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1753,14 +1916,14 @@ internal sealed class BotNavigator : AsyncDisposable
          // A buff trip (claiming the free defense/damage buff a dialog NPC like the Elf Soldier offers)
          // is an errand like shopping - it also completes even for party members, and does not mix with
          // the follow logic below pulling the bot back to the leader mid-visit.
@@ -7370,7 +7455,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
          {
              return;
          }
-@@ -1770,7 +1860,7 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1770,7 +1933,7 @@ internal sealed class BotNavigator : AsyncDisposable
          // the place of its death. A leader on a revenge march still drags its followers along - the
          // posse a wronged player would bring. Once the revenge is spent or times out, the bot falls
          // back into the routine (and a follower rejoins its group).
@@ -7379,7 +7464,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
          {
              return;
          }
-@@ -1971,7 +2061,7 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1971,7 +2134,7 @@ internal sealed class BotNavigator : AsyncDisposable
  
      /// <summary>
      /// The trade at the merchant, as it runs inside the MU Helper tick: sell the junk, restock the
@@ -7388,7 +7473,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
      /// looted jewels on the own gear, the player-like moment for it (see <see cref="BotJewelHandler"/>).
      /// </summary>
      /// <param name="map">The current map.</param>
-@@ -1981,6 +2071,7 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1981,6 +2144,7 @@ internal sealed class BotNavigator : AsyncDisposable
      {
          if (await BotShoppingHandler.TryTradeAsync(this._player, map, merchantPosition, this._shoppingFareReserve).ConfigureAwait(false))
          {
@@ -7396,7 +7481,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
              await BotJewelHandler.TryUpgradeGearAsync(this._player).ConfigureAwait(false);
          }
  
-@@ -2441,6 +2532,12 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -2441,6 +2605,12 @@ internal sealed class BotNavigator : AsyncDisposable
          // Keep the drinking supplies topped up - an event without potions ends quickly.
          this._player.PendingBotActions.Enqueue(() => this.EnsurePotionsAsync());
  
@@ -7409,7 +7494,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
          // Fight from wherever the bot stands; the combat handler engages the targets around it.
          this._player.HuntingOrigin = this._player.Position;
  
-@@ -2459,8 +2556,9 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -2459,8 +2629,9 @@ internal sealed class BotNavigator : AsyncDisposable
          }
  
          // ... and otherwise close in on the nearest opposition instead of idling at the entrance
@@ -7421,7 +7506,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
              && this.TryFindNearestEventTargetGround(map, out var ground))
          {
              await this.TravelTowardAsync(map, ground, cancellationToken).ConfigureAwait(false);
-@@ -2526,7 +2624,8 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -2526,7 +2697,8 @@ internal sealed class BotNavigator : AsyncDisposable
              || ReferenceEquals(leader, this._player)
              || !leader.IsAlive
              || leader.CurrentMap is null
@@ -7431,7 +7516,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
          {
              return null;
          }
-@@ -2633,7 +2732,8 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -2633,7 +2805,8 @@ internal sealed class BotNavigator : AsyncDisposable
          // A map can pass every check above and still pay the bot nothing: the safe monsters are a rare
          // kind among ones it must refuse, or stronger bots empty the grounds before it arrives. The bot
          // notices the way a player would - it has not landed a hit in minutes - and steps DOWN to easier
@@ -7441,7 +7526,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
          var mapIsBarren = DateTime.UtcNow - this._player.LastAttackUtc > BarrenMapDuration;
  
          if ((plainLevel < this.GetMinWarpLevel() && !mustEscape && !mapIsBarren)
-@@ -2651,11 +2751,10 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -2651,11 +2824,10 @@ internal sealed class BotNavigator : AsyncDisposable
          ExitGate targetGate;
          GameMapDefinition? targetMap;
          int targetLevel;
@@ -7456,10 +7541,12 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
          }
          else if ((mustEscape || mapIsBarren)
                   && this.TryGetHomeEscapeGate(out var homeGate, out targetMap, out targetLevel))
-@@ -2809,57 +2908,10 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -2807,107 +2979,12 @@ internal sealed class BotNavigator : AsyncDisposable
+     /// </summary>
+     private async ValueTask EnsurePotionsAsync()
      {
-         await this.EnsurePotionStackAsync(HealPotionNumber).ConfigureAwait(false);
-         await this.EnsurePotionStackAsync(ManaPotionNumber).ConfigureAwait(false);
+-        await this.EnsurePotionStackAsync(HealPotionNumber).ConfigureAwait(false);
+-        await this.EnsurePotionStackAsync(ManaPotionNumber).ConfigureAwait(false);
 -        await this.EnsureAmmunitionAsync().ConfigureAwait(false);
 -    }
 -
@@ -7493,7 +7580,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
 -        {
 -            return;
 -        }
- 
+-
 -        var arrows = this._player.GameContext.Configuration.Items
 -            .FirstOrDefault(d => d.Group == 4 && d.Number == 15);
 -        if (arrows is null)
@@ -7511,13 +7598,63 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
 -        {
 -            await this._player.PersistenceContext.DeleteAsync(item).ConfigureAwait(false);
 -        }
+-    }
+-
+-    private async ValueTask EnsurePotionStackAsync(int potionNumber)
+-    {
+-        if (this._player.Inventory is not { } inventory
+-            || this._player.GameContext.Configuration.Items
+-                .FirstOrDefault(d => d.Group == HealPotionGroup && d.Number == potionNumber) is not { } definition)
+-        {
+-            return;
+-        }
+-
+-        var potions = inventory.Items
+-            .Where(i => i.Definition?.Group == HealPotionGroup && i.Definition.Number == potionNumber)
+-            .ToList();
+-        var charges = potions.Sum(p => (int)p.Durability);
+-        if (charges >= HealPotionRefillBelow)
+-        {
+-            return;
+-        }
+-
+-        // Only ever up to the emergency amount, never a full stack: a Large Healing Potion holds 255
+-        // charges, four times what a bot stocks at a merchant, so handing out whole stacks here made the
+-        // fallback the bot's normal potion supply and the shopping trip never had a reason to restock.
+-        var stackSize = Math.Min(Math.Max((byte)1, definition.Durability), (byte)EmergencyPotionCharges);
+-        foreach (var potion in potions.Where(p => p.Durability < stackSize))
+-        {
+-            charges += (int)(stackSize - potion.Durability);
+-            potion.Durability = stackSize;
+-            if (charges >= EmergencyPotionCharges)
+-            {
+-                return;
+-            }
+-        }
++        await EnsurePotionStackAsync(this._player, HealPotionNumber).ConfigureAwait(false);
++        await EnsurePotionStackAsync(this._player, ManaPotionNumber).ConfigureAwait(false);
+ 
+-        while (charges < EmergencyPotionCharges)
+-        {
+-            var item = this._player.PersistenceContext.CreateNew<Item>();
+-            item.Definition = definition;
+-            item.Durability = stackSize;
+-            if (!await inventory.AddItemAsync(item).ConfigureAwait(false))
+-            {
+-                // Backpack full - drop the throw-away item again; what is stocked has to do.
+-                await this._player.PersistenceContext.DeleteAsync(item).ConfigureAwait(false);
+-                return;
+-            }
+-
+-            charges += stackSize;
+-        }
 +        // With the starter bow the offline attack path does not consume arrows, but an upgraded bow can carry an
 +        // ammunition consumption rate - without this the bot would eventually shoot its quiver empty.
 +        await BotEquipmentHandler.EnsureAmmunitionAsync(this._player).ConfigureAwait(false);
      }
  
-     private async ValueTask EnsurePotionStackAsync(int potionNumber)
-@@ -3196,6 +3248,11 @@ internal sealed class BotNavigator : AsyncDisposable
+     /// <summary>
+@@ -3196,6 +3273,11 @@ internal sealed class BotNavigator : AsyncDisposable
              && map.GetObject(death.KillerId) is Monster { SummonedBy: null })
          {
              this.RegisterMonsterDeath(map.Definition, this._player.Position);
@@ -7529,7 +7666,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
          }
      }
  
-@@ -3259,7 +3316,8 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -3259,7 +3341,8 @@ internal sealed class BotNavigator : AsyncDisposable
      /// EASIER than where it stands now - one step down, not a retreat to the starter map. Used when the
      /// current map pays nothing (see <see cref="BarrenMapDuration"/>): the bot keeps stepping down every
      /// barren stretch until it finds ground it can actually farm, and the regular map choice carries it
@@ -7539,7 +7676,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
      /// </summary>
      /// <param name="warp">The warp info of the chosen map.</param>
      /// <param name="mapDefinition">The chosen map.</param>
-@@ -3280,6 +3338,7 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -3280,6 +3363,7 @@ internal sealed class BotNavigator : AsyncDisposable
              currentLevel = int.MaxValue;
          }
  
@@ -7547,7 +7684,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
          foreach (var candidate in this._player.GameContext.Configuration.Maps)
          {
              // The whole map is an upper bound for every part of it, and cheap to judge.
-@@ -3294,7 +3353,13 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -3294,7 +3378,13 @@ internal sealed class BotNavigator : AsyncDisposable
  
              foreach (var (candidateWarp, best) in this.GetHuntingWarps(candidate, 0))
              {
@@ -7562,7 +7699,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
                  {
                      warp = candidateWarp;
                      mapDefinition = candidate;
-@@ -3303,7 +3368,7 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -3303,7 +3393,7 @@ internal sealed class BotNavigator : AsyncDisposable
              }
          }
  
@@ -7571,7 +7708,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ad8da3a099f424e639391abf5f7ef309
      }
  
      /// <summary>
-@@ -3408,7 +3473,9 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -3408,7 +3498,9 @@ internal sealed class BotNavigator : AsyncDisposable
          // of bots on Vulcanus while Tarkan, Karutan and Kanturu, which their level opens, see nobody. The
          // strongest map still wins most of the picks (see BestCandidateShare); the runners-up share the
          // rest, so the population spreads over the maps a player of that band would choose between.
@@ -7616,10 +7753,10 @@ index 0000000000000000000000000000000000000000..6ceeb430425b54486645ebc6f3de30fa
 +}
 diff --git a/src/GameLogic/Bots/BotOutfitter.cs b/src/GameLogic/Bots/BotOutfitter.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..a0c0ec5776eda9ef541908c466efc805e7c9e858
+index 0000000000000000000000000000000000000000..fb06c5e7cb0c42836190ac24cff31f0ee3933639
 --- /dev/null
 +++ b/src/GameLogic/Bots/BotOutfitter.cs
-@@ -0,0 +1,536 @@
+@@ -0,0 +1,537 @@
 +// <copyright file="BotOutfitter.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -7765,7 +7902,8 @@ index 0000000000000000000000000000000000000000..a0c0ec5776eda9ef541908c466efc805
 +                            && !refused.Contains(entry.Offer))
 +            .ToList();
 +
-+        foreach (var (merchant, offer) in offers)
++        // The Orbs of Summoning with a higher level teach to summon a stronger monster. The bot only needs the best one.
++        foreach (var (merchant, offer) in offers.OrderByDescending(entry => entry.Offer.Level))
 +        {
 +            if (BotSkillHandler.WantsSkillItem(bot, offer)
 +                && inventory.Items.All(item => item.Definition != offer.Definition)
@@ -8412,7 +8550,7 @@ index b25945b1a74720b52bb7db832ef7d70784a470ed..25c26bf68e939484064f1708230ee8e9
      /// <remarks>
      /// A bot opens its store only on a market shift (see <see cref="BotMarketShift"/>): a store which was
 diff --git a/src/GameLogic/Bots/BotProgression.cs b/src/GameLogic/Bots/BotProgression.cs
-index 318f1049e0bc4ff061576b4436653f9519c6265d..9523ea562f924b1fd04989a3e5041d2c3f0ad23d 100644
+index 318f1049e0bc4ff061576b4436653f9519c6265d..c10af66593cb232daff66b253086bf4351f558e0 100644
 --- a/src/GameLogic/Bots/BotProgression.cs
 +++ b/src/GameLogic/Bots/BotProgression.cs
 @@ -114,9 +114,11 @@ internal static class BotProgression
@@ -8529,6 +8667,56 @@ index 318f1049e0bc4ff061576b4436653f9519c6265d..9523ea562f924b1fd04989a3e5041d2c
              _ => new[] { (GetMainDamageStat(characterClass), 50), (vit, 50) },
          };
      }
+@@ -344,7 +399,22 @@ internal static class BotProgression
+     /// <param name="gameConfiguration">The game configuration which defines the items.</param>
+     /// <returns>The numbers of all skills which are granted by an item.</returns>
+     public static IReadOnlySet<short> GetItemGrantedSkillNumbers(GameConfiguration gameConfiguration)
+-        => (gameConfiguration.Items ?? []).Where(item => item.Skill is not null).Select(item => item.Skill!.Number).ToHashSet();
++        => (gameConfiguration.Items ?? [])
++            .Where(item => item.Skill is not null)
++            .SelectMany(item => Enumerable
++                .Range(0, item.Skill!.SkillType == SkillType.SummonMonster ? item.MaximumItemLevel + 1 : 1)
++                .Select(level => (short)(item.Skill.Number + level)))
++            .ToHashSet();
++
++    /// <summary>
++    /// Gets the skill which the item teaches. The Orb of Summoning teaches another one at each item level.
++    /// </summary>
++    /// <param name="item">The orb or scroll.</param>
++    /// <param name="gameConfiguration">The game configuration.</param>
++    public static Skill? GetTaughtSkill(Item item, GameConfiguration gameConfiguration)
++        => item.Definition?.Skill is { SkillType: SkillType.SummonMonster } firstSkill
++            ? gameConfiguration.Skills.FirstOrDefault(skill => skill.Number == firstSkill.Number + item.Level)
++            : item.Definition?.Skill;
+ 
+     /// <summary>
+     /// Determines whether the skill deals damage to a target, as opposed to buffing, summoning or the like.
+@@ -394,9 +464,9 @@ internal static class BotProgression
+     public static bool RequiresMount(Skill skill) => MountRequiredSkillNumbers.Contains(skill.Number);
+ 
+     /// <summary>
+-    /// Determines whether the skill is one a bot may own at all: an actual attack skill, or a
++    /// Determines whether the skill is one a bot may own at all: an actual attack skill, a
+     /// self/party buff or heal with a magic effect (which the offline buff/heal handlers know how to
+-    /// cast) - but never a master skill (those go through the regular master action like for a human
++    /// cast), or one which summons a monster - but never a master skill (those go through the regular master action like for a human
+     /// player, see <see cref="BotMasterHandler"/>), a castle-siege-only skill, or a mount-bound skill
+     /// (never used by bots). Item-granted skills are welcome here: the orb or scroll in the bot's
+     /// backpack is the gate, exactly as for a human consuming it. Passive boosts, event skills, enemy
+@@ -425,9 +495,10 @@ internal static class BotProgression
+                    || IsAreaSkill(skill);
+         }
+ 
+-        return skill.SkillType is SkillType.Buff or SkillType.Regeneration
+-               && skill.MagicEffectDef is not null
+-               && !ExcludedBuffSkillNumbers.Contains(skill.Number);
++        return skill.SkillType == SkillType.SummonMonster
++               || (skill.SkillType is SkillType.Buff or SkillType.Regeneration
++                   && skill.MagicEffectDef is not null
++                   && !ExcludedBuffSkillNumbers.Contains(skill.Number));
+     }
+ 
+     /// <summary>
 diff --git a/src/GameLogic/Bots/BotPvpRules.cs b/src/GameLogic/Bots/BotPvpRules.cs
 index c70034bbe11e538af56925e82f837e9016a55d66..c4d16aeb37ac8f430e053c102713279c5b4cd129 100644
 --- a/src/GameLogic/Bots/BotPvpRules.cs
@@ -8974,7 +9162,7 @@ index b2793b0ca8cbcf65ecce0d37c0995ad53cf4aaec..1a12bc8b240f333f2cc144e4ce3cd30c
      /// Determines whether this server animates the bot account with the given one-based index.
      /// </summary>
 diff --git a/src/GameLogic/Bots/BotShoppingHandler.cs b/src/GameLogic/Bots/BotShoppingHandler.cs
-index a08b0f24a3058aba102d37fb437c0964cea00082..d5ad2fac2201962a96d6ce5552aba653f9a44b32 100644
+index a08b0f24a3058aba102d37fb437c0964cea00082..2982d91384059377185103ed59527bf919ff82df 100644
 --- a/src/GameLogic/Bots/BotShoppingHandler.cs
 +++ b/src/GameLogic/Bots/BotShoppingHandler.cs
 @@ -49,6 +49,16 @@ internal static class BotShoppingHandler
@@ -8994,7 +9182,27 @@ index a08b0f24a3058aba102d37fb437c0964cea00082..d5ad2fac2201962a96d6ce5552aba653
      private static readonly TalkNpcAction TalkAction = new();
      private static readonly SellItemToNpcAction SellAction = new();
      private static readonly BuyNpcItemAction BuyAction = new();
-@@ -125,6 +135,33 @@ internal static class BotShoppingHandler
+@@ -57,7 +67,7 @@ internal static class BotShoppingHandler
+ 
+     /// <summary>
+     /// Determines whether the bot should go shopping: the backpack is filling up with sellable junk,
+-    /// or a potion stack is running low (and there is Zen to restock with).
++    /// or the healing potions are running low (and there is Zen to restock with).
+     /// </summary>
+     /// <param name="player">The bot player.</param>
+     /// <param name="getFareReserve">Gets the Zen the bot keeps for the warp to its hunting ground (see <see cref="HasPotionMoney"/>).
+@@ -79,7 +89,9 @@ internal static class BotShoppingHandler
+         // again, and again, and never hunts, which is the only way it could have earned the money.
+         // The emergency refill (see BotNavigator) keeps it alive meanwhile, at a stock deliberately
+         // below this target - which is exactly what made the loop permanent rather than occasional.
+-        if (GetLowPotionKinds(player).Any()
++        // The mana potions alone are no reason for a trip: a stack only holds a few of them, and a wizard
++        // drinks a backpack full within minutes. It buys the missing ones where it hunts (see BotNavigator).
++        if (IsRunningLow(player, HealingHandler.HealthPotionPriority)
+             && (HasPotionMoney(player.Money, getFareReserve()) || GetSellableJunk(player, inventory).Count > 0))
+         {
+             return true;
+@@ -125,6 +137,35 @@ internal static class BotShoppingHandler
          return best?.Position;
      }
  
@@ -9004,7 +9212,9 @@ index a08b0f24a3058aba102d37fb437c0964cea00082..d5ad2fac2201962a96d6ce5552aba653
 +    /// <param name="player">The bot player.</param>
 +    /// <returns><c>true</c>, if it should sell, repair or buy something.</returns>
 +    public static bool NeedsSupplies(OfflinePlayer player)
-+        => NeedsShopping(player, () => 0) || IsGearWorn(player) || BotOutfitter.FindNextMerchant(player) is not null;
++        => NeedsShopping(player, () => 0)
++           || (GetLowPotionKinds(player).Any() && HasPotionMoney(player.Money, 0))
++           || IsGearWorn(player) || BotOutfitter.FindNextMerchant(player) is not null;
 +
 +    /// <summary>
 +    /// Finds the merchant for a member of a team, who stays close to its leader: the one of the map who sells
@@ -9028,7 +9238,7 @@ index a08b0f24a3058aba102d37fb437c0964cea00082..d5ad2fac2201962a96d6ce5552aba653
      /// <summary>
      /// Performs the actual trade with the merchant standing near the given position: opens the dialog,
      /// sells the junk loot, repairs the gear, buys refills and closes the dialog again.
-@@ -218,6 +255,63 @@ internal static class BotShoppingHandler
+@@ -218,6 +259,63 @@ internal static class BotShoppingHandler
      /// </remarks>
      internal static bool HasPotionMoney(long money, long fareReserve) => money >= MinPotionMoney + fareReserve;
  
@@ -9092,7 +9302,7 @@ index a08b0f24a3058aba102d37fb437c0964cea00082..d5ad2fac2201962a96d6ce5552aba653
      /// <summary>
      /// Destroys the wings in the backpack of the bot instead of selling them. A bot's wings are granted
      /// for free (see <see cref="BotWingHandler"/>), so like the outgrown pair they must never reach a
-@@ -388,62 +482,6 @@ internal static class BotShoppingHandler
+@@ -388,62 +486,6 @@ internal static class BotShoppingHandler
          return (sold, discarded);
      }
  
@@ -9155,7 +9365,31 @@ index a08b0f24a3058aba102d37fb437c0964cea00082..d5ad2fac2201962a96d6ce5552aba653
      /// <summary>
      /// Restocks the potions the offline AI actually drinks, buying the biggest stack the bot can afford
      /// of the best kind the merchant offers. Merchants often carry the same potion as a small and a large
-@@ -618,6 +656,12 @@ internal static class BotShoppingHandler
+@@ -513,18 +555,20 @@ internal static class BotShoppingHandler
+     /// </summary>
+     private static IEnumerable<ItemIdentifier[]> GetLowPotionKinds(Player player)
+     {
+-        var low = GetPotionStockTarget(player) * PotionLowThresholdPercent / 100;
+-        if (GetCharges(player, HealingHandler.HealthPotionPriority) < low)
++        if (IsRunningLow(player, HealingHandler.HealthPotionPriority))
+         {
+             yield return HealingHandler.HealthPotionPriority;
+         }
+ 
+-        if (GetCharges(player, HealingHandler.ManaPotionPriority) < low)
++        if (IsRunningLow(player, HealingHandler.ManaPotionPriority))
+         {
+             yield return HealingHandler.ManaPotionPriority;
+         }
+     }
+ 
++    private static bool IsRunningLow(Player player, ItemIdentifier[] kinds)
++        => GetCharges(player, kinds) < GetPotionStockTarget(player) * PotionLowThresholdPercent / 100;
++
+     private static int GetPotionStockTarget(Player player)
+         => BotFeaturePlugIn.GetConfiguration(player.GameContext)?.GetEffectivePotionStockCharges() ?? 60;
+ 
+@@ -618,6 +662,12 @@ internal static class BotShoppingHandler
      private static bool Matches(Item item, ItemIdentifier identifier)
          => item.Definition is { } definition && identifier == new ItemIdentifier(definition.Number, definition.Group);
  
@@ -10657,6 +10891,56 @@ index 0000000000000000000000000000000000000000..9087dff8bcd5c8ea1782f278644fc537
 +/// <param name="Entrance">The gate which the bot enters as soon as it's at the place.</param>
 +/// <param name="Structure">The structure which the bot destroys when no opponent is around.</param>
 +internal sealed record BotSiegeTask(Point Place, bool HoldsPlace = false, EnterGate? Entrance = null, CastleSiegeAttackableNpc? Structure = null);
+diff --git a/src/GameLogic/Bots/BotSkillHandler.cs b/src/GameLogic/Bots/BotSkillHandler.cs
+index 505c8c3adde1a123bed151c0dd86b475b475e203..a6d02fe76f2a7361936e07b7f32a0f20724d765c 100644
+--- a/src/GameLogic/Bots/BotSkillHandler.cs
++++ b/src/GameLogic/Bots/BotSkillHandler.cs
+@@ -23,8 +23,9 @@ internal static class BotSkillHandler
+     /// <summary>
+     /// Determines whether the dropped item teaches the bot a skill it wants: an orb or scroll for a
+     /// skill the bot does not know yet, is qualified for (skill and item alike), may currently consume
+-    /// (the item's own requirements), and may actually fight with (no siege-only, mount-bound, master
+-    /// or non-combat skills). Like for gear upgrades, the pickup handler asks
++    /// (the requirements of the item and the skill), and may actually fight with (no siege-only, mount-bound,
++    /// master or non-combat skills). A weaker monster than the one it can summon already is of no use for it.
++    /// Like for gear upgrades, the pickup handler asks
+     /// this before collecting anything from the ground.
+     /// </summary>
+     /// <param name="player">The bot player which would learn the skill.</param>
+@@ -33,7 +34,7 @@ internal static class BotSkillHandler
+     {
+         if (player.SelectedCharacter?.CharacterClass is not { } characterClass
+             || item.Definition is not { } definition
+-            || definition.Skill is not { } skill)
++            || BotProgression.GetTaughtSkill(item, player.GameContext.Configuration) is not { } skill)
+         {
+             return false;
+         }
+@@ -55,8 +56,14 @@ internal static class BotSkillHandler
+             return false;
+         }
+ 
++        if (skill.SkillType == SkillType.SummonMonster
++            && player.SkillList?.Skills.Any(known => known.Skill is { SkillType: SkillType.SummonMonster } summon && summon.Number > skill.Number) == true)
++        {
++            return false;
++        }
++
+         // The same gate a human faces when consuming the orb or scroll.
+-        return player.CompliesRequirements(item);
++        return player.CompliesRequirements(item) && player.CompliesRequirements(skill);
+     }
+ 
+     /// <summary>
+@@ -86,7 +93,7 @@ internal static class BotSkillHandler
+                 continue;
+             }
+ 
+-            var skillName = item.Definition?.Skill?.Name;
++            var skillName = BotProgression.GetTaughtSkill(item, player.GameContext.Configuration)?.Name;
+             var slot = item.ItemSlot;
+ 
+             // No target item: skill orbs and scrolls are consumed on their own. Byte.MaxValue addresses
 diff --git a/src/GameLogic/Bots/BotSoccerHandler.cs b/src/GameLogic/Bots/BotSoccerHandler.cs
 new file mode 100644
 index 0000000000000000000000000000000000000000..c7c64ebcff0f37a1883e75dd52a9232f3b18ead7
@@ -12444,7 +12728,7 @@ index 0000000000000000000000000000000000000000..cd79f3d49034d7eee943eac30e1415d8
 +    private sealed record Call(DateTime NextUtc, DateTime EndUtc);
 +}
 diff --git a/src/GameLogic/Offline/CombatHandler.cs b/src/GameLogic/Offline/CombatHandler.cs
-index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..d7e71c50558a89ff76c46102be802862779ebff2 100644
+index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..63003f13ce831c941620170eeaed33fa36f2b307 100644
 --- a/src/GameLogic/Offline/CombatHandler.cs
 +++ b/src/GameLogic/Offline/CombatHandler.cs
 @@ -8,6 +8,7 @@ using System.Collections.Concurrent;
@@ -12467,7 +12751,17 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..d7e71c50558a89ff76c46102be802862
      private const byte DefaultRange = 1;
      private const byte BowRange = 6;
  
-@@ -103,6 +109,22 @@ public sealed class CombatHandler
+@@ -100,9 +106,32 @@ public sealed class CombatHandler
+     /// </summary>
+     private const int MaxScoredAreaTargets = 5;
+ 
++    /// <summary>
++    /// The share of its ability points up to which a bot saves them, after it ran out of them. The points
++    /// for a single cast come back every few seconds, so without saving, the bot would change between its
++    /// strongest and its second strongest skill all the time.
++    /// </summary>
++    private const float SavedAbilityShare = 0.75f;
++
      /// <summary>The distance around the current target within which monsters count as one pack.</summary>
      private const int AreaSkillClusterRange = 3;
  
@@ -12490,7 +12784,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..d7e71c50558a89ff76c46102be802862
      private const short DrainLifeBaseSkillId = 214;
      private const short DrainLifeStrengthenerSkillId = 458;
      private const short DrainLifeMasterySkillId = 462;
-@@ -110,6 +132,12 @@ public sealed class CombatHandler
+@@ -110,6 +139,12 @@ public sealed class CombatHandler
      /// <summary>How long an unreachable target is ignored before it may be considered again.</summary>
      private static readonly TimeSpan UnreachableTargetBlacklistDuration = TimeSpan.FromSeconds(10);
  
@@ -12503,7 +12797,16 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..d7e71c50558a89ff76c46102be802862
      private static readonly TargetedSkillDefaultPlugin DefaultPlugin = new();
  
      /// <summary>
-@@ -171,7 +199,7 @@ public sealed class CombatHandler
+@@ -135,6 +170,8 @@ public sealed class CombatHandler
+     private DateTime _unreachableTargetUntilUtc = DateTime.MinValue;
+     private SkillEntry? _tickBestSkill;
+     private bool _tickBestSkillComputed;
++    private SkillEntry? _lastBestSkill;
++    private bool _isSavingAbility;
+ 
+     private DateTime _engageAtUtc = DateTime.MinValue;
+ 
+@@ -171,7 +208,7 @@ public sealed class CombatHandler
      /// <summary>
      /// Gets the hunting range in tiles.
      /// </summary>
@@ -12512,7 +12815,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..d7e71c50558a89ff76c46102be802862
  
      /// <summary>
      /// Gets the position to hunt around. Dynamic so bots can roam between hunting grounds.
-@@ -282,7 +310,8 @@ public sealed class CombatHandler
+@@ -282,7 +319,8 @@ public sealed class CombatHandler
          // a player's own offline session must hunt exactly as fast as it always did.
          if (this.IsBot)
          {
@@ -12522,7 +12825,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..d7e71c50558a89ff76c46102be802862
              {
                  this._engageAtUtc = DateTime.UtcNow.AddMilliseconds(Rand.NextInt(250, 900));
              }
-@@ -294,7 +323,9 @@ public sealed class CombatHandler
+@@ -294,7 +332,9 @@ public sealed class CombatHandler
              }
          }
  
@@ -12533,7 +12836,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..d7e71c50558a89ff76c46102be802862
          if (!this.IsTargetInAttackRange(this._currentTarget, attackRange))
          {
              if (await this._movementHandler.MoveCloserToTargetAsync(this._currentTarget, attackRange).ConfigureAwait(false))
-@@ -359,6 +390,73 @@ public sealed class CombatHandler
+@@ -359,6 +399,73 @@ public sealed class CombatHandler
          }
      }
  
@@ -12607,7 +12910,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..d7e71c50558a89ff76c46102be802862
      private static (int Level, float AverageDamage, float Defense, float Health, float AttackRate) GetMonsterCombatStats(MonsterDefinition monster)
      {
          return MonsterStatsCache.GetOrAdd(
-@@ -512,6 +610,19 @@ public sealed class CombatHandler
+@@ -512,6 +619,19 @@ public sealed class CombatHandler
          this._tickBestSkill = null;
          this._tickBestSkillComputed = false;
  
@@ -12627,7 +12930,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..d7e71c50558a89ff76c46102be802862
          // Self-defense has priority over farming: a player who recently attacked this bot becomes the
          // target, as long as they are still viable and anywhere near. Without this the bot placidly
          // keeps hitting monsters while a player kills it. The aggressor memory only sets the PRIORITY,
-@@ -519,9 +630,8 @@ public sealed class CombatHandler
+@@ -519,9 +639,8 @@ public sealed class CombatHandler
          // outlives the game's self-defense window, and striking outside of it would turn the bot into
          // an outlaw (see BotPvpRules.IsLegalPvpTarget).
          if (this._config?.UseSelfDefense == true
@@ -12639,7 +12942,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..d7e71c50558a89ff76c46102be802862
          {
              this._currentTarget = aggressor;
              return;
-@@ -533,6 +643,15 @@ public sealed class CombatHandler
+@@ -533,6 +652,15 @@ public sealed class CombatHandler
          }
  
          var targets = this.GetAttackableTargetsInHuntingRange().ToList();
@@ -12655,7 +12958,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..d7e71c50558a89ff76c46102be802862
          if (this._currentTarget is null)
          {
              // The competitor lookup is a second area-of-interest query, so it only runs when a new target
-@@ -540,7 +659,7 @@ public sealed class CombatHandler
+@@ -540,7 +668,7 @@ public sealed class CombatHandler
              // monsters are still part of the pack an area skill hits.
              var pool = this.IsBot ? this.PreferUnclaimedTargets(targets) : targets;
              var candidates = pool
@@ -12664,7 +12967,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..d7e71c50558a89ff76c46102be802862
                  .OrderBy(m => m.GetDistanceTo(this._player))
                  .Take(this.IsBot ? 2 : 1)
                  .ToList();
-@@ -557,6 +676,57 @@ public sealed class CombatHandler
+@@ -557,6 +685,57 @@ public sealed class CombatHandler
          this._targetsAroundCurrent = CountPackAround(this._currentTarget, targets);
      }
  
@@ -12722,7 +13025,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..d7e71c50558a89ff76c46102be802862
      /// <summary>
      /// Prefers monsters no other bot outside the party is already hunting. If every monster in range is
      /// contested, the ground is saturated - sharing it beats standing around, so the original list is
-@@ -622,6 +792,24 @@ public sealed class CombatHandler
+@@ -622,6 +801,24 @@ public sealed class CombatHandler
              });
      }
  
@@ -12747,7 +13050,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..d7e71c50558a89ff76c46102be802862
      private bool IsEventRivalAttackable(Player target)
      {
          return !ReferenceEquals(target, this._player)
-@@ -685,7 +873,7 @@ public sealed class CombatHandler
+@@ -685,7 +882,7 @@ public sealed class CombatHandler
              return true;
          }
  
@@ -12756,7 +13059,20 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..d7e71c50558a89ff76c46102be802862
      }
  
      private async ValueTask ExecutePhysicalAttackAsync(IAttackable target)
-@@ -724,13 +912,20 @@ public sealed class CombatHandler
+@@ -701,6 +898,12 @@ public sealed class CombatHandler
+     {
+         var skill = skillEntry.Skill!;
+ 
++        // A bot pays for an area skill like a player who casts it. The plugins of the targeted skills do that on their own.
++        if (this.IsBot && !await this._player.TryConsumeForSkillAsync(skillEntry).ConfigureAwait(false))
++        {
++            return;
++        }
++
+         if (isCombo)
+         {
+             await this._player.ForEachWorldObserverAsync<IShowSkillAnimationPlugIn>(
+@@ -724,13 +927,20 @@ public sealed class CombatHandler
              await monster.AttackByAsync(this._player, skillEntry, isCombo).ConfigureAwait(false);
          }
  
@@ -12779,7 +13095,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..d7e71c50558a89ff76c46102be802862
          IEnumerable<Player> playerTargets;
          if (this._player.CurrentMiniGame is { AllowPlayerKilling: true })
          {
-@@ -740,6 +935,14 @@ public sealed class CombatHandler
+@@ -740,6 +950,14 @@ public sealed class CombatHandler
                      .Where(p => !ReferenceEquals(p, this._player))
                  ?? [];
          }
@@ -12794,6 +13110,127 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..d7e71c50558a89ff76c46102be802862
          else
          {
              playerTargets = target is Player playerTarget ? [playerTarget] : [];
+@@ -827,6 +1045,7 @@ public sealed class CombatHandler
+             return null;
+         }
+ 
++        this.UpdateAbilitySaving();
+         var ridesFenrir = this.RidesFenrir();
+         var isBot = this.IsBot;
+         var candidates = new List<(SkillEntry Entry, float Score)>();
+@@ -849,6 +1068,7 @@ public sealed class CombatHandler
+                 // skill picked here would simply not go off - the basic attack only steps in when NO
+                 // skill was selected, not when the selected one fails.
+                 || !BotProgression.MeetsRequirements(skill, attribute => this._player.Attributes?[attribute])
++                || (this._isSavingAbility && this.GetRequiredAbility(entry) > 0)
+                 || !this._player.HasEnoughResources(entry))
+             {
+                 continue;
+@@ -860,6 +1080,7 @@ public sealed class CombatHandler
+         if (candidates.Count == 0)
+         {
+             this._tickBestSkill = null;
++            this._lastBestSkill = null;
+             return null;
+         }
+ 
+@@ -869,7 +1090,7 @@ public sealed class CombatHandler
+         // whether the character is level 20 or 400. This is what stopped every wizard from fighting at
+         // arm's length with Hellfire.
+         var bestScore = candidates.Max(c => c.Score);
+-        return this._tickBestSkill = candidates
++        return this._tickBestSkill = this._lastBestSkill = candidates
+             .Where(c => c.Score >= bestScore * EquivalentSkillScoreShare)
+             .OrderByDescending(c => c.Entry.Skill!.Range)
+             .ThenByDescending(c => c.Entry.Skill!.MasterDefinition is not null)
+@@ -878,6 +1099,31 @@ public sealed class CombatHandler
+             .Entry;
+     }
+ 
++    /// <summary>
++    /// Starts to save the ability points when they don't suffice for the skill which the bot used until now,
++    /// and stops it when there are enough for a couple of casts again. The bot casts its strong skills as
++    /// often as without saving, because the points come back at the same rate - just in a row.
++    /// </summary>
++    private void UpdateAbilitySaving()
++    {
++        if (this._player.Attributes is not { } attributes)
++        {
++            return;
++        }
++
++        var ability = attributes[Stats.CurrentAbility];
++        this._isSavingAbility = this._isSavingAbility
++            ? ability < attributes[Stats.MaximumAbility] * SavedAbilityShare
++            : this._lastBestSkill is { } lastSkill && this.GetRequiredAbility(lastSkill) > ability;
++    }
++
++    private int GetRequiredAbility(SkillEntry skillEntry)
++    {
++        return skillEntry.Skill?.ConsumeRequirements
++            .Where(requirement => requirement.Attribute == Stats.CurrentAbility)
++            .Sum(requirement => this._player.GetRequiredValue(requirement, skillEntry)) ?? 0;
++    }
++
+     /// <summary>
+     /// Estimates what one cast of the skill is worth right now: the damage of a single hit, times the
+     /// number of hits the skill performs, times the number of monsters an area skill would catch.
+diff --git a/src/GameLogic/Offline/HealingHandler.cs b/src/GameLogic/Offline/HealingHandler.cs
+index 89f941273683350a08f68683024883a128904ebb..6648c85ac8ec584345f09127ae704febb895122e 100644
+--- a/src/GameLogic/Offline/HealingHandler.cs
++++ b/src/GameLogic/Offline/HealingHandler.cs
+@@ -87,12 +87,10 @@ public sealed class HealingHandler
+         if (this.IsHealthBelowThreshold(this._player, this._config!.HealThresholdPercent))
+         {
+             var healSkill = this.FindSkillByType(SkillType.Regeneration);
+-            if (healSkill is not null && this._config.AutoHeal)
++            if (healSkill is not null
++                && this._config.AutoHeal
++                && await this.TryHealAsync(this._player, healSkill).ConfigureAwait(false))
+             {
+-                await this._player.ForEachWorldObserverAsync<IShowSkillAnimationPlugIn>(
+-                    p => p.ShowSkillAnimationAsync(this._player, this._player, healSkill.Skill!, true),
+-                    includeThis: true).ConfigureAwait(false);
+-                await this._player.ApplyRegenerationAsync(this._player, healSkill).ConfigureAwait(false);
+                 return;
+             }
+         }
+@@ -153,15 +151,30 @@ public sealed class HealingHandler
+ 
+             if (this.IsHealthBelowThreshold(member, this._config.HealPartyThresholdPercent))
+             {
+-                await this._player.ForEachWorldObserverAsync<IShowSkillAnimationPlugIn>(
+-                    p => p.ShowSkillAnimationAsync(this._player, member, healSkill.Skill!, true),
+-                    includeThis: true).ConfigureAwait(false);
+-
+-                await member.ApplyRegenerationAsync(this._player, healSkill).ConfigureAwait(false);
++                await this.TryHealAsync(member, healSkill).ConfigureAwait(false);
+             }
+         }
+     }
+ 
++    /// <summary>
++    /// Heals the target with the skill. A bot pays for it like a player who casts it.
++    /// </summary>
++    /// <returns><c>true</c>, if the skill was cast.</returns>
++    private async ValueTask<bool> TryHealAsync(Player target, SkillEntry healSkill)
++    {
++        if (this._player.Account?.IsBot == true
++            && !await this._player.TryConsumeForSkillAsync(healSkill).ConfigureAwait(false))
++        {
++            return false;
++        }
++
++        await this._player.ForEachWorldObserverAsync<IShowSkillAnimationPlugIn>(
++            p => p.ShowSkillAnimationAsync(this._player, target, healSkill.Skill!, true),
++            includeThis: true).ConfigureAwait(false);
++        await target.ApplyRegenerationAsync(this._player, healSkill).ConfigureAwait(false);
++        return true;
++    }
++
+     private bool IsHealthBelowThreshold(IAttackable target, int thresholdPercent)
+     {
+         if (target.Attributes is not { } attributes)
 diff --git a/src/GameLogic/Offline/ItemPickupHandler.cs b/src/GameLogic/Offline/ItemPickupHandler.cs
 index a33c4002154ca3b53e268d62779fa8d5d038d414..b4dbaf0f8b9905f3705342f1e3a34d251bf992de 100644
 --- a/src/GameLogic/Offline/ItemPickupHandler.cs
@@ -13028,13 +13465,39 @@ index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..a988c1b37c93e915ed6c94b6a0c85d43
      }
  
 diff --git a/src/GameLogic/Offline/OfflinePlayerMuHelper.cs b/src/GameLogic/Offline/OfflinePlayerMuHelper.cs
-index fb562a91e62608c3640fceba63b665435b6a2107..6a3bd7f6952883dc9eb3b6ed0eb1fd9796dbdc1f 100644
+index fb562a91e62608c3640fceba63b665435b6a2107..97f499a3d89ffb8a5e228c35d713340208a32aae 100644
 --- a/src/GameLogic/Offline/OfflinePlayerMuHelper.cs
 +++ b/src/GameLogic/Offline/OfflinePlayerMuHelper.cs
-@@ -193,6 +193,14 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
+@@ -12,6 +12,7 @@ using System.Threading;
+ /// <list type="bullet">
+ ///   <item>Basic / conditional / combo skill attack selection</item>
+ ///   <item>Buff application (up to 3 configured buff skills)</item>
++///   <item>Summoned monsters (server-side bots only)</item>
+ ///   <item>Heal / drain-life based on HP %</item>
+ ///   <item>Return-to-origin regrouping</item>
+ ///   <item>Item pickup (Zen, Jewels, Excellent, Ancient, and named extra items)</item>
+@@ -25,6 +26,7 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
+ 
+     private readonly CombatHandler _combatHandler;
+     private readonly BuffHandler _buffHandler;
++    private readonly SummonHandler _summonHandler;
+     private readonly ItemPickupHandler _itemPickupHandler;
+     private readonly MovementHandler _movementHandler;
+     private readonly RepairHandler _repairHandler;
+@@ -49,6 +51,7 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
+         var config = player.MuHelperSettings;
+ 
+         this._buffHandler = new BuffHandler(player, config);
++        this._summonHandler = new SummonHandler(player, config);
+         this._healingHandler = new HealingHandler(player, config);
+         this._movementHandler = new MovementHandler(player, config);
+         this._itemPickupHandler = new ItemPickupHandler(player, config, this._movementHandler);
+@@ -192,6 +195,15 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
+ 
          await this._repairHandler.PerformRepairsAsync().ConfigureAwait(false);
          await this._petHandler.CheckPetDurabilityAsync().ConfigureAwait(false);
- 
++        await this._summonHandler.DismissIfUnwantedAsync().ConfigureAwait(false);
++
 +        if (this._player.SoccerMatch is { } soccerMatch)
 +        {
 +            // The navigator plays the ball meanwhile. The bot only fights the opponents who are after the ball.
@@ -13042,11 +13505,19 @@ index fb562a91e62608c3640fceba63b665435b6a2107..6a3bd7f6952883dc9eb3b6ed0eb1fd97
 +            await this._combatHandler.PerformSoccerAttackAsync(soccerMatch).ConfigureAwait(false);
 +            return;
 +        }
-+
+ 
          if (this.IsOnSkillCooldown())
          {
+@@ -199,21 +211,31 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
+         }
+ 
+         // CMuHelper::Work() order: Buff → RecoverHealth → ObtainItem → Regroup → Attack.
+-        if (!await this._buffHandler.PerformBuffsAsync().ConfigureAwait(false))
++        if (!await this._buffHandler.PerformBuffsAsync().ConfigureAwait(false)
++            || !await this._summonHandler.PerformSummonAsync(this._combatHandler.HasTargetInHuntingRange).ConfigureAwait(false))
+         {
              return;
-@@ -206,14 +214,23 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
+         }
  
          await this._healingHandler.PerformHealthRecoveryAsync().ConfigureAwait(false);
          await this._combatHandler.PerformDrainLifeRecoveryAsync().ConfigureAwait(false);
@@ -13116,3 +13587,101 @@ index 1dfc94157aa714ee094f2cd992a2563bc10b2a7c..557e2b87902939d25b99f13f7d597474
          return null;
      }
  }
+diff --git a/src/GameLogic/Offline/SummonHandler.cs b/src/GameLogic/Offline/SummonHandler.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..c09fd37acb0b43720e892e89d65fdcd574c5925b
+--- /dev/null
++++ b/src/GameLogic/Offline/SummonHandler.cs
+@@ -0,0 +1,92 @@
++// <copyright file="SummonHandler.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Offline;
++
++using MUnique.OpenMU.DataModel.Entities;
++using MUnique.OpenMU.GameLogic.MuHelper;
++using MUnique.OpenMU.GameLogic.PlayerActions.Skills;
++
++/// <summary>
++/// Lets the offline player summon the strongest monster it knows, which then fights at its side.
++/// </summary>
++/// <remarks>
++/// It only happens with <see cref="IMuHelperSettings.AutoSelectBuffs"/> (server-side bots), because the
++/// settings of a human player have no slot for it.
++/// </remarks>
++public sealed class SummonHandler
++{
++    /// <summary>
++    /// A monster which dies at once shouldn't cost the player all of its mana.
++    /// </summary>
++    private static readonly TimeSpan MinimumInterval = TimeSpan.FromSeconds(10);
++
++    private static readonly TargetedSkillDefaultPlugin DefaultPlugin = new();
++
++    private readonly OfflinePlayer _player;
++    private readonly IMuHelperSettings? _config;
++
++    private DateTime _nextSummonAtUtc = DateTime.MinValue;
++
++    /// <summary>
++    /// Initializes a new instance of the <see cref="SummonHandler"/> class.
++    /// </summary>
++    /// <param name="player">The offline player.</param>
++    /// <param name="config">The MU Helper configuration.</param>
++    public SummonHandler(OfflinePlayer player, IMuHelperSettings? config)
++    {
++        this._player = player;
++        this._config = config;
++    }
++
++    /// <summary>
++    /// Gets a value indicating whether the summoned monster has nothing to do: in town, and where the players fight
++    /// in teams of equal size.
++    /// </summary>
++    private bool IsUnwanted => this._player.IsAtSafezone() || this._player.SiegeOrder is not null || this._player.SoccerMatch is not null;
++
++    /// <summary>
++    /// Sends the summoned monster away when it has nothing to do anymore.
++    /// </summary>
++    public async ValueTask DismissIfUnwantedAsync()
++    {
++        if (this._config is { AutoSelectBuffs: true } && this._player.Summon is not null && this.IsUnwanted)
++        {
++            await this._player.RemoveSummonAsync().ConfigureAwait(false);
++        }
++    }
++
++    /// <summary>
++    /// Summons the monster, if the player knows how to do that and has none.
++    /// </summary>
++    /// <param name="isWorthIt">Determines whether there is anything to fight. It's only asked when everything else is fine.</param>
++    /// <returns>True, if the loop can continue to the next step; False, if a monster was summoned and the tick should end.</returns>
++    public async ValueTask<bool> PerformSummonAsync(Func<bool> isWorthIt)
++    {
++        if (this._config is not { AutoSelectBuffs: true }
++            || DateTime.UtcNow < this._nextSummonAtUtc
++            || this._player.Summon is not null
++            || this.IsUnwanted
++            || this.GetBestSummon() is not { Skill: { } skill } skillEntry
++            || !this._player.HasEnoughResources(skillEntry)
++            || !isWorthIt())
++        {
++            return true;
++        }
++
++        // The skill plugin refuses it silently, e.g. where the mini game doesn't allow it. That must not end every
++        // tick here, so the result is checked, and the next try has to wait in any case.
++        this._nextSummonAtUtc = DateTime.UtcNow.Add(MinimumInterval);
++        await DefaultPlugin.PerformSkillAsync(this._player, this._player, (ushort)skill.Number).ConfigureAwait(false);
++        return this._player.Summon is null;
++    }
++
++    /// <summary>
++    /// Gets the skill for the strongest monster. They are numbered by their strength.
++    /// </summary>
++    private SkillEntry? GetBestSummon()
++        => this._player.SkillList?.Skills
++            .Where(entry => entry.Skill is { SkillType: SkillType.SummonMonster } skill && this._player.CompliesRequirements(skill))
++            .MaxBy(entry => entry.Skill!.Number);
++}
