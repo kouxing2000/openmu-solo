@@ -12,10 +12,12 @@
 
 | | |
 |---|---|
-| <img src="docs/images/siege.jpg" width="420" alt="罗兰峡谷的攻城战，双方在城里混战"> | <img src="docs/images/team.jpg" width="420" alt="玩家和四个电脑队友在罗兰峡谷"> |
-| **随时开攻城战：** 双方都是电脑玩家，盟友替你占住开关 | **固定的队友：** 输入一次 `/team`，以后进游戏自动归队 |
-| <img src="docs/images/blood-castle.jpg" width="420" alt="和电脑队友在血色城堡的桥上打怪"> | <img src="docs/images/soccer.jpg" width="420" alt="竞技场里的足球赛，右下角是比分"> |
-| **血色城堡：** 不用门票，队友在前面开路 | **踢足球：** 和电脑玩家分两队比赛 |
+| <img src="docs/images/guild-war.jpg" width="420" alt="幽暗森林里的盟战，几十个电脑玩家混战"> | <img src="docs/images/siege.jpg" width="420" alt="罗兰峡谷的攻城战，双方在城里混战"> |
+| **几十人的盟战：** `/war` 宣战，每边最多 50 人 | **随时开攻城战：** 双方都是电脑玩家，盟友替你占住开关 |
+| <img src="docs/images/team.jpg" width="420" alt="玩家和四个电脑队友在罗兰峡谷"> | <img src="docs/images/blood-castle.jpg" width="420" alt="和电脑队友在血色城堡的桥上打怪"> |
+| **固定的队友：** 输入一次 `/team`，以后进游戏自动归队 | **血色城堡：** 不用门票，队友在前面开路 |
+| <img src="docs/images/devil-square.jpg" width="420" alt="在恶魔广场被一群怪物围住，队友在旁边放技能"> | <img src="docs/images/soccer.jpg" width="420" alt="竞技场里的足球赛，右下角是比分"> |
+| **恶魔广场：** 随时能进，队友守在你身边 | **踢足球：** 和电脑玩家分两队比赛 |
 | <img src="docs/images/shop.jpg" width="420" alt="商人的货物窗口和中文装备说明"> | <img src="docs/images/look.jpg" width="420" alt="查看电脑队友身上的装备"> |
 | **各级装备都有卖：** 武器和防具自带幸运和追加 | **查看队友的装备 ★：** 按 Alt+右键 |
 
