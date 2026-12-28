@@ -6,6 +6,8 @@
 [MuMain](https://github.com/Mutizens/MuMain)。我们对两者的全部改动都在这一个仓库里：
 源码补丁、数据库设置、商店和汉化脚本、中文手册，还有一键安装脚本。原版代码和游戏素材不在这里，安装时从官方来源下载。
 
+想看改过的源码，可以直接看两个 fork 的 `main` 分支：[服务端](https://github.com/kouxing2000/OpenMU)、[客户端](https://github.com/kouxing2000/MuMain)。内容和这里的补丁一样。
+
 ## 开始玩
 
 在 Windows 10 或 11 上，进入这个文件夹，打开 PowerShell 运行：

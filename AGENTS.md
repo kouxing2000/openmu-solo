@@ -97,6 +97,7 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 
 - 原版的 `OpenMU` 和 `MuMainSrc` 里各有一份自己的 `AGENTS.md`，写代码的规矩以它们为准。
 - 在 `OpenMU` 或 `MuMainSrc` 里改，新文件先 `git add`，再运行 `tools/make-patches.ps1` 重新生成补丁。不要手改补丁。
+- 两个 fork 的 `main` 和补丁内容一样（`OpenMU`、`MuMainSrc` 里的远程 `fork`）。推送前先问用户，用 `git -c push.negotiate=true push fork main`，否则会重传整个项目。
 - 换原版版本：先更新 `base.txt` 并解决冲突，再重新生成补丁，从头装一遍确认。
 - 文字写进 `.resx`，不写死在代码里：`PlayerMessage` 要补英、中、西、葡四种，`PlugInResources` 要补英、中两种。`*.Designer.cs` 要手动改。
 - 改数据库前先停服务端（`tools/stop-server.ps1`）并备份。恢复用 `restore.ps1 -Backup 文件`，它会先另存现在的状态。改设置就新建一个带日期的 SQL 文件，不要改旧的。
