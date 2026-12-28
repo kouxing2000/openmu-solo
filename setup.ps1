@@ -200,7 +200,7 @@ try {
         }
     }
 
-    Write-Host "`n装好了。双击桌面上的「奇迹 - 开始游戏」，第一次开服后，电脑玩家会在几分钟里陆续出现。" -ForegroundColor Green
+    Write-Host "`n装好了。双击桌面上的「奇迹 - 开始游戏」，您到哪张地图，几秒后就有电脑玩家在那里陆续出现。" -ForegroundColor Green
 }
 catch {
     Write-Host "`n停在这里：$($_.Exception.Message)" -ForegroundColor Red
