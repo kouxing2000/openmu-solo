@@ -7,7 +7,8 @@ if ($server.Count -gt 1) { "There are $($server.Count) servers."; exit 1 }
 $id = [int]$server[0].ProcessId
 $wrapper = Get-CimInstance Win32_Process -Filter "ProcessId=$($server[0].ParentProcessId)"
 
-$players = @(Get-NetTCPConnection -State Established -OwningProcess $id -ErrorAction SilentlyContinue | Where-Object { $_.LocalPort -in 44405, 44406, 45901 })
+# The client connects to one of the first two ports, and in the game to one of the others, depending on its version.
+$players = @(Get-NetTCPConnection -State Established -OwningProcess $id -ErrorAction SilentlyContinue | Where-Object { $_.LocalPort -in 44405, 44406, 45901, 45902 })
 if ($players.Count -gt 0) { 'Somebody is in the game.'; exit 2 }
 
 Add-Type -TypeDefinition @'
