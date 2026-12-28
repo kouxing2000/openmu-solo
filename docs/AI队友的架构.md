@@ -101,7 +101,7 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    subgraph Store["数据库：永远不删"]
+    subgraph Store["数据库：不会自己删"]
         Lines["说过的话<br/>发生过的事"]
         Notes["他自己记的笔记"]
         Back["老朋友档案"]
@@ -118,6 +118,8 @@ flowchart LR
   越少见的词越算数，所以「豆豆」比「我们」有用。
 - **笔记是大模型自己写的：** 它觉得值得永远记住的事，比如「他家的猫叫豆豆」，放进回答的 `remember`，以后每次都带上。一次最多三条。
 - **`/adopt off` 以后记忆还在：** 再认领他，他接着聊。
+- **看和改都在管理后台：** 「AI 好友」页面列出每位好友和他的角色，能翻看记忆、删掉记错的一条、解绑、导出和导入。
+  删除整位好友之前，会先存一份文件；存不下来就不删。页面上改了，正在进行的游戏马上跟着变。
 
 ### 一位朋友，多个角色
 
@@ -187,6 +189,7 @@ flowchart TD
 | 提示词和性格 | `src/GameLogic/Properties/PlugInResources*.resx` 里的 `AiTeammate_…` |
 | 用 MCP 连接大脑 | `src/TeammateBrain/McpTeammateBrain.cs` |
 | 存进数据库的 `teammate` | `src/Persistence/EntityFramework/Teammates` |
+| 管理后台的「AI 好友」页面 | `src/Web/AdminPanel/Pages/AiFriend*.razor`，做事的部分在 `src/Web/AdminPanel.Operations/Teammates` |
 | `/adopt` 命令 | `src/GameLogic/PlugIns/ChatCommands/AdoptChatCommandPlugIn.cs` |
 | 示例大脑 | 这个仓库的 `tools/brain/brain.cs` |
 
@@ -196,7 +199,7 @@ flowchart TD
 **想换掉其中一块：** 游戏只认识两个接口，`ITeammateBrain`（怎么问大脑）和 `ITeammateRepository`（记忆存在哪里）。
 不想用 MCP，或者想换一种存法，另写一个实现，在 `src/Startup/Program.cs` 里换上就行。
 
-**测试：** `BotTeammateTest`、`BotTeammateMemoryTest`、`BotChoicesTest`，和 `TeammateBrainTests`（真的开一个 MCP 服务来连）。
+**测试：** `BotTeammateTest`、`BotTeammateMemoryTest`、`BotChoicesTest`，后台页面的 `TeammateOperationsTests` 和 `AiFriendsPageTests`，还有 `TeammateBrainTests`（真的开一个 MCP 服务来连）。
 
 ## 看一次真实的提问
 

@@ -91,7 +91,7 @@ index 9ddf0b37c81b818a00809304a590071c2dba534d..a9c7240d20b61b614e06b46f0125c6ae
          }
 diff --git a/src/GameLogic/PlugIns/ChatCommands/AdoptChatCommandPlugIn.cs b/src/GameLogic/PlugIns/ChatCommands/AdoptChatCommandPlugIn.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..d8915d6cc7534df194e3a3f27a97da152efe7547
+index 0000000000000000000000000000000000000000..e5d6e8dda652bd94db5359063ffb52691b62bde9
 --- /dev/null
 +++ b/src/GameLogic/PlugIns/ChatCommands/AdoptChatCommandPlugIn.cs
 @@ -0,0 +1,117 @@
@@ -161,7 +161,7 @@ index 0000000000000000000000000000000000000000..d8915d6cc7534df194e3a3f27a97da15
 +        {
 +            try
 +            {
-+                oldFriend = await teammates.FindOldFriendAsync(oldFriendName).ConfigureAwait(false);
++                oldFriend = await teammates.FindOldFriendAsync(player, oldFriendName).ConfigureAwait(false);
 +            }
 +            catch (Exception ex)
 +            {

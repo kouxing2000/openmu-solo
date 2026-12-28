@@ -32,3 +32,4 @@
 # The settings of the own brain and what was written about real friends, see docs/接入AI队友.md.
 /tools/brain/brain.json
 /tools/brain/friends/
+ai-friend-*.json

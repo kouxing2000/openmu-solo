@@ -14757,10 +14757,10 @@ index 0000000000000000000000000000000000000000..708c91d7dfd1425ea11fc8145dcacf9b
 +}
 diff --git a/src/GameLogic/Bots/Teammates/AiTeammatePlugIn.cs b/src/GameLogic/Bots/Teammates/AiTeammatePlugIn.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..0b0af92f3426691c4dddb5c3f1a5947f136337e7
+index 0000000000000000000000000000000000000000..fbe6aafcbcf23bee2520c824f4c1ecbe3c55b4d1
 --- /dev/null
 +++ b/src/GameLogic/Bots/Teammates/AiTeammatePlugIn.cs
-@@ -0,0 +1,700 @@
+@@ -0,0 +1,744 @@
 +// <copyright file="AiTeammatePlugIn.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -14881,12 +14881,63 @@ index 0000000000000000000000000000000000000000..0b0af92f3426691c4dddb5c3f1a5947f
 +    /// <summary>
 +    /// Gets the configuration, or the default one.
 +    /// </summary>
-+    internal AiTeammateConfiguration CurrentConfiguration => this.Configuration ??= new AiTeammateConfiguration();
++    public AiTeammateConfiguration CurrentConfiguration => this.Configuration ??= new AiTeammateConfiguration();
 +
 +    private bool IsBrainAvailable => this._brain is not null && DateTime.UtcNow >= this._brainPausedUntilUtc;
 +
 +    /// <inheritdoc />
 +    public object CreateDefaultConfig() => new AiTeammateConfiguration();
++
++    /// <summary>
++    /// Checks if the brain can be reached.
++    /// </summary>
++    /// <param name="logger">The logger.</param>
++    /// <returns><c>true</c>, if it can.</returns>
++    public async ValueTask<bool> CheckBrainAsync(ILogger logger)
++    {
++        if (this._brain is null)
++        {
++            return false;
++        }
++
++        try
++        {
++            using var timeout = new CancellationTokenSource(CheckInterval);
++            await this._brain.CheckAsync(new Uri(this.CurrentConfiguration.BrainAddress), timeout.Token).ConfigureAwait(false);
++            this._brainPausedUntilUtc = DateTime.MinValue;
++            this._isFailureReported = false;
++            return true;
++        }
++        catch (Exception ex)
++        {
++            logger.LogWarning(ex, "The brain of the teammates at {Address} can't be reached.", this.CurrentConfiguration.BrainAddress);
++            return false;
++        }
++    }
++
++    /// <summary>
++    /// Follows the changes which somebody else, e.g. the admin panel, made in the repository. Who is in the middle of a
++    /// conversation goes on with it, unless it was deleted.
++    /// </summary>
++    public async ValueTask ReloadAsync()
++    {
++        using var l = await this._loadLock.LockAsync().ConfigureAwait(false);
++        if (!this._isLoaded)
++        {
++            return;
++        }
++
++        var profiles = await this._repository.GetProfilesAsync().ConfigureAwait(false);
++        foreach (var mind in this._minds.Values.ExceptBy(profiles.Select(profile => profile.Id), mind => mind.Profile.Id).ToList())
++        {
++            mind.Delete();
++            this._minds.TryRemove(mind.Profile.Id, out _);
++            BotChoices.Set(mind.Profile.TeammateName, null);
++        }
++
++        this.Load(profiles);
++        await this._memories.RefreshAllAsync().ConfigureAwait(false);
++    }
 +
 +    /// <inheritdoc />
 +    public async ValueTask ChatMessageSentAsync(Player sender, string message, ChatMessageType messageType, Player? receiver)
@@ -15187,11 +15238,13 @@ index 0000000000000000000000000000000000000000..0b0af92f3426691c4dddb5c3f1a5947f
 +    }
 +
 +    /// <summary>
-+    /// Asks the brain for what the player wrote about an old friend.
++    /// Asks the brain for what the player wrote about an old friend. If it knows nothing, but the player met this friend
++    /// before, it's what was known then.
 +    /// </summary>
++    /// <param name="friend">The player.</param>
 +    /// <param name="name">The name of the old friend.</param>
-+    /// <returns>The old friend; <c>null</c>, if the brain doesn't know the name.</returns>
-+    internal async ValueTask<OldFriend?> FindOldFriendAsync(string name)
++    /// <returns>The old friend; <c>null</c>, if nobody knows the name.</returns>
++    internal async ValueTask<OldFriend?> FindOldFriendAsync(Player friend, string name)
 +    {
 +        if (this._brain is null)
 +        {
@@ -15202,7 +15255,13 @@ index 0000000000000000000000000000000000000000..0b0af92f3426691c4dddb5c3f1a5947f
 +        var text = await this._brain.GetFriendAsync(new Uri(this.CurrentConfiguration.BrainAddress), name, timeout.Token).ConfigureAwait(false);
 +        if (string.IsNullOrWhiteSpace(text))
 +        {
-+            return null;
++            await this.LoadAsync().ConfigureAwait(false);
++            return this._minds.Values
++                .Select(mind => mind.Profile)
++                .Where(profile => profile.FriendAccountId == friend.Account?.GetId() && string.Equals(profile.OldFriendName, name, StringComparison.OrdinalIgnoreCase))
++                .OrderByDescending(profile => profile.LastAdoptedAt)
++                .Select(profile => new OldFriend(profile.OldFriendName, profile.Background))
++                .FirstOrDefault();
 +        }
 +
 +        if (text.Length > MaximumBackgroundLength)
@@ -15232,33 +15291,6 @@ index 0000000000000000000000000000000000000000..0b0af92f3426691c4dddb5c3f1a5947f
 +    }
 +
 +    /// <summary>
-+    /// Checks if the brain can be reached.
-+    /// </summary>
-+    /// <param name="logger">The logger.</param>
-+    /// <returns><c>true</c>, if it can.</returns>
-+    internal async ValueTask<bool> CheckBrainAsync(ILogger logger)
-+    {
-+        if (this._brain is null)
-+        {
-+            return false;
-+        }
-+
-+        try
-+        {
-+            using var timeout = new CancellationTokenSource(CheckInterval);
-+            await this._brain.CheckAsync(new Uri(this.CurrentConfiguration.BrainAddress), timeout.Token).ConfigureAwait(false);
-+            this._brainPausedUntilUtc = DateTime.MinValue;
-+            this._isFailureReported = false;
-+            return true;
-+        }
-+        catch (Exception ex)
-+        {
-+            logger.LogWarning(ex, "The brain of the teammates at {Address} can't be reached.", this.CurrentConfiguration.BrainAddress);
-+            return false;
-+        }
-+    }
-+
-+    /// <summary>
 +    /// Loads the profiles. What the bots decided counts even if nobody talks to them at the moment.
 +    /// </summary>
 +    internal async ValueTask LoadAsync()
@@ -15274,15 +15306,7 @@ index 0000000000000000000000000000000000000000..0b0af92f3426691c4dddb5c3f1a5947f
 +            return;
 +        }
 +
-+        foreach (var profile in (await this._repository.GetProfilesAsync().ConfigureAwait(false)).OrderBy(profile => profile.IsActive))
-+        {
-+            this._minds[profile.Id] = new TeammateMind(profile, this._repository, this._memories);
-+            if (TeammateMind.ReadChoices(profile) is { } choices && choices != new BotChoices())
-+            {
-+                BotChoices.Set(profile.TeammateName, choices);
-+            }
-+        }
-+
++        this.Load(await this._repository.GetProfilesAsync().ConfigureAwait(false));
 +        this._isLoaded = true;
 +    }
 +
@@ -15318,6 +15342,26 @@ index 0000000000000000000000000000000000000000..0b0af92f3426691c4dddb5c3f1a5947f
 +        => !player.IsAlive
 +           || player.Attributes is not { } attributes
 +           || attributes[Stats.CurrentHealth] >= attributes[Stats.MaximumHealth] * MinimumHealthShare;
++
++    private void Load(IEnumerable<TeammateProfile> profiles)
++    {
++        foreach (var profile in profiles.OrderBy(profile => profile.IsActive))
++        {
++            if (this._minds.TryGetValue(profile.Id, out var mind))
++            {
++                mind.Profile.IsActive = profile.IsActive;
++            }
++            else
++            {
++                this._minds[profile.Id] = new TeammateMind(profile, this._repository, this._memories);
++            }
++
++            if (TeammateMind.ReadChoices(profile) is { } choices && choices != new BotChoices())
++            {
++                BotChoices.Set(profile.TeammateName, choices);
++            }
++        }
++    }
 +
 +    /// <summary>
 +    /// Finds the teammate of a player who said something, if it's meant for it: everything the player says to the party or
@@ -16068,10 +16112,10 @@ index 0000000000000000000000000000000000000000..f4b126dd68d930c60d99c6eb6a0b05e1
 +public sealed record TeammateLimits(string Language, int MaximumCharacters, IReadOnlyList<string> Gestures);
 diff --git a/src/GameLogic/Bots/Teammates/TeammateMemories.cs b/src/GameLogic/Bots/Teammates/TeammateMemories.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..5cf5bfd3415f879e088becb05fc0537f0c191a23
+index 0000000000000000000000000000000000000000..ffa3279457e6e16e1be601a05380a6e9d10fd610
 --- /dev/null
 +++ b/src/GameLogic/Bots/Teammates/TeammateMemories.cs
-@@ -0,0 +1,66 @@
+@@ -0,0 +1,70 @@
 +// <copyright file="TeammateMemories.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -16112,10 +16156,10 @@ index 0000000000000000000000000000000000000000..5cf5bfd3415f879e088becb05fc0537f
 +    public async ValueTask<TeammateMemory> GetAsync(TeammateProfile profile)
 +    {
 +        using var l = await this._lock.LockAsync().ConfigureAwait(false);
-+        var person = GetPerson(profile);
++        var person = profile.GetPersonKey();
 +        if (!this._memories.TryGetValue(person, out var memory))
 +        {
-+            var profiles = this._getProfiles().Where(other => GetPerson(other) == person).ToList();
++            var profiles = this._getProfiles().Where(other => other.GetPersonKey() == person).ToList();
 +            memory = new TeammateMemory(await this._repository.GetMemoryAsync(profiles.Select(other => other.Id).ToList()).ConfigureAwait(false), profiles);
 +            this._memories.Add(person, memory);
 +        }
@@ -16130,13 +16174,17 @@ index 0000000000000000000000000000000000000000..5cf5bfd3415f879e088becb05fc0537f
 +    public async ValueTask RefreshAsync(TeammateProfile profile)
 +    {
 +        using var l = await this._lock.LockAsync().ConfigureAwait(false);
-+        this._memories.Remove(GetPerson(profile));
++        this._memories.Remove(profile.GetPersonKey());
 +    }
 +
-+    private static string GetPerson(TeammateProfile profile)
-+        => profile.OldFriendName.Length == 0 || profile.FriendAccountId == Guid.Empty
-+            ? profile.Id.ToString()
-+            : $"{profile.FriendAccountId} {profile.OldFriendName.ToUpperInvariant()}";
++    /// <summary>
++    /// Loads all memories again when they are needed the next time, because somebody changed the stored ones.
++    /// </summary>
++    public async ValueTask RefreshAllAsync()
++    {
++        using var l = await this._lock.LockAsync().ConfigureAwait(false);
++        this._memories.Clear();
++    }
 +}
 diff --git a/src/GameLogic/Bots/Teammates/TeammateMemory.cs b/src/GameLogic/Bots/Teammates/TeammateMemory.cs
 new file mode 100644
@@ -16360,10 +16408,10 @@ index 0000000000000000000000000000000000000000..67385d2758d78318c74b91db739df368
 +public sealed record TeammateMemoryLine(DateTime At, string Who, string Text, string? MyCharacter = null, string? FriendCharacter = null);
 diff --git a/src/GameLogic/Bots/Teammates/TeammateMind.cs b/src/GameLogic/Bots/Teammates/TeammateMind.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..e37f8528949b8f8dbd995058edae99d3645c3189
+index 0000000000000000000000000000000000000000..d689f2973ad0117449e52ad19ab04b23c1a36d77
 --- /dev/null
 +++ b/src/GameLogic/Bots/Teammates/TeammateMind.cs
-@@ -0,0 +1,286 @@
+@@ -0,0 +1,315 @@
 +// <copyright file="TeammateMind.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -16409,6 +16457,7 @@ index 0000000000000000000000000000000000000000..e37f8528949b8f8dbd995058edae99d3
 +    private DateTime _lastTalkUtc = DateTime.UtcNow;
 +    private DateTime _nextRemarkUtc;
 +    private int _unansweredOpenings;
++    private bool _isDeleted;
 +
 +    /// <summary>
 +    /// Initializes a new instance of the <see cref="TeammateMind"/> class.
@@ -16432,8 +16481,19 @@ index 0000000000000000000000000000000000000000..e37f8528949b8f8dbd995058edae99d3
 +    /// Reads the choices of a profile.
 +    /// </summary>
 +    /// <param name="profile">The profile.</param>
-+    /// <returns>The choices.</returns>
-+    public static BotChoices? ReadChoices(TeammateProfile profile) => JsonSerializer.Deserialize<BotChoices>(profile.Choices);
++    /// <returns>The choices; <c>null</c>, if they can't be read.</returns>
++    public static BotChoices? ReadChoices(TeammateProfile profile)
++    {
++        try
++        {
++            return JsonSerializer.Deserialize<BotChoices>(profile.Choices);
++        }
++        catch (JsonException)
++        {
++            // It could have been imported from a file which somebody edited. All the other teammates should still be there.
++            return null;
++        }
++    }
 +
 +    /// <summary>
 +    /// Converts choices into the text which is stored in the profile.
@@ -16453,6 +16513,18 @@ index 0000000000000000000000000000000000000000..e37f8528949b8f8dbd995058edae99d3
 +    /// </summary>
 +    /// <param name="text">What happened.</param>
 +    public ValueTask RememberEventAsync(string text) => this.RememberAsync(TeammateMemoryKind.Event, text);
++
++    /// <summary>
++    /// Makes it stop, because its profile and its memory were deleted.
++    /// </summary>
++    public void Delete()
++    {
++        lock (this._syncRoot)
++        {
++            this._isDeleted = true;
++            this._next = null;
++        }
++    }
 +
 +    /// <summary>
 +    /// Determines whether it's time to start a conversation.
@@ -16582,7 +16654,7 @@ index 0000000000000000000000000000000000000000..e37f8528949b8f8dbd995058edae99d3
 +            with { Background = this.Profile.Background is { Length: > 0 } background ? background : null };
 +        var situation = TeammateFacts.Describe(occasion, teammate, friend, recollection);
 +        var instructions = TeammateTexts.GetInstructions(situation, configuration.Personality, friend.Culture);
-+        if (await talk.AskAsync(instructions, situation).ConfigureAwait(false) is not { } text)
++        if (await talk.AskAsync(instructions, situation).ConfigureAwait(false) is not { } text || this._isDeleted)
 +        {
 +            return;
 +        }
@@ -16643,6 +16715,11 @@ index 0000000000000000000000000000000000000000..e37f8528949b8f8dbd995058edae99d3
 +
 +    private async ValueTask RememberAsync(TeammateMemoryKind kind, string text)
 +    {
++        if (this._isDeleted)
++        {
++            return;
++        }
++
 +        var entry = new TeammateMemoryEntry { ProfileId = this.Profile.Id, At = DateTime.UtcNow, Kind = kind, Text = text };
 +        (await this.GetMemoryAsync().ConfigureAwait(false)).Add(entry);
 +        await this._repository.AddMemoryAsync(entry).ConfigureAwait(false);
@@ -18742,10 +18819,10 @@ index 0000000000000000000000000000000000000000..9dc14cb0831d910a638c766ae0ae3a2d
 +}
 diff --git a/src/Persistence/EntityFramework/Teammates/TeammateRepository.cs b/src/Persistence/EntityFramework/Teammates/TeammateRepository.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..3d9e1358fb4d498a771e9295f771e5950f47971c
+index 0000000000000000000000000000000000000000..42751ff096d1e6a81693e60928aa21225a654098
 --- /dev/null
 +++ b/src/Persistence/EntityFramework/Teammates/TeammateRepository.cs
-@@ -0,0 +1,71 @@
+@@ -0,0 +1,110 @@
 +// <copyright file="TeammateRepository.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -18788,7 +18865,8 @@ index 0000000000000000000000000000000000000000..3d9e1358fb4d498a771e9295f771e595
 +        return await context.Memory
 +            .AsNoTracking()
 +            .Where(entry => profileIds.Contains(entry.ProfileId))
-+            .OrderBy(entry => entry.Id)
++            .OrderBy(entry => entry.At)
++            .ThenBy(entry => entry.Id)
 +            .ToListAsync(cancellationToken)
 +            .ConfigureAwait(false);
 +    }
@@ -18799,6 +18877,44 @@ index 0000000000000000000000000000000000000000..3d9e1358fb4d498a771e9295f771e595
 +        await using var context = await this.CreateContextAsync(cancellationToken).ConfigureAwait(false);
 +        context.Memory.Add(entry);
 +        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
++    }
++
++    /// <inheritdoc />
++    public async ValueTask<IReadOnlyList<TeammateMemorySummary>> GetMemorySummariesAsync(CancellationToken cancellationToken = default)
++    {
++        await using var context = await this.CreateContextAsync(cancellationToken).ConfigureAwait(false);
++        return await context.Memory
++            .GroupBy(entry => entry.ProfileId)
++            .Select(entries => new TeammateMemorySummary(
++                entries.Key,
++                entries.Count(),
++                entries.Max(entry => entry.Kind == TeammateMemoryKind.FriendSaid || entry.Kind == TeammateMemoryKind.TeammateSaid ? (DateTime?)entry.At : null)))
++            .ToListAsync(cancellationToken)
++            .ConfigureAwait(false);
++    }
++
++    /// <inheritdoc />
++    public async ValueTask AddAsync(IReadOnlyCollection<TeammateProfile> profiles, IReadOnlyCollection<TeammateMemoryEntry> memory, CancellationToken cancellationToken = default)
++    {
++        await using var context = await this.CreateContextAsync(cancellationToken).ConfigureAwait(false);
++        context.Profiles.AddRange(profiles);
++        context.Memory.AddRange(memory);
++        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
++    }
++
++    /// <inheritdoc />
++    public async ValueTask DeleteProfilesAsync(IReadOnlyCollection<Guid> profileIds, CancellationToken cancellationToken = default)
++    {
++        // The database deletes their memory with them.
++        await using var context = await this.CreateContextAsync(cancellationToken).ConfigureAwait(false);
++        await context.Profiles.Where(profile => profileIds.Contains(profile.Id)).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
++    }
++
++    /// <inheritdoc />
++    public async ValueTask<bool> DeleteMemoryAsync(long entryId, CancellationToken cancellationToken = default)
++    {
++        await using var context = await this.CreateContextAsync(cancellationToken).ConfigureAwait(false);
++        return await context.Memory.Where(entry => entry.Id == entryId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false) > 0;
 +    }
 +
 +    private async ValueTask<TeammateContext> CreateContextAsync(CancellationToken cancellationToken)
@@ -18819,10 +18935,10 @@ index 0000000000000000000000000000000000000000..3d9e1358fb4d498a771e9295f771e595
 +}
 diff --git a/src/Persistence/Teammates/ITeammateRepository.cs b/src/Persistence/Teammates/ITeammateRepository.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..99f35d2f42f13fa2058de8c8c385098bcd96adf5
+index 0000000000000000000000000000000000000000..bf3f00c8afd83090ab523b9df7b0f6500ee998f5
 --- /dev/null
 +++ b/src/Persistence/Teammates/ITeammateRepository.cs
-@@ -0,0 +1,42 @@
+@@ -0,0 +1,72 @@
 +// <copyright file="ITeammateRepository.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -18864,13 +18980,43 @@ index 0000000000000000000000000000000000000000..99f35d2f42f13fa2058de8c8c385098b
 +    /// <param name="entry">The entry.</param>
 +    /// <param name="cancellationToken">The cancellation token.</param>
 +    ValueTask AddMemoryAsync(TeammateMemoryEntry entry, CancellationToken cancellationToken = default);
++
++    /// <summary>
++    /// Gets how much is remembered for each profile. A profile without any memory is left out.
++    /// </summary>
++    /// <param name="cancellationToken">The cancellation token.</param>
++    /// <returns>The summaries.</returns>
++    ValueTask<IReadOnlyList<TeammateMemorySummary>> GetMemorySummariesAsync(CancellationToken cancellationToken = default);
++
++    /// <summary>
++    /// Adds new profiles and entries of the memory. Either everything is added, or nothing.
++    /// </summary>
++    /// <param name="profiles">The new profiles.</param>
++    /// <param name="memory">The new entries, which can also belong to profiles which are already stored.</param>
++    /// <param name="cancellationToken">The cancellation token.</param>
++    ValueTask AddAsync(IReadOnlyCollection<TeammateProfile> profiles, IReadOnlyCollection<TeammateMemoryEntry> memory, CancellationToken cancellationToken = default);
++
++    /// <summary>
++    /// Deletes profiles, together with everything which is remembered for them.
++    /// </summary>
++    /// <param name="profileIds">The identifiers of the profiles.</param>
++    /// <param name="cancellationToken">The cancellation token.</param>
++    ValueTask DeleteProfilesAsync(IReadOnlyCollection<Guid> profileIds, CancellationToken cancellationToken = default);
++
++    /// <summary>
++    /// Deletes an entry of the memory.
++    /// </summary>
++    /// <param name="entryId">The identifier of the entry.</param>
++    /// <param name="cancellationToken">The cancellation token.</param>
++    /// <returns><c>true</c>, if there was such an entry.</returns>
++    ValueTask<bool> DeleteMemoryAsync(long entryId, CancellationToken cancellationToken = default);
 +}
 diff --git a/src/Persistence/Teammates/InMemoryTeammateRepository.cs b/src/Persistence/Teammates/InMemoryTeammateRepository.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..4b172521c7f5fab1eb275355e21bd6ce2f0c2f15
+index 0000000000000000000000000000000000000000..636c40b8f4e94e21d06a456c05000735ca2a5e24
 --- /dev/null
 +++ b/src/Persistence/Teammates/InMemoryTeammateRepository.cs
-@@ -0,0 +1,42 @@
+@@ -0,0 +1,90 @@
 +// <copyright file="InMemoryTeammateRepository.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -18887,7 +19033,7 @@ index 0000000000000000000000000000000000000000..4b172521c7f5fab1eb275355e21bd6ce
 +public sealed class InMemoryTeammateRepository : ITeammateRepository
 +{
 +    private readonly ConcurrentDictionary<Guid, TeammateProfile> _profiles = new();
-+    private readonly ConcurrentQueue<TeammateMemoryEntry> _memory = new();
++    private readonly ConcurrentDictionary<long, TeammateMemoryEntry> _memory = new();
 +    private long _lastId;
 +
 +    /// <inheritdoc />
@@ -18903,15 +19049,63 @@ index 0000000000000000000000000000000000000000..4b172521c7f5fab1eb275355e21bd6ce
 +
 +    /// <inheritdoc />
 +    public ValueTask<IReadOnlyList<TeammateMemoryEntry>> GetMemoryAsync(IReadOnlyCollection<Guid> profileIds, CancellationToken cancellationToken = default)
-+        => ValueTask.FromResult<IReadOnlyList<TeammateMemoryEntry>>(this._memory.Where(entry => profileIds.Contains(entry.ProfileId)).ToList());
++        => ValueTask.FromResult<IReadOnlyList<TeammateMemoryEntry>>(this._memory.Values
++            .Where(entry => profileIds.Contains(entry.ProfileId))
++            .OrderBy(entry => entry.At)
++            .ThenBy(entry => entry.Id)
++            .ToList());
 +
 +    /// <inheritdoc />
 +    public ValueTask AddMemoryAsync(TeammateMemoryEntry entry, CancellationToken cancellationToken = default)
 +    {
 +        entry.Id = Interlocked.Increment(ref this._lastId);
-+        this._memory.Enqueue(entry);
++        this._memory[entry.Id] = entry;
 +        return ValueTask.CompletedTask;
 +    }
++
++    /// <inheritdoc />
++    public ValueTask<IReadOnlyList<TeammateMemorySummary>> GetMemorySummariesAsync(CancellationToken cancellationToken = default)
++        => ValueTask.FromResult<IReadOnlyList<TeammateMemorySummary>>(this._memory.Values
++            .GroupBy(entry => entry.ProfileId)
++            .Select(entries => new TeammateMemorySummary(
++                entries.Key,
++                entries.Count(),
++                entries.Max(entry => entry.Kind is TeammateMemoryKind.FriendSaid or TeammateMemoryKind.TeammateSaid ? entry.At : (DateTime?)null)))
++            .ToList());
++
++    /// <inheritdoc />
++    public async ValueTask AddAsync(IReadOnlyCollection<TeammateProfile> profiles, IReadOnlyCollection<TeammateMemoryEntry> memory, CancellationToken cancellationToken = default)
++    {
++        foreach (var profile in profiles)
++        {
++            await this.SaveProfileAsync(profile, cancellationToken).ConfigureAwait(false);
++        }
++
++        foreach (var entry in memory)
++        {
++            await this.AddMemoryAsync(entry, cancellationToken).ConfigureAwait(false);
++        }
++    }
++
++    /// <inheritdoc />
++    public ValueTask DeleteProfilesAsync(IReadOnlyCollection<Guid> profileIds, CancellationToken cancellationToken = default)
++    {
++        foreach (var profileId in profileIds)
++        {
++            this._profiles.TryRemove(profileId, out _);
++        }
++
++        foreach (var entry in this._memory.Values.Where(entry => profileIds.Contains(entry.ProfileId)))
++        {
++            this._memory.TryRemove(entry.Id, out _);
++        }
++
++        return ValueTask.CompletedTask;
++    }
++
++    /// <inheritdoc />
++    public ValueTask<bool> DeleteMemoryAsync(long entryId, CancellationToken cancellationToken = default)
++        => ValueTask.FromResult(this._memory.TryRemove(entryId, out _));
 +}
 diff --git a/src/Persistence/Teammates/TeammateMemoryEntry.cs b/src/Persistence/Teammates/TeammateMemoryEntry.cs
 new file mode 100644
@@ -18992,12 +19186,31 @@ index 0000000000000000000000000000000000000000..87233da1499e57553fff280e82ca6cb2
 +    /// </summary>
 +    Note = 3,
 +}
+diff --git a/src/Persistence/Teammates/TeammateMemorySummary.cs b/src/Persistence/Teammates/TeammateMemorySummary.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..8321cf953e36ccb4cda76336e95927eab7918e3d
+--- /dev/null
++++ b/src/Persistence/Teammates/TeammateMemorySummary.cs
+@@ -0,0 +1,13 @@
++// <copyright file="TeammateMemorySummary.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Persistence.Teammates;
++
++/// <summary>
++/// How much is remembered for a <see cref="TeammateProfile"/>.
++/// </summary>
++/// <param name="ProfileId">The identifier of the profile.</param>
++/// <param name="Count">The number of entries.</param>
++/// <param name="LastTalkAt">The time (UTC) at which one of the two said something the last time; <c>null</c>, if they never talked.</param>
++public sealed record TeammateMemorySummary(Guid ProfileId, int Count, DateTime? LastTalkAt);
 diff --git a/src/Persistence/Teammates/TeammateProfile.cs b/src/Persistence/Teammates/TeammateProfile.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..fe6624b384057515decfbb2b61f0e705521fc153
+index 0000000000000000000000000000000000000000..8074cf197172e80763b5ed5de48e3eb6685bb138
 --- /dev/null
 +++ b/src/Persistence/Teammates/TeammateProfile.cs
-@@ -0,0 +1,76 @@
+@@ -0,0 +1,86 @@
 +// <copyright file="TeammateProfile.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -19073,6 +19286,16 @@ index 0000000000000000000000000000000000000000..fe6624b384057515decfbb2b61f0e705
 +    /// Gets or sets the decisions which the bot made because of their talks, as JSON object of names and values.
 +    /// </summary>
 +    public string Choices { get; set; } = "{}";
++
++    /// <summary>
++    /// Gets the key of the person behind the profile. An old friend is the same person, no matter which bot it is this time,
++    /// and with which character of the account the player meets it. A bot which is nobody else is a person of its own.
++    /// </summary>
++    /// <returns>The key, which all profiles of the person have in common.</returns>
++    public string GetPersonKey()
++        => this.OldFriendName.Length == 0 || this.FriendAccountId == Guid.Empty
++            ? this.Id.ToString()
++            : $"{this.FriendAccountId} {this.OldFriendName.ToUpperInvariant()}";
 +}
 diff --git a/src/TeammateBrain/MUnique.OpenMU.TeammateBrain.csproj b/src/TeammateBrain/MUnique.OpenMU.TeammateBrain.csproj
 new file mode 100644
@@ -19300,10 +19523,10 @@ index 0000000000000000000000000000000000000000..2dfead6447e2e5358f15d9409e98d0fe
 +}
 diff --git a/src/TeammateBrain/Readme.md b/src/TeammateBrain/Readme.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..b43803353d2e82be2838ea3d4cb97c00392a9ca0
+index 0000000000000000000000000000000000000000..c8f3ca348ccfd51fa72dd5ec3c871d0aceed69d6
 --- /dev/null
 +++ b/src/TeammateBrain/Readme.md
-@@ -0,0 +1,67 @@
+@@ -0,0 +1,69 @@
 +# AI teammates
 +
 +A player can connect one computer-controlled member of the party with a language model: `/adopt [name]`. This teammate
@@ -19319,6 +19542,7 @@ index 0000000000000000000000000000000000000000..b43803353d2e82be2838ea3d4cb97c00
 +| When it talks, its memory and its decisions | `AiTeammatePlugIn` in `src/GameLogic/Bots/Teammates` |
 +| The connection to the brain | `McpTeammateBrain` in this project |
 +| The storage of the memory | the schema `teammate`, see `TeammateRepository` in `src/Persistence/EntityFramework/Teammates` |
++| The page which shows, exports, imports and deletes it | `AiFriends` in `src/Web/AdminPanel/Pages`, `TeammateOperations` in `src/Web/AdminPanel.Operations/Teammates` |
 +
 +Only the all-in-one startup registers these services. In the distributed deployment, the teammates have no brain yet.
 +
@@ -19359,7 +19583,8 @@ index 0000000000000000000000000000000000000000..b43803353d2e82be2838ea3d4cb97c00
 +With `/adopt [name] [old friend]`, the teammate is an old friend of the player from now on. The game then calls a second tool
 +of the brain, `get_friend`, with the argument `name`. It returns what the player wrote about this friend as text, or an empty
 +text if there is nothing. The game stores the first 6000 characters in the profile and sends them with every question, as
-+`memory.background`. A brain without this tool works as well, but only for `/adopt [name]`.
++`memory.background`. A brain without this tool works as well, but only for `/adopt [name]`. When the brain doesn't know the
++friend, but the player already had this friend, the game keeps what it stored.
 +
 +An old friend is a person and not a character. All bots which were the same friend for the same account share one memory, no
 +matter which character the player used. The build and the outfit belong to each bot. A line in `memory.related` and
@@ -19371,3 +19596,1357 @@ index 0000000000000000000000000000000000000000..b43803353d2e82be2838ea3d4cb97c00
 +
 +New kinds of occasions and new properties can be added at any time, and a brain should ignore what it doesn't know. The
 +`version` only increases when an existing brain would stop working.
+diff --git a/src/Web/AdminPanel.Operations/Teammates/TeammateBackupFolder.cs b/src/Web/AdminPanel.Operations/Teammates/TeammateBackupFolder.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..7edc105179b0d232ea1afdab104f51f292d1124c
+--- /dev/null
++++ b/src/Web/AdminPanel.Operations/Teammates/TeammateBackupFolder.cs
+@@ -0,0 +1,28 @@
++// <copyright file="TeammateBackupFolder.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Web.AdminPanel.Operations.Teammates;
++
++using System.IO;
++using System.Threading;
++
++/// <summary>The folder in which a friend is saved before it's deleted.</summary>
++/// <param name="path">The path of the folder. It's created when it's needed.</param>
++public sealed class TeammateBackupFolder(string path)
++{
++    /// <summary>The name of the environment variable with the path of the folder.</summary>
++    public const string SettingName = "TEAMMATE_BACKUP_PATH";
++
++    /// <summary>Saves a file.</summary>
++    /// <param name="fileName">The name of the file.</param>
++    /// <param name="content">The content.</param>
++    /// <param name="cancellationToken">The cancellation token.</param>
++    /// <returns>The full path of the file.</returns>
++    public async ValueTask<string> SaveAsync(string fileName, string content, CancellationToken cancellationToken)
++    {
++        var filePath = Path.Combine(Directory.CreateDirectory(path).FullName, Path.GetFileName(fileName));
++        await File.WriteAllTextAsync(filePath, content, cancellationToken).ConfigureAwait(false);
++        return filePath;
++    }
++}
+diff --git a/src/Web/AdminPanel.Operations/Teammates/TeammateBrain.cs b/src/Web/AdminPanel.Operations/Teammates/TeammateBrain.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..75e9cc64f7139e6d807187315821f0541041d25b
+--- /dev/null
++++ b/src/Web/AdminPanel.Operations/Teammates/TeammateBrain.cs
+@@ -0,0 +1,10 @@
++// <copyright file="TeammateBrain.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Web.AdminPanel.Operations.Teammates;
++
++/// <summary>The program which thinks for the friends.</summary>
++/// <param name="Address">The address, without anything which could be a secret.</param>
++/// <param name="IsReachable">Whether it can be reached.</param>
++public sealed record TeammateBrain(string Address, bool IsReachable);
+diff --git a/src/Web/AdminPanel.Operations/Teammates/TeammateCharacters.cs b/src/Web/AdminPanel.Operations/Teammates/TeammateCharacters.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..a5b264401a54a8a6082c7b34386ff83971274dd1
+--- /dev/null
++++ b/src/Web/AdminPanel.Operations/Teammates/TeammateCharacters.cs
+@@ -0,0 +1,13 @@
++// <copyright file="TeammateCharacters.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Web.AdminPanel.Operations.Teammates;
++
++/// <summary>The characters which a friend and the player played together.</summary>
++/// <param name="ProfileId">The identifier of the profile.</param>
++/// <param name="TeammateName">The name of the bot.</param>
++/// <param name="FriendName">The name of the character of the player.</param>
++/// <param name="IsActive">Whether the bot currently is this friend.</param>
++/// <param name="LastAdoptedAt">The time (UTC) at which the player chose it the last time.</param>
++public sealed record TeammateCharacters(Guid ProfileId, string TeammateName, string FriendName, bool IsActive, DateTime LastAdoptedAt);
+diff --git a/src/Web/AdminPanel.Operations/Teammates/TeammateFile.cs b/src/Web/AdminPanel.Operations/Teammates/TeammateFile.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..0c9bb9ec10ab320365ae22810550bdffecacf4da
+--- /dev/null
++++ b/src/Web/AdminPanel.Operations/Teammates/TeammateFile.cs
+@@ -0,0 +1,160 @@
++// <copyright file="TeammateFile.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Web.AdminPanel.Operations.Teammates;
++
++using System.IO;
++using System.Text.Encodings.Web;
++using System.Text.Json;
++using System.Text.Json.Nodes;
++using System.Text.Json.Serialization;
++using MUnique.OpenMU.Persistence.Teammates;
++
++/// <summary>A friend with everything it remembers, as it's written into a file.</summary>
++/// <remarks>
++/// The file doesn't depend on the identifiers of one database: on another computer, the characters are found by their names.
++/// </remarks>
++internal sealed record TeammateFile
++{
++    /// <summary>Tells that a file contains a friend.</summary>
++    public const string FormatName = "openmu-ai-friend";
++
++    /// <summary>The current version of the format.</summary>
++    public const int CurrentVersion = 1;
++
++    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
++    {
++        WriteIndented = true,
++        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
++        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, false) },
++        RespectNullableAnnotations = true,
++        RespectRequiredConstructorParameters = true,
++    };
++
++    /// <summary>Gets the name of the format.</summary>
++    public required string Format { get; init; }
++
++    /// <summary>Gets the version of the format.</summary>
++    public required int Version { get; init; }
++
++    /// <summary>Gets the time (UTC) at which the file was written.</summary>
++    public DateTime ExportedAt { get; init; }
++
++    /// <summary>Gets the name of the old friend; empty, if it's just a bot.</summary>
++    public string OldFriendName { get; init; } = string.Empty;
++
++    /// <summary>Gets what the player wrote about the old friend.</summary>
++    public string Background { get; init; } = string.Empty;
++
++    /// <summary>Gets the characters with which the two met each other, the latest first.</summary>
++    public required IReadOnlyList<PlayedCharacters> Characters { get; init; }
++
++    /// <summary>Gets everything the friend remembers, the oldest first.</summary>
++    public required IReadOnlyList<Memory> Memories { get; init; }
++
++    /// <summary>Gets the name of the friend.</summary>
++    [JsonIgnore]
++    public string Name => this.OldFriendName.Length > 0 ? this.OldFriendName : this.Characters[0].TeammateName;
++
++    /// <summary>Gets the name of the file.</summary>
++    [JsonIgnore]
++    public string FileName => $"ai-friend-{string.Concat(this.Name.Split(Path.GetInvalidFileNameChars()))}-{this.ExportedAt.ToLocalTime():yyyyMMdd-HHmmss}.json";
++
++    /// <summary>Creates the content of a file.</summary>
++    /// <param name="profiles">The profiles of the friend, the latest first.</param>
++    /// <param name="memory">Everything the friend remembers.</param>
++    /// <param name="now">The current time (UTC).</param>
++    /// <returns>The file.</returns>
++    public static TeammateFile Create(IReadOnlyList<TeammateProfile> profiles, IEnumerable<TeammateMemoryEntry> memory, DateTime now)
++    {
++        var indexes = profiles.Index().ToDictionary(profile => profile.Item.Id, profile => profile.Index);
++        return new TeammateFile
++        {
++            Format = FormatName,
++            Version = CurrentVersion,
++            ExportedAt = now,
++            OldFriendName = profiles[0].OldFriendName,
++            Background = profiles[0].Background,
++            Characters = profiles.Select(profile => new PlayedCharacters(
++                profile.TeammateName,
++                profile.TeammateId,
++                profile.FriendName,
++                profile.AdoptedAt,
++                profile.LastAdoptedAt,
++                profile.IsActive,
++                ParseChoices(profile.Choices))).ToList(),
++            Memories = memory.Select(entry => new Memory(indexes[entry.ProfileId], entry.At, entry.Kind, entry.Text)).ToList(),
++        };
++    }
++
++    /// <summary>Reads the content of a file.</summary>
++    /// <param name="content">The content.</param>
++    /// <returns>The file, or the reason why it can't be read.</returns>
++    public static (TeammateFile? File, TeammateImportStatus Status) Read(string content)
++    {
++        try
++        {
++            // The rest of a newer file could look completely different.
++            if (JsonNode.Parse(content) is not JsonObject json || json["format"]?.GetValue<string>() != FormatName)
++            {
++                return (null, TeammateImportStatus.InvalidFile);
++            }
++
++            if (json["version"]?.GetValue<int>() > CurrentVersion)
++            {
++                return (null, TeammateImportStatus.NewerVersion);
++            }
++
++            var file = json.Deserialize<TeammateFile>(Json)!;
++            var isValid = file.Characters.Count > 0
++                          && file.Characters.All(characters => characters is { TeammateName.Length: > 0 })
++                          && file.Memories.All(memory => memory is not null && memory.Character >= 0 && memory.Character < file.Characters.Count && Enum.IsDefined(memory.Kind));
++            return isValid ? (file, TeammateImportStatus.Ok) : (null, TeammateImportStatus.InvalidFile);
++        }
++        catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException)
++        {
++            return (null, TeammateImportStatus.InvalidFile);
++        }
++    }
++
++    /// <summary>Gets the text of the file.</summary>
++    /// <returns>The text.</returns>
++    public string Write() => JsonSerializer.Serialize(this, Json);
++
++    private static JsonObject ParseChoices(string choices)
++    {
++        try
++        {
++            return JsonNode.Parse(choices) as JsonObject ?? [];
++        }
++        catch (JsonException)
++        {
++            return [];
++        }
++    }
++
++    /// <summary>The characters which the two played.</summary>
++    /// <param name="TeammateName">The name of the bot.</param>
++    /// <param name="TeammateId">The identifier of the bot, which only means something in the same database.</param>
++    /// <param name="FriendName">The name of the character of the player.</param>
++    /// <param name="AdoptedAt">The time (UTC) at which they became friends.</param>
++    /// <param name="LastAdoptedAt">The time (UTC) at which the player chose the bot the last time.</param>
++    /// <param name="IsActive">Whether the bot was this friend when the file was written.</param>
++    /// <param name="Choices">What the bot decided because of their talks.</param>
++    internal sealed record PlayedCharacters(
++        string TeammateName,
++        Guid TeammateId,
++        string FriendName,
++        DateTime AdoptedAt,
++        DateTime LastAdoptedAt,
++        bool IsActive,
++        JsonObject Choices);
++
++    /// <summary>Something the friend remembers.</summary>
++    /// <param name="Character">The index of the <see cref="Characters"/> which the two played at that time.</param>
++    /// <param name="At">The time (UTC).</param>
++    /// <param name="Kind">The kind.</param>
++    /// <param name="Text">The text.</param>
++    internal sealed record Memory(int Character, DateTime At, TeammateMemoryKind Kind, string Text);
++}
+diff --git a/src/Web/AdminPanel.Operations/Teammates/TeammateFriend.cs b/src/Web/AdminPanel.Operations/Teammates/TeammateFriend.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..ee4a8644f25931e0de274f453b8d439eac171278
+--- /dev/null
++++ b/src/Web/AdminPanel.Operations/Teammates/TeammateFriend.cs
+@@ -0,0 +1,30 @@
++// <copyright file="TeammateFriend.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Web.AdminPanel.Operations.Teammates;
++
++/// <summary>A friend of a player who talks with the help of a language model: an old friend, or just a bot.</summary>
++/// <param name="ProfileId">The identifier of the profile with which the player met this friend the last time. It stands for the friend.</param>
++/// <param name="Name">The name of the old friend, or of the bot.</param>
++/// <param name="IsOldFriend">Whether it's somebody whom the player knew before, so that it can be another bot each time.</param>
++/// <param name="LoginName">The login name of the player; <c>null</c>, if none of the characters exists anymore.</param>
++/// <param name="Background">What the player wrote about this friend.</param>
++/// <param name="FriendsSince">The time (UTC) at which they became friends.</param>
++/// <param name="LastTalkAt">The time (UTC) at which one of the two said something the last time; <c>null</c>, if they never talked.</param>
++/// <param name="MemoryCount">The number of things the friend remembers.</param>
++/// <param name="Characters">The characters with which the two met each other, the latest first.</param>
++public sealed record TeammateFriend(
++    Guid ProfileId,
++    string Name,
++    bool IsOldFriend,
++    string? LoginName,
++    string Background,
++    DateTime FriendsSince,
++    DateTime? LastTalkAt,
++    int MemoryCount,
++    IReadOnlyList<TeammateCharacters> Characters)
++{
++    /// <summary>Gets a value indicating whether the friend currently is a teammate of the player.</summary>
++    public bool IsActive => this.Characters.Any(characters => characters.IsActive);
++}
+diff --git a/src/Web/AdminPanel.Operations/Teammates/TeammateImportPreview.cs b/src/Web/AdminPanel.Operations/Teammates/TeammateImportPreview.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..89102bf1504c5ee11dc4093d756ef5a88928a942
+--- /dev/null
++++ b/src/Web/AdminPanel.Operations/Teammates/TeammateImportPreview.cs
+@@ -0,0 +1,20 @@
++// <copyright file="TeammateImportPreview.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Web.AdminPanel.Operations.Teammates;
++
++/// <summary>What is known about a file before the friend in it is imported.</summary>
++/// <param name="Status">Whether it can be imported.</param>
++/// <param name="Name">The name of the friend.</param>
++/// <param name="ExportedAt">The time (UTC) at which the file was written.</param>
++/// <param name="MemoryCount">The number of things the friend remembers.</param>
++/// <param name="Characters">The names of the bot and of the character of the player, as they were called then.</param>
++/// <param name="LoginName">The login name of the player with one of these characters; <c>null</c>, if there is none.</param>
++public sealed record TeammateImportPreview(
++    TeammateImportStatus Status,
++    string Name = "",
++    DateTime ExportedAt = default,
++    int MemoryCount = 0,
++    IReadOnlyList<(string TeammateName, string FriendName)>? Characters = null,
++    string? LoginName = null);
+diff --git a/src/Web/AdminPanel.Operations/Teammates/TeammateImportResult.cs b/src/Web/AdminPanel.Operations/Teammates/TeammateImportResult.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..b12a5124e6516cc2fa0438f2ee95a0f369cae250
+--- /dev/null
++++ b/src/Web/AdminPanel.Operations/Teammates/TeammateImportResult.cs
+@@ -0,0 +1,12 @@
++// <copyright file="TeammateImportResult.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Web.AdminPanel.Operations.Teammates;
++
++/// <summary>The result of an import.</summary>
++/// <param name="Status">Whether the friend was imported.</param>
++/// <param name="ProfileId">The identifier of the friend.</param>
++/// <param name="AddedCount">The number of things the friend remembers now, but didn't before.</param>
++/// <param name="KnownCount">The number of things in the file which the friend still remembered.</param>
++public sealed record TeammateImportResult(TeammateImportStatus Status, Guid ProfileId = default, int AddedCount = 0, int KnownCount = 0);
+diff --git a/src/Web/AdminPanel.Operations/Teammates/TeammateImportStatus.cs b/src/Web/AdminPanel.Operations/Teammates/TeammateImportStatus.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..1e822af8cbb98a20a5fb7b23619736d337dcf99f
+--- /dev/null
++++ b/src/Web/AdminPanel.Operations/Teammates/TeammateImportStatus.cs
+@@ -0,0 +1,21 @@
++// <copyright file="TeammateImportStatus.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Web.AdminPanel.Operations.Teammates;
++
++/// <summary>Tells whether a friend can be imported.</summary>
++public enum TeammateImportStatus
++{
++    /// <summary>It can be imported, or was imported.</summary>
++    Ok,
++
++    /// <summary>The file doesn't contain a friend, or it's damaged.</summary>
++    InvalidFile,
++
++    /// <summary>The file was written by a newer version of the server.</summary>
++    NewerVersion,
++
++    /// <summary>There is no such account of a player.</summary>
++    UnknownAccount,
++}
+diff --git a/src/Web/AdminPanel.Operations/Teammates/TeammateMemoryPage.cs b/src/Web/AdminPanel.Operations/Teammates/TeammateMemoryPage.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..4d1dd37183323ee11194f3abe9ac5f21e42a4320
+--- /dev/null
++++ b/src/Web/AdminPanel.Operations/Teammates/TeammateMemoryPage.cs
+@@ -0,0 +1,12 @@
++// <copyright file="TeammateMemoryPage.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Web.AdminPanel.Operations.Teammates;
++
++using MUnique.OpenMU.Persistence.Teammates;
++
++/// <summary>A part of what a friend remembers.</summary>
++/// <param name="Entries">The entries, the latest first.</param>
++/// <param name="Total">The number of all entries which match the filter.</param>
++public sealed record TeammateMemoryPage(IReadOnlyList<TeammateMemoryEntry> Entries, int Total);
+diff --git a/src/Web/AdminPanel.Operations/Teammates/TeammateOperations.cs b/src/Web/AdminPanel.Operations/Teammates/TeammateOperations.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..03ca19e1ac9cb8112c90216f9fa11a0c7751de9e
+--- /dev/null
++++ b/src/Web/AdminPanel.Operations/Teammates/TeammateOperations.cs
+@@ -0,0 +1,383 @@
++// <copyright file="TeammateOperations.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Web.AdminPanel.Operations.Teammates;
++
++using System.Threading;
++using Microsoft.Extensions.Logging;
++using MUnique.OpenMU.DataModel.Configuration;
++using MUnique.OpenMU.GameLogic;
++using MUnique.OpenMU.GameLogic.Bots.Teammates;
++using MUnique.OpenMU.Interfaces;
++using MUnique.OpenMU.Persistence;
++using MUnique.OpenMU.Persistence.AdminAuth;
++using MUnique.OpenMU.Persistence.Teammates;
++
++/// <summary>Shows and manages the friends who talk with the help of a language model, and what they remember.</summary>
++/// <param name="repository">The repository of the friends and their memory.</param>
++/// <param name="persistence">The persistence provider.</param>
++/// <param name="configurations">The configuration source.</param>
++/// <param name="servers">The server registry.</param>
++/// <param name="backups">The folder in which a friend is saved before it's deleted.</param>
++/// <param name="executor">The audit executor.</param>
++/// <param name="time">The clock.</param>
++/// <param name="logger">The logger.</param>
++/// <remarks>
++/// The running game servers keep the friends in memory, so they are told about each change.
++/// </remarks>
++public sealed class TeammateOperations(
++    ITeammateRepository repository,
++    IPersistenceContextProvider persistence,
++    IDataSource<GameConfiguration> configurations,
++    IServerProvider servers,
++    TeammateBackupFolder backups,
++    AdminOperationExecutor executor,
++    TimeProvider time,
++    ILogger<TeammateOperations> logger)
++{
++    private const string PrivateReason = "What the player and the friend said to each other is private, so it's kept to a person in the admin panel.";
++
++    private IEnumerable<AiTeammatePlugIn> PlugIns => servers.Servers
++        .OfType<IGameServerContextProvider>()
++        .Select(server => server.Context.FeaturePlugIns.GetPlugIn<AiTeammatePlugIn>())
++        .OfType<AiTeammatePlugIn>();
++
++    /// <summary>Gets all friends.</summary>
++    /// <param name="cancellationToken">The cancellation token.</param>
++    /// <returns>The friends; first the current teammates, then the ones who talked last.</returns>
++    [AdminOperation(AdminRole.Administrator)]
++    [NotExposedToAgents(PrivateReason)]
++    public async ValueTask<IReadOnlyList<TeammateFriend>> GetFriendsAsync(CancellationToken cancellationToken)
++    {
++        await executor.RequireAsync(AdminRoles.Administrator, cancellationToken).ConfigureAwait(false);
++        var profiles = await repository.GetProfilesAsync(cancellationToken).ConfigureAwait(false);
++        var summaries = (await repository.GetMemorySummariesAsync(cancellationToken).ConfigureAwait(false)).ToDictionary(summary => summary.ProfileId);
++        using var context = await this.CreateContextAsync(cancellationToken).ConfigureAwait(false);
++        var loginNames = (await context.FindAccountCharactersAsync(profiles.Select(profile => profile.FriendName).Distinct().ToList(), false, cancellationToken).ConfigureAwait(false))
++            .GroupBy(character => character.AccountId)
++            .ToDictionary(account => account.Key, account => account.First().LoginName);
++        return profiles
++            .GroupBy(profile => profile.GetPersonKey())
++            .Select(person => CreateFriend(OrderByLatest(person)))
++            .OrderByDescending(friend => friend.IsActive)
++            .ThenByDescending(friend => friend.LastTalkAt)
++            .ToList();
++
++        TeammateFriend CreateFriend(IReadOnlyList<TeammateProfile> person)
++        {
++            var memories = person.Select(profile => summaries.GetValueOrDefault(profile.Id)).OfType<TeammateMemorySummary>().ToList();
++            var latest = person[0];
++            return new TeammateFriend(
++                latest.Id,
++                GetName(latest),
++                latest.OldFriendName.Length > 0,
++                loginNames.GetValueOrDefault(latest.FriendAccountId),
++                latest.Background,
++                person.Min(profile => profile.AdoptedAt),
++                memories.Max(memory => memory.LastTalkAt),
++                memories.Sum(memory => memory.Count),
++                person.Select(profile => new TeammateCharacters(profile.Id, profile.TeammateName, profile.FriendName, profile.IsActive, profile.LastAdoptedAt)).ToList());
++        }
++    }
++
++    /// <summary>Gets a part of what a friend remembers.</summary>
++    /// <param name="profileId">The identifier of the friend, or of any of its characters.</param>
++    /// <param name="kind">The kind of entries; <c>null</c> gets all of them.</param>
++    /// <param name="text">A text which the entries must contain, no matter in which case.</param>
++    /// <param name="offset">The number of matching entries to skip.</param>
++    /// <param name="limit">The maximum number of entries.</param>
++    /// <param name="cancellationToken">The cancellation token.</param>
++    /// <returns>The entries, the latest first.</returns>
++    [AdminOperation(AdminRole.Administrator)]
++    [NotExposedToAgents(PrivateReason)]
++    public async ValueTask<TeammateMemoryPage> GetMemoryAsync(Guid profileId, TeammateMemoryKind? kind, string text, int offset, int limit, CancellationToken cancellationToken)
++    {
++        await executor.RequireAsync(AdminRoles.Administrator, cancellationToken).ConfigureAwait(false);
++        AdminReadResult.ValidatePage(offset, limit);
++        var person = await this.GetPersonAsync(profileId, cancellationToken).ConfigureAwait(false);
++        var entries = (await this.GetMemoryAsync(person, cancellationToken).ConfigureAwait(false))
++            .Where(entry => (kind is null || entry.Kind == kind) && entry.Text.Contains(text.Trim(), StringComparison.CurrentCultureIgnoreCase))
++            .Reverse()
++            .ToList();
++        return new TeammateMemoryPage(entries.Skip(offset).Take(limit).ToList(), entries.Count);
++    }
++
++    /// <summary>Checks if the program which thinks for the friends can be reached.</summary>
++    /// <param name="cancellationToken">The cancellation token.</param>
++    /// <returns>The state; <c>null</c>, if the plugin isn't active, or its game server runs in another process.</returns>
++    [AdminOperation(AdminRole.Administrator)]
++    [NotExposedToAgents(PrivateReason)]
++    public async ValueTask<TeammateBrain?> GetBrainAsync(CancellationToken cancellationToken)
++    {
++        await executor.RequireAsync(AdminRoles.Administrator, cancellationToken).ConfigureAwait(false);
++        if (this.PlugIns.FirstOrDefault() is not { } plugIn)
++        {
++            return null;
++        }
++
++        var address = Uri.TryCreate(plugIn.CurrentConfiguration.BrainAddress, UriKind.Absolute, out var uri)
++            ? uri.GetComponents(UriComponents.SchemeAndServer | UriComponents.Path, UriFormat.UriEscaped)
++            : string.Empty;
++        return new TeammateBrain(address, await plugIn.CheckBrainAsync(logger).ConfigureAwait(false));
++    }
++
++    /// <summary>Makes the friend forget one thing.</summary>
++    /// <param name="profileId">The identifier of the friend, or of any of its characters.</param>
++    /// <param name="entryId">The identifier of the entry.</param>
++    /// <param name="cancellationToken">The cancellation token.</param>
++    /// <returns><c>true</c>, if the friend remembered it.</returns>
++    [AdminOperation(AdminRole.Administrator, ReadOnly = false)]
++    [NotExposedToAgents(PrivateReason)]
++    public ValueTask<bool> DeleteMemoryAsync(Guid profileId, long entryId, CancellationToken cancellationToken)
++        => executor.ExecuteAsync(
++            AdminRoles.Administrator,
++            "teammate_delete_memory",
++            new { profileId, entryId },
++            async _ =>
++            {
++                var person = await this.GetPersonAsync(profileId, cancellationToken).ConfigureAwait(false);
++                if ((await this.GetMemoryAsync(person, cancellationToken).ConfigureAwait(false)).All(entry => entry.Id != entryId))
++                {
++                    return false;
++                }
++
++                var isDeleted = await repository.DeleteMemoryAsync(entryId, cancellationToken).ConfigureAwait(false);
++                await this.ReloadAsync().ConfigureAwait(false);
++                return isDeleted;
++            },
++            cancellationToken);
++
++    /// <summary>Makes a bot an ordinary one again. The friend keeps its memory.</summary>
++    /// <param name="profileId">The identifier of the characters.</param>
++    /// <param name="cancellationToken">The cancellation token.</param>
++    /// <returns><c>true</c>, if the bot was this friend.</returns>
++    [AdminOperation(AdminRole.Administrator, ReadOnly = false)]
++    [NotExposedToAgents(PrivateReason)]
++    public ValueTask<bool> UnbindAsync(Guid profileId, CancellationToken cancellationToken)
++        => executor.ExecuteAsync(
++            AdminRoles.Administrator,
++            "teammate_unbind",
++            new { profileId },
++            async _ =>
++            {
++                var profile = (await repository.GetProfilesAsync(cancellationToken).ConfigureAwait(false)).FirstOrDefault(profile => profile.Id == profileId);
++                if (profile is not { IsActive: true })
++                {
++                    return false;
++                }
++
++                profile.IsActive = false;
++                await repository.SaveProfileAsync(profile, cancellationToken).ConfigureAwait(false);
++                await this.ReloadAsync().ConfigureAwait(false);
++                return true;
++            },
++            cancellationToken);
++
++    /// <summary>Deletes a friend with everything it remembers. Before, it's saved in a file.</summary>
++    /// <param name="profileId">The identifier of the friend, or of any of its characters.</param>
++    /// <param name="cancellationToken">The cancellation token.</param>
++    /// <returns>The path of the file, which can be imported again.</returns>
++    [AdminOperation(AdminRole.Administrator, ReadOnly = false)]
++    [NotExposedToAgents(PrivateReason)]
++    public async ValueTask<string> DeleteAsync(Guid profileId, CancellationToken cancellationToken)
++    {
++        var path = string.Empty;
++        await executor.ExecuteAsync(
++            AdminRoles.Administrator,
++            "teammate_delete",
++            new { profileId },
++            async _ =>
++            {
++                var person = await this.GetPersonAsync(profileId, cancellationToken).ConfigureAwait(false);
++                var file = await this.CreateFileAsync(person, cancellationToken).ConfigureAwait(false);
++                path = await backups.SaveAsync(file.FileName, file.Write(), cancellationToken).ConfigureAwait(false);
++                await repository.DeleteProfilesAsync(person.Select(profile => profile.Id).ToList(), cancellationToken).ConfigureAwait(false);
++                await this.ReloadAsync().ConfigureAwait(false);
++                return new { characters = person.Count, memories = file.Memories.Count };
++            },
++            cancellationToken).ConfigureAwait(false);
++        return path;
++    }
++
++    /// <summary>Gets a friend with everything it remembers as the content of a file.</summary>
++    /// <param name="profileId">The identifier of the friend, or of any of its characters.</param>
++    /// <param name="cancellationToken">The cancellation token.</param>
++    /// <returns>The name and the content of the file.</returns>
++    [AdminOperation(AdminRole.Administrator)]
++    [NotExposedToAgents(PrivateReason)]
++    public async ValueTask<(string FileName, string Content)> ExportAsync(Guid profileId, CancellationToken cancellationToken)
++    {
++        await executor.RequireAsync(AdminRoles.Administrator, cancellationToken).ConfigureAwait(false);
++        var file = await this.CreateFileAsync(await this.GetPersonAsync(profileId, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
++        return (file.FileName, file.Write());
++    }
++
++    /// <summary>Looks into a file, without importing it.</summary>
++    /// <param name="content">The content of the file.</param>
++    /// <param name="cancellationToken">The cancellation token.</param>
++    /// <returns>What is in the file, and which player it probably belongs to.</returns>
++    [AdminOperation(AdminRole.Administrator)]
++    [NotExposedToAgents(PrivateReason)]
++    public async ValueTask<TeammateImportPreview> PreviewImportAsync(string content, CancellationToken cancellationToken)
++    {
++        await executor.RequireAsync(AdminRoles.Administrator, cancellationToken).ConfigureAwait(false);
++        var (file, status) = TeammateFile.Read(content);
++        if (file is null)
++        {
++            return new TeammateImportPreview(status);
++        }
++
++        using var context = await this.CreateContextAsync(cancellationToken).ConfigureAwait(false);
++        var friendNames = file.Characters.Select(characters => characters.FriendName).ToList();
++        var loginName = (await context.FindAccountCharactersAsync(friendNames, false, cancellationToken).ConfigureAwait(false))
++            .Where(character => friendNames.Contains(character.CharacterName!))
++            .GroupBy(character => character.LoginName)
++            .MaxBy(account => account.Count())?.Key;
++        return new TeammateImportPreview(
++            status,
++            file.Name,
++            file.ExportedAt,
++            file.Memories.Count,
++            file.Characters.Select(characters => (characters.TeammateName, characters.FriendName)).ToList(),
++            loginName);
++    }
++
++    /// <summary>
++    /// Imports a friend. If the player still has this friend, it only gets what it doesn't remember anymore.
++    /// </summary>
++    /// <param name="content">The content of the file.</param>
++    /// <param name="loginName">The login name of the player whose friend it is.</param>
++    /// <param name="cancellationToken">The cancellation token.</param>
++    /// <returns>The result.</returns>
++    [AdminOperation(AdminRole.Administrator, ReadOnly = false)]
++    [NotExposedToAgents(PrivateReason)]
++    public ValueTask<TeammateImportResult> ImportAsync(string content, string loginName, CancellationToken cancellationToken)
++    {
++        var (file, status) = TeammateFile.Read(content);
++        return file is null
++            ? ValueTask.FromResult(new TeammateImportResult(status))
++            : executor.ExecuteAsync(
++                AdminRoles.Administrator,
++                "teammate_import",
++                new { loginName, file.ExportedAt, characters = file.Characters.Count, memories = file.Memories.Count },
++                _ => this.ImportAsync(file, loginName, cancellationToken),
++                cancellationToken,
++                result => result.Status == TeammateImportStatus.Ok);
++    }
++
++    private static IReadOnlyList<TeammateProfile> OrderByLatest(IEnumerable<TeammateProfile> person)
++        => person.OrderByDescending(profile => profile.IsActive).ThenByDescending(profile => profile.LastAdoptedAt).ToList();
++
++    private static string GetName(TeammateProfile profile) => profile.OldFriendName.Length > 0 ? profile.OldFriendName : profile.TeammateName;
++
++    private static DateTime ToUtc(DateTime time) => time.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(time, DateTimeKind.Utc) : time.ToUniversalTime();
++
++    /// <summary>
++    /// Removes the only character which can't be stored.
++    /// </summary>
++    private static string ToText(string text) => text.Replace("\0", string.Empty, StringComparison.Ordinal);
++
++    private static async ValueTask<Guid?> FindBotAsync(IPlayerContext context, string name, CancellationToken cancellationToken)
++        => await context.GetAccountByCharacterNameAsync(name, cancellationToken).ConfigureAwait(false) is { IsBot: true } account
++            ? account.Characters.FirstOrDefault(character => character.Name == name)?.GetId()
++            : null;
++
++    private async ValueTask<TeammateImportResult> ImportAsync(TeammateFile file, string loginName, CancellationToken cancellationToken)
++    {
++        using var context = await this.CreateContextAsync(cancellationToken).ConfigureAwait(false);
++        var account = (await context.FindAccountCharactersAsync([loginName.Trim()], true, cancellationToken).ConfigureAwait(false))
++            .GroupBy(character => character.AccountId)
++            .MaxBy(characters => characters.First().LoginName == loginName.Trim());
++        if (account is null)
++        {
++            return new TeammateImportResult(TeammateImportStatus.UnknownAccount);
++        }
++
++        var played = new List<(TeammateFile.PlayedCharacters File, Guid? TeammateId, Guid? FriendId)>();
++        foreach (var characters in file.Characters)
++        {
++            played.Add((
++                characters,
++                await FindBotAsync(context, characters.TeammateName, cancellationToken).ConfigureAwait(false),
++                account.FirstOrDefault(character => character.CharacterName == characters.FriendName)?.CharacterId));
++        }
++
++        // A bot which isn't here couldn't be asked to come back. As an old friend, it can be another bot.
++        var isOldFriend = file.OldFriendName.Length > 0 || played.Count > 1 || played[0].TeammateId is null || played[0].FriendId is null;
++        var oldFriendName = isOldFriend ? ToText(file.Name) : string.Empty;
++        var stored = await repository.GetProfilesAsync(cancellationToken).ConfigureAwait(false);
++        var known = OrderByLatest(stored.Where(profile => (profile.FriendAccountId == account.Key || profile.FriendAccountId == Guid.Empty)
++                                                          && string.Equals(profile.OldFriendName, oldFriendName, StringComparison.OrdinalIgnoreCase)));
++        var background = isOldFriend && known.FirstOrDefault(profile => profile.Background.Length > 0) is { } described ? described.Background : ToText(file.Background);
++        var added = new List<TeammateProfile>();
++        var profiles = new List<TeammateProfile>();
++        foreach (var (characters, teammateId, friendId) in played)
++        {
++            var profile = known.Concat(added).FirstOrDefault(profile =>
++                (teammateId is null ? profile.TeammateName == characters.TeammateName : profile.TeammateId == teammateId)
++                && (friendId is null ? profile.FriendName == characters.FriendName : profile.FriendId == friendId));
++            if (profile is null)
++            {
++                profile = new TeammateProfile
++                {
++                    TeammateId = teammateId ?? Guid.NewGuid(),
++                    TeammateName = ToText(characters.TeammateName),
++                    FriendId = friendId ?? Guid.NewGuid(),
++                    FriendName = ToText(characters.FriendName),
++                    FriendAccountId = account.Key,
++                    AdoptedAt = ToUtc(characters.AdoptedAt),
++                    LastAdoptedAt = ToUtc(characters.LastAdoptedAt),
++                    IsActive = characters.IsActive
++                               && teammateId is not null
++                               && friendId is not null
++                               && !stored.Concat(added).Any(other => other.IsActive && other.FriendId == friendId),
++                    OldFriendName = oldFriendName,
++                    Background = background,
++
++                    // Another character with the same name can have another class, so that the decisions don't fit.
++                    Choices = teammateId == characters.TeammateId ? characters.Choices.ToJsonString() : "{}",
++                };
++                added.Add(profile);
++            }
++
++            profiles.Add(profile);
++        }
++
++        var remembered = (await this.GetMemoryAsync(isOldFriend ? known : profiles.Except(added), cancellationToken).ConfigureAwait(false))
++            .Select(entry => (entry.At, entry.Kind, entry.Text))
++            .ToHashSet();
++        var memories = file.Memories
++            .Select(memory => new TeammateMemoryEntry { ProfileId = profiles[memory.Character].Id, At = ToUtc(memory.At), Kind = memory.Kind, Text = ToText(memory.Text) })
++            .Where(entry => remembered.Add((entry.At, entry.Kind, entry.Text)))
++            .ToList();
++        await repository.AddAsync(added, memories, cancellationToken).ConfigureAwait(false);
++        await this.ReloadAsync().ConfigureAwait(false);
++        return new TeammateImportResult(TeammateImportStatus.Ok, profiles[0].Id, memories.Count, file.Memories.Count - memories.Count);
++    }
++
++    private async ValueTask<IPlayerContext> CreateContextAsync(CancellationToken cancellationToken)
++        => persistence.CreateNewPlayerContext(await configurations.GetOwnerAsync(cancellationToken: cancellationToken).ConfigureAwait(false));
++
++    private async ValueTask<IReadOnlyList<TeammateProfile>> GetPersonAsync(Guid profileId, CancellationToken cancellationToken)
++    {
++        var profiles = await repository.GetProfilesAsync(cancellationToken).ConfigureAwait(false);
++        var key = profiles.FirstOrDefault(profile => profile.Id == profileId)?.GetPersonKey()
++            ?? throw new AdminResourceNotFoundException("This friend doesn't exist anymore.", nameof(profileId));
++        return OrderByLatest(profiles.Where(profile => profile.GetPersonKey() == key));
++    }
++
++    private ValueTask<IReadOnlyList<TeammateMemoryEntry>> GetMemoryAsync(IEnumerable<TeammateProfile> person, CancellationToken cancellationToken)
++        => repository.GetMemoryAsync(person.Select(profile => profile.Id).ToList(), cancellationToken);
++
++    private async ValueTask<TeammateFile> CreateFileAsync(IReadOnlyList<TeammateProfile> person, CancellationToken cancellationToken)
++        => TeammateFile.Create(person, await this.GetMemoryAsync(person, cancellationToken).ConfigureAwait(false), time.GetUtcNow().UtcDateTime);
++
++    private async ValueTask ReloadAsync()
++    {
++        foreach (var plugIn in this.PlugIns)
++        {
++            await plugIn.ReloadAsync().ConfigureAwait(false);
++        }
++    }
++}
+diff --git a/src/Web/AdminPanel/Pages/AiFriend.razor b/src/Web/AdminPanel/Pages/AiFriend.razor
+new file mode 100644
+index 0000000000000000000000000000000000000000..25ce257fd0184d8245baae0ecea4268732bf73f9
+--- /dev/null
++++ b/src/Web/AdminPanel/Pages/AiFriend.razor
+@@ -0,0 +1,117 @@
++@page "/ai-friend/{ProfileId:guid}"
++@attribute [Authorize(Policy = AdminPolicies.Administrator)]
++
++@using System.Globalization
++@using MUnique.OpenMU.Persistence.Teammates
++@using Resources = MUnique.OpenMU.Web.AdminPanel.Properties.Resources
++
++@if (this._friend is { } friend)
++{
++    <PageTitle>OpenMU: @friend.Name</PageTitle>
++    <Breadcrumb IsFirstFromRoot="false" Caption="@friend.Name" />
++    <div class="d-flex flex-row align-items-center gap-3">
++        <NavLink href="ai-friends" class="btn btn-secondary">&lt; @Resources.Back</NavLink>
++        <h1 class="mb-0">@friend.Name</h1>
++    </div>
++    <hr />
++
++    <dl class="row">
++        <dt class="col-sm-2">@Resources.Account</dt>
++        <dd class="col-sm-10">@(friend.LoginName ?? "–")</dd>
++        <dt class="col-sm-2">@Resources.AiFriendSince</dt>
++        <dd class="col-sm-10">@friend.FriendsSince.ToLocalTime().ToString("d", CultureInfo.CurrentCulture)</dd>
++        @if (friend.Background.Length > 0)
++        {
++            <dt class="col-sm-2">@Resources.AiFriendBackground</dt>
++            <dd class="col-sm-10">
++                <div class="text-break" style="white-space: pre-line">@friend.Background</div>
++                <div class="form-text">@Resources.AiFriendBackgroundHint</div>
++            </dd>
++        }
++    </dl>
++
++    <div class="table-responsive">
++        <table id="characters" class="table table-striped table-sm align-middle">
++            <thead>
++            <tr>
++                <th>@Resources.AiFriendBot</th>
++                <th>@Resources.AiFriendPlayerCharacter</th>
++                <th>@Resources.Status</th>
++                <th>@Resources.Actions</th>
++            </tr>
++            </thead>
++            <tbody>
++            @foreach (var characters in friend.Characters)
++            {
++                <tr>
++                    <td>@characters.TeammateName</td>
++                    <td>@characters.FriendName</td>
++                    <td><span class="badge @(characters.IsActive ? "text-bg-success" : "text-bg-secondary")">@(characters.IsActive ? Resources.AiFriendActive : Resources.AiFriendInactive)</span></td>
++                    <td>
++                        @if (characters.IsActive)
++                        {
++                            <button type="button" class="btn btn-sm btn-warning" disabled="@this._isWorking" @onclick="@(() => this.UnbindAsync(characters))">@Resources.AiFriendUnbind</button>
++                        }
++                    </td>
++                </tr>
++            }
++            </tbody>
++        </table>
++    </div>
++    @if (!friend.IsActive)
++    {
++        <p id="call-back" class="text-muted">@string.Format(Resources.AiFriendCallBack, this.CallBackCommand)</p>
++    }
++
++    <h2 class="h4 mt-4">@Resources.AiFriendMemory (@friend.MemoryCount.ToString("N0", CultureInfo.CurrentCulture))</h2>
++    <div class="row g-2 mb-2">
++        <div class="col-sm-4 col-lg-3">
++            <select id="kind" class="form-select" aria-label="@Resources.AiFriendMemory" @bind:get="this._kind" @bind:set="@this.OnKindChangedAsync">
++                <option value="">@Resources.All</option>
++                @foreach (var kind in Enum.GetValues<TeammateMemoryKind>())
++                {
++                    <option value="@kind">@GetCaption(kind)</option>
++                }
++            </select>
++        </div>
++        <div class="col-sm-8 col-lg-5">
++            <SearchInput Id="search" Value="@this._text" ValueChanged="@this.OnTextChangedAsync" />
++        </div>
++    </div>
++    <Pager CurrentPage="@((this._offset / PageSize) + 1)" TotalPages="@this.TotalPages" Disabled="@this._isWorking" PageChanged="@this.GoToPageAsync" />
++    <div class="table-responsive">
++        <table id="memory" class="table table-striped table-sm align-middle">
++            <tbody>
++            @foreach (var entry in this._memory.Entries)
++            {
++                <tr @key="entry.Id">
++                    <td class="text-nowrap text-muted">@entry.At.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)</td>
++                    <td class="text-nowrap"><span class="badge @GetBadge(entry.Kind)">@GetCaption(entry.Kind)</span></td>
++                    <td class="w-100 text-break">@entry.Text</td>
++                    <td><button type="button" class="btn btn-sm btn-danger text-nowrap" disabled="@this._isWorking" @onclick="@(() => this.DeleteAsync(entry))">@Resources.Delete</button></td>
++                </tr>
++            }
++            @if (this._memory.Entries.Count == 0)
++            {
++                <tr>
++                    <td class="text-muted">@Resources.AiFriendMemoryNone</td>
++                </tr>
++            }
++            </tbody>
++        </table>
++    </div>
++}
++else
++{
++    <PageTitle>OpenMU: @Resources.AiFriends</PageTitle>
++    @if (this._isLoaded)
++    {
++        <Breadcrumb IsFirstFromRoot="false" Caption="@Resources.AiFriend" />
++        <div class="alert alert-warning" role="alert">@Resources.AiFriendNotFound</div>
++        <NavLink href="ai-friends" class="btn btn-secondary">&lt; @Resources.Back</NavLink>
++    }
++    else
++    {
++        <p>@Resources.Loading</p>
++    }
++}
+diff --git a/src/Web/AdminPanel/Pages/AiFriend.razor.cs b/src/Web/AdminPanel/Pages/AiFriend.razor.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..c12df16bab505712b658f162eb61a48a19908a9e
+--- /dev/null
++++ b/src/Web/AdminPanel/Pages/AiFriend.razor.cs
+@@ -0,0 +1,168 @@
++// <copyright file="AiFriend.razor.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Web.AdminPanel.Pages;
++
++using Microsoft.AspNetCore.Components;
++using Microsoft.Extensions.Logging;
++using MUnique.OpenMU.Persistence.Teammates;
++using MUnique.OpenMU.Web.AdminPanel.Operations;
++using MUnique.OpenMU.Web.AdminPanel.Operations.Teammates;
++using MUnique.OpenMU.Web.AdminPanel.Properties;
++using MUnique.OpenMU.Web.Shared;
++using MUnique.OpenMU.Web.Shared.Components.Modal;
++using MUnique.OpenMU.Web.Shared.Components.Toast;
++
++/// <summary>
++/// The page which shows one friend who talks with the help of a language model: the characters, and everything it remembers.
++/// </summary>
++public partial class AiFriend : ComponentBase
++{
++    private const int PageSize = 50;
++
++    private TeammateFriend? _friend;
++    private TeammateMemoryPage _memory = new([], 0);
++    private TeammateMemoryKind? _kind;
++    private string _text = string.Empty;
++    private int _offset;
++    private bool _isLoaded;
++    private bool _isWorking;
++
++    /// <summary>
++    /// Gets or sets the identifier of the friend, or of any of its characters.
++    /// </summary>
++    [Parameter]
++    public Guid ProfileId { get; set; }
++
++    [Inject]
++    private TeammateOperations Operations { get; set; } = null!;
++
++    [Inject]
++    private IModalService ModalService { get; set; } = null!;
++
++    [Inject]
++    private IToastService ToastService { get; set; } = null!;
++
++    [Inject]
++    private ILogger<AiFriend> Logger { get; set; } = null!;
++
++    private int TotalPages => Math.Max(1, (this._memory.Total + PageSize - 1) / PageSize);
++
++    private string CallBackCommand => this._friend is { IsOldFriend: false } bot
++        ? $"/adopt {bot.Name}"
++        : $"/adopt {Resources.AiFriendBotPlaceholder} {this._friend?.Name}";
++
++    /// <inheritdoc />
++    protected override async Task OnAfterRenderAsync(bool firstRender)
++    {
++        // Operations need an interactive circuit, so nothing can be loaded while the page is prerendered.
++        if (firstRender)
++        {
++            await this.RunAsync(this.LoadAsync).ConfigureAwait(true);
++        }
++    }
++
++    private static string GetCaption(TeammateMemoryKind kind) => kind switch
++    {
++        TeammateMemoryKind.FriendSaid => Resources.AiFriendMemoryFriendSaid,
++        TeammateMemoryKind.TeammateSaid => Resources.AiFriendMemoryTeammateSaid,
++        TeammateMemoryKind.Event => Resources.AiFriendMemoryEvent,
++        _ => Resources.AiFriendMemoryNote,
++    };
++
++    private static string GetBadge(TeammateMemoryKind kind) => kind switch
++    {
++        TeammateMemoryKind.FriendSaid => "text-bg-primary",
++        TeammateMemoryKind.TeammateSaid => "text-bg-success",
++        TeammateMemoryKind.Event => "text-bg-secondary",
++        _ => "text-bg-info",
++    };
++
++    private async ValueTask LoadAsync()
++    {
++        this._friend = (await this.Operations.GetFriendsAsync(default).ConfigureAwait(true))
++            .FirstOrDefault(friend => friend.Characters.Any(characters => characters.ProfileId == this.ProfileId));
++        if (this._friend is not null)
++        {
++            await this.LoadMemoryAsync().ConfigureAwait(true);
++        }
++    }
++
++    private async ValueTask LoadMemoryAsync()
++    {
++        this._memory = await this.Operations.GetMemoryAsync(this.ProfileId, this._kind, this._text, this._offset, PageSize, default).ConfigureAwait(true);
++        if (this._memory.Entries.Count == 0 && this._offset > 0)
++        {
++            // The last entry of the last page was deleted.
++            this._offset -= PageSize;
++            await this.LoadMemoryAsync().ConfigureAwait(true);
++        }
++    }
++
++    private Task OnKindChangedAsync(TeammateMemoryKind? kind)
++    {
++        this._kind = kind;
++        this._offset = 0;
++        return this.RunAsync(this.LoadMemoryAsync);
++    }
++
++    private Task OnTextChangedAsync(string text)
++    {
++        this._text = text;
++        this._offset = 0;
++        return this.RunAsync(this.LoadMemoryAsync);
++    }
++
++    private Task GoToPageAsync(int page)
++    {
++        this._offset = (page - 1) * PageSize;
++        return this.RunAsync(this.LoadMemoryAsync);
++    }
++
++    private async Task UnbindAsync(TeammateCharacters characters)
++    {
++        if (await this.ModalService.ShowQuestionAsync(Resources.AiFriendUnbind, string.Format(Resources.AiFriendUnbindQuestion, characters.TeammateName)).ConfigureAwait(true))
++        {
++            await this.RunAsync(async () =>
++            {
++                await this.Operations.UnbindAsync(characters.ProfileId, default).ConfigureAwait(true);
++                this.ToastService.ShowSuccess(string.Format(Resources.AiFriendUnbound, characters.TeammateName));
++                await this.LoadAsync().ConfigureAwait(true);
++            }).ConfigureAwait(true);
++        }
++    }
++
++    private async Task DeleteAsync(TeammateMemoryEntry entry)
++    {
++        if (await this.ModalService.ShowQuestionAsync(Resources.Delete, string.Format(Resources.AiFriendDeleteMemoryQuestion, this._friend?.Name, entry.Text)).ConfigureAwait(true))
++        {
++            await this.RunAsync(async () =>
++            {
++                await this.Operations.DeleteMemoryAsync(this.ProfileId, entry.Id, default).ConfigureAwait(true);
++                await this.LoadAsync().ConfigureAwait(true);
++            }).ConfigureAwait(true);
++        }
++    }
++
++    private async Task RunAsync(Func<ValueTask> action)
++    {
++        this._isWorking = true;
++        this.StateHasChanged();
++        try
++        {
++            await action().ConfigureAwait(true);
++        }
++        catch (Exception ex)
++        {
++            this.Logger.LogError(ex, "Error managing the AI friend {ProfileId}.", this.ProfileId);
++            this.ToastService.ShowError(ex is AdminOperationException ? ex.Message : string.Format(Resources.UnexpectedErrorOccurred, ex.Message));
++        }
++        finally
++        {
++            this._isLoaded = true;
++            this._isWorking = false;
++            this.StateHasChanged();
++        }
++    }
++}
+diff --git a/src/Web/AdminPanel/Pages/AiFriends.razor b/src/Web/AdminPanel/Pages/AiFriends.razor
+new file mode 100644
+index 0000000000000000000000000000000000000000..3d4cc6e7ef14c3f1c9b7855635242760554682a1
+--- /dev/null
++++ b/src/Web/AdminPanel/Pages/AiFriends.razor
+@@ -0,0 +1,121 @@
++@page "/ai-friends"
++@attribute [Authorize(Policy = AdminPolicies.Administrator)]
++
++@using System.Globalization
++@using MUnique.OpenMU.GameLogic.Bots.Teammates
++@using MUnique.OpenMU.Web.AdminPanel.Properties
++
++<PageTitle>OpenMU: @Resources.AiFriends</PageTitle>
++<Breadcrumb IsFirstFromRoot="true" Caption="@Resources.AiFriends" />
++<h1>@Resources.AiFriends</h1>
++<p class="text-muted">@Resources.AiFriendsDescription</p>
++
++@if (this._friends is not { } friends)
++{
++    <p>@Resources.Loading</p>
++}
++else
++{
++    <div id="brain" class="d-flex flex-wrap align-items-center gap-2 mb-3">
++        <strong>@Resources.AiFriendBrain</strong>
++        @if (this._isCheckingBrain)
++        {
++            <span class="spinner-border spinner-border-sm" role="status"></span>
++        }
++        else if (this._brain is { } brain)
++        {
++            <span class="badge @(brain.IsReachable ? "text-bg-success" : "text-bg-warning")"><span class="oi @(brain.IsReachable ? "oi-check" : "oi-warning")" aria-hidden="true"></span></span>
++            <span>@string.Format(brain.IsReachable ? Resources.AiFriendBrainReachable : Resources.AiFriendBrainUnreachable, brain.Address)</span>
++            <a href="plugins?id=@typeof(AiTeammatePlugIn).GUID">@Resources.AiFriendBrainChangeAddress</a>
++        }
++        else
++        {
++            <span>@Resources.AiFriendBrainUnavailable</span>
++        }
++
++        <button type="button" class="btn btn-sm btn-secondary" disabled="@(this._isWorking || this._isCheckingBrain)" @onclick="@this.RefreshAsync">@Resources.Refresh</button>
++        <span class="form-text w-100 mt-0">@Resources.AiFriendBrainHint</span>
++    </div>
++
++    @if (this._message is { } message)
++    {
++        <div id="message" class="alert alert-success text-break" role="status">@message</div>
++    }
++
++    <div class="table-responsive">
++        <table id="friends" class="table table-striped table-sm align-middle">
++            <thead>
++            <tr>
++                <th class="text-nowrap">@Resources.AiFriend</th>
++                <th>@Resources.AiFriendBot → @Resources.AiFriendPlayerCharacter</th>
++                <th>@Resources.Account</th>
++                <th class="text-end text-nowrap">@Resources.AiFriendMemory</th>
++                <th>@Resources.AiFriendLastTalk</th>
++                <th>@Resources.Actions</th>
++            </tr>
++            </thead>
++            <tbody>
++            @foreach (var friend in friends)
++            {
++                <tr @key="friend.ProfileId">
++                    <td class="text-nowrap"><a href="ai-friend/@friend.ProfileId"><strong>@friend.Name</strong></a></td>
++                    <td>
++                        @foreach (var characters in friend.Characters)
++                        {
++                            <div>
++                                @characters.TeammateName → @characters.FriendName
++                                @if (characters.IsActive)
++                                {
++                                    <span class="badge text-bg-success">@Resources.AiFriendActive</span>
++                                }
++                            </div>
++                        }
++                    </td>
++                    <td>@friend.LoginName</td>
++                    <td class="text-end">@friend.MemoryCount.ToString("N0", CultureInfo.CurrentCulture)</td>
++                    <td>@friend.LastTalkAt?.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)</td>
++                    <td class="text-nowrap">
++                        <a class="btn btn-sm btn-primary" href="ai-friend/@friend.ProfileId">@Resources.AiFriendShowMemory</a>
++                        <button type="button" class="btn btn-sm btn-secondary" disabled="@this._isWorking" @onclick="@(() => this.ExportAsync(friend))">@Resources.AiFriendExport</button>
++                        <button type="button" class="btn btn-sm btn-danger" disabled="@this._isWorking" @onclick="@(() => this.DeleteAsync(friend))">@Resources.Delete</button>
++                    </td>
++                </tr>
++            }
++            @if (friends.Count == 0)
++            {
++                <tr>
++                    <td colspan="6" class="text-muted">@Resources.AiFriendsNone</td>
++                </tr>
++            }
++            </tbody>
++        </table>
++    </div>
++
++    <h2 class="h4 mt-4">@Resources.AiFriendImportTitle</h2>
++    <p class="text-muted">@Resources.AiFriendImportDescription</p>
++    <div class="row">
++        <div class="col-lg-6">
++            <Microsoft.AspNetCore.Components.Forms.InputFile @key="this._fileInputVersion" id="import-file" OnChange="@this.OnFileChangeAsync" accept=".json" class="form-control mb-2" disabled="@this._isWorking" aria-label="@Resources.AiFriendImportTitle" />
++            @if (this._importError is { } importError)
++            {
++                <div id="import-error" class="alert alert-warning" role="alert">@importError</div>
++            }
++            @if (this._import is { } import)
++            {
++                <p id="import-summary">
++                    @string.Format(Resources.AiFriendImportSummary, import.Name, import.MemoryCount, import.ExportedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture))
++                    @foreach (var (teammateName, friendName) in import.Characters ?? [])
++                    {
++                        <br />
++                        @($"{teammateName} → {friendName}")
++                    }
++                </p>
++                <label class="form-label" for="import-account">@Resources.AiFriendImportAccount</label>
++                <div class="input-group">
++                    <input id="import-account" class="form-control" autocomplete="off" @bind="this._importLoginName" @bind:event="oninput" disabled="@this._isWorking" />
++                    <button id="import" type="button" class="btn btn-primary" disabled="@(this._isWorking || string.IsNullOrWhiteSpace(this._importLoginName))" @onclick="@this.ImportAsync">@Resources.AiFriendImport</button>
++                </div>
++            }
++        </div>
++    </div>
++}
+diff --git a/src/Web/AdminPanel/Pages/AiFriends.razor.cs b/src/Web/AdminPanel/Pages/AiFriends.razor.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..8c6f7a1434ddb0a02907f50fbcfc9aff4be4716e
+--- /dev/null
++++ b/src/Web/AdminPanel/Pages/AiFriends.razor.cs
+@@ -0,0 +1,175 @@
++// <copyright file="AiFriends.razor.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Web.AdminPanel.Pages;
++
++using System.IO;
++using Microsoft.AspNetCore.Components;
++using Microsoft.AspNetCore.Components.Forms;
++using Microsoft.Extensions.Logging;
++using Microsoft.JSInterop;
++using MUnique.OpenMU.Web.AdminPanel.Operations;
++using MUnique.OpenMU.Web.AdminPanel.Operations.Teammates;
++using MUnique.OpenMU.Web.AdminPanel.Properties;
++using MUnique.OpenMU.Web.Shared;
++using MUnique.OpenMU.Web.Shared.Components.Modal;
++using MUnique.OpenMU.Web.Shared.Components.Toast;
++
++/// <summary>
++/// The page which lists the friends who talk with the help of a language model, and exports, imports and deletes them.
++/// </summary>
++public partial class AiFriends : ComponentBase
++{
++    /// <summary>
++    /// The highest size of a file. Years of conversations are much smaller.
++    /// </summary>
++    private const long MaximumFileSize = 100 * 1024 * 1024;
++
++    private IReadOnlyList<TeammateFriend>? _friends;
++    private TeammateBrain? _brain;
++    private bool _isCheckingBrain = true;
++    private bool _isWorking;
++    private string? _message;
++
++    private string _importContent = string.Empty;
++    private TeammateImportPreview? _import;
++    private string _importLoginName = string.Empty;
++    private string? _importError;
++    private int _fileInputVersion;
++
++    [Inject]
++    private TeammateOperations Operations { get; set; } = null!;
++
++    [Inject]
++    private IModalService ModalService { get; set; } = null!;
++
++    [Inject]
++    private IToastService ToastService { get; set; } = null!;
++
++    [Inject]
++    private IJSRuntime JavaScript { get; set; } = null!;
++
++    [Inject]
++    private ILogger<AiFriends> Logger { get; set; } = null!;
++
++    /// <inheritdoc />
++    protected override async Task OnAfterRenderAsync(bool firstRender)
++    {
++        // Operations need an interactive circuit, so nothing can be loaded while the page is prerendered.
++        if (firstRender)
++        {
++            await this.RefreshAsync().ConfigureAwait(true);
++        }
++    }
++
++    private async Task RefreshAsync()
++    {
++        await this.RunAsync(this.LoadAsync).ConfigureAwait(true);
++
++        // It takes a few seconds when the brain doesn't run.
++        this._isCheckingBrain = true;
++        this.StateHasChanged();
++        try
++        {
++            this._brain = await this.Operations.GetBrainAsync(default).ConfigureAwait(true);
++        }
++        catch (Exception ex)
++        {
++            this.Logger.LogError(ex, "Error checking the brain of the AI friends.");
++        }
++        finally
++        {
++            this._isCheckingBrain = false;
++            this.StateHasChanged();
++        }
++    }
++
++    private async ValueTask LoadAsync()
++    {
++        this._friends = await this.Operations.GetFriendsAsync(default).ConfigureAwait(true);
++    }
++
++    private Task ExportAsync(TeammateFriend friend) => this.RunAsync(async () =>
++    {
++        var (fileName, content) = await this.Operations.ExportAsync(friend.ProfileId, default).ConfigureAwait(true);
++        await this.JavaScript.DownloadTextAsync(fileName, content).ConfigureAwait(true);
++    });
++
++    private async Task DeleteAsync(TeammateFriend friend)
++    {
++        if (!await this.ModalService.ShowQuestionAsync(Resources.Delete, string.Format(Resources.AiFriendDeleteQuestion, friend.Name, friend.MemoryCount)).ConfigureAwait(true))
++        {
++            return;
++        }
++
++        await this.RunAsync(async () =>
++        {
++            var path = await this.Operations.DeleteAsync(friend.ProfileId, default).ConfigureAwait(true);
++            this._message = string.Format(Resources.AiFriendDeleted, friend.Name, path);
++            await this.LoadAsync().ConfigureAwait(true);
++        }).ConfigureAwait(true);
++    }
++
++    private Task OnFileChangeAsync(InputFileChangeEventArgs e) => this.RunAsync(async () =>
++    {
++        this._import = null;
++        this._importError = null;
++        await using var stream = e.File.OpenReadStream(MaximumFileSize);
++        using var reader = new StreamReader(stream);
++        this._importContent = await reader.ReadToEndAsync().ConfigureAwait(true);
++        var preview = await this.Operations.PreviewImportAsync(this._importContent, default).ConfigureAwait(true);
++        this._importError = this.GetError(preview.Status);
++        if (preview.Status == TeammateImportStatus.Ok)
++        {
++            this._import = preview;
++            this._importLoginName = preview.LoginName ?? string.Empty;
++        }
++    });
++
++    private Task ImportAsync() => this.RunAsync(async () =>
++    {
++        var result = await this.Operations.ImportAsync(this._importContent, this._importLoginName, default).ConfigureAwait(true);
++        this._importError = this.GetError(result.Status);
++        if (result.Status != TeammateImportStatus.Ok)
++        {
++            return;
++        }
++
++        this._message = string.Format(Resources.AiFriendImported, this._import?.Name, result.AddedCount, result.KnownCount);
++        this._import = null;
++        this._importContent = string.Empty;
++        this._fileInputVersion++;
++        await this.LoadAsync().ConfigureAwait(true);
++    });
++
++    private string? GetError(TeammateImportStatus status) => status switch
++    {
++        TeammateImportStatus.Ok => null,
++        TeammateImportStatus.NewerVersion => Resources.AiFriendImportNewer,
++        TeammateImportStatus.UnknownAccount => string.Format(Resources.AiFriendImportUnknownAccount, this._importLoginName),
++        _ => Resources.AiFriendImportInvalid,
++    };
++
++    private async Task RunAsync(Func<ValueTask> action)
++    {
++        this._isWorking = true;
++        this._message = null;
++        this.StateHasChanged();
++        try
++        {
++            await action().ConfigureAwait(true);
++        }
++        catch (Exception ex)
++        {
++            this.Logger.LogError(ex, "Error managing the AI friends.");
++            this.ToastService.ShowError(ex is AdminOperationException ? ex.Message : string.Format(Resources.UnexpectedErrorOccurred, ex.Message));
++            this._friends ??= [];
++        }
++        finally
++        {
++            this._isWorking = false;
++            this.StateHasChanged();
++        }
++    }
++}

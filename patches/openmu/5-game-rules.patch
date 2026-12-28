@@ -2656,6 +2656,52 @@ index 270139546eb4aaf5a24fdb1647918e31a6db4c65..890d341fd20e8353f38ebfe76db97902
              .AddSingleton<IGameEventListener, GameEventPlugInListener>()
              .AddSingleton<ChatServer>()
              .AddSingleton<IChatServer>(s => s.GetService<ChatServer>()!)
+diff --git a/src/Web/AdminPanel.Operations/AdminOperationsExtensions.cs b/src/Web/AdminPanel.Operations/AdminOperationsExtensions.cs
+index 9c540125b4926320148197ffb35ecbff8dcefe08..62f5c213dcd9147dfbacb9849cc12d1cf4770c0b 100644
+--- a/src/Web/AdminPanel.Operations/AdminOperationsExtensions.cs
++++ b/src/Web/AdminPanel.Operations/AdminOperationsExtensions.cs
+@@ -14,6 +14,7 @@ using MUnique.OpenMU.Persistence;
+ using MUnique.OpenMU.Persistence.AdminAuth;
+ using MUnique.OpenMU.Persistence.Economy;
+ using MUnique.OpenMU.Persistence.Search;
++using MUnique.OpenMU.Persistence.Teammates;
+ using MUnique.OpenMU.PlugIns;
+ using MUnique.OpenMU.Web.AdminPanel.Operations.Characters;
+ using MUnique.OpenMU.Web.AdminPanel.Operations.Compensation;
+@@ -21,6 +22,7 @@ using MUnique.OpenMU.Web.AdminPanel.Operations.Economy;
+ using MUnique.OpenMU.Web.AdminPanel.Operations.GlobalSearch;
+ using MUnique.OpenMU.Web.AdminPanel.Operations.Guilds;
+ using MUnique.OpenMU.Web.AdminPanel.Operations.ItemExchange;
++using MUnique.OpenMU.Web.AdminPanel.Operations.Teammates;
+ using MUnique.OpenMU.Web.AdminPanel.Operations.Website;
+ using MUnique.OpenMU.Web.AdminPanel.Services;
+ using Nito.AsyncEx.Synchronous;
+@@ -116,6 +118,9 @@ public static class AdminOperationsExtensions
+         services.AddSingleton<WebsiteRankingCache>();
+         services.AddSingleton<WebsiteLoginThrottle>();
+         services.AddScoped<CastleSiegeOperations>();
++        services.TryAddSingleton<ITeammateRepository, InMemoryTeammateRepository>();
++        services.TryAddSingleton(new TeammateBackupFolder(Environment.GetEnvironmentVariable(TeammateBackupFolder.SettingName) is { Length: > 0 } path ? path : "ai-friends"));
++        services.AddScoped<TeammateOperations>();
+         services.AddScoped<LogOperations>();
+         services.AddScoped<AuditReadOperations>();
+         services.AddScoped<AuditWriteOperations>();
+diff --git a/src/Web/AdminPanel/Components/Layout/NavMenu.razor b/src/Web/AdminPanel/Components/Layout/NavMenu.razor
+index 6592cc917fff70cac4a8d4e63efc69afa3e8b8fc..32bb0cc005bcb945e451cc0fb59c01694e716ca7 100644
+--- a/src/Web/AdminPanel/Components/Layout/NavMenu.razor
++++ b/src/Web/AdminPanel/Components/Layout/NavMenu.razor
+@@ -73,6 +73,11 @@
+                             <span class="oi oi-heart" aria-hidden="true"></span> @Resources.Compensation
+                         </NavLink>
+                     </li>
++                    <li class="nav-item px-3">
++                        <NavLink class="nav-link" href="ai-friends" @onclick="() => NavigationHistory.Clear()">
++                            <span class="oi oi-chat" aria-hidden="true"></span> @Resources.AiFriends
++                        </NavLink>
++                    </li>
+                 </AuthorizeView>
+                 <AuthorizeView Policy="@AdminPolicies.Administrator">
+                     <li class="nav-section">@Resources.NavSectionGame</li>
 diff --git a/src/Web/AdminPanel/Pages/InitialItemsPlugInConfig.razor b/src/Web/AdminPanel/Pages/InitialItemsPlugInConfig.razor
 index 807d779097df184a0166d20bbd42ef6678410c27..c8d23f5e7fb993fc768ba631acd4fbffa0fb0b22 100644
 --- a/src/Web/AdminPanel/Pages/InitialItemsPlugInConfig.razor
@@ -2699,6 +2745,709 @@ index b9d6fd1725644ee9450aeebf03cb18baa724132a..27131f0294a4f09d84ecb9de9b309051
      /// <summary>
      /// Gets a value indicating whether the game configuration doesn't contain the plug-in.
      /// </summary>
+diff --git a/src/Web/AdminPanel/Properties/Resources.Designer.cs b/src/Web/AdminPanel/Properties/Resources.Designer.cs
+index 50d6d1ad9bedd5d3ebc1b1c6dbfa121b4faa51fc..5a2762c23536ab6bd2fffdd177252ac42de871a2 100644
+--- a/src/Web/AdminPanel/Properties/Resources.Designer.cs
++++ b/src/Web/AdminPanel/Properties/Resources.Designer.cs
+@@ -12202,5 +12202,401 @@ namespace MUnique.OpenMU.Web.AdminPanel.Properties {
+                 return ResourceManager.GetString("PricePurchaseRefused", resourceCulture);
+             }
+         }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to AI friends.
++        /// </summary>
++        public static string AiFriends {
++            get {
++                return ResourceManager.GetString("AiFriends", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to Bots which talk and remember with the help of the own language model of a player. In the game, /adopt makes a bot of the party such a friend.
++        /// </summary>
++        public static string AiFriendsDescription {
++            get {
++                return ResourceManager.GetString("AiFriendsDescription", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to There are no AI friends yet.
++        /// </summary>
++        public static string AiFriendsNone {
++            get {
++                return ResourceManager.GetString("AiFriendsNone", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to This friend doesn't exist anymore.
++        /// </summary>
++        public static string AiFriendNotFound {
++            get {
++                return ResourceManager.GetString("AiFriendNotFound", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to Friend.
++        /// </summary>
++        public static string AiFriend {
++            get {
++                return ResourceManager.GetString("AiFriend", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to Bot.
++        /// </summary>
++        public static string AiFriendBot {
++            get {
++                return ResourceManager.GetString("AiFriendBot", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to Character of the player.
++        /// </summary>
++        public static string AiFriendPlayerCharacter {
++            get {
++                return ResourceManager.GetString("AiFriendPlayerCharacter", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to Memory.
++        /// </summary>
++        public static string AiFriendMemory {
++            get {
++                return ResourceManager.GetString("AiFriendMemory", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to Last talk.
++        /// </summary>
++        public static string AiFriendLastTalk {
++            get {
++                return ResourceManager.GetString("AiFriendLastTalk", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to Friends since.
++        /// </summary>
++        public static string AiFriendSince {
++            get {
++                return ResourceManager.GetString("AiFriendSince", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to Teammate now.
++        /// </summary>
++        public static string AiFriendActive {
++            get {
++                return ResourceManager.GetString("AiFriendActive", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to Memory kept.
++        /// </summary>
++        public static string AiFriendInactive {
++            get {
++                return ResourceManager.GetString("AiFriendInactive", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to Show memory.
++        /// </summary>
++        public static string AiFriendShowMemory {
++            get {
++                return ResourceManager.GetString("AiFriendShowMemory", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to Export.
++        /// </summary>
++        public static string AiFriendExport {
++            get {
++                return ResourceManager.GetString("AiFriendExport", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to Brain.
++        /// </summary>
++        public static string AiFriendBrain {
++            get {
++                return ResourceManager.GetString("AiFriendBrain", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to Connected to {0}.
++        /// </summary>
++        public static string AiFriendBrainReachable {
++            get {
++                return ResourceManager.GetString("AiFriendBrainReachable", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to {0} can't be reached. Start the brain; until then, the friends only talk like ordinary bots.
++        /// </summary>
++        public static string AiFriendBrainUnreachable {
++            get {
++                return ResourceManager.GetString("AiFriendBrainUnreachable", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to The plugin "AI teammate" isn't active, or its game server runs in another process.
++        /// </summary>
++        public static string AiFriendBrainUnavailable {
++            get {
++                return ResourceManager.GetString("AiFriendBrainUnavailable", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to The language model and its key are only set in the brain itself.
++        /// </summary>
++        public static string AiFriendBrainHint {
++            get {
++                return ResourceManager.GetString("AiFriendBrainHint", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to Change the address.
++        /// </summary>
++        public static string AiFriendBrainChangeAddress {
++            get {
++                return ResourceManager.GetString("AiFriendBrainChangeAddress", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to Unbind.
++        /// </summary>
++        public static string AiFriendUnbind {
++            get {
++                return ResourceManager.GetString("AiFriendUnbind", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to Should {0} be an ordinary bot again? The friend keeps the whole memory, and /adopt brings it back.
++        /// </summary>
++        public static string AiFriendUnbindQuestion {
++            get {
++                return ResourceManager.GetString("AiFriendUnbindQuestion", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to {0} is an ordinary bot again.
++        /// </summary>
++        public static string AiFriendUnbound {
++            get {
++                return ResourceManager.GetString("AiFriendUnbound", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to No bot is this friend at the moment. This brings them back in the game: {0}.
++        /// </summary>
++        public static string AiFriendCallBack {
++            get {
++                return ResourceManager.GetString("AiFriendCallBack", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to [bot].
++        /// </summary>
++        public static string AiFriendBotPlaceholder {
++            get {
++                return ResourceManager.GetString("AiFriendBotPlaceholder", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to What the player wrote about this friend.
++        /// </summary>
++        public static string AiFriendBackground {
++            get {
++                return ResourceManager.GetString("AiFriendBackground", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to The brain has the original. It's read again with each /adopt.
++        /// </summary>
++        public static string AiFriendBackgroundHint {
++            get {
++                return ResourceManager.GetString("AiFriendBackgroundHint", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to Delete {0} with everything they remember ({1} entries)? Before, all of it is saved in a file, which can be imported again.
++        /// </summary>
++        public static string AiFriendDeleteQuestion {
++            get {
++                return ResourceManager.GetString("AiFriendDeleteQuestion", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to {0} was deleted. The backup is here: {1}.
++        /// </summary>
++        public static string AiFriendDeleted {
++            get {
++                return ResourceManager.GetString("AiFriendDeleted", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to Should {0} forget this? "{1}".
++        /// </summary>
++        public static string AiFriendDeleteMemoryQuestion {
++            get {
++                return ResourceManager.GetString("AiFriendDeleteMemoryQuestion", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to Nothing was found.
++        /// </summary>
++        public static string AiFriendMemoryNone {
++            get {
++                return ResourceManager.GetString("AiFriendMemoryNone", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to Player.
++        /// </summary>
++        public static string AiFriendMemoryFriendSaid {
++            get {
++                return ResourceManager.GetString("AiFriendMemoryFriendSaid", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to Friend.
++        /// </summary>
++        public static string AiFriendMemoryTeammateSaid {
++            get {
++                return ResourceManager.GetString("AiFriendMemoryTeammateSaid", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to Event.
++        /// </summary>
++        public static string AiFriendMemoryEvent {
++            get {
++                return ResourceManager.GetString("AiFriendMemoryEvent", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to Note.
++        /// </summary>
++        public static string AiFriendMemoryNote {
++            get {
++                return ResourceManager.GetString("AiFriendMemoryNote", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to Import a friend.
++        /// </summary>
++        public static string AiFriendImportTitle {
++            get {
++                return ResourceManager.GetString("AiFriendImportTitle", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to Choose a file which was exported here, or saved before a deletion. If the friend is still there, only the missing memories are added.
++        /// </summary>
++        public static string AiFriendImportDescription {
++            get {
++                return ResourceManager.GetString("AiFriendImportDescription", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to {0}, {1} memories, saved at {2}.
++        /// </summary>
++        public static string AiFriendImportSummary {
++            get {
++                return ResourceManager.GetString("AiFriendImportSummary", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to Login name of the player.
++        /// </summary>
++        public static string AiFriendImportAccount {
++            get {
++                return ResourceManager.GetString("AiFriendImportAccount", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to Import.
++        /// </summary>
++        public static string AiFriendImport {
++            get {
++                return ResourceManager.GetString("AiFriendImport", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to {0} was imported: {1} memories are new, {2} were still there.
++        /// </summary>
++        public static string AiFriendImported {
++            get {
++                return ResourceManager.GetString("AiFriendImported", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to This file doesn't contain an AI friend, or it's damaged.
++        /// </summary>
++        public static string AiFriendImportInvalid {
++            get {
++                return ResourceManager.GetString("AiFriendImportInvalid", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to This file was written by a newer version of the server.
++        /// </summary>
++        public static string AiFriendImportNewer {
++            get {
++                return ResourceManager.GetString("AiFriendImportNewer", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to There is no player with the login name "{0}".
++        /// </summary>
++        public static string AiFriendImportUnknownAccount {
++            get {
++                return ResourceManager.GetString("AiFriendImportUnknownAccount", resourceCulture);
++            }
++        }
+     }
+ }
+diff --git a/src/Web/AdminPanel/Properties/Resources.resx b/src/Web/AdminPanel/Properties/Resources.resx
+index 430dd83b5158e2565dd6f19aa0eb5ae0d6ff8288..ba40c9009abf132bee65c10c53d43bf9bbc1501b 100644
+--- a/src/Web/AdminPanel/Properties/Resources.resx
++++ b/src/Web/AdminPanel/Properties/Resources.resx
+@@ -4141,4 +4141,136 @@
+   <data name="NavAccess" xml:space="preserve">
+     <value>Access and integrations</value>
+   </data>
++  <data name="AiFriends" xml:space="preserve">
++    <value>AI friends</value>
++  </data>
++  <data name="AiFriendsDescription" xml:space="preserve">
++    <value>Bots which talk and remember with the help of the own language model of a player. In the game, /adopt makes a bot of the party such a friend.</value>
++  </data>
++  <data name="AiFriendsNone" xml:space="preserve">
++    <value>There are no AI friends yet.</value>
++  </data>
++  <data name="AiFriendNotFound" xml:space="preserve">
++    <value>This friend doesn't exist anymore.</value>
++  </data>
++  <data name="AiFriend" xml:space="preserve">
++    <value>Friend</value>
++  </data>
++  <data name="AiFriendBot" xml:space="preserve">
++    <value>Bot</value>
++  </data>
++  <data name="AiFriendPlayerCharacter" xml:space="preserve">
++    <value>Character of the player</value>
++  </data>
++  <data name="AiFriendMemory" xml:space="preserve">
++    <value>Memory</value>
++  </data>
++  <data name="AiFriendLastTalk" xml:space="preserve">
++    <value>Last talk</value>
++  </data>
++  <data name="AiFriendSince" xml:space="preserve">
++    <value>Friends since</value>
++  </data>
++  <data name="AiFriendActive" xml:space="preserve">
++    <value>Teammate now</value>
++  </data>
++  <data name="AiFriendInactive" xml:space="preserve">
++    <value>Memory kept</value>
++  </data>
++  <data name="AiFriendShowMemory" xml:space="preserve">
++    <value>Show memory</value>
++  </data>
++  <data name="AiFriendExport" xml:space="preserve">
++    <value>Export</value>
++  </data>
++  <data name="AiFriendBrain" xml:space="preserve">
++    <value>Brain</value>
++  </data>
++  <data name="AiFriendBrainReachable" xml:space="preserve">
++    <value>Connected to {0}</value>
++  </data>
++  <data name="AiFriendBrainUnreachable" xml:space="preserve">
++    <value>{0} can't be reached. Start the brain; until then, the friends only talk like ordinary bots.</value>
++  </data>
++  <data name="AiFriendBrainUnavailable" xml:space="preserve">
++    <value>The plugin "AI teammate" isn't active, or its game server runs in another process.</value>
++  </data>
++  <data name="AiFriendBrainHint" xml:space="preserve">
++    <value>The language model and its key are only set in the brain itself.</value>
++  </data>
++  <data name="AiFriendBrainChangeAddress" xml:space="preserve">
++    <value>Change the address</value>
++  </data>
++  <data name="AiFriendUnbind" xml:space="preserve">
++    <value>Unbind</value>
++  </data>
++  <data name="AiFriendUnbindQuestion" xml:space="preserve">
++    <value>Should {0} be an ordinary bot again? The friend keeps the whole memory, and /adopt brings it back.</value>
++  </data>
++  <data name="AiFriendUnbound" xml:space="preserve">
++    <value>{0} is an ordinary bot again.</value>
++  </data>
++  <data name="AiFriendCallBack" xml:space="preserve">
++    <value>No bot is this friend at the moment. This brings them back in the game: {0}</value>
++  </data>
++  <data name="AiFriendBotPlaceholder" xml:space="preserve">
++    <value>[bot]</value>
++  </data>
++  <data name="AiFriendBackground" xml:space="preserve">
++    <value>What the player wrote about this friend</value>
++  </data>
++  <data name="AiFriendBackgroundHint" xml:space="preserve">
++    <value>The brain has the original. It's read again with each /adopt.</value>
++  </data>
++  <data name="AiFriendDeleteQuestion" xml:space="preserve">
++    <value>Delete {0} with everything they remember ({1} entries)? Before, all of it is saved in a file, which can be imported again.</value>
++  </data>
++  <data name="AiFriendDeleted" xml:space="preserve">
++    <value>{0} was deleted. The backup is here: {1}</value>
++  </data>
++  <data name="AiFriendDeleteMemoryQuestion" xml:space="preserve">
++    <value>Should {0} forget this? "{1}"</value>
++  </data>
++  <data name="AiFriendMemoryNone" xml:space="preserve">
++    <value>Nothing was found.</value>
++  </data>
++  <data name="AiFriendMemoryFriendSaid" xml:space="preserve">
++    <value>Player</value>
++  </data>
++  <data name="AiFriendMemoryTeammateSaid" xml:space="preserve">
++    <value>Friend</value>
++  </data>
++  <data name="AiFriendMemoryEvent" xml:space="preserve">
++    <value>Event</value>
++  </data>
++  <data name="AiFriendMemoryNote" xml:space="preserve">
++    <value>Note</value>
++  </data>
++  <data name="AiFriendImportTitle" xml:space="preserve">
++    <value>Import a friend</value>
++  </data>
++  <data name="AiFriendImportDescription" xml:space="preserve">
++    <value>Choose a file which was exported here, or saved before a deletion. If the friend is still there, only the missing memories are added.</value>
++  </data>
++  <data name="AiFriendImportSummary" xml:space="preserve">
++    <value>{0}, {1} memories, saved at {2}</value>
++  </data>
++  <data name="AiFriendImportAccount" xml:space="preserve">
++    <value>Login name of the player</value>
++  </data>
++  <data name="AiFriendImport" xml:space="preserve">
++    <value>Import</value>
++  </data>
++  <data name="AiFriendImported" xml:space="preserve">
++    <value>{0} was imported: {1} memories are new, {2} were still there.</value>
++  </data>
++  <data name="AiFriendImportInvalid" xml:space="preserve">
++    <value>This file doesn't contain an AI friend, or it's damaged.</value>
++  </data>
++  <data name="AiFriendImportNewer" xml:space="preserve">
++    <value>This file was written by a newer version of the server.</value>
++  </data>
++  <data name="AiFriendImportUnknownAccount" xml:space="preserve">
++    <value>There is no player with the login name "{0}".</value>
++  </data>
+ </root>
+diff --git a/src/Web/AdminPanel/Properties/Resources.zh-CN.resx b/src/Web/AdminPanel/Properties/Resources.zh-CN.resx
+index 7117352293077b6420c88477238869e0f3623065..6e0b318471fabd66ee8d24e00c2837c715fe5e3d 100644
+--- a/src/Web/AdminPanel/Properties/Resources.zh-CN.resx
++++ b/src/Web/AdminPanel/Properties/Resources.zh-CN.resx
+@@ -2936,4 +2936,139 @@
+   <data name="NavAccess" xml:space="preserve">
+     <value>访问与集成</value>
+   </data>
++  <data name="Status" xml:space="preserve">
++    <value>状态</value>
++  </data>
++  <data name="AiFriends" xml:space="preserve">
++    <value>AI 好友</value>
++  </data>
++  <data name="AiFriendsDescription" xml:space="preserve">
++    <value>会聊天、会记事的队友，背后是玩家自己的大模型。在游戏里输入 /adopt 队友的名字，就能让队伍里的一位成为 AI 好友。</value>
++  </data>
++  <data name="AiFriendsNone" xml:space="preserve">
++    <value>还没有 AI 好友。</value>
++  </data>
++  <data name="AiFriendNotFound" xml:space="preserve">
++    <value>这位好友已经不在了。</value>
++  </data>
++  <data name="AiFriend" xml:space="preserve">
++    <value>好友</value>
++  </data>
++  <data name="AiFriendBot" xml:space="preserve">
++    <value>电脑角色</value>
++  </data>
++  <data name="AiFriendPlayerCharacter" xml:space="preserve">
++    <value>玩家的角色</value>
++  </data>
++  <data name="AiFriendMemory" xml:space="preserve">
++    <value>记忆</value>
++  </data>
++  <data name="AiFriendLastTalk" xml:space="preserve">
++    <value>最后聊天</value>
++  </data>
++  <data name="AiFriendSince" xml:space="preserve">
++    <value>成为好友</value>
++  </data>
++  <data name="AiFriendActive" xml:space="preserve">
++    <value>现在是队友</value>
++  </data>
++  <data name="AiFriendInactive" xml:space="preserve">
++    <value>已解绑，记忆保留</value>
++  </data>
++  <data name="AiFriendShowMemory" xml:space="preserve">
++    <value>看记忆</value>
++  </data>
++  <data name="AiFriendExport" xml:space="preserve">
++    <value>导出</value>
++  </data>
++  <data name="AiFriendBrain" xml:space="preserve">
++    <value>大脑</value>
++  </data>
++  <data name="AiFriendBrainReachable" xml:space="preserve">
++    <value>已连上 {0}</value>
++  </data>
++  <data name="AiFriendBrainUnreachable" xml:space="preserve">
++    <value>连不上 {0}。请先把大脑程序运行起来；在那之前，好友只会像普通电脑玩家一样说话。</value>
++  </data>
++  <data name="AiFriendBrainUnavailable" xml:space="preserve">
++    <value>“AI 队友”插件没有启用，或者游戏服务器在另一个进程里运行。</value>
++  </data>
++  <data name="AiFriendBrainHint" xml:space="preserve">
++    <value>用哪个大模型、密钥是什么，只在大脑程序自己的设置里，这里不显示。</value>
++  </data>
++  <data name="AiFriendBrainChangeAddress" xml:space="preserve">
++    <value>修改地址</value>
++  </data>
++  <data name="AiFriendUnbind" xml:space="preserve">
++    <value>解绑</value>
++  </data>
++  <data name="AiFriendUnbindQuestion" xml:space="preserve">
++    <value>确定解绑“{0}”吗？这个角色会变回普通电脑玩家，记忆全部保留，用 /adopt 可以再叫回来。</value>
++  </data>
++  <data name="AiFriendUnbound" xml:space="preserve">
++    <value>“{0}”已解绑，变回普通电脑玩家。</value>
++  </data>
++  <data name="AiFriendCallBack" xml:space="preserve">
++    <value>这位好友现在没有角色。在游戏里输入这一句就能叫回来：{0}</value>
++  </data>
++  <data name="AiFriendBotPlaceholder" xml:space="preserve">
++    <value>[队友的名字]</value>
++  </data>
++  <data name="AiFriendBackground" xml:space="preserve">
++    <value>老朋友档案</value>
++  </data>
++  <data name="AiFriendBackgroundHint" xml:space="preserve">
++    <value>原稿在大脑那边，每次 /adopt 时重新读取。</value>
++  </data>
++  <data name="AiFriendDeleteQuestion" xml:space="preserve">
++    <value>确定删除“{0}”和全部 {1} 条记忆吗？删除前会自动存成一个文件，以后可以再导入。</value>
++  </data>
++  <data name="AiFriendDeleted" xml:space="preserve">
++    <value>“{0}”已删除。备份在这里：{1}</value>
++  </data>
++  <data name="AiFriendDeleteMemoryQuestion" xml:space="preserve">
++    <value>确定让“{0}”忘掉这一条吗？“{1}”</value>
++  </data>
++  <data name="AiFriendMemoryNone" xml:space="preserve">
++    <value>没有找到。</value>
++  </data>
++  <data name="AiFriendMemoryFriendSaid" xml:space="preserve">
++    <value>玩家说</value>
++  </data>
++  <data name="AiFriendMemoryTeammateSaid" xml:space="preserve">
++    <value>好友说</value>
++  </data>
++  <data name="AiFriendMemoryEvent" xml:space="preserve">
++    <value>经历</value>
++  </data>
++  <data name="AiFriendMemoryNote" xml:space="preserve">
++    <value>好友记下的</value>
++  </data>
++  <data name="AiFriendImportTitle" xml:space="preserve">
++    <value>导入好友</value>
++  </data>
++  <data name="AiFriendImportDescription" xml:space="preserve">
++    <value>选择以前导出的文件，或者删除前自动存的文件。如果这位好友还在，只补上缺少的记忆。</value>
++  </data>
++  <data name="AiFriendImportSummary" xml:space="preserve">
++    <value>{0}，{1} 条记忆，保存于 {2}</value>
++  </data>
++  <data name="AiFriendImportAccount" xml:space="preserve">
++    <value>是哪个账号的好友（登录名）</value>
++  </data>
++  <data name="AiFriendImport" xml:space="preserve">
++    <value>导入</value>
++  </data>
++  <data name="AiFriendImported" xml:space="preserve">
++    <value>“{0}”已导入：新增 {1} 条记忆，{2} 条原来就有。</value>
++  </data>
++  <data name="AiFriendImportInvalid" xml:space="preserve">
++    <value>这个文件里没有 AI 好友，或者文件已损坏。</value>
++  </data>
++  <data name="AiFriendImportNewer" xml:space="preserve">
++    <value>这个文件是更新的服务端版本导出的，请先升级服务端。</value>
++  </data>
++  <data name="AiFriendImportUnknownAccount" xml:space="preserve">
++    <value>没有登录名是“{0}”的玩家账号。</value>
++  </data>
+ </root>
+diff --git a/src/Web/AdminPanel/Services/PanelPages.cs b/src/Web/AdminPanel/Services/PanelPages.cs
+index 7165cf0bbe44dfa83b6868e7ca1c4225cecbb52b..4ce8a702482882a11ca36704bf3cd30cdad8683d 100644
+--- a/src/Web/AdminPanel/Services/PanelPages.cs
++++ b/src/Web/AdminPanel/Services/PanelPages.cs
+@@ -40,6 +40,7 @@ public static class PanelPages
+         new("leaderboards", () => Resources.Leaderboards, AdminPolicies.Viewer),
+         new("economy", () => Resources.Economy, AdminPolicies.Viewer),
+         new("compensation", () => Resources.Compensation, AdminPolicies.Administrator),
++        new("ai-friends", () => Resources.AiFriends, AdminPolicies.Administrator),
+         new("castle-siege", () => Resources.CastleSiege, AdminPolicies.Administrator),
+         new("audit", () => Resources.AuditHistory, AdminPolicies.Administrator),
+         new("game-rules", () => Resources.GameRules, AdminPolicies.Administrator),
 diff --git a/src/Web/Shared/Services/AccountService.cs b/src/Web/Shared/Services/AccountService.cs
 index c7f78ad4482348f1b92294c6162c50d7a31a3e35..342d18532b6cb9587c3b40552ace1ea9688bbe1f 100644
 --- a/src/Web/Shared/Services/AccountService.cs

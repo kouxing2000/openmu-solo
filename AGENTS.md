@@ -50,7 +50,7 @@ dotnet build src/Startup/MUnique.OpenMU.Startup.csproj -c Release -p:ci=true
 
 **客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，不能起中文角色名，灵魂宝石只能砸到 +9，卓越宝石和“刷新卓越属性”用不了，整组宝石和收购价显示成原版的数字。要这些就用 `tools/zh-client/build-client.cmd` 重新编译。
 
-**检查：** 打完补丁后 `git diff --cached --stat` 应该是 327 个文件。
+**检查：** 打完补丁后 `git diff --cached --stat` 应该是 353 个文件。
 
 ```bash
 dotnet build tests/MUnique.OpenMU.Tests -p:ci=true
@@ -98,6 +98,8 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
   整体怎么做的见 [架构](docs/AI队友的架构.md)。接口写在 [接入说明](docs/接入AI队友.md) 和 `OpenMU/src/TeammateBrain/Readme.md`，改了要两处一起改；旧的大脑会用不了时才增加 `version`。
   服务端不能有存密钥的地方。老朋友档案由大脑提供（`tools/brain/friends`），认领时存进数据库。记忆在数据库的 `teammate` 里，和游戏数据一起备份。
   老朋友的记忆按「玩家的账号 + 朋友的名字」共用，不管用哪个角色；加点和穿法的决定每个角色各存各的。
+  管理后台的「AI 好友」页面（`TeammateOperations.cs`）能查看、导出、导入和删除，删除前先存一份到 `server/backups/friends`。
+  聊天是私人的：不写进操作记录，也不开放给 MCP 工具。导出文件的格式改了，旧文件读不了时才增加 `TeammateFile.cs` 里的版本号。
 
 ## 改代码时
 
@@ -120,6 +122,6 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 
 ## 不能放进仓库
 
-- 密码、大模型的密钥、`tools/brain/brain.json`、老朋友档案（`tools/brain/friends`）和 `server/db.env`、数据库备份、个人信息。
+- 密码、大模型的密钥、`tools/brain/brain.json`、老朋友档案（`tools/brain/friends`）和 `server/db.env`、数据库备份、导出的 AI 好友、个人信息。
 - 游戏素材和编译好的客户端（`docs/images` 里给 README 用的截图除外）：素材归 Webzen，MuMain 没有写许可证。
 - 别人没有写许可证的译文。界面中文是我们自己从英文翻的，在 `tools/zh-client/interface/*.own.tsv`，补译时也不要照抄别处。

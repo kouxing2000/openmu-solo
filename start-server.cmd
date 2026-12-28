@@ -39,6 +39,9 @@ if exist "%ROOT%server\friends-can-join" (
   set "ADDRESS=local"
 )
 
+rem An AI friend is saved here before the admin panel deletes it.
+set "TEAMMATE_BACKUP_PATH=%ROOT%server\backups\friends"
+
 rem Give the memory back which is not needed anymore, instead of keeping it for a busy server.
 if not defined DOTNET_gcServer set "DOTNET_gcServer=0"
 

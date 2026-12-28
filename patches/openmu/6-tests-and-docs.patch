@@ -1,3 +1,74 @@
+diff --git a/docs-website/docs/admin-panel/ai-friends.md b/docs-website/docs/admin-panel/ai-friends.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..c5877eb27df695298241491a5cffa978ed0483e7
+--- /dev/null
++++ b/docs-website/docs/admin-panel/ai-friends.md
+@@ -0,0 +1,53 @@
++---
++title: AI friends
++sidebar_position: 6.7
++description: See what the AI teammates of the players remember, and unbind, export, import or delete them.
++---
++
++# AI friends
++
++**Navigation:** *AI friends* — route `/ai-friends` (administrators only)
++
++A bot which a player connected with a language model by `/adopt` talks and
++remembers, see
++[Talking with a language model](../server-features/bots.md#talking-with-a-language-model).
++The page lists these friends. An old friend who was several bots is listed once,
++with all of them:
++
++* which bot belongs to which character of the player, and who is a teammate now,
++* how much the friend remembers, and when they talked the last time,
++* the address of the brain, and whether it can be reached. The language model and
++  its key are only set in the brain, so the page can't show them.
++
++The page needs the plugin *AI teammate* and a game server in the same process.
++Without them, it still shows what is stored.
++
++## What a friend remembers
++
++**Show memory** opens the page of a friend, with everything the two said, what they
++experienced, and the notes of the friend. It can be searched, and a wrong entry can
++be deleted.
++
++**Unbind** does the same as `/adopt off`: the bot is an ordinary one again, and the
++memory is kept.
++
++## Export, import and delete
++
++**Export** downloads one friend as a readable JSON file, with the text about the
++friend, the memory and the bots.
++
++**Delete** removes the friend with the whole memory. Before, the same file is saved
++on the server. When that fails, nothing is deleted. The folder is `ai-friends` in the
++directory of the server, or what the environment variable `TEAMMATE_BACKUP_PATH`
++says.
++
++**Import a friend** reads such a file, also on another server. The characters are
++found by their names, in the account which you choose. When a bot doesn't exist
++there, the friend is kept as an old friend, whom any bot can be with
++`/adopt [bot] [friend]`. If the friend is still there, only the missing memories are
++added.
++
++All of it works while the game is running, and the game follows at once. Each change
++gets an entry in the [audit history](logs-and-monitoring.md), without what was said.
++These operations aren't available as [MCP tools](mcp.md), because the conversations
++are private.
+diff --git a/docs-website/docs/admin-panel/overview.md b/docs-website/docs/admin-panel/overview.md
+index 3442eb20de594eaddd2337130c7b537a3cd45e8e..a49a188be4c50b3175c4b88dd399ca96199cd989 100644
+--- a/docs-website/docs/admin-panel/overview.md
++++ b/docs-website/docs/admin-panel/overview.md
+@@ -56,6 +56,7 @@ with `-adminpanel:disabled`.
+ | [Guilds](guilds.md) | See and change guilds: notice, members, alliances and rivalries |
+ | [Economy](economy.md) | The zen and jewels of all players and their trend, who has an item, possible duplicates |
+ | [Compensation](compensation.md) | Send zen, an item or coins to many players at once, but never twice |
++| [AI friends](ai-friends.md) | See what the AI teammates of the players remember, and unbind, export, import or delete them |
+ | [Leaderboards](#leaderboards) | The best characters of Blood Castle, Devil Square, Chaos Castle and the other mini games |
+ | [Game configuration](game-configuration.md) | Everything about the game world: system settings, items, monsters, skills, maps, drops, … |
+ | [Plugins](plugins.md) | Activate, deactivate and configure plugins |
 diff --git a/docs-website/docs/admin-panel/plugins.md b/docs-website/docs/admin-panel/plugins.md
 index cb8ae861e3852bcc7dc040dbd3222334e61fb00c..a6ed06a7d5cb267bef031105ac564f68f14ea5e0 100644
 --- a/docs-website/docs/admin-panel/plugins.md
@@ -53,7 +124,7 @@ index a91e45ecb6c4e6c418e87c6f81676ebdab5630e3..c2ae7f36786e084cdaf483d170cb86cb
  | `ASPNETCORE_URLS` | Defines the address of the admin panel, e.g. `http://+:80` |
  | `DB_HOST` | Host name/address of the postgres database |
 diff --git a/docs-website/docs/server-features/bots.md b/docs-website/docs/server-features/bots.md
-index 0c0fd900d394325ee385dd5e71a8f0514e26868c..cea13fb194effee9636fc804be174eb6b254f216 100644
+index 0c0fd900d394325ee385dd5e71a8f0514e26868c..42c1efa6c2eb5748b15c302d1494a6c60788558d 100644
 --- a/docs-website/docs/server-features/bots.md
 +++ b/docs-website/docs/server-features/bots.md
 @@ -98,6 +98,16 @@ The *Bots* feature plugin, in the "Feature Plugins" section of the
@@ -524,7 +595,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..cea13fb194effee9636fc804be174eb6
  A whisper reply can carry `Keywords`, a comma-separated list of words or
  phrases it answers (`how are you, how r u`). The bot picks among the replies
  whose keyword matches the whisper — whole words, ignoring case and punctuation,
-@@ -581,6 +957,35 @@ post chances are 30 % by default, so not every opened event or invasion gets a
+@@ -581,6 +957,36 @@ post chances are 30 % by default, so not every opened event or invasion gets a
  post. Bots post only while the `/post` command is enabled on the server, and
  their messages look exactly like a player's post.
  
@@ -552,7 +623,8 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..cea13fb194effee9636fc804be174eb6
 +Everything else stays the job of the bot, so a slow or missing brain never disturbs the game: after a
 +failure, the bot talks like the others for a minute. `/adopt` shows who the teammate is and whether the
 +brain can be reached, and `/adopt off` ends it, without forgetting anything. The plugin *AI teammate*
-+has the address of the brain, the intervals, and the personality.
++has the address of the brain, the intervals, and the personality. The page
++[AI friends](../admin-panel/ai-friends.md) shows what they remember, and exports, imports and deletes them.
 +
 +The server never gets a key for the language model. How to write a brain is described in the
 +[Readme of the project TeammateBrain](https://github.com/MUnique/OpenMU/blob/master/src/TeammateBrain/Readme.md).
@@ -560,7 +632,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..cea13fb194effee9636fc804be174eb6
  ### Keeping itself alive
  
  The engine's attribute system is not thread-safe, and a lost race can corrupt a
-@@ -628,6 +1033,10 @@ hash dominates); starting an existing one of 1100 bots takes some 15 seconds.
+@@ -628,6 +1034,10 @@ hash dominates); starting an existing one of 1100 bots takes some 15 seconds.
    it before a restart.** Deliberate: moving a bot between two running servers
    would animate one account from two persistence contexts, which corrupts the
    character.
@@ -592,6 +664,18 @@ index 6aa91edce4664c9a5643c4feee07bc01453ce17f..a590afcfd7452a0cc7fe89d305487df3
  ## Friendly fire during the battle
  
  During the battle, players of the same siege side can't damage each other,
+diff --git a/docs-website/sidebars.js b/docs-website/sidebars.js
+index 078d113b903c121e7b85ea9e21eafb6a454f4438..ddbc05867c1db130486fc929dee7b1136116c971 100644
+--- a/docs-website/sidebars.js
++++ b/docs-website/sidebars.js
+@@ -46,6 +46,7 @@ const sidebars = {
+         "admin-panel/guilds",
+         "admin-panel/economy",
+         "admin-panel/compensation",
++        "admin-panel/ai-friends",
+         "admin-panel/game-configuration",
+         "admin-panel/item-drops",
+         "admin-panel/plugins",
 diff --git a/tests/MUnique.OpenMU.Network.Packets.Tests/ServerToClientPacketTests.cs b/tests/MUnique.OpenMU.Network.Packets.Tests/ServerToClientPacketTests.cs
 index c2330f038467093c7e0e41f32022086c4f5e7963..47b75e1ac2a2c254fb93a5a39829da4da3b5c9f8 100644
 --- a/tests/MUnique.OpenMU.Network.Packets.Tests/ServerToClientPacketTests.cs
@@ -8128,10 +8212,10 @@ index 0000000000000000000000000000000000000000..016eff9d5ebc64eef75b6ea0f8d38eff
 +}
 diff --git a/tests/MUnique.OpenMU.Tests/BotTeammateTest.cs b/tests/MUnique.OpenMU.Tests/BotTeammateTest.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..cd6ad51d8a9b59a6244695837e02c5fdf2ff29be
+index 0000000000000000000000000000000000000000..5f35e9e1cb716c29bb9b8b8f45dd2e91aebe3826
 --- /dev/null
 +++ b/tests/MUnique.OpenMU.Tests/BotTeammateTest.cs
-@@ -0,0 +1,378 @@
+@@ -0,0 +1,498 @@
 +// <copyright file="BotTeammateTest.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -8150,6 +8234,7 @@ index 0000000000000000000000000000000000000000..cd6ad51d8a9b59a6244695837e02c5fd
 +using MUnique.OpenMU.GameLogic.Offline;
 +using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
 +using MUnique.OpenMU.GameLogic.Views;
++using MUnique.OpenMU.Persistence;
 +using MUnique.OpenMU.Persistence.Teammates;
 +using MUnique.OpenMU.Tests.QuestScenarios;
 +
@@ -8363,6 +8448,90 @@ index 0000000000000000000000000000000000000000..cd6ad51d8a9b59a6244695837e02c5fd
 +    }
 +
 +    /// <summary>
++    /// Tests that the teammate follows what somebody changes in the repository, while the game is running: it forgets a deleted
++    /// entry without losing the thread, becomes an ordinary bot, comes back, and is gone when it was deleted.
++    /// </summary>
++    [Test]
++    public async ValueTask ItFollowsTheRepositoryAsync()
++    {
++        var brain = new TestBrain();
++        var repository = new CopyingTeammateRepository();
++        await using var scenario = await CreateScenarioAsync(brain, repository).ConfigureAwait(false);
++        var plugIn = AiTeammatePlugIn.Get(scenario.GameContext)!;
++        var teammate = (await this.FormTeamAsync(scenario).ConfigureAwait(false))[0];
++        var mind = await AdoptAsync(scenario, teammate).ConfigureAwait(false);
++        await SayAsync(scenario, "my cat is called Bean", ChatMessageType.Party).ConfigureAwait(false);
++        await SayAsync(scenario, "I like tea", ChatMessageType.Party).ConfigureAwait(false);
++        await brain.WaitForAsync(TeammateOccasionKind.FriendSpoke).ConfigureAwait(false);
++
++        var wrong = (await repository.GetMemoryAsync([mind.Profile.Id]).ConfigureAwait(false)).Single(entry => entry.Text.Contains("Bean", StringComparison.Ordinal));
++        Assert.That(await repository.DeleteMemoryAsync(wrong.Id).ConfigureAwait(false), Is.True);
++        await plugIn.ReloadAsync().ConfigureAwait(false);
++        Assert.That(await plugIn.GetTeammateAsync(scenario.Player).ConfigureAwait(false), Is.SameAs(mind));
++        var memory = await mind.GetMemoryAsync().ConfigureAwait(false);
++        Assert.That(memory.Recall("cat tea", mind.Profile.Id, 10, 10, 10).Recent.Select(line => line.Text), Has.Some.EqualTo("I like tea").And.None.Contain("Bean"));
++
++        var choices = new BotChoices { TwoWeapons = true };
++        BotChoices.Set(teammate.Name, choices);
++        var stored = (await repository.GetProfilesAsync().ConfigureAwait(false)).Single();
++        (stored.IsActive, stored.Choices) = (false, TeammateMind.WriteChoices(choices));
++        await repository.SaveProfileAsync(stored).ConfigureAwait(false);
++        await plugIn.ReloadAsync().ConfigureAwait(false);
++        Assert.That(await plugIn.GetTeammateAsync(scenario.Player).ConfigureAwait(false), Is.Null);
++        Assert.That(BotChoices.Get(teammate.Name), Is.EqualTo(choices));
++        Assert.That(await AdoptAsync(scenario, teammate).ConfigureAwait(false), Is.SameAs(mind));
++
++        await repository.DeleteProfilesAsync([mind.Profile.Id]).ConfigureAwait(false);
++        await plugIn.ReloadAsync().ConfigureAwait(false);
++        await mind.RememberEventAsync("too late").ConfigureAwait(false);
++        Assert.That(await plugIn.GetTeammateAsync(scenario.Player).ConfigureAwait(false), Is.Null);
++        Assert.That(AiTeammatePlugIn.WillAnswer(scenario.Player, "hello", ChatMessageType.Party), Is.False);
++        Assert.That(BotChoices.Get(teammate.Name), Is.EqualTo(new BotChoices()));
++        Assert.That(await repository.GetMemorySummariesAsync().ConfigureAwait(false), Is.Empty);
++    }
++
++    /// <summary>
++    /// Tests that an old friend can be called back when only the game still knows this friend, e.g. after an import on
++    /// another computer, but that nobody else's friends are found.
++    /// </summary>
++    [Test]
++    public async ValueTask OldFriendComesBackWithoutTheBrainKnowingItAsync()
++    {
++        var brain = new TestBrain();
++        var repository = new InMemoryTeammateRepository();
++        await using var scenario = await CreateScenarioAsync(brain, repository).ConfigureAwait(false);
++        var plugIn = AiTeammatePlugIn.Get(scenario.GameContext)!;
++        var teammate = (await this.FormTeamAsync(scenario).ConfigureAwait(false))[0];
++        scenario.Player.Account = scenario.Player.PersistenceContext.CreateNew<Account>();
++        await plugIn.LoadAsync().ConfigureAwait(false);
++        await repository.AddAsync(
++            [
++                CreateProfile("Hong", scenario.Player.Account.GetId()),
++                CreateProfile("Stranger", Guid.NewGuid()),
++            ],
++            []).ConfigureAwait(false);
++        await plugIn.ReloadAsync().ConfigureAwait(false);
++
++        var command = new AdoptChatCommandPlugIn();
++        await command.HandleCommandAsync(scenario.Player, $"/adopt {teammate.Name} stranger").ConfigureAwait(false);
++        Assert.That(await plugIn.GetTeammateAsync(scenario.Player).ConfigureAwait(false), Is.Null);
++
++        await command.HandleCommandAsync(scenario.Player, $"/adopt {teammate.Name} hong").ConfigureAwait(false);
++        var hello = await brain.WaitForAsync(TeammateOccasionKind.Adopted).ConfigureAwait(false);
++        Assert.That(hello.Situation.Memory.Background, Is.EqualTo("About Hong"));
++        Assert.That((await plugIn.GetTeammateAsync(scenario.Player).ConfigureAwait(false))!.Profile.OldFriendName, Is.EqualTo("Hong"));
++
++        static TeammateProfile CreateProfile(string name, Guid accountId) => new()
++        {
++            TeammateId = Guid.NewGuid(),
++            FriendId = Guid.NewGuid(),
++            FriendAccountId = accountId,
++            OldFriendName = name,
++            Background = $"About {name}",
++        };
++    }
++
++    /// <summary>
 +    /// Tests that the teammate doesn't comment on everything: it says something about an event only after some time, but it
 +    /// remembers the milestones.
 +    /// </summary>
@@ -8476,6 +8645,41 @@ index 0000000000000000000000000000000000000000..cd6ad51d8a9b59a6244695837e02c5fd
 +        }
 +
 +        return team.Members.OfType<OfflinePlayer>().ToList();
++    }
++
++    /// <summary>
++    /// A repository which returns copies of the profiles, like a database.
++    /// </summary>
++    private sealed class CopyingTeammateRepository : ITeammateRepository
++    {
++        private readonly InMemoryTeammateRepository _repository = new();
++
++        public async ValueTask<IReadOnlyList<TeammateProfile>> GetProfilesAsync(CancellationToken cancellationToken = default)
++            => (await this._repository.GetProfilesAsync(cancellationToken).ConfigureAwait(false)).Select(Copy).ToList();
++
++        public ValueTask SaveProfileAsync(TeammateProfile profile, CancellationToken cancellationToken = default)
++            => this._repository.SaveProfileAsync(Copy(profile), cancellationToken);
++
++        public ValueTask<IReadOnlyList<TeammateMemoryEntry>> GetMemoryAsync(IReadOnlyCollection<Guid> profileIds, CancellationToken cancellationToken = default)
++            => this._repository.GetMemoryAsync(profileIds, cancellationToken);
++
++        public ValueTask AddMemoryAsync(TeammateMemoryEntry entry, CancellationToken cancellationToken = default)
++            => this._repository.AddMemoryAsync(entry, cancellationToken);
++
++        public ValueTask<IReadOnlyList<TeammateMemorySummary>> GetMemorySummariesAsync(CancellationToken cancellationToken = default)
++            => this._repository.GetMemorySummariesAsync(cancellationToken);
++
++        public ValueTask AddAsync(IReadOnlyCollection<TeammateProfile> profiles, IReadOnlyCollection<TeammateMemoryEntry> memory, CancellationToken cancellationToken = default)
++            => this._repository.AddAsync(profiles, memory, cancellationToken);
++
++        public ValueTask DeleteProfilesAsync(IReadOnlyCollection<Guid> profileIds, CancellationToken cancellationToken = default)
++            => this._repository.DeleteProfilesAsync(profileIds, cancellationToken);
++
++        public ValueTask<bool> DeleteMemoryAsync(long entryId, CancellationToken cancellationToken = default)
++            => this._repository.DeleteMemoryAsync(entryId, cancellationToken);
++
++        private static TeammateProfile Copy(TeammateProfile profile)
++            => System.Text.Json.JsonSerializer.Deserialize<TeammateProfile>(System.Text.Json.JsonSerializer.Serialize(profile))!;
 +    }
 +
 +    private sealed class TestBrain : ITeammateBrain
@@ -11110,5 +11314,441 @@ index 0000000000000000000000000000000000000000..e18d88e3853749b38eadb41995112750
 +        app.Urls.Add($"http://127.0.0.1:{port}");
 +        await app.StartAsync().ConfigureAwait(false);
 +        return app;
++    }
++}
+diff --git a/tests/MUnique.OpenMU.Web.Tests/Mcp/TeammateOperationsTests.cs b/tests/MUnique.OpenMU.Web.Tests/Mcp/TeammateOperationsTests.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..67c71803a4b75c6f80670a79b4ea325f4609ec34
+--- /dev/null
++++ b/tests/MUnique.OpenMU.Web.Tests/Mcp/TeammateOperationsTests.cs
+@@ -0,0 +1,288 @@
++// <copyright file="TeammateOperationsTests.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Web.Tests.Mcp;
++
++using System.IO;
++using System.Threading;
++using Microsoft.Extensions.Logging.Abstractions;
++using Moq;
++using MUnique.OpenMU.DataModel.Configuration;
++using MUnique.OpenMU.DataModel.Entities;
++using MUnique.OpenMU.Interfaces;
++using MUnique.OpenMU.Persistence;
++using MUnique.OpenMU.Persistence.InMemory;
++using MUnique.OpenMU.Persistence.Teammates;
++using MUnique.OpenMU.Web.AdminPanel.Operations;
++using MUnique.OpenMU.Web.AdminPanel.Operations.Teammates;
++
++/// <summary>Tests of the <see cref="TeammateOperations"/>.</summary>
++[TestFixture]
++public sealed class TeammateOperationsTests
++{
++    private const string PlayerLogin = "player";
++    private const string PlayerCharacter = "Hero";
++
++    private static readonly DateTime Start = new(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc);
++
++    private string _folder = null!;
++
++    /// <summary>Chooses a new folder for the backups.</summary>
++    [SetUp]
++    public void SetUp() => this._folder = Path.Combine(TestContext.CurrentContext.WorkDirectory, $"friends-{Guid.NewGuid():N}");
++
++    /// <summary>Deletes the backups.</summary>
++    [TearDown]
++    public void TearDown()
++    {
++        if (Directory.Exists(this._folder))
++        {
++            Directory.Delete(this._folder, true);
++        }
++    }
++
++    /// <summary>An old friend is listed once with all characters, and an ordinary bot is somebody else.</summary>
++    [Test]
++    public async Task EachPersonIsListedOnceAsync()
++    {
++        var server = await this.CreateServerAsync("Alpha", "Beta").ConfigureAwait(false);
++        await server.AddFriendAsync("小明", ("Alpha", "my cat is called Bean"), ("Beta", "I like tea")).ConfigureAwait(false);
++        await server.AddFriendAsync(string.Empty, ("Alpha", "hello")).ConfigureAwait(false);
++
++        var friends = await server.Operations.GetFriendsAsync(default).ConfigureAwait(false);
++        Assert.That(friends.Select(friend => friend.Name), Is.EquivalentTo(new[] { "小明", "Alpha" }));
++        var old = friends.Single(friend => friend.IsOldFriend);
++        Assert.That((old.LoginName, old.MemoryCount, old.Background), Is.EqualTo((PlayerLogin, 2, "About 小明")));
++        Assert.That(old.Characters.Select(characters => characters.TeammateName), Is.EqualTo(new[] { "Beta", "Alpha" }));
++        Assert.That(old.LastTalkAt, Is.EqualTo(Start.AddMinutes(1)));
++
++        // Any of the characters stands for the friend.
++        foreach (var characters in old.Characters)
++        {
++            var memory = await server.Operations.GetMemoryAsync(characters.ProfileId, null, string.Empty, 0, 10, default).ConfigureAwait(false);
++            Assert.That(memory.Entries.Select(entry => entry.Text), Is.EqualTo(new[] { "I like tea", "my cat is called Bean" }));
++        }
++
++        var found = await server.Operations.GetMemoryAsync(old.ProfileId, TeammateMemoryKind.FriendSaid, "BEAN", 0, 10, default).ConfigureAwait(false);
++        Assert.That((found.Total, found.Entries.Single().Text), Is.EqualTo((1, "my cat is called Bean")));
++        Assert.That((await server.Operations.GetMemoryAsync(old.ProfileId, TeammateMemoryKind.Note, string.Empty, 0, 10, default).ConfigureAwait(false)).Total, Is.Zero);
++    }
++
++    /// <summary>One wrong entry can be deleted, but only by the page of the friend who remembers it.</summary>
++    [Test]
++    public async Task OneEntryIsForgottenAsync()
++    {
++        var server = await this.CreateServerAsync("Alpha", "Beta").ConfigureAwait(false);
++        var ming = await server.AddFriendAsync("小明", ("Alpha", "wrong"), ("Beta", "right")).ConfigureAwait(false);
++        var other = await server.AddFriendAsync(string.Empty, ("Beta", "hello")).ConfigureAwait(false);
++        var wrong = (await server.Operations.GetMemoryAsync(ming, null, "wrong", 0, 10, default).ConfigureAwait(false)).Entries.Single();
++
++        Assert.That(await server.Operations.DeleteMemoryAsync(other, wrong.Id, default).ConfigureAwait(false), Is.False);
++        Assert.That(await server.Operations.DeleteMemoryAsync(ming, wrong.Id, default).ConfigureAwait(false), Is.True);
++        Assert.That((await server.Operations.GetMemoryAsync(ming, null, string.Empty, 0, 10, default).ConfigureAwait(false)).Entries.Single().Text, Is.EqualTo("right"));
++    }
++
++    /// <summary>An unbound friend keeps the memory.</summary>
++    [Test]
++    public async Task UnboundFriendKeepsTheMemoryAsync()
++    {
++        var server = await this.CreateServerAsync("Alpha").ConfigureAwait(false);
++        var id = await server.AddFriendAsync(string.Empty, ("Alpha", "hello")).ConfigureAwait(false);
++
++        Assert.That(await server.Operations.UnbindAsync(id, default).ConfigureAwait(false), Is.True);
++        Assert.That(await server.Operations.UnbindAsync(id, default).ConfigureAwait(false), Is.False);
++        var friend = (await server.Operations.GetFriendsAsync(default).ConfigureAwait(false)).Single();
++        Assert.That((friend.IsActive, friend.MemoryCount), Is.EqualTo((false, 1)));
++    }
++
++    /// <summary>A deleted friend comes back from the automatic backup exactly as before.</summary>
++    [Test]
++    public async Task DeletedFriendComesBackFromTheBackupAsync()
++    {
++        var server = await this.CreateServerAsync("Alpha", "Beta").ConfigureAwait(false);
++        var ming = await server.AddFriendAsync("小明", ("Alpha", "my cat is called Bean"), ("Beta", "I like tea")).ConfigureAwait(false);
++        await server.AddFriendAsync("小红", ("Alpha", "hello")).ConfigureAwait(false);
++        var before = await server.DescribeAsync("小明").ConfigureAwait(false);
++
++        var path = await server.Operations.DeleteAsync(ming, default).ConfigureAwait(false);
++        Assert.That((await server.Operations.GetFriendsAsync(default).ConfigureAwait(false)).Select(friend => friend.Name), Is.EqualTo(new[] { "小红" }));
++        Assert.That(async () => await server.Operations.DeleteAsync(ming, default).ConfigureAwait(false), Throws.InstanceOf<AdminResourceNotFoundException>());
++
++        Assert.That(Path.GetDirectoryName(path), Is.EqualTo(this._folder));
++        var content = await File.ReadAllTextAsync(path).ConfigureAwait(false);
++        Assert.That(content, Does.Contain("小明"), "Everybody can read it.");
++        var preview = await server.Operations.PreviewImportAsync(content, default).ConfigureAwait(false);
++        Assert.That((preview.Status, preview.Name, preview.MemoryCount, preview.LoginName), Is.EqualTo((TeammateImportStatus.Ok, "小明", 2, PlayerLogin)));
++
++        var result = await server.Operations.ImportAsync(content, PlayerLogin, default).ConfigureAwait(false);
++        Assert.That((result.Status, result.AddedCount, result.KnownCount), Is.EqualTo((TeammateImportStatus.Ok, 2, 0)));
++        Assert.That(await server.DescribeAsync("小明").ConfigureAwait(false), Is.EqualTo(before));
++
++        // Again, there is nothing new.
++        result = await server.Operations.ImportAsync(content, PlayerLogin, default).ConfigureAwait(false);
++        Assert.That((result.AddedCount, result.KnownCount), Is.EqualTo((0, 2)));
++        Assert.That(await server.DescribeAsync("小明").ConfigureAwait(false), Is.EqualTo(before));
++    }
++
++    /// <summary>Nothing is deleted when it can't be saved before.</summary>
++    [Test]
++    public async Task NothingIsDeletedWithoutBackupAsync()
++    {
++        await File.WriteAllTextAsync(this._folder, "A file instead of the folder.").ConfigureAwait(false);
++        try
++        {
++            var server = await this.CreateServerAsync("Alpha").ConfigureAwait(false);
++            var id = await server.AddFriendAsync(string.Empty, ("Alpha", "hello")).ConfigureAwait(false);
++            Assert.That(async () => await server.Operations.DeleteAsync(id, default).ConfigureAwait(false), Throws.InstanceOf<IOException>());
++            Assert.That((await server.Operations.GetFriendsAsync(default).ConfigureAwait(false)).Single().MemoryCount, Is.EqualTo(1));
++        }
++        finally
++        {
++            File.Delete(this._folder);
++        }
++    }
++
++    /// <summary>
++    /// On another computer, the characters are found by their names. A bot which doesn't exist there becomes an old friend, who
++    /// can be any bot, so that nothing is lost.
++    /// </summary>
++    [Test]
++    public async Task FriendMovesToAnotherComputerAsync()
++    {
++        var server = await this.CreateServerAsync("Alpha", "Beta").ConfigureAwait(false);
++        var alpha = await server.AddFriendAsync(string.Empty, ("Alpha", "I am here")).ConfigureAwait(false);
++        var beta = await server.AddFriendAsync(string.Empty, ("Beta", "I am not here")).ConfigureAwait(false);
++        var other = await this.CreateServerAsync("Alpha", "Gamma").ConfigureAwait(false);
++
++        Assert.That((await other.Operations.ImportAsync((await server.Operations.ExportAsync(alpha, default).ConfigureAwait(false)).Content, "nobody", default).ConfigureAwait(false)).Status, Is.EqualTo(TeammateImportStatus.UnknownAccount));
++        Assert.That((await other.Operations.ImportAsync((await server.Operations.ExportAsync(alpha, default).ConfigureAwait(false)).Content, "Alpha-bots", default).ConfigureAwait(false)).Status, Is.EqualTo(TeammateImportStatus.UnknownAccount), "A bot has no friends.");
++        foreach (var id in new[] { alpha, beta, beta })
++        {
++            var (_, content) = await server.Operations.ExportAsync(id, default).ConfigureAwait(false);
++            Assert.That((await other.Operations.ImportAsync(content, PlayerLogin, default).ConfigureAwait(false)).Status, Is.EqualTo(TeammateImportStatus.Ok));
++        }
++
++        var profiles = (await other.Repository.GetProfilesAsync().ConfigureAwait(false)).OrderBy(profile => profile.TeammateName).ToList();
++        Assert.That(profiles.Select(profile => profile.OldFriendName), Is.EqualTo(new[] { string.Empty, "Beta" }));
++        Assert.That(profiles[0].TeammateId, Is.EqualTo(other.BotIds["Alpha"]).And.Not.EqualTo(server.BotIds["Alpha"]));
++        Assert.That(profiles.Select(profile => profile.FriendId), Is.All.EqualTo(other.PlayerCharacterId));
++        Assert.That(profiles.Select(profile => profile.IsActive), Is.EqualTo(new[] { true, false }));
++        Assert.That(profiles.Select(profile => profile.Choices), Is.All.EqualTo("{}"), "The other bot with this name could have another class.");
++        Assert.That((await other.Operations.GetFriendsAsync(default).ConfigureAwait(false)).Select(friend => friend.MemoryCount), Is.All.EqualTo(1));
++    }
++
++    /// <summary>Whatever isn't the file of a friend is refused.</summary>
++    /// <param name="content">The content of the file.</param>
++    /// <param name="expected">The expected status.</param>
++    [TestCase("", TeammateImportStatus.InvalidFile)]
++    [TestCase("[]", TeammateImportStatus.InvalidFile)]
++    [TestCase("{\"format\":1}", TeammateImportStatus.InvalidFile)]
++    [TestCase("{\"format\":\"openmu-ai-friend\",\"version\":1}", TeammateImportStatus.InvalidFile)]
++    [TestCase("{\"format\":\"openmu-ai-friend\",\"version\":1,\"characters\":[],\"memories\":[]}", TeammateImportStatus.InvalidFile)]
++    [TestCase("{\"format\":\"openmu-ai-friend\",\"version\":1,\"characters\":[null],\"memories\":[]}", TeammateImportStatus.InvalidFile)]
++    [TestCase("{\"format\":\"openmu-ai-friend\",\"version\":2,\"everything\":\"else\"}", TeammateImportStatus.NewerVersion)]
++    public async Task OtherFilesAreRefusedAsync(string content, TeammateImportStatus expected)
++    {
++        var server = await this.CreateServerAsync().ConfigureAwait(false);
++        Assert.That((await server.Operations.PreviewImportAsync(content, default).ConfigureAwait(false)).Status, Is.EqualTo(expected));
++        Assert.That((await server.Operations.ImportAsync(content, PlayerLogin, default).ConfigureAwait(false)).Status, Is.EqualTo(expected));
++        Assert.That(await server.Repository.GetProfilesAsync().ConfigureAwait(false), Is.Empty);
++    }
++
++    /// <summary>Creates a server with a player and some bots.</summary>
++    /// <param name="folder">The folder of the backups.</param>
++    /// <param name="botNames">The names of the bots.</param>
++    /// <returns>The server.</returns>
++    internal static async ValueTask<TestServer> CreateServerAsync(string folder, params string[] botNames)
++    {
++        var persistence = new InMemoryPersistenceContextProvider();
++        using var context = persistence.CreateNewContext();
++        var configuration = context.CreateNew<GameConfiguration>();
++        var playerId = AddAccount(PlayerLogin, PlayerCharacter, false);
++        var botIds = botNames.ToDictionary(name => name, name => AddAccount($"{name}-bots", name, true));
++        await context.SaveChangesAsync().ConfigureAwait(false);
++
++        var source = new Mock<IDataSource<GameConfiguration>>();
++        source.Setup(s => s.GetOwnerAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(configuration);
++        var servers = new Mock<IServerProvider>();
++        servers.SetupGet(s => s.Servers).Returns([]);
++        var repository = new InMemoryTeammateRepository();
++        var operations = new TeammateOperations(
++            repository,
++            persistence,
++            source.Object,
++            servers.Object,
++            new TeammateBackupFolder(folder),
++            AdminOperationTestServices.CreateExecutor(),
++            TimeProvider.System,
++            NullLogger<TeammateOperations>.Instance);
++        using var playerContext = persistence.CreateNewPlayerContext(configuration);
++        var accountId = (await playerContext.GetAccountIdByLoginNameAsync(PlayerLogin).ConfigureAwait(false))!.Value;
++        return new TestServer(operations, repository, accountId, playerId, botIds);
++
++        Guid AddAccount(string loginName, string characterName, bool isBot)
++        {
++            var account = context.CreateNew<Account>();
++            account.LoginName = loginName;
++            account.IsBot = isBot;
++            var character = context.CreateNew<Character>();
++            character.Name = characterName;
++            account.Characters.Add(character);
++            return character.GetId();
++        }
++    }
++
++    private ValueTask<TestServer> CreateServerAsync(params string[] botNames) => CreateServerAsync(this._folder, botNames);
++
++    /// <summary>A server for the tests.</summary>
++    /// <param name="Operations">The operations.</param>
++    /// <param name="Repository">The repository.</param>
++    /// <param name="AccountId">The identifier of the account of the player.</param>
++    /// <param name="PlayerCharacterId">The identifier of the character of the player.</param>
++    /// <param name="BotIds">The identifiers of the bots by their names.</param>
++    internal sealed record TestServer(TeammateOperations Operations, InMemoryTeammateRepository Repository, Guid AccountId, Guid PlayerCharacterId, IReadOnlyDictionary<string, Guid> BotIds)
++    {
++        /// <summary>Adds a friend with one thing which the player said to each of the bots. The last bot still is this friend.</summary>
++        /// <param name="oldFriendName">The name of the old friend; empty, if it's just a bot.</param>
++        /// <param name="lines">The names of the bots, and what the player said.</param>
++        /// <returns>The identifier of the friend.</returns>
++        public async ValueTask<Guid> AddFriendAsync(string oldFriendName, params (string BotName, string Text)[] lines)
++        {
++            var isOneActive = (await this.Repository.GetProfilesAsync().ConfigureAwait(false)).Any(profile => profile.IsActive);
++            var profiles = lines.Select((line, index) => new TeammateProfile
++            {
++                TeammateId = this.BotIds[line.BotName],
++                TeammateName = line.BotName,
++                FriendId = this.PlayerCharacterId,
++                FriendName = PlayerCharacter,
++                FriendAccountId = this.AccountId,
++                AdoptedAt = Start.AddMinutes(index),
++                LastAdoptedAt = Start.AddMinutes(index),
++                IsActive = !isOneActive && index == lines.Length - 1,
++                OldFriendName = oldFriendName,
++                Background = oldFriendName.Length > 0 ? $"About {oldFriendName}" : string.Empty,
++                Choices = "{\"TwoWeapons\":true}",
++            }).ToList();
++            await this.Repository.AddAsync(
++                profiles,
++                lines.Select((line, index) => new TeammateMemoryEntry { ProfileId = profiles[index].Id, At = Start.AddMinutes(index), Kind = TeammateMemoryKind.FriendSaid, Text = line.Text }).ToList()).ConfigureAwait(false);
++            return profiles[^1].Id;
++        }
++
++        /// <summary>Describes everything which is stored about a friend, except the identifiers.</summary>
++        /// <param name="oldFriendName">The name of the old friend.</param>
++        /// <returns>The description.</returns>
++        public async ValueTask<IReadOnlyList<object>> DescribeAsync(string oldFriendName)
++        {
++            var profiles = (await this.Repository.GetProfilesAsync().ConfigureAwait(false)).Where(profile => profile.OldFriendName == oldFriendName).OrderBy(profile => profile.AdoptedAt).ToList();
++            var memory = await this.Repository.GetMemoryAsync(profiles.Select(profile => profile.Id).ToList()).ConfigureAwait(false);
++            return
++            [
++                .. profiles.Select(p => (p.TeammateId, p.TeammateName, p.FriendId, p.FriendName, p.FriendAccountId, p.AdoptedAt, p.LastAdoptedAt)),
++                .. profiles.Select(p => (p.IsActive, p.Background, p.Choices)),
++                .. memory.Select(entry => (profiles.FindIndex(profile => profile.Id == entry.ProfileId), entry.At, entry.Kind, entry.Text)),
++            ];
++        }
++    }
++}
+diff --git a/tests/MUnique.OpenMU.Web.Tests/Pages/AiFriendsPageTests.cs b/tests/MUnique.OpenMU.Web.Tests/Pages/AiFriendsPageTests.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..4d08e0c9a4fcd5c3283591195c05b03122ad7b9e
+--- /dev/null
++++ b/tests/MUnique.OpenMU.Web.Tests/Pages/AiFriendsPageTests.cs
+@@ -0,0 +1,136 @@
++// <copyright file="AiFriendsPageTests.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Web.Tests.Pages;
++
++using System.Globalization;
++using System.IO;
++using Bunit;
++using Microsoft.Extensions.DependencyInjection;
++using Microsoft.Extensions.Logging;
++using Moq;
++using MUnique.OpenMU.Web.AdminPanel.Pages;
++using MUnique.OpenMU.Web.AdminPanel.Properties;
++using MUnique.OpenMU.Web.Shared.Components.Modal;
++using MUnique.OpenMU.Web.Shared.Components.Toast;
++using MUnique.OpenMU.Web.Tests.Mcp;
++using MUnique.OpenMU.Web.Tests.NetworkAnalyzer;
++
++/// <summary>
++/// Tests for the pages <see cref="AiFriends"/> and <see cref="AiFriend"/>.
++/// </summary>
++[TestFixture]
++[NonParallelizable]
++public sealed class AiFriendsPageTests
++{
++    private static readonly TimeSpan LoadTimeout = TimeSpan.FromSeconds(10);
++
++    private BunitContext _context = null!;
++    private CultureInfo _previousUiCulture = null!;
++    private TeammateOperationsTests.TestServer _server = null!;
++    private TestModalService _modal = null!;
++    private string _folder = null!;
++
++    /// <summary>
++    /// Sets up the pages.
++    /// </summary>
++    [SetUp]
++    public async Task SetUpAsync()
++    {
++        this._previousUiCulture = CultureInfo.CurrentUICulture;
++        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en");
++        this._folder = Path.Combine(NUnit.Framework.TestContext.CurrentContext.WorkDirectory, $"friends-{Guid.NewGuid():N}");
++        this._server = await TeammateOperationsTests.CreateServerAsync(this._folder, "Alpha", "Beta").ConfigureAwait(false);
++        this._modal = new TestModalService(true);
++        this._context = new BunitContext();
++        this._context.JSInterop.Mode = JSRuntimeMode.Loose;
++        this._context.Services.AddSingleton(this._server.Operations);
++        this._context.Services.AddSingleton<IModalService>(this._modal);
++        this._context.Services.AddSingleton(Mock.Of<IToastService>());
++        this._context.Services.AddSingleton(Mock.Of<ILogger<AiFriends>>());
++        this._context.Services.AddSingleton(Mock.Of<ILogger<AiFriend>>());
++        this._context.ComponentFactories.AddStub<MUnique.OpenMU.Web.Shared.Components.Breadcrumb>();
++    }
++
++    /// <summary>
++    /// Restores the culture and deletes the backups.
++    /// </summary>
++    [TearDown]
++    public async Task TearDownAsync()
++    {
++        await this._context.DisposeAsync().ConfigureAwait(false);
++        CultureInfo.CurrentUICulture = this._previousUiCulture;
++        if (Directory.Exists(this._folder))
++        {
++            Directory.Delete(this._folder, true);
++        }
++    }
++
++    /// <summary>
++    /// A friend is deleted after a question, the page tells where the backup is, and this file brings the friend back.
++    /// </summary>
++    [Test]
++    public async Task FriendIsDeletedAndImportedAgainAsync()
++    {
++        await this._server.AddFriendAsync("小明", ("Alpha", "my cat is called Bean"), ("Beta", "I like tea")).ConfigureAwait(false);
++        var cut = this._context.Render<AiFriends>();
++        cut.WaitForState(() => cut.Markup.Contains("小明"), LoadTimeout);
++        Assert.That(cut.FindAll("#friends tbody tr"), Has.Count.EqualTo(1));
++        Assert.That(cut.Find("#friends tbody tr").TextContent, Does.Contain("Alpha → Hero").And.Contain("Beta → Hero").And.Contain(Resources.AiFriendActive));
++        cut.WaitForState(() => cut.Find("#brain").TextContent.Contains(Resources.AiFriendBrainUnavailable), LoadTimeout);
++
++        cut.Find("#friends .btn-danger").Click();
++        cut.WaitForState(() => cut.Markup.Contains(Resources.AiFriendsNone), LoadTimeout);
++        Assert.That(this._modal.ShownDialogs, Has.Count.EqualTo(1));
++        var backup = Directory.GetFiles(this._folder).Single();
++        Assert.That(cut.Find("#message").TextContent, Does.Contain(backup));
++
++        var input = cut.FindComponent<Microsoft.AspNetCore.Components.Forms.InputFile>();
++        input.UploadFiles(InputFileContent.CreateFromText("{}", "other.json"));
++        cut.WaitForState(() => cut.FindAll("#import-error").Count == 1, LoadTimeout);
++        input.UploadFiles(InputFileContent.CreateFromText(await File.ReadAllTextAsync(backup).ConfigureAwait(false), "backup.json"));
++        cut.WaitForState(() => cut.FindAll("#import").Count == 1, LoadTimeout);
++        Assert.That(cut.FindAll("#import-error"), Is.Empty);
++        Assert.That(cut.Find("#import-account").GetAttribute("value"), Is.EqualTo("player"));
++
++        cut.Find("#import-account").Input("nobody");
++        cut.Find("#import").Click();
++        cut.WaitForState(() => cut.FindAll("#import-error").Count == 1, LoadTimeout);
++        cut.Find("#import-account").Input("player");
++        cut.Find("#import").Click();
++        cut.WaitForState(() => cut.FindAll("#friends tbody strong").Count == 1, LoadTimeout);
++        Assert.That(cut.FindAll("#import"), Is.Empty);
++    }
++
++    /// <summary>
++    /// The page of a friend shows the memory. One entry can be deleted, and a character can be unbound.
++    /// </summary>
++    [Test]
++    public async Task MemoryIsShownAndCorrectedAsync()
++    {
++        var id = await this._server.AddFriendAsync("小明", ("Alpha", "wrong"), ("Beta", "right")).ConfigureAwait(false);
++        var cut = this._context.Render<AiFriend>(parameters => parameters.Add(page => page.ProfileId, id));
++        cut.WaitForState(() => cut.FindAll("#memory tbody tr").Count == 2, LoadTimeout);
++        Assert.That(cut.Markup, Does.Contain("About 小明"));
++
++        cut.FindAll("#memory tbody tr").Single(row => row.TextContent.Contains("wrong")).QuerySelector("button")!.Click();
++        cut.WaitForState(() => cut.FindAll("#memory tbody tr").Count == 1, LoadTimeout);
++        Assert.That(cut.Find("#memory").TextContent, Does.Contain("right"));
++
++        cut.Find("#characters .btn-warning").Click();
++        cut.WaitForState(() => cut.FindAll("#call-back").Count == 1, LoadTimeout);
++        Assert.That(cut.Find("#call-back").TextContent, Does.Contain($"/adopt {Resources.AiFriendBotPlaceholder} 小明"));
++        Assert.That(this._modal.ShownDialogs, Has.Count.EqualTo(2));
++    }
++
++    /// <summary>
++    /// The page tells when there is no such friend anymore.
++    /// </summary>
++    [Test]
++    public void DeletedFriendIsReported()
++    {
++        var cut = this._context.Render<AiFriend>(parameters => parameters.Add(page => page.ProfileId, Guid.NewGuid()));
++        cut.WaitForState(() => cut.Markup.Contains(Resources.AiFriendNotFound), LoadTimeout);
 +    }
 +}
