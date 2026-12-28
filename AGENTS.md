@@ -95,7 +95,7 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 - **谁在线：** 电脑玩家只在玩家所在的地图出现（`BotPopulation.cs`，设置里的 `PopulationOnDemand`），平时只有 8 位盟主在线：
   盟主全下线的话战盟会被卸载，编号就变了。新功能要用电脑玩家时，先从 `BotPopulation` 叫人，不要只在在线的人里找。
 - **AI 队友：** 大模型只管说话和五个决定（加点、武器、穿法、套装、首饰），动作仍然自动。游戏是 MCP 客户端，大脑是玩家自己运行的程序。
-  接口写在 [接入说明](docs/接入AI队友.md) 和 `OpenMU/src/TeammateBrain/Readme.md`，改了要两处一起改；旧的大脑会用不了时才增加 `version`。
+  整体怎么做的见 [架构](docs/AI队友的架构.md)。接口写在 [接入说明](docs/接入AI队友.md) 和 `OpenMU/src/TeammateBrain/Readme.md`，改了要两处一起改；旧的大脑会用不了时才增加 `version`。
   服务端不能有存密钥的地方。老朋友档案由大脑提供（`tools/brain/friends`），认领时存进数据库。记忆在数据库的 `teammate` 里，和游戏数据一起备份。
 
 ## 改代码时
