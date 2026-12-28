@@ -682,6 +682,84 @@ index 0000000000000000000000000000000000000000..12a1bf93d706530e37ce8c1b12d4ae85
 +        return port;
 +    }
 +}
+diff --git a/tests/MUnique.OpenMU.Persistence.Initialization.Tests/ItemFormulas/Legacy/LegacyItemPriceCalculator.cs b/tests/MUnique.OpenMU.Persistence.Initialization.Tests/ItemFormulas/Legacy/LegacyItemPriceCalculator.cs
+index 3d539a6954c1d9ca10e12e9b6a50b71f59aae19c..abd96176dcb37744b4a32a15ae4b042498b08855 100644
+--- a/tests/MUnique.OpenMU.Persistence.Initialization.Tests/ItemFormulas/Legacy/LegacyItemPriceCalculator.cs
++++ b/tests/MUnique.OpenMU.Persistence.Initialization.Tests/ItemFormulas/Legacy/LegacyItemPriceCalculator.cs
+@@ -15,7 +15,9 @@ using MUnique.OpenMU.GameLogic.Attributes;
+ /// Change it only together with an intentional change of the formula, see the remarks of the test.
+ /// </summary>
+ /// <remarks>
+-/// The class body is copied unchanged, except the 64 bit calculation of the drop level based price (see there).
++/// The class body is copied unchanged, except the 64 bit calculation of the drop level based price (see there), and
++/// that merchants only pay for the first six levels of an item, and neither for the base price nor for the additional
++/// option of wings.
+ /// The maximum durability comes from <see cref="LegacyItemExtensions"/>.
+ /// </remarks>
+ internal class LegacyItemPriceCalculator
+@@ -27,6 +29,7 @@ internal class LegacyItemPriceCalculator
+     private const long MaximumPrice = 3_000_000_000;
+     private const float DestroyedPetPenalty = 2.0f;
+     private const float DestroyedItemPenalty = 1.4f;
++    private const byte MaximumSoldItemLevel = 6;
+ 
+     private static readonly List<short> WorthlessSkills = [ForceWaveSkillId, ExplosionSkillId, RequiemSkillId, PollutionSkillId];
+ 
+@@ -356,7 +359,7 @@ internal class LegacyItemPriceCalculator
+     {
+         item.ThrowNotInitializedProperty(item.Definition is null, nameof(item.Definition));
+ 
+-        var sellingPrice = CalculateBuyingPrice(item) / 3;
++        var sellingPrice = CalculateBuyingPrice(item, true) / 3;
+         if (item.Definition.Group == 14 && item.Definition.Number <= 8)
+         {
+             // Potions + Antidote
+@@ -473,7 +476,7 @@ internal class LegacyItemPriceCalculator
+         return result;
+     }
+ 
+-    private static long CalculateBuyingPrice(Item item)
++    private static long CalculateBuyingPrice(Item item, bool isSold = false)
+     {
+         item.ThrowNotInitializedProperty(item.Definition is null, nameof(item.Definition));
+ 
+@@ -496,7 +499,8 @@ internal class LegacyItemPriceCalculator
+         }
+ 
+         long price = 0;
+-        int dropLevel = definition.DropLevel + (item.Level * 3);
++        var pricedLevel = isSold ? Math.Min(item.Level, MaximumSoldItemLevel) : item.Level;
++        int dropLevel = definition.DropLevel + (pricedLevel * 3);
+         if (item.ItemOptions.Any(o => o.ItemOption?.OptionType == ItemOptionTypes.Excellent))
+         {
+             // increased drop level of excellent item
+@@ -541,7 +545,7 @@ internal class LegacyItemPriceCalculator
+         }
+         else
+         {
+-            if (DropLevelIncreaseByLevel.TryGetValue(item.Level, out var dropLevelIncrease))
++            if (DropLevelIncreaseByLevel.TryGetValue(pricedLevel, out var dropLevelIncrease))
+             {
+                 dropLevel += dropLevelIncrease;
+             }
+@@ -552,7 +556,7 @@ internal class LegacyItemPriceCalculator
+             if (item.IsWing())
+             {
+                 // maybe we have to exclude small wings here
+-                price = (((long)dropLevel + 40) * dropLevel * dropLevel * 11) + 40000000;
++                price = (((long)dropLevel + 40) * dropLevel * dropLevel * 11) + (isSold ? 0 : 40000000);
+             }
+             else
+             {
+@@ -578,7 +582,7 @@ internal class LegacyItemPriceCalculator
+             }
+ 
+             var opt = item.ItemOptions.FirstOrDefault(o => o.ItemOption?.OptionType == ItemOptionTypes.Option);
+-            var optionLevel = opt?.Level ?? 0;
++            var optionLevel = isSold && item.IsWing() ? 0 : opt?.Level ?? 0;
+ 
+             // Item Options (1 to 4, or 4 to 16)
+             switch (optionLevel)
 diff --git a/tests/MUnique.OpenMU.Tests/AllyLeadershipTest.cs b/tests/MUnique.OpenMU.Tests/AllyLeadershipTest.cs
 new file mode 100644
 index 0000000000000000000000000000000000000000..de105dded61e63399802073217f8f9822e81f655
@@ -9354,6 +9432,37 @@ index f648c3d3ade3caa19be00788020ab5e8f0430dce..43374e154abe7303d178ba46e485de59
      /// <summary>
      /// Tests that a castable class buff with a magic effect is lootable from its orb.
      /// </summary>
+diff --git a/tests/MUnique.OpenMU.Tests/Offline/CombatHandlerTests.cs b/tests/MUnique.OpenMU.Tests/Offline/CombatHandlerTests.cs
+index 656d5a6612d52695ff59d09fef50244d3e7b0b55..9a162c168f34c59590351724b684ce46e1f084e6 100644
+--- a/tests/MUnique.OpenMU.Tests/Offline/CombatHandlerTests.cs
++++ b/tests/MUnique.OpenMU.Tests/Offline/CombatHandlerTests.cs
+@@ -4,6 +4,7 @@
+ 
+ namespace MUnique.OpenMU.Tests.Offline;
+ 
++using System.Threading;
+ using Moq;
+ using MUnique.OpenMU.AttributeSystem;
+ using MUnique.OpenMU.DataModel.Configuration;
+@@ -24,6 +25,8 @@ using MonsterAttribute = MUnique.OpenMU.Persistence.BasicModel.MonsterAttribute;
+ [TestFixture]
+ public class CombatHandlerTests
+ {
++    private static int _lastMonsterNumber = 20_000;
++
+     private IGameContext _gameContext = null!;
+     private readonly Point _origin = new(100, 100);
+ 
+@@ -194,6 +197,9 @@ public class CombatHandlerTests
+         var monsterDefinition = new MonsterDefinition
+         {
+             Id = Guid.NewGuid(),
++
++            // The combat stats of a monster are cached by its number, also for the other tests.
++            Number = (short)Interlocked.Increment(ref _lastMonsterNumber),
+             ObjectKind = NpcObjectKind.Monster,
+         };
+         monsterDefinition.Attributes.Add(new MonsterAttribute { AttributeDefinition = Stats.Level, Value = level });
 diff --git a/tests/MUnique.OpenMU.Tests/Offline/ItemPickupHandlerTests.cs b/tests/MUnique.OpenMU.Tests/Offline/ItemPickupHandlerTests.cs
 index 080fd433394cc43424d818700d624a64e47881c9..5566c457dc231d0a1f2c479ce4e1dae7073dac3c 100644
 --- a/tests/MUnique.OpenMU.Tests/Offline/ItemPickupHandlerTests.cs
