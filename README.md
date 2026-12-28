@@ -4,9 +4,22 @@
 
 服务端基于开源项目 [OpenMU](https://github.com/MUnique/OpenMU)，客户端基于
 [MuMain](https://github.com/Mutizens/MuMain)。我们对两者的全部改动都在这一个仓库里：
-源码补丁、数据库设置、商店和汉化脚本、中文手册，还有一键安装脚本。原版代码和游戏素材不在这里，安装时从官方来源下载。
+源码补丁、数据库设置、商店和汉化脚本、中文手册，还有一键安装脚本。原版代码和游戏本身不在这里，安装时从官方来源下载。
 
 想看改过的源码，可以直接看两个 fork 的 `main` 分支：[服务端](https://github.com/kouxing2000/OpenMU)、[客户端](https://github.com/kouxing2000/MuMain)。内容和这里的补丁一样。
+
+## 看几张图
+
+| | |
+|---|---|
+| <img src="docs/images/siege.jpg" width="420" alt="罗兰峡谷的攻城战，双方在城里混战"> | <img src="docs/images/team.jpg" width="420" alt="玩家和四个电脑队友在罗兰峡谷"> |
+| **随时开攻城战：** 双方都是电脑玩家，盟友替你占住开关 | **固定的队友：** 输入一次 `/team`，以后进游戏自动归队 |
+| <img src="docs/images/blood-castle.jpg" width="420" alt="和电脑队友在血色城堡的桥上打怪"> | <img src="docs/images/soccer.jpg" width="420" alt="竞技场里的足球赛，右下角是比分"> |
+| **血色城堡：** 不用门票，队友在前面开路 | **踢足球：** 和电脑玩家分两队比赛 |
+| <img src="docs/images/shop.jpg" width="420" alt="商人的货物窗口和中文装备说明"> | <img src="docs/images/look.jpg" width="420" alt="查看电脑队友身上的装备"> |
+| **各级装备都有卖：** 武器和防具自带幸运和追加 | **查看队友的装备 ★：** 按 Alt+右键 |
+
+截图用的是改过的客户端。官方发布版也能玩，但界面没有完整的中文，也没有标 ★ 的功能。
 
 ## 开始玩
 
@@ -119,5 +132,7 @@ powershell -ExecutionPolicy Bypass -File setup.ps1
 `patches/openmu` 是对 OpenMU 的修改，沿用它的 MIT 许可证，见 `patches/openmu/LICENSE`。
 `patches/mumain` 和 `tools/zh-client` 里引用的 MuMain 代码和界面原文归它们的作者所有。
 
-《奇迹 MU》的名称、画面、声音和其他素材归 Webzen 所有。仓库里没有任何游戏素材，
+《奇迹 MU》的名称、画面、声音和其他素材归 Webzen 所有。仓库里只有 `docs/images` 里的几张游戏截图，
+没有别的游戏素材，截图也不在 MIT 许可证之内。
+
 这不是官方项目，和 Webzen、OpenMU、MuMain 的作者都没有关系，只供个人学习和单机娱乐。

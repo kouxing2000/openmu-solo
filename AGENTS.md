@@ -3,7 +3,7 @@
 单机版《奇迹 MU》第六季：开源服务端 OpenMU（C#、.NET 10、PostgreSQL）加开源客户端 MuMain（C++），
 再加几百个由服务端控制的电脑玩家。目标是一个人也能练级、组队、打盟战和攻城战。
 
-这个仓库只放我们改过的东西。原版代码从官方仓库下载，游戏素材不在这里，也不能放进来。
+这个仓库只放我们改过的东西。原版代码从官方仓库下载，游戏素材不在这里，也不能放进来，只有 README 用的几张截图例外。
 这份文件只写改了什么、怎么重现；细节在它指向的文件里。
 
 ## 改动在哪里
@@ -115,5 +115,5 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 ## 不能放进仓库
 
 - 密码和 `server/db.env`、数据库备份、个人信息。
-- 游戏素材和编译好的客户端：素材归 Webzen，MuMain 没有写许可证。
+- 游戏素材和编译好的客户端（`docs/images` 里给 README 用的截图除外）：素材归 Webzen，MuMain 没有写许可证。
 - 别人没有写许可证的译文。界面中文是我们自己从英文翻的，在 `tools/zh-client/interface/*.own.tsv`，补译时也不要照抄别处。
