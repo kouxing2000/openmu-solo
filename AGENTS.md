@@ -47,7 +47,7 @@ dotnet build src/Startup/MUnique.OpenMU.Startup.csproj -c Release -p:ci=true
    再运行 `tools/shops/client-items.pl`，它改客户端的 `Data/Items`。
 4. 运行 `tools/zh-client/server-texts.pl`，把公告换成中文。
 
-**客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，灵魂宝石也只能砸到 +9，整组宝石和收购价显示成原版的数字。要这些就用 `tools/zh-client/build-client.cmd` 重新编译。
+**客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，不能起中文角色名，灵魂宝石只能砸到 +9，卓越宝石和“刷新卓越属性”用不了，整组宝石和收购价显示成原版的数字。要这些就用 `tools/zh-client/build-client.cmd` 重新编译。
 
 **检查：** 打完补丁后 `git diff --cached --stat` 应该是 272 个文件。
 
@@ -97,6 +97,7 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 
 - 原版的 `OpenMU` 和 `MuMainSrc` 里各有一份自己的 `AGENTS.md`，写代码的规矩以它们为准。
 - 在 `OpenMU` 或 `MuMainSrc` 里改，新文件先 `git add`，再运行 `tools/make-patches.ps1` 重新生成补丁。不要手改补丁。
+- 加了玩家看得到的功能，就写进 README 的「和原版有什么不同」和 [命令手册](命令手册.html)；要改过的客户端才有的标 ★。
 - 两个 fork 的 `main` 和补丁内容一样（`OpenMU`、`MuMainSrc` 里的远程 `fork`）。推送前先问用户，用 `git -c push.negotiate=true push fork main`，否则会重传整个项目。
 - 什么时候升级到新的原版，写在 [README](README.md) 的「什么时候跟着官方升级」。升级的步骤：
   1. 在 `OpenMU` 和 `MuMainSrc` 的 `main` 里合并官方的新代码，解决冲突，跑测试。客户端取正式版的那个提交。
