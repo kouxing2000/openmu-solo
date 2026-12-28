@@ -1,4 +1,4 @@
-# 单机奇迹 MU
+# openmu-solo：单机奇迹 MU
 
 一个人在自己电脑上玩《奇迹 MU》第六季，队友、对手和攻城战的双方都由电脑玩家扮演。
 
@@ -57,4 +57,4 @@ powershell -ExecutionPolicy Bypass -File setup.ps1
 `patches/mumain` 和 `tools/zh-client` 里引用的 MuMain 代码和界面原文归它们的作者所有。
 
 《奇迹 MU》的名称、画面、声音和其他素材归 Webzen 所有。仓库里没有任何游戏素材，
-这个项目和 Webzen 没有关系，只供个人学习和单机娱乐。
+这不是官方项目，和 Webzen、OpenMU、MuMain 的作者都没有关系，只供个人学习和单机娱乐。
