@@ -11,13 +11,14 @@
 | 位置 | 内容 |
 |---|---|
 | `patches/openmu/1-bots.patch` | 电脑玩家：组队跟随、固定班底、买装备、学技能、弓箭手召唤怪物、加点、战盟、足球、攻城、聊天、取名 |
-| `patches/openmu/2-commands.patch` | 新的聊天命令，查看装备用的网络包 |
+| `patches/openmu/2-commands.patch` | 新的聊天命令，查看装备用的网络包，只监听一个地址的 `LISTEN_IP` |
 | `patches/openmu/3-castle-siege.patch` | 随时开攻城战，复活点和双方人数平衡 |
 | `patches/openmu/4-texts.patch` | 服务端提示：主要是英文和简体中文，玩家提示还有西班牙文和葡萄牙文 |
 | `patches/openmu/5-game-rules.patch` | 必定成功、直接转职、卓越宝石和刷新卓越属性、收购价、PvP 开关、不误伤自己人、初始金币、随时进活动，和几处原版错误的修复 |
 | `patches/openmu/6-tests-and-docs.patch` | 上面这些的测试和说明 |
 | `patches/mumain/client-source.patch` | 客户端：查看装备的窗口、敌方名字变红、中文角色名、聊天栏图标、宝石上限、中文断行 |
 | `server/settings/*.sql` | 数据库设置：倍率、掉落、电脑玩家数量、台词和名字。每个文件开头写了用途 |
+| `friends.ps1` | 让别的电脑能加入游戏，或者关掉。默认关着，`start-server.cmd` 用 `LISTEN_IP` 只监听本机 |
 | `tools/shops` | 生成勇者大陆的 27 个商人和他们的货，改客户端的物品数据 |
 | `tools/zh-client` | 客户端汉化的词表和编译脚本 |
 
@@ -48,7 +49,7 @@ dotnet build src/Startup/MUnique.OpenMU.Startup.csproj -c Release -p:ci=true
 
 **客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，灵魂宝石也只能砸到 +9，整组宝石和收购价显示成原版的数字。要这些就用 `tools/zh-client/build-client.cmd` 重新编译。
 
-**检查：** 打完补丁后 `git diff --cached --stat` 应该是 269 个文件。
+**检查：** 打完补丁后 `git diff --cached --stat` 应该是 272 个文件。
 
 ```bash
 dotnet build tests/MUnique.OpenMU.Tests -p:ci=true

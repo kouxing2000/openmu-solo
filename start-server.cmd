@@ -31,11 +31,19 @@ for /f "usebackq tokens=1,* delims==" %%A in ("%ENVFILE%") do set "%%A=%%B"
 rem The admin panel is reachable from this computer only.
 set "ASPNETCORE_URLS=http://localhost:80"
 
+rem Only this computer can join the game, until friends.ps1 opens it for others.
+set "LISTEN_IP=127.0.0.1"
+set "ADDRESS=loopback"
+if exist "%ROOT%server\friends-can-join" (
+  set "LISTEN_IP="
+  set "ADDRESS=local"
+)
+
 rem Give the memory back which is not needed anymore, instead of keeping it for a busy server.
 if not defined DOTNET_gcServer set "DOTNET_gcServer=0"
 
 cd /d "%APP%"
-dotnet MUnique.OpenMU.Startup.dll -autostart -resolveIP:loopback %*
+dotnet MUnique.OpenMU.Startup.dll -autostart -resolveIP:%ADDRESS% %*
 
 echo.
 echo The server has stopped.

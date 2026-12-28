@@ -4,6 +4,9 @@
 # Left behind by setup.ps1 when it did not come to the end.
 /server/setup-pending
 
+# The switch of friends.ps1: whether other computers can join.
+/server/friends-can-join
+
 # Database dumps contain accounts and password hashes.
 /server/backups/
 

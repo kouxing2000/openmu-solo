@@ -37,6 +37,7 @@ powershell -ExecutionPolicy Bypass -File setup.ps1
 | 位置 | 内容 |
 |---|---|
 | `setup.ps1` | 一键安装 |
+| `friends.ps1` | 让朋友加入，默认关着 |
 | `launch.ps1`、`start-server.cmd` | 打开游戏或管理后台，服务端没开就先启动 |
 | `patches/openmu` | 服务端的改动，按功能分成 6 个补丁；`base.txt` 是对应的原版版本 |
 | `patches/mumain` | 客户端的改动，同上 |

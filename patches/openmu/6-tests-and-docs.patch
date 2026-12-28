@@ -40,6 +40,18 @@ index cb8ae861e3852bcc7dc040dbd3222334e61fb00c..a6ed06a7d5cb267bef031105ac564f68
  ## Writing your own plugin
  
  Implementing a plugin is documented next to the code, in the
+diff --git a/docs-website/docs/deployment/startup-parameters.md b/docs-website/docs/deployment/startup-parameters.md
+index a91e45ecb6c4e6c418e87c6f81676ebdab5630e3..c2ae7f36786e084cdaf483d170cb86cb5a2d05ca 100644
+--- a/docs-website/docs/deployment/startup-parameters.md
++++ b/docs-website/docs/deployment/startup-parameters.md
+@@ -52,6 +52,7 @@ These may be helpful when running the server in a container or under Linux.
+ | Variable | Description |
+ |---|---|
+ | `RESOLVE_IP` | See the `-resolveIP` parameter — same values apply. Only considered when there is no `-resolveIP` parameter. |
++| `LISTEN_IP` | The IP address on which the connect, game and chat servers accept connections. With `127.0.0.1`, only clients on the same machine can connect. By default, they accept connections on all addresses. It doesn't affect the admin panel, see `ASPNETCORE_URLS`. |
+ | `ASPNETCORE_ENVIRONMENT` | If neither a `-resolveIP` parameter nor a `RESOLVE_IP` variable is defined, this variable is considered to find the optimal IP resolver. If the value is `Development`, `loopback` is used, otherwise `public`. |
+ | `ASPNETCORE_URLS` | Defines the address of the admin panel, e.g. `http://+:80` |
+ | `DB_HOST` | Host name/address of the postgres database |
 diff --git a/docs-website/docs/server-features/bots.md b/docs-website/docs/server-features/bots.md
 index 0c0fd900d394325ee385dd5e71a8f0514e26868c..c1f224f1b57bfa793f87df4654a8797cc43510ec 100644
 --- a/docs-website/docs/server-features/bots.md
@@ -577,6 +589,99 @@ index c2330f038467093c7e0e41f32022086c4f5e7963..47b75e1ac2a2c254fb93a5a39829da4d
      /// <summary>
      /// Tests the packet size calculation for InventoryItemUpgraded.
      /// </summary>
+diff --git a/tests/MUnique.OpenMU.Network.Tests/ListenerTests.cs b/tests/MUnique.OpenMU.Network.Tests/ListenerTests.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..12a1bf93d706530e37ce8c1b12d4ae850f4f05b4
+--- /dev/null
++++ b/tests/MUnique.OpenMU.Network.Tests/ListenerTests.cs
+@@ -0,0 +1,87 @@
++// <copyright file="ListenerTests.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Network.Tests;
++
++using System.Net;
++using System.Net.NetworkInformation;
++using System.Net.Sockets;
++using Microsoft.Extensions.Logging.Abstractions;
++
++/// <summary>
++/// Tests for the <see cref="Listener"/>.
++/// </summary>
++[TestFixture]
++[NonParallelizable]
++public class ListenerTests
++{
++    private string? _originalListenIp;
++
++    /// <summary>
++    /// Captures the environment variable which is changed by the tests.
++    /// </summary>
++    [SetUp]
++    public void SetUp()
++    {
++        this._originalListenIp = Environment.GetEnvironmentVariable(Listener.ListenIpVariableName);
++    }
++
++    /// <summary>
++    /// Restores the environment variable.
++    /// </summary>
++    [TearDown]
++    public void TearDown()
++    {
++        Environment.SetEnvironmentVariable(Listener.ListenIpVariableName, this._originalListenIp);
++    }
++
++    /// <summary>
++    /// Tests that the listener is bound to the configured address, and to all addresses without a configuration.
++    /// </summary>
++    /// <param name="configuredAddress">The configured address.</param>
++    /// <param name="expectedAddress">The expected address.</param>
++    [TestCase(null, "0.0.0.0")]
++    [TestCase("", "0.0.0.0")]
++    [TestCase("127.0.0.1", "127.0.0.1")]
++    public void ListensOnConfiguredAddress(string? configuredAddress, string expectedAddress)
++    {
++        Environment.SetEnvironmentVariable(Listener.ListenIpVariableName, configuredAddress);
++        var port = GetFreePort();
++        var listener = new Listener(port, null, null, NullLoggerFactory.Instance);
++        listener.Start();
++        try
++        {
++            var addresses = IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners()
++                .Where(endPoint => endPoint.Port == port)
++                .Select(endPoint => endPoint.Address.ToString());
++            Assert.That(addresses, Is.EqualTo(new[] { expectedAddress }));
++        }
++        finally
++        {
++            listener.Stop();
++        }
++    }
++
++    /// <summary>
++    /// Tests that the listener doesn't start with an invalid address, instead of accepting connections on all addresses.
++    /// </summary>
++    [Test]
++    public void InvalidAddressDoesNotOpenPort()
++    {
++        Environment.SetEnvironmentVariable(Listener.ListenIpVariableName, "only me");
++        var listener = new Listener(GetFreePort(), null, null, NullLoggerFactory.Instance);
++
++        Assert.That(() => listener.Start(), Throws.InvalidOperationException.With.Message.Contains("only me"));
++        Assert.That(listener.IsBound, Is.False);
++    }
++
++    private static int GetFreePort()
++    {
++        var listener = new TcpListener(IPAddress.Loopback, 0);
++        listener.Start();
++        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
++        listener.Stop();
++        return port;
++    }
++}
 diff --git a/tests/MUnique.OpenMU.Tests/AllyLeadershipTest.cs b/tests/MUnique.OpenMU.Tests/AllyLeadershipTest.cs
 new file mode 100644
 index 0000000000000000000000000000000000000000..de105dded61e63399802073217f8f9822e81f655

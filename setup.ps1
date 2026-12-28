@@ -135,6 +135,7 @@ try {
     if ($isNew) {
         [IO.File]::WriteAllText($pending, '')
         $env:ASPNETCORE_URLS = "http://localhost:$AdminPort"
+        $env:LISTEN_IP = '127.0.0.1'
         $log = Join-Path $root 'server\first-start.log'
         $process = Start-Process dotnet -ArgumentList 'MUnique.OpenMU.Startup.dll', '-resolveIP:loopback' -WorkingDirectory (Split-Path $program) -WindowStyle Hidden -RedirectStandardOutput $log -PassThru
         try {
@@ -202,6 +203,9 @@ try {
     }
 
     Write-Host "`n装好了。双击桌面上的「奇迹 - 开始游戏」，您到哪张地图，几秒后就有电脑玩家在那里陆续出现。" -ForegroundColor Green
+    if (Test-Path (Join-Path $root 'server\friends-can-join')) { Write-Host "`n别的电脑可以连进来。想关掉，在这个文件夹里运行：" }
+    else { Write-Host "`n默认只有这台电脑能进游戏，别人连不进来。想让朋友一起玩，在这个文件夹里运行：" }
+    Write-Host '  powershell -ExecutionPolicy Bypass -File friends.ps1'
 }
 catch {
     Write-Host "`n停在这里：$($_.Exception.Message)" -ForegroundColor Red
