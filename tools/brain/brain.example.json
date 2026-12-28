@@ -1,0 +1,25 @@
+{
+  // demo: no language model, to test the connection. command: a command line tool. chat: Ollama or another chat API.
+  "mode": "demo",
+
+  // The address for the game. Only this computer can reach 127.0.0.1.
+  "listen": "http://127.0.0.1:5077",
+
+  // The question goes through the standard input, and what the tool prints is the answer. "program" can be any program.
+  // Claude Code: "claude", [ "-p", "Follow the instructions in the input. Write only the answer.", "--tools", "", "--no-session-persistence" ]
+  // Codex:       "codex",  [ "exec", "--skip-git-repo-check", "--ephemeral", "--sandbox", "read-only", "-" ]
+  // Gemini CLI:  "gemini", [ "-p", "Follow the instructions in the input. Write only the answer." ]
+  "command": {
+    "program": "claude",
+    "arguments": [ "-p", "Follow the instructions in the input. Write only the answer.", "--tools", "", "--no-session-persistence" ]
+  },
+
+  // The key for the API never belongs in this file: "keyVariable" is the name of the environment variable which contains it.
+  // "extra" are more fields of the request. For Ollama, "num_ctx" must be big enough, or the model forgets its instructions.
+  "chat": {
+    "url": "http://localhost:11434/api/chat",
+    "model": "qwen3:4b",
+    "keyVariable": "",
+    "extra": { "think": false, "options": { "num_ctx": 16384 } }
+  }
+}

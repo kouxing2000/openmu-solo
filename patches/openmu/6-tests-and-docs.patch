@@ -53,7 +53,7 @@ index a91e45ecb6c4e6c418e87c6f81676ebdab5630e3..c2ae7f36786e084cdaf483d170cb86cb
  | `ASPNETCORE_URLS` | Defines the address of the admin panel, e.g. `http://+:80` |
  | `DB_HOST` | Host name/address of the postgres database |
 diff --git a/docs-website/docs/server-features/bots.md b/docs-website/docs/server-features/bots.md
-index 0c0fd900d394325ee385dd5e71a8f0514e26868c..c1f224f1b57bfa793f87df4654a8797cc43510ec 100644
+index 0c0fd900d394325ee385dd5e71a8f0514e26868c..cea13fb194effee9636fc804be174eb6b254f216 100644
 --- a/docs-website/docs/server-features/bots.md
 +++ b/docs-website/docs/server-features/bots.md
 @@ -98,6 +98,16 @@ The *Bots* feature plugin, in the "Feature Plugins" section of the
@@ -524,7 +524,43 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..c1f224f1b57bfa793f87df4654a8797c
  A whisper reply can carry `Keywords`, a comma-separated list of words or
  phrases it answers (`how are you, how r u`). The bot picks among the replies
  whose keyword matches the whisper — whole words, ignoring case and punctuation,
-@@ -628,6 +1004,10 @@ hash dominates); starting an existing one of 1100 bots takes some 15 seconds.
+@@ -581,6 +957,35 @@ post chances are 30 % by default, so not every opened event or invasion gets a
+ post. Bots post only while the `/post` command is enabled on the server, and
+ their messages look exactly like a player's post.
+ 
++### Talking with a language model
++
++One bot in the party of a player can become its *AI teammate*: `/adopt [name]`. As long as the program
++of the player which asks the language model - its *brain* - is running, this bot has its own words
++instead of the prepared lines above.
++
++- **It answers** what its player says to the party, whispers to it, or says within 12 tiles, unless the
++  message names another bot. The others leave the answer to it.
++- **It remembers** every line, together with milestones, deaths, rare drops and finished events, in the
++  schema `teammate` of the database. With each question, the brain gets its notes, the latest lines, and
++  older ones about the same topic.
++- **It comments** on such events on its own, at most every 3 minutes, and starts a conversation when
++  nobody said anything for 10 minutes. It stays silent while one of the two has less than 35 % health.
++- **It can be convinced.** Its build, shield or second weapon, the way it chooses its armor, its favourite
++  set and the excellent option of its jewelry otherwise follow from its name. These it can change, and it
++  does so the next time it spends points or goes shopping. It only gets the options which exist for its
++  class and level, and what it answers beyond that is ignored.
++
++With `/adopt [name] [old friend]`, the bot is somebody whom the player knew: the brain returns what the player
++wrote about this friend, and the bot has it in mind from the first word on.
++
++Everything else stays the job of the bot, so a slow or missing brain never disturbs the game: after a
++failure, the bot talks like the others for a minute. `/adopt` shows who the teammate is and whether the
++brain can be reached, and `/adopt off` ends it, without forgetting anything. The plugin *AI teammate*
++has the address of the brain, the intervals, and the personality.
++
++The server never gets a key for the language model. How to write a brain is described in the
++[Readme of the project TeammateBrain](https://github.com/MUnique/OpenMU/blob/master/src/TeammateBrain/Readme.md).
++
+ ### Keeping itself alive
+ 
+ The engine's attribute system is not thread-safe, and a lost race can corrupt a
+@@ -628,6 +1033,10 @@ hash dominates); starting an existing one of 1100 bots takes some 15 seconds.
    it before a restart.** Deliberate: moving a bot between two running servers
    would animate one account from two persistence contexts, which corrupts the
    character.
@@ -760,6 +796,35 @@ index 3d539a6954c1d9ca10e12e9b6a50b71f59aae19c..abd96176dcb37744b4a32a15ae4b0424
  
              // Item Options (1 to 4, or 4 to 16)
              switch (optionLevel)
+diff --git a/tests/MUnique.OpenMU.Persistence.Initialization.Tests/PendingModelChangesTest.cs b/tests/MUnique.OpenMU.Persistence.Initialization.Tests/PendingModelChangesTest.cs
+index 11f43ef21b6442d5cc3f629f8ec28f4719a19a69..9bc3d1c1d11182f4b5040a63e1d86e24294d22ab 100644
+--- a/tests/MUnique.OpenMU.Persistence.Initialization.Tests/PendingModelChangesTest.cs
++++ b/tests/MUnique.OpenMU.Persistence.Initialization.Tests/PendingModelChangesTest.cs
+@@ -7,6 +7,7 @@ namespace MUnique.OpenMU.Persistence.Initialization.Tests;
+ using Microsoft.EntityFrameworkCore;
+ using MUnique.OpenMU.Persistence.EntityFramework;
+ using MUnique.OpenMU.Persistence.EntityFramework.AdminAuth;
++using MUnique.OpenMU.Persistence.EntityFramework.Teammates;
+ 
+ /// <summary>
+ /// Tests that every change of the data model has a migration. The corresponding warning of the entity framework is
+@@ -36,6 +37,16 @@ internal class PendingModelChangesTest
+         AssertNoPendingModelChanges(context);
+     }
+ 
++    /// <summary>
++    /// Tests that there is a migration for every change of the database schema of the teammates.
++    /// </summary>
++    [Test]
++    public void TeammatesHaveNoPendingModelChanges()
++    {
++        using var context = new TeammateContextFactory().CreateDbContext([]);
++        AssertNoPendingModelChanges(context);
++    }
++
+     private static void AssertNoPendingModelChanges(DbContext context)
+     {
+         Assert.That(
 diff --git a/tests/MUnique.OpenMU.Tests/AllyLeadershipTest.cs b/tests/MUnique.OpenMU.Tests/AllyLeadershipTest.cs
 new file mode 100644
 index 0000000000000000000000000000000000000000..de105dded61e63399802073217f8f9822e81f655
@@ -1024,6 +1089,175 @@ index 576b6516d68f90e91835269e668a8b9be44560ef..e6a2fd7b006839c6f91505d8600f6e96
      /// <summary>
      /// The default configuration knows the basic small talk: a "how are you" gets a fitting answer.
      /// </summary>
+diff --git a/tests/MUnique.OpenMU.Tests/BotChoicesTest.cs b/tests/MUnique.OpenMU.Tests/BotChoicesTest.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..b39cb62f5533803cdfd63085a612e19cfb172986
+--- /dev/null
++++ b/tests/MUnique.OpenMU.Tests/BotChoicesTest.cs
+@@ -0,0 +1,163 @@
++// <copyright file="BotChoicesTest.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Tests;
++
++using MUnique.OpenMU.DataModel;
++using MUnique.OpenMU.DataModel.Entities;
++using MUnique.OpenMU.GameLogic;
++using MUnique.OpenMU.GameLogic.Bots;
++using MUnique.OpenMU.Tests.QuestScenarios;
++
++/// <summary>
++/// Tests that a bot follows its <see cref="BotChoices"/> when it goes shopping the next time, and that it's content then.
++/// </summary>
++[TestFixture]
++internal class BotChoicesTest
++{
++    private readonly List<string> _names = [];
++
++    /// <summary>
++    /// The choices are found by the name, so they have to be forgotten after the test.
++    /// </summary>
++    [TearDown]
++    public void ForgetChoices()
++    {
++        this._names.ForEach(name => BotChoices.Set(name, null));
++        this._names.Clear();
++    }
++
++    /// <summary>
++    /// Tests that a bot changes into the set which it wants, if its points allow it.
++    /// </summary>
++    [Test]
++    public async ValueTask FavoriteSetIsBoughtAsync()
++    {
++        await using var scenario = await CreateScenarioAsync().ConfigureAwait(false);
++        var (choosers, followers) = (0, 0);
++        foreach (var bot in await this.CreateCompanionsAsync(scenario).ConfigureAwait(false))
++        {
++            await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
++            var other = BotGearPlanner.GetChoosableSets(scenario.Configuration, bot.SelectedCharacter!.CharacterClass!, bot.Name, BotSkillProgressionPlugIn.GetGearRequirementLevel(bot))
++                .FirstOrDefault(part => GetArmor(bot).All(item => item.Definition!.Number != part.Number) && GetArmor(bot).Count > 0);
++            if (other is null)
++            {
++                continue;
++            }
++
++            choosers++;
++            var canWear = BotOutfitter.CanWearSet(bot, other);
++            BotChoices.Set(bot.Name, new BotChoices { Outfit = BotOutfitStyle.Set, FavoriteSet = other.Number });
++            await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
++            if (canWear)
++            {
++                Assert.That(GetArmor(bot).Select(item => item.Definition!.Number), Is.All.EqualTo(other.Number).Or.Matches<short>(_ => GetArmor(bot).Any(BotJewelryHandler.IsPrecious)), bot.Name);
++            }
++
++            if (GetArmor(bot).All(item => item.Definition!.Number == other.Number))
++            {
++                followers++;
++                Assert.That(canWear, Is.True);
++                Assert.That(await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false), Is.Zero, "It's content now.");
++            }
++        }
++
++        TestContext.Out.WriteLine($"{followers} of {choosers} wear another set now.");
++        Assert.That(choosers, Is.GreaterThan(3));
++        Assert.That(followers, Is.GreaterThan(choosers / 4), "The others need more points.");
++    }
++
++    /// <summary>
++    /// Tests that a fighter with two weapons only takes a shield when it changes its mind.
++    /// </summary>
++    [Test]
++    public async ValueTask ShieldReplacesSecondWeaponAsync()
++    {
++        await using var scenario = await CreateScenarioAsync().ConfigureAwait(false);
++        var fighters = (await this.CreateCompanionsAsync(scenario).ConfigureAwait(false))
++            .Where(bot => bot.Level > 50 && BotBuild.GetLine(bot.SelectedCharacter!.CharacterClass!) == BotClassNumbers.DarkKnightNumber)
++            .Take(5)
++            .ToList();
++        Assert.That(fighters, Is.Not.Empty);
++        foreach (var bot in fighters)
++        {
++            foreach (var slot in new[] { InventoryConstants.LeftHandSlot, InventoryConstants.RightHandSlot })
++            {
++                if (bot.Inventory!.GetItem(slot) is { } old)
++                {
++                    await bot.DestroyInventoryItemAsync(old).ConfigureAwait(false);
++                }
++
++                var sword = bot.PersistenceContext.CreateNew<Item>();
++                sword.Definition = scenario.Configuration.Items.Single(definition => definition is { Group: 0, Number: 0 });
++                sword.Durability = sword.Definition.Durability;
++                Assert.That(await bot.Inventory.AddItemAsync(slot, sword).ConfigureAwait(false), Is.True);
++            }
++
++            BotChoices.Set(bot.Name, new BotChoices { TwoWeapons = true });
++            await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
++            Assert.That(GetGroup(bot, InventoryConstants.RightHandSlot), Is.Not.EqualTo(BotGearPlanner.ShieldGroup));
++
++            if (GetGroup(bot, InventoryConstants.RightHandSlot) is null)
++            {
++                continue; // It bought a two-handed weapon.
++            }
++
++            BotChoices.Set(bot.Name, new BotChoices { TwoWeapons = false });
++            await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
++            Assert.That(GetGroup(bot, InventoryConstants.RightHandSlot), Is.EqualTo(BotGearPlanner.ShieldGroup));
++            Assert.That(GetGroup(bot, InventoryConstants.LeftHandSlot), Is.LessThan(BotGearPlanner.ShieldGroup));
++            Assert.That(await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false), Is.Zero, "It's content now.");
++        }
++    }
++
++    /// <summary>
++    /// Tests that a bot exchanges the jewelry which doesn't have the option it wants, once.
++    /// </summary>
++    [Test]
++    public async ValueTask JewelryIsExchangedAsync()
++    {
++        await using var scenario = await CreateScenarioAsync().ConfigureAwait(false);
++        var bot = (await this.CreateCompanionsAsync(scenario).ConfigureAwait(false)).MaxBy(b => b.Level)!;
++        foreach (var attribute in BotJewelryHandler.GetChoosableOptions(scenario.Configuration).Select(option => option.PowerUpDefinition!.TargetAttribute!))
++        {
++            BotChoices.Set(bot.Name, new BotChoices { JewelryAttribute = attribute.Id });
++            await BotJewelryHandler.WearExcellentJewelryAsync(bot).ConfigureAwait(false);
++            var jewelry = GetJewelry(bot);
++            Assert.That(jewelry, Has.Count.EqualTo(3));
++            Assert.That(jewelry.Where(item => item.ItemOptions.Any(link => link.ItemOption?.PowerUpDefinition?.TargetAttribute?.Id == attribute.Id)), Is.Not.Empty, attribute.Designation);
++
++            await BotJewelryHandler.WearExcellentJewelryAsync(bot).ConfigureAwait(false);
++            Assert.That(GetJewelry(bot), Is.EqualTo(jewelry), "It's content now.");
++        }
++    }
++
++    private static async ValueTask<QuestScenario> CreateScenarioAsync()
++    {
++        var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 1).ConfigureAwait(false);
++        scenario.GameContext.FeaturePlugIns.GetPlugIn<BotFeaturePlugIn>()!.Configuration = new BotConfiguration { ExcellentJewelry = true };
++        return scenario;
++    }
++
++    private static List<Item> GetArmor(Player bot)
++        => bot.Inventory!.Items.Where(item => item.ItemSlot is >= 2 and <= 6).ToList();
++
++    private static List<Item> GetJewelry(Player bot)
++        => bot.Inventory!.Items.Where(item => item.ItemSlot >= InventoryConstants.PendantSlot && item.ItemSlot <= InventoryConstants.Ring2Slot).OrderBy(item => item.ItemSlot).ToList();
++
++    private static byte? GetGroup(Player bot, byte slot) => bot.Inventory!.GetItem(slot)?.Definition?.Group;
++
++    private async ValueTask<List<BotPlayer>> CreateCompanionsAsync(QuestScenario scenario)
++    {
++        var generator = await BotCompanionTest.CreateGeneratorAsync(scenario).ConfigureAwait(false);
++        var bots = await BotCompanionTest.SpawnAsync(scenario.GameContext, await generator.EnsureCompanionsAsync(300).ConfigureAwait(false)).ConfigureAwait(false);
++        foreach (var bot in bots)
++        {
++            this._names.Add(bot.Name);
++            bot.Money = 500_000_000;
++        }
++
++        return bots;
++    }
++}
 diff --git a/tests/MUnique.OpenMU.Tests/BotCompanionTest.cs b/tests/MUnique.OpenMU.Tests/BotCompanionTest.cs
 new file mode 100644
 index 0000000000000000000000000000000000000000..9b56b578fe93f93568035a97ff7fcc619759a280
@@ -7693,6 +7927,479 @@ index 0000000000000000000000000000000000000000..b301dfcfae0fe5a0b9a4520690efdfe2
 +        public override DateTimeOffset GetUtcNow() => this.Now;
 +    }
 +}
+diff --git a/tests/MUnique.OpenMU.Tests/BotTeammateMemoryTest.cs b/tests/MUnique.OpenMU.Tests/BotTeammateMemoryTest.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..6ac882ced9a9136ca28937197bdb8b2781900501
+--- /dev/null
++++ b/tests/MUnique.OpenMU.Tests/BotTeammateMemoryTest.cs
+@@ -0,0 +1,132 @@
++// <copyright file="BotTeammateMemoryTest.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Tests;
++
++using System.Text;
++using MUnique.OpenMU.GameLogic.Bots.Teammates;
++using MUnique.OpenMU.Persistence.Teammates;
++
++/// <summary>
++/// Tests for the memory of a teammate, and for what it does with the answer of its brain.
++/// </summary>
++[TestFixture]
++internal class BotTeammateMemoryTest
++{
++    private static readonly DateTime Start = new(2026, 12, 1, 20, 0, 0, DateTimeKind.Utc);
++
++    /// <summary>
++    /// Tests that a line which was said long ago comes back when it has to do with the topic, in different languages.
++    /// </summary>
++    /// <param name="old">The old line.</param>
++    /// <param name="topic">The topic.</param>
++    [TestCase("我以前最喜欢玩魔剑士，跟表哥一起", "你还记得我最喜欢什么职业吗？魔剑士？")]
++    [TestCase("我家的猫叫豆豆", "豆豆今天又把键盘踩了")]
++    [TestCase("My first character was a Dark Lord with a Fenrir", "shall I get a fenrir again?")]
++    public void OldLinesComeBack(string old, string topic)
++    {
++        var memory = new TeammateMemory([CreateEntry(0, TeammateMemoryKind.FriendSaid, old)]);
++        for (var i = 1; i <= 500; i++)
++        {
++            memory.Add(CreateEntry(i, i % 2 == 0 ? TeammateMemoryKind.FriendSaid : TeammateMemoryKind.TeammateSaid, $"今天打了 {i} 只怪，还不错 monster"));
++        }
++
++        memory.Add(CreateEntry(501, TeammateMemoryKind.FriendSaid, topic));
++        var result = memory.Recall(topic, Start, 10, 20, 3);
++
++        Assert.That(result.Related.Select(line => line.Text), Has.Member(old));
++        Assert.That(result.Related, Has.Count.LessThanOrEqualTo(3));
++        Assert.That(result.Recent, Has.Count.EqualTo(20));
++        Assert.That(result.Recent[^1], Is.EqualTo(new TeammateMemoryLine(Start.AddMinutes(501), "friend", topic)));
++        Assert.That(result.LastContact, Is.EqualTo(Start.AddMinutes(500)));
++        Assert.That(memory.Count, Is.EqualTo(502));
++    }
++
++    /// <summary>
++    /// Tests that the notes are always there, and that the latest ones win if there are too many.
++    /// </summary>
++    [Test]
++    public void NotesAreKept()
++    {
++        var memory = new TeammateMemory(Enumerable.Range(0, 5).Select(i => CreateEntry(i, TeammateMemoryKind.Note, $"note {i}")));
++        var result = memory.Recall("hello", Start, 3, 20, 8);
++
++        Assert.That(result.Notes, Is.EqualTo(new[] { "note 2", "note 3", "note 4" }));
++        Assert.That(result.Recent, Is.Empty);
++        Assert.That(result.LastContact, Is.Null);
++        Assert.That(memory.Contains("note 0", DateTime.MaxValue), Is.True);
++    }
++
++    /// <summary>
++    /// Tests that an answer is understood in all the ways in which language models write it.
++    /// </summary>
++    /// <param name="text">The text.</param>
++    /// <param name="say">What the teammate says.</param>
++    /// <param name="notes">The number of notes.</param>
++    /// <param name="choices">The number of choices.</param>
++    [TestCase("走，去冰风谷", "走，去冰风谷", 0, 0)]
++    [TestCase("{}", null, 0, 0)]
++    [TestCase("", "", 0, 0)]
++    [TestCase("""{"say": "好的", "remember": ["他怕蜘蛛"], "choose": {"build": "1-0"}}""", "好的", 1, 1)]
++    [TestCase("```json\n{\"say\": \"ok\", \"remember\": \"one\", \"unknown\": 5,}\n```", "ok", 1, 0)]
++    [TestCase("""Sure! {"say": null, "gesture": 7, "remember": [1, "", "a", "b", "c", "d"], "choose": {"build": 3, "outfit": "set"}} Have fun!""", null, 3, 1)]
++    public void AnswersAreUnderstood(string text, string? say, int notes, int choices)
++    {
++        var answer = TeammateAnswer.Parse(text);
++        Assert.That(answer.Say, Is.EqualTo(say));
++        Assert.That(answer.Remember, Has.Count.EqualTo(notes));
++        Assert.That(answer.Choose, Has.Count.EqualTo(choices));
++    }
++
++    /// <summary>
++    /// Tests that a broken answer isn't said.
++    /// </summary>
++    /// <param name="text">The text.</param>
++    [TestCase("{\"say\": \"ha")]
++    [TestCase("{")]
++    [TestCase("} {")]
++    public void BrokenAnswersAreNotSaid(string text)
++    {
++        Assert.That(() => TeammateAnswer.Parse(text), Throws.InstanceOf<System.Text.Json.JsonException>());
++    }
++
++    /// <summary>
++    /// Tests that the lines fit into the buffer of the game client, and that nothing of a normal answer is lost.
++    /// </summary>
++    [Test]
++    public void LinesFitIntoTheClient()
++    {
++        const string text = "你这把剑还是上次在失落之塔捡的那把吧？先别急着换，等到两百级再说。钱留着买翅膀，翅膀加的防御和伤害比一把剑划算。";
++        var lines = TeammateSpeech.GetLines(text);
++
++        Assert.That(string.Concat(lines), Is.EqualTo(text));
++        Assert.That(lines, Has.Count.LessThanOrEqualTo(TeammateSpeech.MaximumLines));
++        Assert.That(lines.Select(Encoding.UTF8.GetByteCount), Is.All.LessThanOrEqualTo(TeammateSpeech.MaximumLineBytes));
++        Assert.That(lines.Take(lines.Count - 1), Is.All.Matches<string>(line => "，。？".Contains(line[^1])));
++
++        var endless = TeammateSpeech.GetLines(new string('啊', 1000));
++        Assert.That(endless, Has.Count.EqualTo(TeammateSpeech.MaximumLines));
++        Assert.That(endless.Select(Encoding.UTF8.GetByteCount), Is.All.LessThanOrEqualTo(TeammateSpeech.MaximumLineBytes));
++    }
++
++    /// <summary>
++    /// Tests that a language model can neither run a command nor choose another chat, and that it can't break the protocol.
++    /// </summary>
++    /// <param name="text">The text.</param>
++    /// <param name="line">The expected line.</param>
++    [TestCase("/move lorencia", "move lorencia")]
++    [TestCase("~ @@ # hi", "hi")]
++    [TestCase("a\r\nb\tc\0d", "a b c d")]
++    [TestCase("nice 😀 drop", "nice drop")]
++    [TestCase("en||zh=x", "en zh=x")]
++    [TestCase("   ", null)]
++    [TestCase(null, null)]
++    public void TextIsCleaned(string? text, string? line)
++    {
++        Assert.That(TeammateSpeech.GetLines(text).SingleOrDefault(), Is.EqualTo(line));
++    }
++
++    private static TeammateMemoryEntry CreateEntry(int minute, TeammateMemoryKind kind, string text)
++        => new() { At = Start.AddMinutes(minute), Kind = kind, Text = text };
++}
+diff --git a/tests/MUnique.OpenMU.Tests/BotTeammateTest.cs b/tests/MUnique.OpenMU.Tests/BotTeammateTest.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..2a0e40a358ee78fcec3632fb382c5004772b716a
+--- /dev/null
++++ b/tests/MUnique.OpenMU.Tests/BotTeammateTest.cs
+@@ -0,0 +1,329 @@
++// <copyright file="BotTeammateTest.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Tests;
++
++using System.Collections.Concurrent;
++using System.ComponentModel.Design;
++using System.Globalization;
++using System.Threading;
++using MUnique.OpenMU.GameLogic;
++using MUnique.OpenMU.GameLogic.Attributes;
++using MUnique.OpenMU.GameLogic.Bots;
++using MUnique.OpenMU.GameLogic.Bots.Teammates;
++using MUnique.OpenMU.GameLogic.Offline;
++using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
++using MUnique.OpenMU.GameLogic.Views;
++using MUnique.OpenMU.Persistence.Teammates;
++using MUnique.OpenMU.Tests.QuestScenarios;
++
++/// <summary>
++/// Tests for the <see cref="AiTeammatePlugIn"/> with a brain which doesn't need a language model.
++/// </summary>
++[TestFixture]
++internal class BotTeammateTest
++{
++    private readonly ConcurrentBag<string> _names = [];
++
++    /// <summary>
++    /// The choices are found by the name, so they have to be forgotten after the test.
++    /// </summary>
++    [TearDown]
++    public void ForgetChoices()
++    {
++        foreach (var name in this._names)
++        {
++            BotChoices.Set(name, null);
++        }
++    }
++
++    /// <summary>
++    /// Tests that the teammate answers what the player says, writes down what matters, changes its mind, and still knows
++    /// all of that after a restart of the server.
++    /// </summary>
++    [Test]
++    public async ValueTask ItAnswersAndRemembersAsync()
++    {
++        var brain = new TestBrain();
++        var repository = new InMemoryTeammateRepository();
++        await using var scenario = await CreateScenarioAsync(brain, repository).ConfigureAwait(false);
++        var teammate = (await this.FormTeamAsync(scenario).ConfigureAwait(false))[0];
++        await new AdoptChatCommandPlugIn().HandleCommandAsync(scenario.Player, $"/adopt {teammate.Name}").ConfigureAwait(false);
++        var hello = await brain.WaitForAsync(TeammateOccasionKind.Adopted).ConfigureAwait(false);
++        Assert.That(hello.Situation.Me.Name, Is.EqualTo(teammate.Name));
++        Assert.That(hello.Situation.Friend.Name, Is.EqualTo(scenario.Player.Name));
++        Assert.That(hello.Instructions, Does.Contain(teammate.Name).And.Contain(scenario.Player.Name).And.Contain("\"say\""));
++
++        var outfit = hello.Situation.Decisions.Single(decision => decision.Name == "outfit");
++        var other = outfit.Options.First(option => option.Id != outfit.Current);
++        brain.Answer = $$"""{"say": "Fine.", "remember": ["He has a cat"], "choose": {"outfit": "{{other.Id}}", "build": "nonsense", "other": "x"} }""";
++        await SayAsync(scenario, "~Try something else, my cat says", ChatMessageType.Party).ConfigureAwait(false);
++        var question = await brain.WaitForAsync(TeammateOccasionKind.FriendSpoke).ConfigureAwait(false);
++        Assert.That(question.Situation.Occasion, Is.EqualTo(new TeammateOccasion(TeammateOccasionKind.FriendSpoke, "Try something else, my cat says", "party", true)));
++
++        var profile = (await repository.GetProfilesAsync().ConfigureAwait(false)).Single();
++        await UntilAsync(async () => (await repository.GetMemoryAsync(profile.Id).ConfigureAwait(false)).Any(entry => entry.Text == "Fine.")).ConfigureAwait(false);
++        var memory = await repository.GetMemoryAsync(profile.Id).ConfigureAwait(false);
++        Assert.That(memory.Select(entry => entry.Kind), Is.SupersetOf(Enum.GetValues<TeammateMemoryKind>()));
++        Assert.That(BotStyle.GetOutfitStyle(teammate.Name).ToString().ToLowerInvariant(), Is.EqualTo(other.Id));
++
++        BotChoices.Set(teammate.Name, null);
++        var restarted = new AiTeammatePlugIn(brain, repository);
++        await restarted.LoadAsync().ConfigureAwait(false);
++        Assert.That(BotStyle.GetOutfitStyle(teammate.Name).ToString().ToLowerInvariant(), Is.EqualTo(other.Id));
++        var mind = await restarted.GetTeammateAsync(scenario.Player).ConfigureAwait(false);
++        Assert.That((await mind!.GetMemoryAsync().ConfigureAwait(false)).Recall("cat", default, 10, 20, 8).Notes, Is.EqualTo(new[] { "He has a cat" }));
++    }
++
++    /// <summary>
++    /// Tests that a teammate can be an old friend of the player, that it knows who that is every time, even when it's adopted
++    /// again without the name, and that nothing happens when the brain doesn't know the friend.
++    /// </summary>
++    [Test]
++    public async ValueTask ItIsAnOldFriendAsync()
++    {
++        var brain = new TestBrain();
++        var repository = new InMemoryTeammateRepository();
++        await using var scenario = await CreateScenarioAsync(brain, repository).ConfigureAwait(false);
++        var teammate = (await this.FormTeamAsync(scenario).ConfigureAwait(false))[0];
++        var command = new AdoptChatCommandPlugIn();
++        await command.HandleCommandAsync(scenario.Player, $"/adopt {teammate.Name} nobody").ConfigureAwait(false);
++        Assert.That(await repository.GetProfilesAsync().ConfigureAwait(false), Is.Empty);
++
++        await command.HandleCommandAsync(scenario.Player, $"/adopt {teammate.Name} {TestBrain.OldFriendName}").ConfigureAwait(false);
++        var hello = await brain.WaitForAsync(TeammateOccasionKind.Adopted).ConfigureAwait(false);
++        Assert.That(hello.Situation.Memory.Background, Is.EqualTo(TestBrain.OldFriendBackground));
++        Assert.That(hello.Situation.Occasion.Text, Does.Contain(scenario.Player.Name));
++        Assert.That(hello.Instructions, Does.Contain("memory.background"));
++
++        await command.HandleCommandAsync(scenario.Player, "/adopt off").ConfigureAwait(false);
++        await command.HandleCommandAsync(scenario.Player, $"/adopt {teammate.Name}").ConfigureAwait(false);
++        var profile = (await repository.GetProfilesAsync().ConfigureAwait(false)).Single();
++        Assert.That((profile.IsActive, profile.OldFriendName, profile.Background), Is.EqualTo((true, TestBrain.OldFriendName, TestBrain.OldFriendBackground)));
++    }
++
++    /// <summary>
++    /// Tests that the teammate greets the player when the team comes back, also right after a restart of the server.
++    /// </summary>
++    [Test]
++    public async ValueTask ItGreetsWhenTheTeamComesBackAsync()
++    {
++        var brain = new TestBrain();
++        var repository = new InMemoryTeammateRepository();
++        await using var scenario = await CreateScenarioAsync(brain, repository).ConfigureAwait(false);
++        var teammate = (await this.FormTeamAsync(scenario).ConfigureAwait(false))[0];
++        AiTeammatePlugIn.Get(scenario.GameContext)!.Configuration = new AiTeammateConfiguration { RemarkInterval = TimeSpan.FromTicks(1) };
++        await AdoptAsync(scenario, teammate).ConfigureAwait(false);
++        await brain.WaitForAsync(TeammateOccasionKind.Adopted).ConfigureAwait(false);
++
++        Assert.That(await BotTeamHandler.DismissAsync(scenario.Player).ConfigureAwait(false), Is.True);
++        Assert.That((await BotTeamHandler.FormAsync(scenario.Player, null, true).ConfigureAwait(false)).Members, Does.Contain(teammate));
++        await brain.WaitForAsync(TeammateOccasionKind.MetAgain).ConfigureAwait(false);
++
++        var otherBrain = new TestBrain();
++        new AiTeammatePlugIn(otherBrain, repository).BotJoinedParty(teammate, scenario.Player);
++        await otherBrain.WaitForAsync(TeammateOccasionKind.MetAgain).ConfigureAwait(false);
++    }
++
++    /// <summary>
++    /// Tests that the other bots leave the answer to the teammate, unless the player talks to them, and that everything is
++    /// like before as long as there is no brain.
++    /// </summary>
++    [Test]
++    public async ValueTask OnlyOneAnswersAsync()
++    {
++        var brain = new TestBrain();
++        await using var scenario = await CreateScenarioAsync(brain, new InMemoryTeammateRepository()).ConfigureAwait(false);
++        var team = await this.FormTeamAsync(scenario).ConfigureAwait(false);
++        Assert.That(AiTeammatePlugIn.WillAnswer(scenario.Player, "hello", ChatMessageType.Party), Is.False);
++
++        await AdoptAsync(scenario, team[0]).ConfigureAwait(false);
++        await brain.WaitForAsync(TeammateOccasionKind.Adopted).ConfigureAwait(false);
++        Assert.That(AiTeammatePlugIn.WillAnswer(scenario.Player, "hello", ChatMessageType.Party), Is.True);
++        Assert.That(AiTeammatePlugIn.WillAnswer(scenario.Player, $"hello {team[1].Name}", ChatMessageType.Party), Is.False);
++        Assert.That(AiTeammatePlugIn.WillAnswer(scenario.Player, $"hello {team[1].Name} and {team[0].Name}", ChatMessageType.Party), Is.True);
++        Assert.That(AiTeammatePlugIn.WillAnswer(scenario.Player, "hello", ChatMessageType.Guild), Is.False);
++        Assert.That(team.Select(AiTeammatePlugIn.SpeaksForItself), Is.EqualTo(new[] { true, false }));
++
++        brain.IsBroken = true;
++        await SayAsync(scenario, "Are you there?", ChatMessageType.Party).ConfigureAwait(false);
++        await brain.WaitForAsync(TeammateOccasionKind.FriendSpoke).ConfigureAwait(false);
++        await UntilAsync(() => ValueTask.FromResult(!AiTeammatePlugIn.SpeaksForItself(team[0]))).ConfigureAwait(false);
++        Assert.That(AiTeammatePlugIn.WillAnswer(scenario.Player, "hello", ChatMessageType.Party), Is.False);
++    }
++
++    /// <summary>
++    /// Tests that a player has one teammate at a time, that only a bot of the party can become one, and that an old friend
++    /// still remembers everything.
++    /// </summary>
++    [Test]
++    public async ValueTask OldFriendsComeBackAsync()
++    {
++        var brain = new TestBrain();
++        var repository = new InMemoryTeammateRepository();
++        await using var scenario = await CreateScenarioAsync(brain, repository).ConfigureAwait(false);
++        var plugIn = AiTeammatePlugIn.Get(scenario.GameContext)!;
++        var team = await this.FormTeamAsync(scenario).ConfigureAwait(false);
++        Assert.That(await plugIn.AdoptAsync(scenario.Player, "Nobody").ConfigureAwait(false), Is.Null);
++        Assert.That(await plugIn.AdoptAsync(scenario.Player, scenario.Player.Name).ConfigureAwait(false), Is.Null);
++
++        var first = await AdoptAsync(scenario, team[0]).ConfigureAwait(false);
++        var second = await AdoptAsync(scenario, team[1]).ConfigureAwait(false);
++        Assert.That(second.Profile.TeammateId, Is.EqualTo(team[1].SelectedCharacter!.Id));
++        Assert.That(first.Profile.IsActive, Is.False);
++
++        await new AdoptChatCommandPlugIn().HandleCommandAsync(scenario.Player, "/adopt off").ConfigureAwait(false);
++        Assert.That(await plugIn.GetTeammateAsync(scenario.Player).ConfigureAwait(false), Is.Null);
++        Assert.That(await AdoptAsync(scenario, team[0]).ConfigureAwait(false), Is.SameAs(first));
++        Assert.That(await repository.GetProfilesAsync().ConfigureAwait(false), Has.Count.EqualTo(2));
++    }
++
++    /// <summary>
++    /// Tests that the teammate doesn't comment on everything: it says something about an event only after some time, but it
++    /// remembers the milestones.
++    /// </summary>
++    [Test]
++    public async ValueTask ItDoesNotTalkTooMuchAsync()
++    {
++        var brain = new TestBrain();
++        var repository = new InMemoryTeammateRepository();
++        await using var scenario = await CreateScenarioAsync(brain, repository).ConfigureAwait(false);
++        var plugIn = AiTeammatePlugIn.Get(scenario.GameContext)!;
++        var teammate = (await this.FormTeamAsync(scenario).ConfigureAwait(false))[0];
++        var mind = await AdoptAsync(scenario, teammate).ConfigureAwait(false);
++        await brain.WaitForAsync(TeammateOccasionKind.Adopted).ConfigureAwait(false);
++
++        scenario.Player.Attributes![Stats.Level] = 50;
++        plugIn.CharacterLeveledUp(scenario.Player);
++        await UntilAsync(async () => (await repository.GetMemoryAsync(mind.Profile.Id).ConfigureAwait(false)).Any(entry => entry.Text.Contains("50", StringComparison.Ordinal))).ConfigureAwait(false);
++        await SayAsync(scenario, "hi", ChatMessageType.Party).ConfigureAwait(false);
++        await brain.WaitForAsync(TeammateOccasionKind.FriendSpoke).ConfigureAwait(false);
++        Assert.That(brain.Kinds, Is.EqualTo(new[] { TeammateOccasionKind.Adopted, TeammateOccasionKind.FriendSpoke }));
++        Assert.That(mind.IsTooQuiet(TimeSpan.FromMinutes(10)), Is.False);
++        Assert.That(mind.IsTooQuiet(TimeSpan.Zero), Is.False);
++    }
++
++    /// <summary>
++    /// Tests that every option of every decision works for the bots of all classes and levels, and that the bot then really
++    /// follows it.
++    /// </summary>
++    [Test]
++    public async ValueTask EveryOptionWorksAsync()
++    {
++        await using var scenario = await CreateScenarioAsync(new TestBrain(), new InMemoryTeammateRepository()).ConfigureAwait(false);
++        var generator = await BotCompanionTest.CreateGeneratorAsync(scenario).ConfigureAwait(false);
++        var bots = await BotCompanionTest.SpawnAsync(scenario.GameContext, await generator.EnsureCompanionsAsync(400, 14).ConfigureAwait(false)).ConfigureAwait(false);
++        var offered = new HashSet<string>();
++        foreach (var bot in bots.DistinctBy(bot => (bot.SelectedCharacter!.CharacterClass, BotBuild.GetVariant(bot.Name))))
++        {
++            this._names.Add(bot.Name);
++            var characterClass = bot.SelectedCharacter!.CharacterClass!;
++            foreach (var decision in TeammateDecisions.GetAll(bot, [], CultureInfo.GetCultureInfo("zh-CN")))
++            {
++                offered.Add(decision.Name);
++                Assert.That(decision.Options.Select(option => option.Id), Is.Unique);
++                Assert.That(decision.Options.Select(option => option.Text), Is.Unique, decision.Name);
++                Assert.That(decision.Options.Select(option => option.Text), Is.All.Not.Empty, decision.Name);
++                Assert.That(decision.Title, Does.Not.Contain("AiTeammate_"));
++                Assert.That(decision.Name != "armor_set" || decision.Options.All(option => !option.Text.Contains("Helm") && !option.Text.Contains("Armor")), "It's the name of the set, not of a part.");
++                Assert.That(decision.Current is null || decision.Options.Any(option => option.Id == decision.Current), decision.Name);
++                Assert.That(TeammateDecisions.Decide(new BotChoices(), decision, "x"), Is.Null);
++                foreach (var option in decision.Options.Where(option => option.Id != decision.Current))
++                {
++                    BotChoices.Set(bot.Name, TeammateDecisions.Decide(BotChoices.Get(bot.Name), decision, option.Id));
++                    var changed = TeammateDecisions.GetAll(bot, [], CultureInfo.InvariantCulture).Single(d => d.Name == decision.Name);
++                    Assert.That(changed.Current, Is.EqualTo(option.Id), $"{characterClass.Name} {decision.Name}");
++                    Assert.That(BotProgression.GetStatWeights(characterClass, bot.Name).Sum(share => share.Weight), Is.EqualTo(100));
++                }
++
++                BotChoices.Set(bot.Name, null);
++            }
++        }
++
++        Assert.That(offered, Is.EquivalentTo(new[] { "build", "weapons", "outfit", "armor_set", "jewelry" }));
++    }
++
++    private static ValueTask<QuestScenario> CreateScenarioAsync(ITeammateBrain brain, ITeammateRepository repository)
++    {
++        var services = new ServiceContainer();
++        services.AddService(typeof(ITeammateBrain), brain);
++        services.AddService(typeof(ITeammateRepository), repository);
++        return CreateScenarioAsync(services);
++    }
++
++    private static async ValueTask<QuestScenario> CreateScenarioAsync(IServiceProvider services)
++    {
++        var name = Guid.NewGuid().ToString("N")[..10];
++        var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 30, character => character.Name = name, services: services).ConfigureAwait(false);
++        scenario.GameContext.PlayersByCharacterName.TryAdd(name, scenario.Player);
++        scenario.GameContext.FeaturePlugIns.GetPlugIn<BotFeaturePlugIn>()!.Configuration = new BotConfiguration { RegularTeams = true };
++        await scenario.WarpToAsync(scenario.Configuration.Maps.Single(map => map.Number == 0), 135, 125).ConfigureAwait(false);
++        return scenario;
++    }
++
++    private static ValueTask SayAsync(QuestScenario scenario, string text, ChatMessageType channel)
++        => AiTeammatePlugIn.Get(scenario.GameContext)!.ChatMessageSentAsync(scenario.Player, text, channel, null);
++
++    private static async ValueTask<TeammateMind> AdoptAsync(QuestScenario scenario, OfflinePlayer teammate)
++    {
++        var plugIn = AiTeammatePlugIn.Get(scenario.GameContext)!;
++        Assert.That(await plugIn.AdoptAsync(scenario.Player, teammate.Name.ToUpperInvariant()).ConfigureAwait(false), Is.SameAs(teammate));
++        return (await plugIn.GetTeammateAsync(scenario.Player).ConfigureAwait(false))!;
++    }
++
++    private static async ValueTask UntilAsync(Func<ValueTask<bool>> condition)
++    {
++        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
++        while (!await condition().ConfigureAwait(false))
++        {
++            await Task.Delay(20, timeout.Token).ConfigureAwait(false);
++        }
++    }
++
++    private async ValueTask<List<OfflinePlayer>> FormTeamAsync(QuestScenario scenario)
++    {
++        var generator = await BotCompanionTest.CreateGeneratorAsync(scenario).ConfigureAwait(false);
++        await BotCompanionTest.SpawnAsync(scenario.GameContext, await generator.EnsureCompanionsAsync(50, 12).ConfigureAwait(false)).ConfigureAwait(false);
++        var team = await BotTeamHandler.FormAsync(scenario.Player, 2).ConfigureAwait(false);
++        Assert.That(team.Members, Has.Count.EqualTo(2));
++        foreach (var member in team.Members)
++        {
++            this._names.Add(member.Name);
++        }
++
++        return team.Members.OfType<OfflinePlayer>().ToList();
++    }
++
++    private sealed class TestBrain : ITeammateBrain
++    {
++        public const string OldFriendName = "小明";
++
++        public const string OldFriendBackground = "His real name is Wang Ming. He played a wizard called {Merlin}.";
++
++        private readonly ConcurrentQueue<(string Instructions, TeammateSituation Situation)> _thoughts = new();
++
++        public string Answer { get; set; } = "{}";
++
++        public bool IsBroken { get; set; }
++
++        public IEnumerable<string> Kinds => this._thoughts.Select(thought => thought.Situation.Occasion.Kind);
++
++        public ValueTask<string> ThinkAsync(Uri address, string instructions, TeammateSituation situation, CancellationToken cancellationToken)
++        {
++            this._thoughts.Enqueue((instructions, situation));
++            return this.IsBroken ? throw new InvalidOperationException("No brain.") : ValueTask.FromResult(this.Answer);
++        }
++
++        public ValueTask<string?> GetFriendAsync(Uri address, string name, CancellationToken cancellationToken)
++            => ValueTask.FromResult(name == OldFriendName ? OldFriendBackground : null);
++
++        public ValueTask CheckAsync(Uri address, CancellationToken cancellationToken) => ValueTask.CompletedTask;
++
++        public async ValueTask<(string Instructions, TeammateSituation Situation)> WaitForAsync(string kind)
++        {
++            await UntilAsync(() => ValueTask.FromResult(this.Kinds.Contains(kind))).ConfigureAwait(false);
++            return this._thoughts.Last(thought => thought.Situation.Occasion.Kind == kind);
++        }
++    }
++}
 diff --git a/tests/MUnique.OpenMU.Tests/CastleSiegeCrownRemoteViewTests.cs b/tests/MUnique.OpenMU.Tests/CastleSiegeCrownRemoteViewTests.cs
 index edf3feb8047aa470a7ee15a3d48b8a8917124354..a61faa89d6317b93a6c79c7fd1d279936966806e 100644
 --- a/tests/MUnique.OpenMU.Tests/CastleSiegeCrownRemoteViewTests.cs
@@ -9942,21 +10649,22 @@ index 0000000000000000000000000000000000000000..8586a928707b6aae0d4a22e11c8f2988
 +    }
 +}
 diff --git a/tests/MUnique.OpenMU.Tests/QuestScenarios/QuestScenario.cs b/tests/MUnique.OpenMU.Tests/QuestScenarios/QuestScenario.cs
-index b413249f5b8db3f71ad7f16e704007db6f8d4cf5..21240439379a98080a3f715366aafdc696ef942d 100644
+index b413249f5b8db3f71ad7f16e704007db6f8d4cf5..5a274dfede321dbe15f9cf693f86bde0d98b179c 100644
 --- a/tests/MUnique.OpenMU.Tests/QuestScenarios/QuestScenario.cs
 +++ b/tests/MUnique.OpenMU.Tests/QuestScenarios/QuestScenario.cs
-@@ -92,8 +92,9 @@ public sealed class QuestScenario : IAsyncDisposable
+@@ -92,8 +92,10 @@ public sealed class QuestScenario : IAsyncDisposable
      /// <param name="level">The level of the character.</param>
      /// <param name="prepareCharacter">Prepares the character before it enters the world, e.g. its stats or money.</param>
      /// <param name="seed">The seed of the drops. The same seed gives the same drops.</param>
 +    /// <param name="guildServer">The guild server, by default one without any guilds.</param>
++    /// <param name="services">The services for the plugins, by default none.</param>
      /// <returns>The scenario.</returns>
 -    public static async ValueTask<QuestScenario> CreateAsync(byte characterClassNumber, short level, Action<Character>? prepareCharacter = null, int seed = 1)
-+    public static async ValueTask<QuestScenario> CreateAsync(byte characterClassNumber, short level, Action<Character>? prepareCharacter = null, int seed = 1, IGuildServer? guildServer = null)
++    public static async ValueTask<QuestScenario> CreateAsync(byte characterClassNumber, short level, Action<Character>? prepareCharacter = null, int seed = 1, IGuildServer? guildServer = null, IServiceProvider? services = null)
      {
          var (contextProvider, configuration) = await Season6Data.Task.ConfigureAwait(false);
          var dropGenerator = new DefaultDropGenerator(configuration, new SeededRandomizer(seed));
-@@ -105,10 +106,10 @@ public sealed class QuestScenario : IAsyncDisposable
+@@ -105,14 +107,14 @@ public sealed class QuestScenario : IAsyncDisposable
                  ServerConfiguration = new BasicModel.GameServerConfiguration(),
                  ExperienceRate = 1,
              },
@@ -9969,6 +10677,11 @@ index b413249f5b8db3f71ad7f16e704007db6f8d4cf5..21240439379a98080a3f715366aafdc6
              contextProvider,
              new WithoutMonstersMapInitializer(mapInitializer),
              NullLoggerFactory.Instance,
+-            new PlugInManager(configuration.PlugInConfigurations.ToList(), NullLoggerFactory.Instance, null, null),
++            new PlugInManager(configuration.PlugInConfigurations.ToList(), NullLoggerFactory.Instance, services, null),
+             dropGenerator,
+             new ConfigurationChangeMediator());
+         mapInitializer.PlugInManager = gameContext.PlugInManager;
 diff --git a/tests/MUnique.OpenMU.Tests/SiegeChatCommandTest.cs b/tests/MUnique.OpenMU.Tests/SiegeChatCommandTest.cs
 new file mode 100644
 index 0000000000000000000000000000000000000000..3456b1e47120ce5c09431298a895c40dfe75b49c
@@ -10126,6 +10839,18 @@ index 9a341c3d5edd34a9e82e037b96f8d110de21a011..9801a39efb28f2a2d053d91b3e8b998a
      public void PlayerMessageIsResolvedInCulture(string culture, string expected)
      {
          var format = MUnique.OpenMU.GameLogic.Properties.PlayerMessage.ResourceManager.GetString(nameof(MUnique.OpenMU.GameLogic.Properties.PlayerMessage.MuHelperRequiresMoney), CultureInfo.GetCultureInfo(culture));
+diff --git a/tests/MUnique.OpenMU.Web.Tests/MUnique.OpenMU.Web.Tests.csproj b/tests/MUnique.OpenMU.Web.Tests/MUnique.OpenMU.Web.Tests.csproj
+index 28ddbfd0c4617d0af2a5e392e6abd0447723b1a2..e627b0d7b9aa4b9c62c7b85ba77044d739e6b431 100644
+--- a/tests/MUnique.OpenMU.Web.Tests/MUnique.OpenMU.Web.Tests.csproj
++++ b/tests/MUnique.OpenMU.Web.Tests/MUnique.OpenMU.Web.Tests.csproj
+@@ -54,6 +54,7 @@
+     <ProjectReference Include="..\..\src\GameLogic\MUnique.OpenMU.GameLogic.csproj" />
+     <ProjectReference Include="..\..\src\GuildServer\MUnique.OpenMU.GuildServer.csproj" />
+     <ProjectReference Include="..\..\src\LoginServer\MUnique.OpenMU.LoginServer.csproj" />
++    <ProjectReference Include="..\..\src\TeammateBrain\MUnique.OpenMU.TeammateBrain.csproj" />
+   </ItemGroup>
+   <ItemGroup>
+     <None Update="Mcp/tools.json" CopyToOutputDirectory="PreserveNewest" />
 diff --git a/tests/MUnique.OpenMU.Web.Tests/Mcp/OperationalPanelErrorTests.cs b/tests/MUnique.OpenMU.Web.Tests/Mcp/OperationalPanelErrorTests.cs
 index 649eba0ea08308ad3e52c12e110e225e6560acb5..a068b1fad536cc42d30ac4ddfe9e090aa1cb7ee7 100644
 --- a/tests/MUnique.OpenMU.Web.Tests/Mcp/OperationalPanelErrorTests.cs
@@ -10158,3 +10883,122 @@ index 649eba0ea08308ad3e52c12e110e225e6560acb5..a068b1fad536cc42d30ac4ddfe9e090a
      /// <summary>The account list reads with a fresh context, so it shows the changes which the editor saved with its own one.</summary>
      [Test]
      public async Task AccountListIsNotStaleAsync()
+diff --git a/tests/MUnique.OpenMU.Web.Tests/Mcp/TeammateBrainTests.cs b/tests/MUnique.OpenMU.Web.Tests/Mcp/TeammateBrainTests.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..e18d88e3853749b38eadb419951127503cce337a
+--- /dev/null
++++ b/tests/MUnique.OpenMU.Web.Tests/Mcp/TeammateBrainTests.cs
+@@ -0,0 +1,113 @@
++// <copyright file="TeammateBrainTests.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Web.Tests.Mcp;
++
++using System.Text.Json;
++using System.Threading;
++using Microsoft.AspNetCore.Builder;
++using Microsoft.Extensions.DependencyInjection;
++using Microsoft.Extensions.Logging;
++using Microsoft.Extensions.Logging.Abstractions;
++using ModelContextProtocol.Server;
++using MUnique.OpenMU.GameLogic.Bots.Teammates;
++using MUnique.OpenMU.TeammateBrain;
++
++/// <summary>
++/// Tests for the <see cref="McpTeammateBrain"/> with a real MCP server, which is what a player runs as a brain.
++/// </summary>
++[TestFixture]
++public class TeammateBrainTests
++{
++    /// <summary>
++    /// Tests that the brain gets the situation with the documented names, and that a restart of the brain doesn't matter.
++    /// </summary>
++    [Test]
++    public async Task BrainGetsTheSituationAsync()
++    {
++        var arguments = new List<(string Instructions, JsonElement Situation)>();
++        var app = await StartAsync(
++            "think",
++            (string instructions, JsonElement situation) =>
++            {
++                arguments.Add((instructions, situation.Clone()));
++                return """{"say": "你好"}""";
++            },
++            0,
++            name => name == "小明" ? "小明 played a wizard." : string.Empty).ConfigureAwait(false);
++        var address = new Uri(app.Urls.Single() + "/mcp");
++        await using var brain = new McpTeammateBrain(NullLoggerFactory.Instance);
++        await brain.CheckAsync(address, CancellationToken.None).ConfigureAwait(false);
++        var answer = await brain.ThinkAsync(address, "Be nice.", CreateSituation(), CancellationToken.None).ConfigureAwait(false);
++        Assert.That(TeammateAnswer.Parse(answer).Say, Is.EqualTo("你好"));
++
++        var (instructions, situation) = arguments.Single();
++        Assert.That(instructions, Is.EqualTo("Be nice."));
++        Assert.That(situation.GetProperty("version").GetInt32(), Is.EqualTo(1));
++        Assert.That(situation.GetProperty("occasion").GetProperty("kind").GetString(), Is.EqualTo("friend_spoke"));
++        Assert.That(situation.GetProperty("occasion").GetProperty("isAnswerExpected").GetBoolean(), Is.True);
++        Assert.That(situation.GetProperty("friend").GetProperty("stats").GetProperty("力量").GetInt32(), Is.EqualTo(28));
++        Assert.That(situation.GetProperty("friend").TryGetProperty("money", out _), Is.False);
++        Assert.That(situation.GetProperty("memory").GetProperty("recent")[0].GetProperty("who").GetString(), Is.EqualTo("friend"));
++        Assert.That(situation.GetProperty("decisions")[0].GetProperty("options")[0].GetProperty("id").GetString(), Is.EqualTo("a"));
++        Assert.That(situation.GetProperty("limits").GetProperty("maximumCharacters").GetInt32(), Is.EqualTo(60));
++
++        Assert.That(await brain.GetFriendAsync(address, "小明", CancellationToken.None).ConfigureAwait(false), Is.EqualTo("小明 played a wizard."));
++        Assert.That(await brain.GetFriendAsync(address, "nobody", CancellationToken.None).ConfigureAwait(false), Is.Null);
++
++        await app.DisposeAsync().ConfigureAwait(false);
++        Assert.That(async () => await brain.ThinkAsync(address, "Hello?", CreateSituation(), CancellationToken.None).ConfigureAwait(false), Throws.Exception);
++
++        await using var restarted = await StartAsync("think", (string instructions, JsonElement situation) => "I'm back.", address.Port).ConfigureAwait(false);
++        Assert.That(await brain.ThinkAsync(address, "Hello?", CreateSituation(), CancellationToken.None).ConfigureAwait(false), Is.EqualTo("I'm back."));
++    }
++
++    /// <summary>
++    /// Tests that a failing model isn't taken for an answer, and that another MCP server isn't taken for a brain.
++    /// </summary>
++    [Test]
++    public async Task FailuresAreNoticedAsync()
++    {
++        await using var app = await StartAsync("think", string (string instructions, JsonElement situation) => throw new InvalidOperationException("The model is gone."), 0).ConfigureAwait(false);
++        await using var other = await StartAsync("search", (string instructions, JsonElement situation) => string.Empty, 0).ConfigureAwait(false);
++        await using var brain = new McpTeammateBrain(NullLoggerFactory.Instance);
++
++        Assert.That(async () => await brain.ThinkAsync(new Uri(app.Urls.Single() + "/mcp"), "Hello?", CreateSituation(), CancellationToken.None).ConfigureAwait(false), Throws.InvalidOperationException);
++        Assert.That(await brain.GetFriendAsync(new Uri(app.Urls.Single() + "/mcp"), "小明", CancellationToken.None).ConfigureAwait(false), Is.Null, "Not every brain knows old friends.");
++        Assert.That(async () => await brain.CheckAsync(new Uri(other.Urls.Single() + "/mcp"), CancellationToken.None).ConfigureAwait(false), Throws.InvalidOperationException);
++    }
++
++    private static TeammateSituation CreateSituation()
++        => new()
++        {
++            Occasion = new TeammateOccasion(TeammateOccasionKind.FriendSpoke, "在吗？", "party", true),
++            Me = new TeammateCharacter { Name = "Me", Level = 10 },
++            Friend = new TeammateCharacter { Name = "Friend", Level = 12, Stats = new Dictionary<string, int> { ["力量"] = 28 } },
++            Memory = new TeammateRecollection { Recent = [new TeammateMemoryLine(DateTime.UtcNow, "friend", "在吗？")] },
++            Decisions = [new TeammateDecision("build", "Build", null, [new TeammateOption("a", "A"), new TeammateOption("b", "B")])],
++            Limits = new TeammateLimits("zh-CN", 60, ["smile"]),
++        };
++
++    private static async Task<WebApplication> StartAsync(string toolName, Func<string, JsonElement, string> think, int port, Func<string, string>? getFriend = null)
++    {
++        var builder = WebApplication.CreateSlimBuilder();
++        builder.Logging.ClearProviders();
++        var tools = new List<McpServerTool> { McpServerTool.Create(think, new McpServerToolCreateOptions { Name = toolName }) };
++        if (getFriend is not null)
++        {
++            // The names of the parameters belong to the contract.
++            tools.Add(McpServerTool.Create((string name) => getFriend(name), new McpServerToolCreateOptions { Name = "get_friend" }));
++        }
++
++        builder.Services
++            .AddMcpServer()
++            .WithHttpTransport(options => options.Stateless = true)
++            .WithTools(tools);
++        var app = builder.Build();
++        app.MapMcp("/mcp");
++        app.Urls.Add($"http://127.0.0.1:{port}");
++        await app.StartAsync().ConfigureAwait(false);
++        return app;
++    }
++}

@@ -52,7 +52,7 @@
     <input id="q" type="search" placeholder="搜索命令、地图或物品，例如：祝福、传送、冰风谷" aria-label="搜索">
   </div>
   <nav>
-    <a href="#how">怎么用</a><a href="#rates">经验和掉率</a><a href="#shops">买东西</a><a href="#excellent">宝石升级</a><a href="#player">普通玩家</a><a href="#bots">电脑玩家</a><a href="#population">哪里有人</a><a href="#team">带小队</a><a href="#chat">电脑玩家聊天</a><a href="#gestures">表情动作</a><a href="#soccer">踢足球</a><a href="#siege">打攻城战</a><a href="#gm">GM</a><a href="#item">造装备</a><a href="#maps">地图编号</a><a href="#items">物品编号</a>
+    <a href="#how">怎么用</a><a href="#rates">经验和掉率</a><a href="#shops">买东西</a><a href="#excellent">宝石升级</a><a href="#player">普通玩家</a><a href="#bots">电脑玩家</a><a href="#population">哪里有人</a><a href="#team">带小队</a><a href="#chat">电脑玩家聊天</a><a href="#ai-teammate">接大模型</a><a href="#gestures">表情动作</a><a href="#soccer">踢足球</a><a href="#siege">打攻城战</a><a href="#gm">GM</a><a href="#item">造装备</a><a href="#maps">地图编号</a><a href="#items">物品编号</a>
   </nav>
 </div></div>
 
@@ -223,6 +223,20 @@
     <p>你进游戏、升级、爆好东西、打倒他们的时候，附近的电脑玩家偶尔也会说一句。想让路过的电脑玩家也闲聊，就在“Bot chat”的设置里关掉“只有队友闲聊”。</p>
     <p>想叫某个电脑玩家，在他旁边直接喊名字，例如“夜无痕你好”，他就知道你在跟他说话。大约四分之三的电脑玩家用中文名或中英混搭的名字，其余用英文名。名单在管理后台的 Plugins 页面里“Bots”的设置中，叫“电脑玩家的名单”，只对以后新生成的电脑玩家有效。</p>
     <p>台词在 <code>server/settings/bot-chat</code> 文件夹的两个文本文件里，每行一段，可以自己加减。嫌吵就在管理后台的 Plugins 页面找到“Bot chat”，点 Deactivate。</p>
+  </section>
+
+  <section id="ai-teammate" data-static>
+    <h2>怎么把队友接上大模型</h2>
+    <p>你可以选一位队友，让他真的听懂你说话，记得你们聊过的一切。打怪、加血、买东西还是自动的，大模型只管说话和拿主意。</p>
+    <ol>
+      <li>双击文件夹里的 <code>start-brain.cmd</code>，窗口不要关。它叫“大脑”，在游戏和你的大模型之间传话。</li>
+      <li>用 <code>/team</code> 叫来队友，再输入 <code>/adopt 名字</code> 选一位。</li>
+      <li>在队伍频道跟他说话，比如 <code>~在吗</code>。</li>
+    </ol>
+    <p>刚装好时，大脑只会重复你的话，用来检查有没有接通。怎么接上 Claude Code、Codex、Gemini CLI、本地模型或者你自己的密钥，见 <a href="docs/接入AI队友.md">接入你自己的 AI 队友</a>。密钥只留在大脑那边，游戏不问也不存。</p>
+    <p>想念当年一起玩的朋友，就给他写一份档案：他是谁、真名、当年的角色和你们的往事。输入 <code>/adopt 名字 小明</code>，这位队友就是小明了，从第一句话起就认得你。可以让你的 Agent 采访你、帮你写，说明里有现成的提示词。</p>
+    <p>他会主动聊起升级、掉宝、首领这些事，两次至少隔 3 分钟。你还可以劝他改这五件事：加点方式、双持还是拿盾、怎么搭配防具、最喜欢哪套、首饰要什么属性。装备下次回城买东西时换，已经加上去的点数不变。</p>
+    <p>每个角色同时只有一位 AI 队友，其他人还是讲固定的段子。大脑没开的时候，他也和大家一样。</p>
   </section>
 
   <section id="soccer" data-static>
@@ -1226,6 +1240,9 @@ const player = [
 const bots = [
   ['/team [人数]', '自动组队：先叫回这个角色的固定班底；第一次用时，先叫一个会加血、加攻防的智力型弓箭手，再挑等级最接近的电脑玩家，职业尽量不重复。不写人数就把队伍叫满（连你 5 人），可以写 1 到 4，是电脑队友的人数；少了人再输一次就补满。他们一直跟着你，换地图也会跟来', '/team', 1],
   ['/team off', '让小队里的电脑玩家离开。下次进游戏，固定班底还会自动归队', '/team off', 1],
+  ['/adopt [名字]', '让队伍里的一位电脑队友接上你自己的大模型：他用自己的话聊天，记得你说过的每句话。要先运行 start-brain.cmd。不写名字就查看现在是谁、有没有接通', '/adopt', 1],
+  ['/adopt 名字 老朋友', '让这位队友就是你的某位老朋友。先把他是谁、你们的往事写成档案，放进 tools/brain/friends 文件夹，文件名就是朋友的名字', '/adopt 名字 小明', 1],
+  ['/adopt off', '让他变回普通队友，记忆会留着', '/adopt off', 1],
   ['/bc [层]', '随时进血色城堡：不用等开放时间，不用门票，电脑队友一起进，里面只有你们这一队。默认按你的等级选层，也可以写 1 到 8 自己选。大约 1 分钟后开始', '/bc', 1],
   ['/ds [层]', '随时进恶魔广场，规则同上，层数是 1 到 7', '/ds', 1],
   ['/gather', '把电脑玩家叫到你当前的地图，最多 100 个，大约 30 秒内陆续到达，站在你周围 4 到 14 格。正在盟战或和玩家组队的不会来；活动地图里不能用', '/gather', 1],

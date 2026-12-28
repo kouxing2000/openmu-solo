@@ -7,7 +7,7 @@ $patches = Join-Path $root 'patches'
 
 # Every changed file belongs to exactly one patch. What isn't listed here goes into 5-game-rules.
 $server = [ordered]@{
-    '1-bots'           = 'src/GameLogic/Bots', 'src/GameLogic/Offline'
+    '1-bots'           = 'src/GameLogic/Bots', 'src/GameLogic/Offline', 'src/TeammateBrain', 'src/Persistence/Teammates', 'src/Persistence/EntityFramework/Teammates', 'src/Persistence/EntityFramework/Migrations/Teammates'
     '2-commands'       = 'src/GameLogic/PlugIns/ChatCommands', 'src/GameLogic/PlayerActions/Chat', 'src/GameLogic/Views/Inventory', 'src/GameServer/RemoteView', 'src/Network', 'docs/Packets'
     '3-castle-siege'   = 'src/GameLogic/CastleSiege', 'src/GameLogic/Views/CastleSiege'
     '4-texts'          = 'src/GameLogic/Properties', 'src/GameServer/Properties', 'src/DataModel/CultureHelper.cs'

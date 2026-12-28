@@ -325,9 +325,18 @@ index 0000000000000000000000000000000000000000..b19baaf9b4c90876f17e911f1042459e
 +    }
 +}
 diff --git a/src/GameLogic/Bots/BotBuild.cs b/src/GameLogic/Bots/BotBuild.cs
-index ccc4b77b3cbeebb06704ad81d91649d2ae92dbe0..f0fb7d250c9345395d15daab449769766bb16f7d 100644
+index ccc4b77b3cbeebb06704ad81d91649d2ae92dbe0..3170e12402d82f3008309f459d4f2a1625dfb698 100644
 --- a/src/GameLogic/Bots/BotBuild.cs
 +++ b/src/GameLogic/Bots/BotBuild.cs
+@@ -22,7 +22,7 @@ internal static class BotBuild
+     /// <param name="characterName">The character name.</param>
+     internal static int GetVariant(string characterName)
+     {
+-        return characterName.Aggregate(0, (acc, c) => acc + c) % 2;
++        return BotChoices.Get(characterName).BuildKind ?? (characterName.Aggregate(0, (acc, c) => acc + c) % 2);
+     }
+ 
+     /// <summary>
 @@ -77,17 +77,26 @@ internal static class BotBuild
              return (byte.MaxValue, 0);
          }
@@ -1005,10 +1014,18 @@ index 8f1b4e900586e8589a5a57de94ff1b9afd964b9e..4ae6f68662be4142429f82a6b9bd5ad8
              configuration.RareDropLines,
              ("nice drop, {player}!", "niezły drop, {player}!"),
 diff --git a/src/GameLogic/Bots/BotChatPlugIn.cs b/src/GameLogic/Bots/BotChatPlugIn.cs
-index 187ab9972a66738bf4a19e939c637d7e0b997e01..9f8303d60a9380a6ed12e562e7ed5bcaffef0b57 100644
+index 187ab9972a66738bf4a19e939c637d7e0b997e01..da8488f775232798feb4a3b7da9a0bc259fc6534 100644
 --- a/src/GameLogic/Bots/BotChatPlugIn.cs
 +++ b/src/GameLogic/Bots/BotChatPlugIn.cs
-@@ -59,6 +59,7 @@ public class BotChatPlugIn
+@@ -10,6 +10,7 @@ using System.Runtime.CompilerServices;
+ using System.Runtime.InteropServices;
+ using System.Threading;
+ using MUnique.OpenMU.GameLogic.Attributes;
++using MUnique.OpenMU.GameLogic.Bots.Teammates;
+ using MUnique.OpenMU.GameLogic.MiniGames;
+ using MUnique.OpenMU.GameLogic.NPC;
+ using MUnique.OpenMU.GameLogic.Offline;
+@@ -59,6 +60,7 @@ public class BotChatPlugIn
      IMonsterItemDroppedPlugIn,
      IObjectAddedToMapPlugIn,
      IBotWingsEarnedPlugIn,
@@ -1016,7 +1033,35 @@ index 187ab9972a66738bf4a19e939c637d7e0b997e01..9f8303d60a9380a6ed12e562e7ed5bca
      IItemMovedPlugIn,
      ISupportCustomConfiguration<BotChatConfiguration>,
      ISupportDefaultCustomConfiguration,
-@@ -579,6 +580,27 @@ public class BotChatPlugIn
+@@ -426,7 +428,8 @@ public class BotChatPlugIn
+         if (this.Configuration is not { WhisperReplyChancePercent: > 0 } configuration
+             || messageType is not (ChatMessageType.Normal or ChatMessageType.Party)
+             || sender is OfflinePlayer
+-            || sender.SelectedCharacter?.Name is not { } senderName)
++            || sender.SelectedCharacter?.Name is not { } senderName
++            || AiTeammatePlugIn.WillAnswer(sender, message, messageType))
+         {
+             return;
+         }
+@@ -500,7 +503,7 @@ public class BotChatPlugIn
+     {
+         // The bot has no trade window, so the request goes nowhere - the bot says why.
+         if (this.Configuration is { } configuration
+-            && IsBot(partner)
++            && IsAnyBot(partner)
+             && requester is not OfflinePlayer)
+         {
+             this.DeclineLater(partner, requester, configuration, configuration.TradeDeclineLines, null);
+@@ -515,7 +518,7 @@ public class BotChatPlugIn
+         // A bot never answered a duel request, which left the challenger waiting in vain: it refuses,
+         // like a player clicking "no", and says why.
+         if (this.Configuration is { } configuration
+-            && IsBot(target)
++            && IsAnyBot(target)
+             && requester is not OfflinePlayer)
+         {
+             this.DeclineLater(target, requester, configuration, configuration.DuelDeclineLines, () => RefuseDuelAsync(target, requester));
+@@ -579,6 +582,27 @@ public class BotChatPlugIn
          RunLater(bot.GameContext, RandomDelay(NotableMonsterDelaySeconds), () => IsAvailable(bot) ? BotChatSpeaker.SayAsync(bot, line.Text, values, gesture: line.Gesture) : ValueTask.CompletedTask);
      }
  
@@ -1044,7 +1089,29 @@ index 187ab9972a66738bf4a19e939c637d7e0b997e01..9f8303d60a9380a6ed12e562e7ed5bca
      /// <inheritdoc />
      public void BotEarnedWings(Player bot, Item wings)
      {
-@@ -899,6 +921,7 @@ public class BotChatPlugIn
+@@ -860,7 +884,20 @@ public class BotChatPlugIn
+     /// <returns>The throttle.</returns>
+     internal BotChatThrottle GetThrottle(IGameContext gameContext) => this._throttles.GetOrCreateValue(gameContext);
+ 
+-    private static bool IsBot(Player player) => player is OfflinePlayer && player.Account?.IsBot == true;
++    /// <summary>
++    /// Determines whether the monster is one of the configured remarkable ones.
++    /// </summary>
++    /// <param name="number">The number of the monster.</param>
++    /// <returns><c>true</c>, if it is.</returns>
++    internal bool IsNotableMonster(short number) => this.Configuration is { } configuration && this.IsNotableMonster(number, configuration);
++
++    /// <summary>
++    /// Determines whether the player is a bot which talks with the lines of this plugin. A teammate with a brain has its own
++    /// words, see <see cref="AiTeammatePlugIn"/>.
++    /// </summary>
++    private static bool IsBot(Player player) => IsAnyBot(player) && !AiTeammatePlugIn.SpeaksForItself(player);
++
++    private static bool IsAnyBot(Player player) => player is OfflinePlayer && player.Account?.IsBot == true;
+ 
+     private static IEnumerable<(MiniGameType Type, string Keywords)> GetPartyEventKeywords(BotChatConfiguration configuration) =>
+     [
+@@ -899,6 +936,7 @@ public class BotChatPlugIn
             && !bot.IsOnBuffTrip
             && !bot.IsOnChaosMachineTrip
             && !bot.HasRevengeIntent
@@ -1052,7 +1119,7 @@ index 187ab9972a66738bf4a19e939c637d7e0b997e01..9f8303d60a9380a6ed12e562e7ed5bca
             && !BotPartyHandler.HasHumanCompanion(bot);
  
      /// <summary>
-@@ -916,10 +939,10 @@ public class BotChatPlugIn
+@@ -916,10 +954,10 @@ public class BotChatPlugIn
          => ReferenceEquals(speaker.CurrentMap, listener.CurrentMap) && speaker.GetDistanceTo(listener) <= HearingRange;
  
      /// <summary>
@@ -1065,7 +1132,7 @@ index 187ab9972a66738bf4a19e939c637d7e0b997e01..9f8303d60a9380a6ed12e562e7ed5bca
      {
          var pairs = new List<(Player First, Player Second, BotConversationPlace Place)>();
          for (var i = 0; i < bots.Count; i++)
-@@ -929,7 +952,7 @@ public class BotChatPlugIn
+@@ -929,7 +967,7 @@ public class BotChatPlugIn
                  var (a, b) = (bots[i], bots[j]);
                  var inTown = IsInSafezone(a);
                  if (ReferenceEquals(a.CurrentMap, b.CurrentMap)
@@ -1074,7 +1141,7 @@ index 187ab9972a66738bf4a19e939c637d7e0b997e01..9f8303d60a9380a6ed12e562e7ed5bca
                      && inTown == IsInSafezone(b))
                  {
                      var place = inTown ? BotConversationPlace.Town : BotConversationPlace.Hunting;
-@@ -1205,6 +1228,7 @@ public class BotChatPlugIn
+@@ -1205,6 +1243,7 @@ public class BotChatPlugIn
      /// Answers a player's message in the party chat: the bot of the party whose name the message
      /// mentions answers like to a whisper; without a name, one bot of the party answers only a
      /// message which matches a keyword ("what level are you?") - not every "ok" or "let's go".
@@ -1082,7 +1149,7 @@ index 187ab9972a66738bf4a19e939c637d7e0b997e01..9f8303d60a9380a6ed12e562e7ed5bca
      /// </summary>
      private void AnswerInParty(Player sender, string senderName, string message, BotChatConfiguration configuration)
      {
-@@ -1219,10 +1243,27 @@ public class BotChatPlugIn
+@@ -1219,10 +1258,27 @@ public class BotChatPlugIn
              .Where(p => IsBot(p) && p.PlayerState.CurrentState == PlayerState.EnteredWorld)
              .ToList();
          var mentioned = bots.FirstOrDefault(bot => bot.SelectedCharacter?.Name is { } botName && BotChatComposer.MentionsName(message, botName));
@@ -1114,7 +1181,7 @@ index 187ab9972a66738bf4a19e939c637d7e0b997e01..9f8303d60a9380a6ed12e562e7ed5bca
              || !this.GetThrottle(speaker.GameContext).TryReserveWhisperReply(speaker, DateTime.UtcNow, configuration.WhisperReplyCooldown))
          {
              return;
-@@ -1242,7 +1283,7 @@ public class BotChatPlugIn
+@@ -1242,7 +1298,7 @@ public class BotChatPlugIn
      /// </summary>
      private void AnswerChimingIn(Player sender, string senderName, string message, BotChatConfiguration configuration)
      {
@@ -1123,7 +1190,7 @@ index 187ab9972a66738bf4a19e939c637d7e0b997e01..9f8303d60a9380a6ed12e562e7ed5bca
              || !Rand.NextRandomBool(configuration.WhisperReplyChancePercent))
          {
              return;
-@@ -1343,6 +1384,8 @@ public class BotChatPlugIn
+@@ -1343,6 +1399,8 @@ public class BotChatPlugIn
      /// Lets two bots near a human player talk, for every player whose interval is over: the pair
      /// stands close together - both in a town or both out hunting - and the conversation fits the
      /// place. Every player who hears it waits a whole interval for the next one.
@@ -1132,7 +1199,7 @@ index 187ab9972a66738bf4a19e939c637d7e0b997e01..9f8303d60a9380a6ed12e562e7ed5bca
      /// </summary>
      private async ValueTask HoldConversationsAsync(GameContext gameContext, BotChatConfiguration configuration, IList<Player> players)
      {
-@@ -1358,14 +1401,26 @@ public class BotChatPlugIn
+@@ -1358,14 +1416,26 @@ public class BotChatPlugIn
          var bots = players.Where(p => IsBot(p) && IsAvailable(p)).ToList();
          foreach (var human in humans)
          {
@@ -1161,7 +1228,7 @@ index 187ab9972a66738bf4a19e939c637d7e0b997e01..9f8303d60a9380a6ed12e562e7ed5bca
              {
                  throttle.PostponeConversation(listener, now + configuration.ConversationInterval);
              }
-@@ -1379,8 +1434,10 @@ public class BotChatPlugIn
+@@ -1379,8 +1449,10 @@ public class BotChatPlugIn
                  .ToList();
              if (!Rand.NextRandomBool(configuration.ConversationChancePercent)
                  || !this.MayTalkUnasked(pair.First, configuration)
@@ -1174,7 +1241,7 @@ index 187ab9972a66738bf4a19e939c637d7e0b997e01..9f8303d60a9380a6ed12e562e7ed5bca
                  || throttle.DrawConversation(candidates, count => Rand.NextInt(0, count)) is not { } conversation)
              {
                  continue;
-@@ -1394,20 +1451,23 @@ public class BotChatPlugIn
+@@ -1394,20 +1466,23 @@ public class BotChatPlugIn
              var firstName = first.SelectedCharacter?.Name ?? string.Empty;
              secondValues["partner"] = _ => firstName;
  
@@ -1201,6 +1268,90 @@ index 187ab9972a66738bf4a19e939c637d7e0b997e01..9f8303d60a9380a6ed12e562e7ed5bca
              }
  
              throttle.RememberConversation(first, second, now + riposteDelay + ConversationChimeInWindow, now);
+diff --git a/src/GameLogic/Bots/BotChoices.cs b/src/GameLogic/Bots/BotChoices.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..569d8b2df56faa915028e6b5bb84b9636cdc974c
+--- /dev/null
++++ b/src/GameLogic/Bots/BotChoices.cs
+@@ -0,0 +1,78 @@
++// <copyright file="BotChoices.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots;
++
++using System.Collections.Concurrent;
++using MUnique.OpenMU.DataModel.Configuration.Items;
++
++/// <summary>
++/// What a bot decided differently than its name would (see <see cref="BotStyle"/> and <see cref="BotBuild"/>), because
++/// a player talked it into it. A value which is <c>null</c> still follows from the name.
++/// </summary>
++/// <remarks>
++/// The choices only change what the bot wants. How it gets there - the points of its next levels, the money it has,
++/// what it may wear - is the same as for every other bot.
++/// </remarks>
++internal sealed record BotChoices
++{
++    private static readonly BotChoices None = new();
++
++    private static readonly ConcurrentDictionary<string, BotChoices> ChoicesByName = new(StringComparer.Ordinal);
++
++    /// <summary>
++    /// Gets which of the two kinds of builds of its class it follows, see <see cref="BotBuild.GetVariant"/>.
++    /// </summary>
++    public int? BuildKind { get; init; }
++
++    /// <summary>
++    /// Gets which build of this kind it follows, see <see cref="BotProgression.GetBuilds"/>.
++    /// </summary>
++    public int? Build { get; init; }
++
++    /// <summary>
++    /// Gets a value indicating whether it fights with two weapons, or with a weapon and a shield.
++    /// </summary>
++    public bool? TwoWeapons { get; init; }
++
++    /// <summary>
++    /// Gets how it combines its armor.
++    /// </summary>
++    public BotOutfitStyle? Outfit { get; init; }
++
++    /// <summary>
++    /// Gets the number of the armor set which it prefers to others which are about equally good, see
++    /// <see cref="ItemDefinition.Number"/>.
++    /// </summary>
++    public short? FavoriteSet { get; init; }
++
++    /// <summary>
++    /// Gets the identifier of the attribute which its rings and its pendant should increase.
++    /// </summary>
++    public Guid? JewelryAttribute { get; init; }
++
++    /// <summary>
++    /// Gets the choices of a bot.
++    /// </summary>
++    /// <param name="characterName">The character name of the bot.</param>
++    /// <returns>The choices.</returns>
++    public static BotChoices Get(string characterName) => ChoicesByName.GetValueOrDefault(characterName, None);
++
++    /// <summary>
++    /// Sets the choices of a bot.
++    /// </summary>
++    /// <param name="characterName">The character name of the bot.</param>
++    /// <param name="choices">The choices; <c>null</c>, if everything should follow from its name again.</param>
++    public static void Set(string characterName, BotChoices? choices)
++    {
++        if (choices is null || choices == None)
++        {
++            ChoicesByName.TryRemove(characterName, out _);
++        }
++        else
++        {
++            ChoicesByName[characterName] = choices;
++        }
++    }
++}
 diff --git a/src/GameLogic/Bots/BotCompanions.cs b/src/GameLogic/Bots/BotCompanions.cs
 new file mode 100644
 index 0000000000000000000000000000000000000000..66688c82e34124a846821a840f79073c90a2109a
@@ -3073,7 +3224,7 @@ index 0000000000000000000000000000000000000000..04367c124858eff61dab0394a0c4d43a
 +/// <param name="Busy">The number of bots which stay behind, because they are in an event, wait for it, or sell their goods.</param>
 +internal sealed record BotGatheringResult(bool IsPossible, int Coming, int AtWar, int InPlayerParty, int Busy);
 diff --git a/src/GameLogic/Bots/BotGearPlanner.cs b/src/GameLogic/Bots/BotGearPlanner.cs
-index 4728cdb6a12203762ac4fd7955039494d2065196..73a4efee03020b7e20a9468a2d5bff8b211254a3 100644
+index 4728cdb6a12203762ac4fd7955039494d2065196..4a5859dbf770550f89f47abe8251243824204496 100644
 --- a/src/GameLogic/Bots/BotGearPlanner.cs
 +++ b/src/GameLogic/Bots/BotGearPlanner.cs
 @@ -26,13 +26,14 @@ using MUnique.OpenMU.GameLogic.Attributes;
@@ -3160,7 +3311,7 @@ index 4728cdb6a12203762ac4fd7955039494d2065196..73a4efee03020b7e20a9468a2d5bff8b
      /// shared because the requirements add up over the stats: an energy elf's Faith Armor fits on its
      /// own, as does an agility bow, but not both with the rest of its build.
      /// </summary>
-@@ -140,37 +156,81 @@ internal static class BotGearPlanner
+@@ -140,37 +156,117 @@ internal static class BotGearPlanner
          var chosenMinimums = new Dictionary<AttributeDefinition, long>(planned ?? new Dictionary<AttributeDefinition, long>());
          var baseCost = CostOf(chosenMinimums);
          var chosen = new List<Candidate>();
@@ -3233,10 +3384,45 @@ index 4728cdb6a12203762ac4fd7955039494d2065196..73a4efee03020b7e20a9468a2d5bff8b
              chosenMinimums = pick.Combined;
 +            return true;
          }
--
++    }
+ 
 -        return chosen;
++    /// <summary>
++    /// Gets the complete armor sets between which a bot of the class can choose at the level, because the merchants sell
++    /// them and they are about equally good. The points which it needs for them aren't considered.
++    /// </summary>
++    /// <param name="configuration">The game configuration.</param>
++    /// <param name="characterClass">The class of the bot.</param>
++    /// <param name="characterName">The name of the bot.</param>
++    /// <param name="characterLevel">The level which counts for the requirements.</param>
++    /// <returns>The first part of each set, the best set first.</returns>
++    internal static IReadOnlyList<ItemDefinition> GetChoosableSets(GameConfiguration configuration, CharacterClass characterClass, string characterName, int characterLevel)
++    {
++        var candidates = GetCandidates(configuration, characterClass, characterName);
++        var sold = configuration.Monsters
++            .Where(monster => monster is { ObjectKind: NpcObjectKind.PassiveNpc, MerchantStore: not null })
++            .SelectMany(monster => monster.MerchantStore!.Items)
++            .Select(item => item.Definition)
++            .ToHashSet();
++        var sets = GetSets(
++                candidates.Where(candidate => sold.Contains(candidate.Definition) && candidate.Definition.DropLevel <= characterLevel && candidate.LevelRequirement <= characterLevel),
++                GetPartsPerSet(candidates.Select(candidate => candidate.Definition)))
++            .Select(parts => (Definition: parts.MinBy(part => part.Definition.Group)!.Definition, DropLevel: parts.Average(part => part.Definition.DropLevel)))
++            .OrderByDescending(set => set.DropLevel)
++            .ToList();
++        return sets
++            .Where(set => set.DropLevel >= sets[0].DropLevel - BotStyle.GetTolerance(sets[0].DropLevel))
++            .Select(set => set.Definition)
++            .ToList();
      }
  
++    /// <summary>
++    /// Determines whether the item is a part of an armor set.
++    /// </summary>
++    /// <param name="definition">The item definition.</param>
++    /// <returns><c>true</c>, if it is.</returns>
++    internal static bool IsArmor(ItemDefinition definition) => ArmorGroups.Contains((byte)definition.Group);
++
 +    /// <summary>
 +    /// Gets how many armor parts a class can wear at the same time.
 +    /// </summary>
@@ -3257,7 +3443,7 @@ index 4728cdb6a12203762ac4fd7955039494d2065196..73a4efee03020b7e20a9468a2d5bff8b
      /// <summary>
      /// Whether the item is gear whose stat requirements the planner looks at: weapons, armor pieces and -
      /// if asked for - shields; never ammunition.
-@@ -224,6 +284,20 @@ internal static class BotGearPlanner
+@@ -224,6 +320,20 @@ internal static class BotGearPlanner
          return copy;
      }
  
@@ -3278,7 +3464,7 @@ index 4728cdb6a12203762ac4fd7955039494d2065196..73a4efee03020b7e20a9468a2d5bff8b
      /// <summary>
      /// All the gear a bot of the class and build could ever plan for - monster drops of its weapon style
      /// and the armor pieces it is qualified for - with their requirements as dropped (cached, see
-@@ -234,20 +308,38 @@ internal static class BotGearPlanner
+@@ -234,20 +344,38 @@ internal static class BotGearPlanner
          var byBuild = CandidatesByConfiguration.GetValue(configuration, _ => new ConcurrentDictionary<(CharacterClass Class, int Variant), Candidate[]>());
          return byBuild.GetOrAdd(
              (characterClass, BotBuild.GetVariant(characterName)),
@@ -3290,10 +3476,8 @@ index 4728cdb6a12203762ac4fd7955039494d2065196..73a4efee03020b7e20a9468a2d5bff8b
 -                .Select(d => ToCandidate(d, configuration, characterClass))
 -                .ToArray());
 +            _ => CreateCandidates(configuration, characterClass, characterName));
-     }
- 
--    /// <summary>The candidate as it would drop at its lowest: +0, without options.</summary>
--    private static Candidate ToCandidate(ItemDefinition definition, GameConfiguration configuration, CharacterClass characterClass)
++    }
++
 +    private static Candidate[] CreateCandidates(GameConfiguration configuration, CharacterClass characterClass, string characterName)
 +    {
 +        var offers = configuration.Monsters
@@ -3309,8 +3493,10 @@ index 4728cdb6a12203762ac4fd7955039494d2065196..73a4efee03020b7e20a9468a2d5bff8b
 +                        && (d.Group > LastWeaponGroup || BotProgression.IsPreferredWeaponGroup(characterClass, characterName, (byte)d.Group)))
 +            .Select(d => ToCandidate(d, offers[d], configuration, characterClass))
 +            .ToArray();
-+    }
-+
+     }
+ 
+-    /// <summary>The candidate as it would drop at its lowest: +0, without options.</summary>
+-    private static Candidate ToCandidate(ItemDefinition definition, GameConfiguration configuration, CharacterClass characterClass)
 +    /// <summary>
 +    /// The candidate as the merchants sell it, with the lowest requirements among their offers, because the bot
 +    /// can count on them. If nobody sells it, as it would drop at its lowest: +0, without options.
@@ -5552,10 +5738,10 @@ index 374101abf125aef19763ede659855313aa1ae9ca..34acbbb4129bcdeb5d0e038a35c9d537
              {
 diff --git a/src/GameLogic/Bots/BotJewelryHandler.cs b/src/GameLogic/Bots/BotJewelryHandler.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..71102a91e38185af238e4407136f0b6d8f28123e
+index 0000000000000000000000000000000000000000..666d23a4f13925c496fd3ffcdc426e2e62a6e3c3
 --- /dev/null
 +++ b/src/GameLogic/Bots/BotJewelryHandler.cs
-@@ -0,0 +1,156 @@
+@@ -0,0 +1,190 @@
 +// <copyright file="BotJewelryHandler.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -5642,8 +5828,15 @@ index 0000000000000000000000000000000000000000..71102a91e38185af238e4407136f0b6d
 +    {
 +        if (bot.Inventory is not { } inventory
 +            || bot.Attributes is not { } attributes
-+            || bot.SelectedCharacter?.CharacterClass is not { } characterClass
-+            || (inventory.GetItem(slot) is { } worn && IsPrecious(worn)))
++            || bot.SelectedCharacter?.CharacterClass is not { } characterClass)
++        {
++            return null;
++        }
++
++        var wantedAttribute = BotChoices.Get(bot.Name).JewelryAttribute;
++        if (inventory.GetItem(slot) is { } worn
++            && IsPrecious(worn)
++            && (worn.IsAncient() || wantedAttribute is null || worn.ItemOptions.Any(link => Increases(link.ItemOption, wantedAttribute))))
 +        {
 +            return null;
 +        }
@@ -5652,16 +5845,42 @@ index 0000000000000000000000000000000000000000..71102a91e38185af238e4407136f0b6d
 +        var isCaster = !BotBuild.IsElf(characterClass) && attributes[Stats.TotalEnergy] > attributes[Stats.TotalStrength];
 +        var otherSlot = slot == InventoryConstants.Ring1Slot ? InventoryConstants.Ring2Slot : InventoryConstants.Ring1Slot;
 +        var otherRing = inventory.GetItem(otherSlot)?.Definition;
-+        return bot.GameContext.Configuration.Items
-+            .Where(definition => definition.Group == JewelryGroup
-+                                 && definition.ItemSlot?.ItemSlots.Contains(slot) == true
-+                                 && GetExcellentOptions(definition).Any())
++        var definitions = GetDefinitions(bot.GameContext.Configuration, slot);
++        if (inventory.GetItem(slot) is { } replaced && IsPrecious(replaced))
++        {
++            // It only takes off a precious one for the option which it decided for. A pendant doesn't have the options of a ring.
++            definitions = definitions.Where(definition => GetExcellentOptions(definition).Any(option => Increases(option, wantedAttribute)));
++        }
++
++        return definitions
 +            .OrderByDescending(definition => FitsFightingStyle(definition, isCaster))
 +            .ThenBy(definition => definition == otherRing)
 +            .ThenBy(definition => BotStyle.GetJewelryTaste(bot.Name, slot, (uint)definition.Number))
 +            .Select(definition => CreateWearable(bot, definition, slot))
 +            .FirstOrDefault(item => item is not null);
 +    }
++
++    /// <summary>
++    /// Gets the options for which a bot can decide: all excellent options of the pendants and rings of the game.
++    /// </summary>
++    /// <param name="configuration">The game configuration.</param>
++    /// <returns>One option per attribute.</returns>
++    internal static IEnumerable<IncreasableItemOption> GetChoosableOptions(GameConfiguration configuration)
++        => Slots
++            .SelectMany(slot => GetDefinitions(configuration, slot))
++            .Distinct()
++            .SelectMany(GetExcellentOptions)
++            .Where(option => option.PowerUpDefinition?.TargetAttribute is not null)
++            .DistinctBy(option => option.PowerUpDefinition!.TargetAttribute!.Id);
++
++    private static IEnumerable<ItemDefinition> GetDefinitions(GameConfiguration configuration, byte slot)
++        => configuration.Items
++            .Where(definition => definition.Group == JewelryGroup
++                                 && definition.ItemSlot?.ItemSlots.Contains(slot) == true
++                                 && GetExcellentOptions(definition).Any());
++
++    private static bool Increases(IncreasableItemOption? option, Guid? attributeId)
++        => attributeId is not null && option?.PowerUpDefinition?.TargetAttribute?.Id == attributeId;
 +
 +    private static IEnumerable<IncreasableItemOption> GetExcellentOptions(ItemDefinition definition)
 +        => definition.PossibleItemOptions
@@ -5698,7 +5917,8 @@ index 0000000000000000000000000000000000000000..71102a91e38185af238e4407136f0b6d
 +        uint GetTaste(IncreasableItemOption option) => BotStyle.GetJewelryTaste(characterName, slot, 0x100u + (uint)option.Number);
 +
 +        var count = 1 + (int)(BotStyle.GetJewelryTaste(characterName, slot, 0x200u) % MaximumExcellentOptions);
-+        foreach (var option in GetExcellentOptions(item.Definition!).OrderByDescending(BotMerchandise.IsWanted).ThenBy(GetTaste).Take(count))
++        var wantedAttribute = BotChoices.Get(characterName).JewelryAttribute;
++        foreach (var option in GetExcellentOptions(item.Definition!).OrderByDescending(option => Increases(option, wantedAttribute)).ThenByDescending(BotMerchandise.IsWanted).ThenBy(GetTaste).Take(count))
 +        {
 +            item.ItemOptions.Add(new ItemOptionLink { ItemOption = option });
 +        }
@@ -8389,10 +8609,10 @@ index 0000000000000000000000000000000000000000..6ceeb430425b54486645ebc6f3de30fa
 +}
 diff --git a/src/GameLogic/Bots/BotOutfitter.cs b/src/GameLogic/Bots/BotOutfitter.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..fb06c5e7cb0c42836190ac24cff31f0ee3933639
+index 0000000000000000000000000000000000000000..0a745fa6d8eb53143f74a82da9b1a3118b501631
 --- /dev/null
 +++ b/src/GameLogic/Bots/BotOutfitter.cs
-@@ -0,0 +1,537 @@
+@@ -0,0 +1,587 @@
 +// <copyright file="BotOutfitter.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -8520,6 +8740,19 @@ index 0000000000000000000000000000000000000000..fb06c5e7cb0c42836190ac24cff31f0e
 +        return bought.Count;
 +    }
 +
++    /// <summary>
++    /// Determines whether the bot has already spent enough points to wear a set of the merchants.
++    /// </summary>
++    /// <param name="bot">The bot.</param>
++    /// <param name="part">A part of the set.</param>
++    /// <returns><c>true</c>, if it can wear all parts.</returns>
++    internal static bool CanWearSet(OfflinePlayer bot, ItemDefinition part)
++        => GetOffers(bot)
++            .Where(entry => entry.Offer.Definition is { Group: > BotGearPlanner.ShieldGroup and <= LastGearGroup } definition
++                            && definition.Number == part.Number
++                            && definition.QualifiedCharacters.Contains(bot.SelectedCharacter!.CharacterClass!))
++            .All(entry => IsWearable(bot, GetGoods(bot, entry.Offer, item => IsWearable(bot, item))));
++
 +    private static IEnumerable<(MonsterDefinition Merchant, Item Offer)> GetOffers(OfflinePlayer bot)
 +        => bot.GameContext.Configuration.Monsters
 +            .Where(monster => monster is { ObjectKind: NpcObjectKind.PassiveNpc, MerchantStore.Items.Count: > 0 })
@@ -8568,6 +8801,10 @@ index 0000000000000000000000000000000000000000..fb06c5e7cb0c42836190ac24cff31f0e
 +            if (kind.Key == BotGearPlanner.ShieldGroup && TryPlanSecondWeapon(bot, characterClass, gear, out purchase))
 +            {
 +                // It doesn't need a shield.
++            }
++            else if (kind.Key == BotGearPlanner.ShieldGroup && TryPlanShieldForWeapon(bot, kind, out purchase))
++            {
++                // It decided to fight with a shield from now on.
 +            }
 +            else if (!TryPlanWanted(bot, kind, wanted, out purchase))
 +            {
@@ -8644,10 +8881,12 @@ index 0000000000000000000000000000000000000000..fb06c5e7cb0c42836190ac24cff31f0e
 +            .OrderByDescending(set => wanted.Contains(set.Parts[0].Offer.Definition!))
 +            .ThenBy(set => BotStyle.GetTaste(bot.Name, set.Parts[0].Offer.Definition!))
 +            .First();
++        var favorite = sets.FirstOrDefault(set => IsFavoriteSet(bot, set.Parts[0].Offer.Definition!));
++        choice = favorite.Parts is null ? choice : favorite;
 +        var worn = choice.Parts.Select(entry => bot.Inventory!.GetItem(GetSlot(entry.Offer.Definition!))).ToList();
 +        var isCompleteSet = worn.All(item => item is not null) && worn.Select(item => item!.Definition!.Number).Distinct().Count() == 1;
 +        var gain = choice.Score - worn.Average(item => item is null ? 0 : BotEquipmentHandler.GetScore(item));
-+        if (isCompleteSet ? gain > 0 : gain >= -tolerance)
++        if (favorite.Parts is not null || (isCompleteSet ? gain > 0 : gain >= -tolerance))
 +        {
 +            purchase = choice.Parts
 +                .Where(entry => IsMissing(entry.Goods, bot.Inventory!.GetItem(GetSlot(entry.Offer.Definition!))) && CanPay(bot, entry.Goods))
@@ -8662,6 +8901,15 @@ index 0000000000000000000000000000000000000000..fb06c5e7cb0c42836190ac24cff31f0e
 +            => wornPart?.Definition != part.Definition
 +               && (wornPart is null || !(wornPart.IsExcellent() || wornPart.IsAncient()) || BotEquipmentHandler.GetScore(wornPart) < BotEquipmentHandler.GetScore(part));
 +    }
++
++    /// <summary>
++    /// Determines whether the bot decided for the set, and hasn't outgrown it since.
++    /// </summary>
++    private static bool IsFavoriteSet(OfflinePlayer bot, ItemDefinition part)
++        => BotChoices.Get(bot.Name).FavoriteSet == part.Number
++           && BotGearPlanner
++               .GetChoosableSets(bot.GameContext.Configuration, bot.SelectedCharacter!.CharacterClass!, bot.Name, BotSkillProgressionPlugIn.GetGearRequirementLevel(bot))
++               .Any(set => set.Number == part.Number);
 +
 +    /// <summary>
 +    /// Plans to buy a second weapon of the same kind, if the bot likes to fight with two of them.
@@ -8697,6 +8945,28 @@ index 0000000000000000000000000000000000000000..fb06c5e7cb0c42836190ac24cff31f0e
 +        }
 +
 +        return true;
++    }
++
++    /// <summary>
++    /// Plans to buy a shield instead of the second weapon, if the bot changed its mind about how to fight. A shield never
++    /// looks better than a weapon, so it wouldn't do that on its own.
++    /// </summary>
++    /// <returns><c>true</c>, if it gives up the second weapon.</returns>
++    private static bool TryPlanShieldForWeapon(OfflinePlayer bot, IEnumerable<(MonsterDefinition Merchant, Item Offer)> shields, out Purchase? purchase)
++    {
++        purchase = null;
++        if (BotChoices.Get(bot.Name).TwoWeapons != false
++            || bot.Inventory!.GetItem(InventoryConstants.RightHandSlot)?.Definition is not { Group: <= BotGearPlanner.LastWeaponGroup, IsAmmunition: false })
++        {
++            return false;
++        }
++
++        purchase = shields
++            .Where(entry => entry.Offer.Definition!.Group == BotGearPlanner.ShieldGroup)
++            .Select(entry => new Purchase(entry.Merchant, entry.Offer, GetGoods(bot, entry.Offer, item => IsWearable(bot, item)), InventoryConstants.RightHandSlot))
++            .Where(plan => IsWearable(bot, plan.Goods) && CanPay(bot, plan.Goods))
++            .MaxBy(plan => BotEquipmentHandler.GetScore(plan.Goods));
++        return purchase is not null;
 +    }
 +
 +    /// <summary>
@@ -9959,7 +10229,7 @@ index 0000000000000000000000000000000000000000..ce695c8fc302f7cfc5e87437345ff477
 +    }
 +}
 diff --git a/src/GameLogic/Bots/BotProgression.cs b/src/GameLogic/Bots/BotProgression.cs
-index 318f1049e0bc4ff061576b4436653f9519c6265d..c10af66593cb232daff66b253086bf4351f558e0 100644
+index 318f1049e0bc4ff061576b4436653f9519c6265d..d3248c78a58f3827f7deb7f8f14f69d47935a98e 100644
 --- a/src/GameLogic/Bots/BotProgression.cs
 +++ b/src/GameLogic/Bots/BotProgression.cs
 @@ -114,9 +114,11 @@ internal static class BotProgression
@@ -9977,7 +10247,7 @@ index 318f1049e0bc4ff061576b4436653f9519c6265d..c10af66593cb232daff66b253086bf43
      /// the same build across sessions and re-invests consistently after each reset. The first entry
      /// is always the build's primary stat - it wins a leftover point on a tie (see <see cref="SplitPoints"/>).
      /// The weights are the same on every server; only the vitality a bot actually receives differs -
-@@ -125,7 +127,7 @@ internal static class BotProgression
+@@ -125,10 +127,23 @@ internal static class BotProgression
      /// servers keep the guide's plain vitality percentage.
      /// </summary>
      /// <param name="characterClass">The character class.</param>
@@ -9985,8 +10255,25 @@ index 318f1049e0bc4ff061576b4436653f9519c6265d..c10af66593cb232daff66b253086bf43
 +    /// <param name="characterName">The character name; decides the build.</param>
      public static IReadOnlyList<(AttributeDefinition Stat, int Weight)> GetStatWeights(CharacterClass characterClass, string characterName)
      {
-         var variant = BotBuild.GetVariant(characterName);
-@@ -138,22 +140,75 @@ internal static class BotProgression
+-        var variant = BotBuild.GetVariant(characterName);
++        var builds = GetBuilds(characterClass, BotBuild.GetVariant(characterName));
++        return builds.Length > 1
++            ? BotStyle.GetPersonalBuild(characterName, builds)
++            : builds[0];
++    }
++
++    /// <summary>
++    /// Gets the builds of a class, before a bot varies the shares.
++    /// </summary>
++    /// <param name="characterClass">The character class.</param>
++    /// <param name="variant">The kind of build, see <see cref="BotBuild.GetVariant"/>.</param>
++    /// <returns>The builds, each with the stats and their shares in percent.</returns>
++    public static (AttributeDefinition Stat, int Weight)[][] GetBuilds(CharacterClass characterClass, int variant)
++    {
+         var vit = Stats.BaseVitality;
+         var str = Stats.BaseStrength;
+         var agi = Stats.BaseAgility;
+@@ -138,24 +153,65 @@ internal static class BotProgression
          return characterClass.Number switch
          {
              BotClassNumbers.DarkKnightNumber or BotClassNumbers.BladeKnightNumber or BotClassNumbers.BladeMasterNumber => variant == 0
@@ -9994,36 +10281,30 @@ index 318f1049e0bc4ff061576b4436653f9519c6265d..c10af66593cb232daff66b253086bf43
 -                : new[] { (str, 50), (vit, 28), (agi, 18), (ene, 4) },
 -            BotClassNumbers.DarkWizardNumber or BotClassNumbers.SoulMasterNumber or BotClassNumbers.GrandMasterNumber =>
 -                new[] { (ene, 66), (vit, 22), (agi, 8), (str, 4) },
-+                ? BotStyle.GetPersonalBuild(
-+                    characterName,
++                ? AllOf(
 +                    [(str, 62), (agi, 26), (vit, 8), (ene, 4)],
 +                    [(str, 46), (agi, 40), (vit, 10), (ene, 4)],
 +                    [(str, 74), (agi, 13), (vit, 9), (ene, 4)])
-+                : BotStyle.GetPersonalBuild(
-+                    characterName,
++                : AllOf(
 +                    [(str, 50), (vit, 28), (agi, 18), (ene, 4)],
 +                    [(str, 44), (vit, 38), (agi, 14), (ene, 4)],
 +                    [(str, 50), (vit, 22), (ene, 15), (agi, 13)]),
 +            BotClassNumbers.DarkWizardNumber or BotClassNumbers.SoulMasterNumber or BotClassNumbers.GrandMasterNumber => variant == 0
-+                ? BotStyle.GetPersonalBuild(
-+                    characterName,
++                ? AllOf(
 +                    [(ene, 66), (vit, 22), (agi, 8), (str, 4)],
 +                    [(ene, 78), (vit, 10), (agi, 8), (str, 4)],
 +                    [(ene, 56), (vit, 32), (agi, 8), (str, 4)])
-+                : BotStyle.GetPersonalBuild(
-+                    characterName,
++                : AllOf(
 +                    [(ene, 56), (agi, 26), (vit, 14), (str, 4)],
 +                    [(ene, 48), (agi, 38), (vit, 10), (str, 4)]),
              BotClassNumbers.FairyElfNumber or BotClassNumbers.MuseElfNumber or BotClassNumbers.HighElfNumber => variant == 0
 -                ? new[] { (agi, 62), (vit, 23), (ene, 10), (str, 5) }
 -                : new[] { (ene, 65), (vit, 22), (agi, 8), (str, 5) },
-+                ? BotStyle.GetPersonalBuild(
-+                    characterName,
++                ? AllOf(
 +                    [(agi, 62), (vit, 23), (ene, 10), (str, 5)],
 +                    [(agi, 58), (str, 24), (vit, 14), (ene, 4)],
 +                    [(agi, 76), (vit, 13), (ene, 6), (str, 5)])
-+                : BotStyle.GetPersonalBuild(
-+                    characterName,
++                : AllOf(
 +                    [(ene, 65), (vit, 22), (agi, 8), (str, 5)],
 +                    [(ene, 57), (agi, 25), (vit, 13), (str, 5)],
 +                    [(ene, 77), (vit, 11), (agi, 8), (str, 4)]),
@@ -10036,47 +10317,44 @@ index 318f1049e0bc4ff061576b4436653f9519c6265d..c10af66593cb232daff66b253086bf43
 -                new[] { (ene, 64), (vit, 24), (agi, 8), (str, 4) },
 -            BotClassNumbers.RageFighterNumber or BotClassNumbers.FistMasterNumber =>
 -                new[] { (str, 45), (vit, 35), (ene, 20) },
-+                ? BotStyle.GetPersonalBuild(
-+                    characterName,
+-            _ => new[] { (GetMainDamageStat(characterClass), 50), (vit, 50) },
++                ? AllOf(
 +                    [(str, 57), (agi, 22), (vit, 15), (ene, 6)],
 +                    [(str, 46), (agi, 36), (vit, 12), (ene, 6)],
 +                    [(str, 52), (vit, 30), (agi, 12), (ene, 6)])
-+                : BotStyle.GetPersonalBuild(
-+                    characterName,
++                : AllOf(
 +                    [(ene, 58), (vit, 26), (agi, 11), (str, 5)],
 +                    [(ene, 54), (agi, 28), (vit, 13), (str, 5)],
 +                    [(ene, 73), (vit, 13), (agi, 9), (str, 5)]),
 +            BotClassNumbers.DarkLordNumber or BotClassNumbers.LordEmperorNumber => variant == 0
-+                ? BotStyle.GetPersonalBuild(
-+                    characterName,
++                ? AllOf(
 +                    [(str, 38), (cmd, 30), (vit, 22), (agi, 8), (ene, 2)],
 +                    [(cmd, 42), (str, 32), (vit, 16), (agi, 8), (ene, 2)])
-+                : BotStyle.GetPersonalBuild(
-+                    characterName,
++                : AllOf(
 +                    [(str, 50), (vit, 20), (cmd, 18), (agi, 10), (ene, 2)],
 +                    [(str, 40), (vit, 32), (cmd, 18), (agi, 8), (ene, 2)]),
 +            BotClassNumbers.SummonerNumber or BotClassNumbers.BloodySummonerNumber or BotClassNumbers.DimensionMasterNumber => variant == 0
-+                ? BotStyle.GetPersonalBuild(
-+                    characterName,
++                ? AllOf(
 +                    [(ene, 64), (vit, 24), (agi, 8), (str, 4)],
 +                    [(ene, 77), (vit, 11), (agi, 8), (str, 4)])
-+                : BotStyle.GetPersonalBuild(
-+                    characterName,
++                : AllOf(
 +                    [(ene, 56), (agi, 26), (vit, 14), (str, 4)],
 +                    [(ene, 52), (vit, 36), (agi, 8), (str, 4)]),
 +            BotClassNumbers.RageFighterNumber or BotClassNumbers.FistMasterNumber => variant == 0
-+                ? BotStyle.GetPersonalBuild(
-+                    characterName,
++                ? AllOf(
 +                    [(str, 45), (vit, 35), (ene, 20)],
 +                    [(str, 56), (vit, 22), (ene, 12), (agi, 10)])
-+                : BotStyle.GetPersonalBuild(
-+                    characterName,
++                : AllOf(
 +                    [(vit, 50), (str, 32), (ene, 18)],
 +                    [(vit, 40), (str, 30), (agi, 20), (ene, 10)]),
-             _ => new[] { (GetMainDamageStat(characterClass), 50), (vit, 50) },
++            _ => AllOf([(GetMainDamageStat(characterClass), 50), (vit, 50)]),
          };
++
++        static (AttributeDefinition Stat, int Weight)[][] AllOf(params (AttributeDefinition Stat, int Weight)[][] builds) => builds;
      }
-@@ -344,7 +399,22 @@ internal static class BotProgression
+ 
+     /// <summary>
+@@ -344,7 +400,22 @@ internal static class BotProgression
      /// <param name="gameConfiguration">The game configuration which defines the items.</param>
      /// <returns>The numbers of all skills which are granted by an item.</returns>
      public static IReadOnlySet<short> GetItemGrantedSkillNumbers(GameConfiguration gameConfiguration)
@@ -10100,7 +10378,7 @@ index 318f1049e0bc4ff061576b4436653f9519c6265d..c10af66593cb232daff66b253086bf43
  
      /// <summary>
      /// Determines whether the skill deals damage to a target, as opposed to buffing, summoning or the like.
-@@ -394,9 +464,9 @@ internal static class BotProgression
+@@ -394,9 +465,9 @@ internal static class BotProgression
      public static bool RequiresMount(Skill skill) => MountRequiredSkillNumbers.Contains(skill.Number);
  
      /// <summary>
@@ -10112,7 +10390,7 @@ index 318f1049e0bc4ff061576b4436653f9519c6265d..c10af66593cb232daff66b253086bf43
      /// player, see <see cref="BotMasterHandler"/>), a castle-siege-only skill, or a mount-bound skill
      /// (never used by bots). Item-granted skills are welcome here: the orb or scroll in the bot's
      /// backpack is the gate, exactly as for a human consuming it. Passive boosts, event skills, enemy
-@@ -425,9 +495,10 @@ internal static class BotProgression
+@@ -425,9 +496,10 @@ internal static class BotProgression
                     || IsAreaSkill(skill);
          }
  
@@ -13616,10 +13894,10 @@ index 0000000000000000000000000000000000000000..b12b6330c9086905440fb27f502f5976
 +}
 diff --git a/src/GameLogic/Bots/BotStyle.cs b/src/GameLogic/Bots/BotStyle.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..f81fc9951a92b839f8f63781b0651227e17273d1
+index 0000000000000000000000000000000000000000..76f30647c34e57d2d97f5503340932683c5cd687
 --- /dev/null
 +++ b/src/GameLogic/Bots/BotStyle.cs
-@@ -0,0 +1,158 @@
+@@ -0,0 +1,174 @@
 +// <copyright file="BotStyle.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -13685,7 +13963,7 @@ index 0000000000000000000000000000000000000000..f81fc9951a92b839f8f63781b0651227
 +    /// <param name="characterName">The name of the bot.</param>
 +    /// <returns>The style.</returns>
 +    public static BotOutfitStyle GetOutfitStyle(string characterName)
-+        => (GetHash(characterName, Topic.Outfit) % 100) switch
++        => BotChoices.Get(characterName).Outfit ?? (GetHash(characterName, Topic.Outfit) % 100) switch
 +        {
 +            < SetPercent => BotOutfitStyle.Set,
 +            < SetPercent + MixedPercent => BotOutfitStyle.Mixed,
@@ -13704,7 +13982,7 @@ index 0000000000000000000000000000000000000000..f81fc9951a92b839f8f63781b0651227
 +            BotClassNumbers.RageFighterNumber => true,
 +            BotClassNumbers.DarkKnightNumber or BotClassNumbers.MagicGladiatorNumber
 +                => BotProgression.IsPreferredWeaponGroup(characterClass, characterName, 0)
-+                   && GetHash(characterName, Topic.TwoWeapons) % 100 < TwoWeaponsPercent,
++                   && (BotChoices.Get(characterName).TwoWeapons ?? (GetHash(characterName, Topic.TwoWeapons) % 100 < TwoWeaponsPercent)),
 +            _ => false,
 +        };
 +
@@ -13724,10 +14002,26 @@ index 0000000000000000000000000000000000000000..f81fc9951a92b839f8f63781b0651227
 +    /// <returns>The value.</returns>
 +    public static uint GetTaste(string characterName, ItemDefinition definition)
 +    {
++        if (definition.Group > BotGearPlanner.ShieldGroup && definition.Number == BotChoices.Get(characterName).FavoriteSet)
++        {
++            return 0;
++        }
++
 +        var isPartOfSet = definition.Group > BotGearPlanner.ShieldGroup && GetOutfitStyle(characterName) != BotOutfitStyle.Mixed;
 +        var item = ((uint)definition.Number << 8) + (isPartOfSet ? BotGearPlanner.ShieldGroup + 1u : definition.Group);
 +        return GetHash(characterName, Topic.Taste, item);
 +    }
++
++    /// <summary>
++    /// Gets which of the builds of its class a bot follows.
++    /// </summary>
++    /// <param name="characterName">The character name.</param>
++    /// <param name="count">The number of builds.</param>
++    /// <returns>The index of the build.</returns>
++    public static int GetBuildIndex(string characterName, int count)
++        => BotChoices.Get(characterName).Build is { } choice && choice < count
++            ? choice
++            : (int)(GetHash(characterName, Topic.Build) % count);
 +
 +    /// <summary>
 +    /// Gets a personal value for one of the decisions about a pendant or ring.
@@ -13747,7 +14041,7 @@ index 0000000000000000000000000000000000000000..f81fc9951a92b839f8f63781b0651227
 +    /// <returns>The personal shares, which add up to 100.</returns>
 +    public static (AttributeDefinition Stat, int Weight)[] GetPersonalBuild(string characterName, params (AttributeDefinition Stat, int Weight)[][] builds)
 +    {
-+        var build = builds[GetHash(characterName, Topic.Build) % builds.Length];
++        var build = builds[GetBuildIndex(characterName, builds.Length)];
 +        var result = new (AttributeDefinition Stat, int Weight)[build.Length];
 +        var remaining = 100;
 +        for (var i = 1; i < build.Length; i++)
@@ -13780,16 +14074,17 @@ index 0000000000000000000000000000000000000000..f81fc9951a92b839f8f63781b0651227
 +}
 diff --git a/src/GameLogic/Bots/BotTeamHandler.cs b/src/GameLogic/Bots/BotTeamHandler.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..65c479d48b3fb4b13951527e3be15d5d55975302
+index 0000000000000000000000000000000000000000..b0d8654fe9e5b85071c99276a84435926431564f
 --- /dev/null
 +++ b/src/GameLogic/Bots/BotTeamHandler.cs
-@@ -0,0 +1,161 @@
+@@ -0,0 +1,164 @@
 +// <copyright file="BotTeamHandler.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
 +
 +namespace MUnique.OpenMU.GameLogic.Bots;
 +
++using MUnique.OpenMU.GameLogic.Bots.Teammates;
 +using MUnique.OpenMU.GameLogic.MuHelper;
 +using MUnique.OpenMU.GameLogic.Offline;
 +using Nito.AsyncEx;
@@ -13938,6 +14233,8 @@ index 0000000000000000000000000000000000000000..65c479d48b3fb4b13951527e3be15d5d
 +        bot.IsTeamMember = true;
 +        if (leader.Party is { } party && await party.AddAsync(bot).ConfigureAwait(false))
 +        {
++            // The others don't greet every time the team comes back, but a friend does.
++            AiTeammatePlugIn.Get(leader.GameContext)?.BotJoinedParty(bot, leader);
 +            return true;
 +        }
 +
@@ -14374,6 +14671,2275 @@ index 0000000000000000000000000000000000000000..cd79f3d49034d7eee943eac30e1415d8
 +    }
 +
 +    private sealed record Call(DateTime NextUtc, DateTime EndUtc);
++}
+diff --git a/src/GameLogic/Bots/Teammates/AiTeammateConfiguration.cs b/src/GameLogic/Bots/Teammates/AiTeammateConfiguration.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..708c91d7dfd1425ea11fc8145dcacf9bf92ab1a3
+--- /dev/null
++++ b/src/GameLogic/Bots/Teammates/AiTeammateConfiguration.cs
+@@ -0,0 +1,67 @@
++// <copyright file="AiTeammateConfiguration.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots.Teammates;
++
++/// <summary>
++/// The configuration of the <see cref="AiTeammatePlugIn"/>.
++/// </summary>
++public class AiTeammateConfiguration
++{
++    /// <summary>
++    /// The default of the <see cref="BrainAddress"/>. The example brain listens there.
++    /// </summary>
++    internal const string DefaultBrainAddress = "http://127.0.0.1:5077/mcp";
++
++    /// <summary>
++    /// Gets or sets the address of the brain.
++    /// </summary>
++    [Display(ResourceType = typeof(PlugInResources), Name = nameof(PlugInResources.AiTeammateConfiguration_BrainAddress_Name), Description = nameof(PlugInResources.AiTeammateConfiguration_BrainAddress_Description))]
++    public string BrainAddress { get; set; } = DefaultBrainAddress;
++
++    /// <summary>
++    /// Gets or sets the longest time to wait for an answer of the brain.
++    /// </summary>
++    [Display(ResourceType = typeof(PlugInResources), Name = nameof(PlugInResources.AiTeammateConfiguration_AnswerTimeout_Name), Description = nameof(PlugInResources.AiTeammateConfiguration_AnswerTimeout_Description))]
++    public TimeSpan AnswerTimeout { get; set; } = TimeSpan.FromMinutes(1);
++
++    /// <summary>
++    /// Gets or sets the shortest time between two remarks which nobody asked for.
++    /// </summary>
++    [Display(ResourceType = typeof(PlugInResources), Name = nameof(PlugInResources.AiTeammateConfiguration_RemarkInterval_Name), Description = nameof(PlugInResources.AiTeammateConfiguration_RemarkInterval_Description))]
++    public TimeSpan RemarkInterval { get; set; } = TimeSpan.FromMinutes(3);
++
++    /// <summary>
++    /// Gets or sets the time after which the teammate starts a conversation, if nobody said anything.
++    /// </summary>
++    [Display(ResourceType = typeof(PlugInResources), Name = nameof(PlugInResources.AiTeammateConfiguration_QuietTime_Name), Description = nameof(PlugInResources.AiTeammateConfiguration_QuietTime_Description))]
++    public TimeSpan QuietTime { get; set; } = TimeSpan.FromMinutes(10);
++
++    /// <summary>
++    /// Gets or sets the number of the latest lines which the brain gets with each occasion.
++    /// </summary>
++    [Range(1, 200)]
++    [Display(ResourceType = typeof(PlugInResources), Name = nameof(PlugInResources.AiTeammateConfiguration_RecentLines_Name), Description = nameof(PlugInResources.AiTeammateConfiguration_RecentLines_Description))]
++    public int RecentLines { get; set; } = 20;
++
++    /// <summary>
++    /// Gets or sets the highest number of older lines about the same topic which the brain gets with each occasion.
++    /// </summary>
++    [Range(0, 200)]
++    [Display(ResourceType = typeof(PlugInResources), Name = nameof(PlugInResources.AiTeammateConfiguration_RelatedLines_Name), Description = nameof(PlugInResources.AiTeammateConfiguration_RelatedLines_Description))]
++    public int RelatedLines { get; set; } = 8;
++
++    /// <summary>
++    /// Gets or sets the highest number of notes which the brain gets with each occasion.
++    /// </summary>
++    [Range(0, 1000)]
++    [Display(ResourceType = typeof(PlugInResources), Name = nameof(PlugInResources.AiTeammateConfiguration_Notes_Name), Description = nameof(PlugInResources.AiTeammateConfiguration_Notes_Description))]
++    public int Notes { get; set; } = 60;
++
++    /// <summary>
++    /// Gets or sets the personality of the teammate, in your own words. If it's empty, it follows from its name.
++    /// </summary>
++    [Display(ResourceType = typeof(PlugInResources), Name = nameof(PlugInResources.AiTeammateConfiguration_Personality_Name), Description = nameof(PlugInResources.AiTeammateConfiguration_Personality_Description))]
++    public string Personality { get; set; } = string.Empty;
++}
+diff --git a/src/GameLogic/Bots/Teammates/AiTeammatePlugIn.cs b/src/GameLogic/Bots/Teammates/AiTeammatePlugIn.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..7c2a3633b2bf0c3a85cfd61568ec03e076d246af
+--- /dev/null
++++ b/src/GameLogic/Bots/Teammates/AiTeammatePlugIn.cs
+@@ -0,0 +1,651 @@
++// <copyright file="AiTeammatePlugIn.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots.Teammates;
++
++using System.Collections.Concurrent;
++using System.ComponentModel;
++using System.Runtime.InteropServices;
++using System.Threading;
++using Microsoft.Extensions.DependencyInjection;
++using Microsoft.Extensions.Logging;
++using MUnique.OpenMU.GameLogic.Attributes;
++using MUnique.OpenMU.GameLogic.MiniGames;
++using MUnique.OpenMU.GameLogic.NPC;
++using MUnique.OpenMU.GameLogic.Offline;
++using MUnique.OpenMU.GameLogic.PlugIns;
++using MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks;
++using MUnique.OpenMU.GameLogic.Views;
++using MUnique.OpenMU.Persistence.Teammates;
++using MUnique.OpenMU.PlugIns;
++using Nito.AsyncEx;
++
++/// <summary>
++/// Lets one bot per player talk with the help of a language model: the teammate. It remembers everything they said to each
++/// other, comments on what happens, and can be talked into decisions about its build and its outfit.
++/// </summary>
++/// <remarks>
++/// It fights, heals and shops like every other bot. The language model runs in the brain, a program of the player (see
++/// <see cref="ITeammateBrain"/>). As long as the brain doesn't answer, the teammate talks like the other bots, see
++/// <see cref="BotChatPlugIn"/>.
++/// </remarks>
++[PlugIn]
++[Display(Name = nameof(PlugInResources.AiTeammatePlugIn_Name), Description = nameof(PlugInResources.AiTeammatePlugIn_Description), ResourceType = typeof(PlugInResources))]
++[Guid("4B8E27D1-60F9-4C35-A7E2-9D13C5B80F46")]
++public sealed class AiTeammatePlugIn
++    : IFeaturePlugIn,
++    IChatMessageSentPlugIn,
++    IWhisperMessageReceivedPlugIn,
++    IBotPartyJoinedPlugIn,
++    IBotShoppedPlugIn,
++    IBotWingsEarnedPlugIn,
++    ICharacterLevelUpPlugIn,
++    IAttackableGotKilledPlugIn,
++    IMonsterItemDroppedPlugIn,
++    IObjectAddedToMapPlugIn,
++    IMiniGameEntranceOpenedPlugIn,
++    IMiniGameEndedPlugIn,
++    IItemMovedPlugIn,
++    IPeriodicTaskPlugIn,
++    ISupportCustomConfiguration<AiTeammateConfiguration>,
++    ISupportDefaultCustomConfiguration
++{
++    /// <summary>
++    /// How close the teammate must be to hear what the player says in the normal chat, or to notice a monster.
++    /// </summary>
++    private const byte HearingRange = 12;
++
++    /// <summary>
++    /// The first character of a message for the party. It isn't part of what the player says.
++    /// </summary>
++    private const char PartyPrefix = '~';
++
++    /// <summary>
++    /// With less health, there is no time to chat.
++    /// </summary>
++    private const float MinimumHealthShare = 0.35f;
++
++    /// <summary>
++    /// The highest number of characters about an old friend, because they are sent with every question.
++    /// </summary>
++    private const int MaximumBackgroundLength = 6000;
++
++    /// <summary>
++    /// How long the brain isn't asked again after it didn't answer.
++    /// </summary>
++    private static readonly TimeSpan PauseAfterFailure = TimeSpan.FromMinutes(1);
++
++    private static readonly TimeSpan CheckInterval = TimeSpan.FromSeconds(10);
++
++    private static readonly TimeSpan SameGearTime = TimeSpan.FromDays(1);
++
++    private readonly ITeammateBrain? _brain;
++    private readonly ITeammateRepository _repository;
++    private readonly ConcurrentDictionary<Guid, TeammateMind> _minds = new();
++    private readonly AsyncLock _loadLock = new();
++    private readonly ConcurrentDictionary<IGameContext, DateTime> _nextChecks = new();
++    private bool _isLoaded;
++    private DateTime _brainPausedUntilUtc;
++    private bool _isFailureReported;
++
++    /// <summary>
++    /// Initializes a new instance of the <see cref="AiTeammatePlugIn"/> class, which only creates the default configuration.
++    /// </summary>
++    public AiTeammatePlugIn()
++        : this(null)
++    {
++    }
++
++    /// <summary>
++    /// Initializes a new instance of the <see cref="AiTeammatePlugIn"/> class.
++    /// </summary>
++    /// <param name="brain">The way to the brain; without it, there are no teammates.</param>
++    /// <param name="repository">The repository of the memory; without it, the teammates forget everything when the server stops.</param>
++    [ActivatorUtilitiesConstructor]
++    public AiTeammatePlugIn(ITeammateBrain? brain, ITeammateRepository? repository = null)
++    {
++        this._brain = brain;
++        this._repository = repository ?? new InMemoryTeammateRepository();
++    }
++
++    /// <inheritdoc />
++    public AiTeammateConfiguration? Configuration { get; set; }
++
++    /// <summary>
++    /// Gets the configuration, or the default one.
++    /// </summary>
++    internal AiTeammateConfiguration CurrentConfiguration => this.Configuration ??= new AiTeammateConfiguration();
++
++    private bool IsBrainAvailable => this._brain is not null && DateTime.UtcNow >= this._brainPausedUntilUtc;
++
++    /// <inheritdoc />
++    public object CreateDefaultConfig() => new AiTeammateConfiguration();
++
++    /// <inheritdoc />
++    public async ValueTask ChatMessageSentAsync(Player sender, string message, ChatMessageType messageType, Player? receiver)
++    {
++        if (this.FindAddressee(sender, message, messageType) is { } pair)
++        {
++            await this.HearAsync(pair.Mind, pair.Teammate, sender, message, messageType).ConfigureAwait(false);
++        }
++    }
++
++    /// <inheritdoc />
++    public void WhisperMessageReceived(Player sender, Player receiver, string message, CancelEventArgs cancelEventArgs)
++    {
++        if (this.IsBrainAvailable
++            && receiver is OfflinePlayer teammate
++            && this.FindMind(teammate, sender) is { } mind)
++        {
++            this.Run(sender, () => this.HearAsync(mind, teammate, sender, message, ChatMessageType.Whisper));
++        }
++    }
++
++    /// <inheritdoc />
++    public void BotJoinedParty(Player bot, Player inviter)
++    {
++        this.Run(bot, async () =>
++        {
++            // After a restart of the server, the player can be back before the first periodic check.
++            await this.LoadAsync().ConfigureAwait(false);
++            if (this.FindPair(bot) is { } pair)
++            {
++                await this.UpdateNamesAsync(pair).ConfigureAwait(false);
++                await this.TellAsync(pair, TeammateOccasionKind.MetAgain, nameof(PlugInResources.AiTeammate_MetAgain)).ConfigureAwait(false);
++            }
++        });
++    }
++
++    /// <inheritdoc />
++    public void BotShopped(Player bot, IReadOnlyCollection<Item> items)
++    {
++        if (this.FindPair(bot) is { } pair)
++        {
++            var names = string.Join(", ", items.Select(item => TeammateFacts.DescribeItem(item, pair.Friend.Culture)));
++            this.Run(bot, () => this.TellAsync(pair, TeammateOccasionKind.NewGear, nameof(PlugInResources.AiTeammate_NewGear), false, names));
++        }
++    }
++
++    /// <inheritdoc />
++    public void BotEarnedWings(Player bot, Item wings)
++    {
++        if (this.FindPair(bot) is { } pair)
++        {
++            this.Run(bot, () => this.TellAsync(pair, TeammateOccasionKind.NewWings, nameof(PlugInResources.AiTeammate_NewWings), true, TeammateFacts.DescribeItem(wings, pair.Friend.Culture)));
++        }
++    }
++
++    /// <inheritdoc />
++    public void CharacterLeveledUp(Player player)
++    {
++        if (this.FindPair(player) is not { } pair)
++        {
++            return;
++        }
++
++        var level = (int)(player.Attributes?[Stats.Level] ?? 0);
++        var (kind, text) = ReferenceEquals(player, pair.Friend)
++            ? (TeammateOccasionKind.FriendLevelUp, nameof(PlugInResources.AiTeammate_FriendLevelUp))
++            : (TeammateOccasionKind.LevelUp, nameof(PlugInResources.AiTeammate_LevelUp));
++        this.Run(player, () => this.TellAsync(pair, kind, text, TeammateMind.IsMilestone(level), level));
++    }
++
++    /// <inheritdoc />
++    public ValueTask AttackableGotKilledAsync(IAttackable killed, IAttacker? killer)
++    {
++        if (killed is Player player && this.FindPair(player) is { } pair)
++        {
++            var culture = pair.Friend.Culture;
++            var killerName = killer switch
++            {
++                Player otherPlayer => otherPlayer.Name,
++                NonPlayerCharacter monster => monster.Definition.Designation.GetTranslation(culture),
++                _ => null,
++            };
++            var (kind, text) = ReferenceEquals(player, pair.Friend)
++                ? (TeammateOccasionKind.FriendDied, nameof(PlugInResources.AiTeammate_FriendDied))
++                : (TeammateOccasionKind.Died, nameof(PlugInResources.AiTeammate_Died));
++            this.Run(player, () => this.TellAsync(pair, kind, text, true, killerName ?? "?"));
++        }
++
++        return ValueTask.CompletedTask;
++    }
++
++    /// <inheritdoc />
++    public ValueTask MonsterItemDroppedAsync(AttackableNpcBase monster, Player killer, DroppedItem droppedItem)
++    {
++        if ((droppedItem.Item.IsExcellent() || droppedItem.Item.IsAncient()) && this.FindPair(killer) is { } pair)
++        {
++            var culture = pair.Friend.Culture;
++            var item = TeammateFacts.DescribeItem(droppedItem.Item, culture);
++            var monsterName = monster.Definition.Designation.GetTranslation(culture);
++            this.Run(killer, () => this.TellAsync(pair, TeammateOccasionKind.RareDrop, nameof(PlugInResources.AiTeammate_RareDrop), true, item, monsterName, killer.Name));
++        }
++
++        return ValueTask.CompletedTask;
++    }
++
++    /// <inheritdoc />
++    public ValueTask ObjectAddedToMapAsync(GameMap map, ILocateable addedObject)
++    {
++        // Called for every object added to a map - so the cheap checks come first.
++        if (this._minds.IsEmpty || addedObject is not Monster monster)
++        {
++            return ValueTask.CompletedTask;
++        }
++
++        var pairs = map.GetAttackablesInRange(monster.Position, HearingRange)
++            .OfType<OfflinePlayer>()
++            .Select(this.FindPair)
++            .OfType<Pair>()
++            .ToList();
++        foreach (var pair in pairs.Where(pair => pair.Friend.GameContext.FeaturePlugIns.GetPlugIn<BotChatPlugIn>()?.IsNotableMonster(monster.Definition.Number) == true))
++        {
++            var name = monster.Definition.Designation.GetTranslation(pair.Friend.Culture);
++            this.Run(pair.Friend, () => this.TellAsync(pair, TeammateOccasionKind.BossNearby, nameof(PlugInResources.AiTeammate_BossNearby), true, name));
++        }
++
++        return ValueTask.CompletedTask;
++    }
++
++    /// <inheritdoc />
++    public ValueTask MiniGameEntranceOpenedAsync(MiniGameContext miniGame)
++    {
++        foreach (var pair in this.FindPairs(miniGame.GameContext).Where(pair => BotMiniGameHandler.IsEligible(pair.Friend, miniGame.Definition, out _)))
++        {
++            var name = miniGame.Definition.Name.GetTranslation(pair.Friend.Culture);
++            this.Run(pair.Friend, () => this.TellAsync(pair, TeammateOccasionKind.EventOpen, nameof(PlugInResources.AiTeammate_EventOpen), false, name));
++        }
++
++        return ValueTask.CompletedTask;
++    }
++
++    /// <inheritdoc />
++    public ValueTask MiniGameEndedAsync(MiniGameContext miniGame, Player? winner, IReadOnlyCollection<Player> finishers)
++    {
++        foreach (var pair in finishers.OfType<OfflinePlayer>().Select(this.FindPair).OfType<Pair>())
++        {
++            var name = miniGame.Definition.Name.GetTranslation(pair.Friend.Culture);
++            this.Run(pair.Friend, () => this.TellAsync(pair, TeammateOccasionKind.EventFinished, nameof(PlugInResources.AiTeammate_EventFinished), true, name));
++        }
++
++        return ValueTask.CompletedTask;
++    }
++
++    /// <inheritdoc />
++    public async ValueTask ItemMovedAsync(Player player, Item item)
++    {
++        if (player is OfflinePlayer
++            || item.ItemSlot >= InventoryConstants.EquippableSlotsCount
++            || (item.ItemSlot != InventoryConstants.WingsSlot && !item.IsExcellent() && !item.IsAncient())
++            || !ReferenceEquals(player.Inventory?.GetItem(item.ItemSlot), item)
++            || this.FindPair(player) is not { } pair)
++        {
++            return;
++        }
++
++        var name = TeammateFacts.DescribeItem(item, player.Culture);
++        var text = TeammateTexts.Get(nameof(PlugInResources.AiTeammate_FriendNewGear), player.Culture, name);
++        if (!(await pair.Mind.GetMemoryAsync().ConfigureAwait(false)).Contains(text, DateTime.UtcNow - SameGearTime))
++        {
++            this.Run(player, () => this.TellAsync(pair, TeammateOccasionKind.FriendNewGear, nameof(PlugInResources.AiTeammate_FriendNewGear), true, name));
++        }
++    }
++
++    /// <inheritdoc />
++    public async ValueTask ExecuteTaskAsync(GameContext gameContext)
++    {
++        var now = DateTime.UtcNow;
++        if (this._nextChecks.TryGetValue(gameContext, out var nextCheck) && now < nextCheck)
++        {
++            return;
++        }
++
++        this._nextChecks[gameContext] = now + CheckInterval;
++        await this.LoadAsync().ConfigureAwait(false);
++        foreach (var pair in this.FindPairs(gameContext).Where(pair => pair.Mind.IsTooQuiet(this.CurrentConfiguration.QuietTime)))
++        {
++            await this.TellAsync(pair, TeammateOccasionKind.Quiet, nameof(PlugInResources.AiTeammate_Quiet)).ConfigureAwait(false);
++        }
++    }
++
++    /// <inheritdoc />
++    public void ForceStart()
++    {
++        // There is no schedule.
++    }
++
++    /// <summary>
++    /// Gets the active plug-in.
++    /// </summary>
++    /// <param name="gameContext">The game context.</param>
++    /// <returns>The plug-in; <c>null</c>, if it isn't active.</returns>
++    internal static AiTeammatePlugIn? Get(IGameContext gameContext) => gameContext.FeaturePlugIns.GetPlugIn<AiTeammatePlugIn>();
++
++    /// <summary>
++    /// Determines whether the bot talks with its brain at the moment, so that it doesn't need the lines of the other bots.
++    /// </summary>
++    /// <param name="bot">The bot.</param>
++    /// <returns><c>true</c>, if it does.</returns>
++    internal static bool SpeaksForItself(Player bot)
++        => Get(bot.GameContext) is { IsBrainAvailable: true } plugIn && plugIn.FindPair(bot) is not null;
++
++    /// <summary>
++    /// Determines whether the teammate of the player answers the message, so that no other bot has to.
++    /// </summary>
++    /// <param name="sender">The player.</param>
++    /// <param name="message">The message.</param>
++    /// <param name="messageType">The chat in which the player said it.</param>
++    /// <returns><c>true</c>, if it does.</returns>
++    internal static bool WillAnswer(Player sender, string message, ChatMessageType messageType)
++        => Get(sender.GameContext)?.FindAddressee(sender, message, messageType) is not null;
++
++    /// <summary>
++    /// Gets the current teammate of a player.
++    /// </summary>
++    /// <param name="friend">The player.</param>
++    /// <returns>The mind of the teammate, no matter if it's in the game; <c>null</c>, if the player has none.</returns>
++    internal async ValueTask<TeammateMind?> GetTeammateAsync(Player friend)
++    {
++        await this.LoadAsync().ConfigureAwait(false);
++        return this._minds.Values.FirstOrDefault(mind => mind.Profile.IsActive && mind.Profile.FriendId == friend.SelectedCharacter?.Id);
++    }
++
++    /// <summary>
++    /// Makes a bot of the party the teammate of the player. If they were friends before, it still remembers everything.
++    /// </summary>
++    /// <param name="friend">The player.</param>
++    /// <param name="botName">The name of the bot.</param>
++    /// <param name="oldFriend">The old friend who the teammate is from now on; <c>null</c>, if that doesn't change.</param>
++    /// <returns>The teammate; <c>null</c>, if there is no such bot in the party.</returns>
++    internal async ValueTask<OfflinePlayer?> AdoptAsync(Player friend, string botName, OldFriend? oldFriend = null)
++    {
++        if (friend.SelectedCharacter is not { } friendCharacter
++            || friend.Party?.PartyList
++                .OfType<OfflinePlayer>()
++                .FirstOrDefault(member => member.Account?.IsBot == true && string.Equals(member.Name, botName, StringComparison.OrdinalIgnoreCase))
++                is not { SelectedCharacter: { } character } teammate)
++        {
++            return null;
++        }
++
++        await this.LoadAsync().ConfigureAwait(false);
++        var mind = this._minds.Values.FirstOrDefault(m => m.Profile.FriendId == friendCharacter.Id && m.Profile.TeammateId == character.Id);
++        if (mind?.Profile.IsActive != true)
++        {
++            await this.LeaveAsync(friend).ConfigureAwait(false);
++        }
++
++        mind ??= new TeammateMind(
++            new TeammateProfile
++            {
++                TeammateId = character.Id,
++                FriendId = friendCharacter.Id,
++                AdoptedAt = DateTime.UtcNow,
++            },
++            this._repository);
++        mind.Profile.TeammateName = teammate.Name;
++        mind.Profile.FriendName = friend.Name;
++        mind.Profile.IsActive = true;
++        if (oldFriend is not null)
++        {
++            mind.Profile.OldFriendName = oldFriend.Name;
++            mind.Profile.Background = oldFriend.Background;
++        }
++
++        await this._repository.SaveProfileAsync(mind.Profile).ConfigureAwait(false);
++        this._minds[mind.Profile.Id] = mind;
++
++        // It should be there the next time, too.
++        await BotRegularTeam.AddAsync(friend, [teammate]).ConfigureAwait(false);
++        this._brainPausedUntilUtc = DateTime.MinValue;
++        this._isFailureReported = false;
++        var text = oldFriend is null ? nameof(PlugInResources.AiTeammate_Adopted) : nameof(PlugInResources.AiTeammate_Reunited);
++        await this.TellAsync(new Pair(mind, teammate, friend), TeammateOccasionKind.Adopted, text, false, friend.Name).ConfigureAwait(false);
++        return teammate;
++    }
++
++    /// <summary>
++    /// Asks the brain for what the player wrote about an old friend.
++    /// </summary>
++    /// <param name="name">The name of the old friend.</param>
++    /// <returns>The old friend; <c>null</c>, if the brain doesn't know the name.</returns>
++    internal async ValueTask<OldFriend?> FindOldFriendAsync(string name)
++    {
++        if (this._brain is null)
++        {
++            return null;
++        }
++
++        using var timeout = new CancellationTokenSource(CheckInterval);
++        var text = await this._brain.GetFriendAsync(new Uri(this.CurrentConfiguration.BrainAddress), name, timeout.Token).ConfigureAwait(false);
++        if (string.IsNullOrWhiteSpace(text))
++        {
++            return null;
++        }
++
++        if (text.Length > MaximumBackgroundLength)
++        {
++            // Half of a character, e.g. of an emoji, couldn't be stored.
++            text = text[..(char.IsHighSurrogate(text[MaximumBackgroundLength - 1]) ? MaximumBackgroundLength - 1 : MaximumBackgroundLength)];
++        }
++
++        return new OldFriend(name, text);
++    }
++
++    /// <summary>
++    /// Makes the teammate of the player an ordinary bot again. Its memory is kept.
++    /// </summary>
++    /// <param name="friend">The player.</param>
++    /// <returns>The profile of the teammate; <c>null</c>, if there was none.</returns>
++    internal async ValueTask<TeammateProfile?> LeaveAsync(Player friend)
++    {
++        if (await this.GetTeammateAsync(friend).ConfigureAwait(false) is not { } mind)
++        {
++            return null;
++        }
++
++        mind.Profile.IsActive = false;
++        await this._repository.SaveProfileAsync(mind.Profile).ConfigureAwait(false);
++        return mind.Profile;
++    }
++
++    /// <summary>
++    /// Checks if the brain can be reached.
++    /// </summary>
++    /// <param name="logger">The logger.</param>
++    /// <returns><c>true</c>, if it can.</returns>
++    internal async ValueTask<bool> CheckBrainAsync(ILogger logger)
++    {
++        if (this._brain is null)
++        {
++            return false;
++        }
++
++        try
++        {
++            using var timeout = new CancellationTokenSource(CheckInterval);
++            await this._brain.CheckAsync(new Uri(this.CurrentConfiguration.BrainAddress), timeout.Token).ConfigureAwait(false);
++            this._brainPausedUntilUtc = DateTime.MinValue;
++            this._isFailureReported = false;
++            return true;
++        }
++        catch (Exception ex)
++        {
++            logger.LogWarning(ex, "The brain of the teammates at {Address} can't be reached.", this.CurrentConfiguration.BrainAddress);
++            return false;
++        }
++    }
++
++    /// <summary>
++    /// Loads the profiles. What the bots decided counts even if nobody talks to them at the moment.
++    /// </summary>
++    internal async ValueTask LoadAsync()
++    {
++        if (this._isLoaded)
++        {
++            return;
++        }
++
++        using var l = await this._loadLock.LockAsync().ConfigureAwait(false);
++        if (this._isLoaded)
++        {
++            return;
++        }
++
++        foreach (var profile in (await this._repository.GetProfilesAsync().ConfigureAwait(false)).OrderBy(profile => profile.IsActive))
++        {
++            this._minds[profile.Id] = new TeammateMind(profile, this._repository);
++            if (TeammateMind.ReadChoices(profile) is { } choices && choices != new BotChoices())
++            {
++                BotChoices.Set(profile.TeammateName, choices);
++            }
++        }
++
++        this._isLoaded = true;
++    }
++
++    private static bool HasTimeToTalk(Player player)
++        => !player.IsAlive
++           || player.Attributes is not { } attributes
++           || attributes[Stats.CurrentHealth] >= attributes[Stats.MaximumHealth] * MinimumHealthShare;
++
++    /// <summary>
++    /// Finds the teammate of a player who said something, if it's meant for it: everything the player says to the party or
++    /// near the teammate, unless it's for somebody else.
++    /// </summary>
++    private Pair? FindAddressee(Player sender, string message, ChatMessageType messageType)
++    {
++        if (!this.IsBrainAvailable
++            || messageType is not (ChatMessageType.Party or ChatMessageType.Normal)
++            || sender is OfflinePlayer
++            || this.FindPair(sender) is not { } pair)
++        {
++            return null;
++        }
++
++        var isNear = ReferenceEquals(sender.CurrentMap, pair.Teammate.CurrentMap) && sender.GetDistanceTo(pair.Teammate) <= HearingRange;
++        var isForSomebodyElse = !BotChatComposer.MentionsName(message, pair.Teammate.Name)
++                                && (sender.Party?.PartyList.OfType<Player>() ?? [])
++                                .Concat(sender.CurrentMap?.GetAttackablesInRange(sender.Position, HearingRange).OfType<Player>() ?? [])
++                                .Any(other => other != sender && BotChatComposer.MentionsName(message, other.Name));
++        return (messageType == ChatMessageType.Party || isNear) && !isForSomebodyElse ? pair : null;
++    }
++
++    private IEnumerable<Pair> FindPairs(IGameContext gameContext)
++        => this._minds.Values
++            .Where(mind => mind.Profile.IsActive)
++            .Select(mind => gameContext.GetPlayerByCharacterName(mind.Profile.FriendName))
++            .OfType<Player>()
++            .Select(this.FindPair)
++            .OfType<Pair>();
++
++    /// <summary>
++    /// Finds the player and the teammate who belong together, if they are in the same party.
++    /// </summary>
++    private Pair? FindPair(Player player)
++    {
++        if (this._minds.IsEmpty || player.Party is not { } party)
++        {
++            return null;
++        }
++
++        var members = party.PartyList.OfType<Player>().ToList();
++        foreach (var teammate in player is OfflinePlayer bot ? [bot] : members.OfType<OfflinePlayer>())
++        {
++            foreach (var friend in player is OfflinePlayer ? members.Where(member => member is not OfflinePlayer) : [player])
++            {
++                if (this.FindMind(teammate, friend) is { } mind)
++                {
++                    return new Pair(mind, teammate, friend);
++                }
++            }
++        }
++
++        return null;
++    }
++
++    private TeammateMind? FindMind(OfflinePlayer teammate, Player friend)
++        => this._minds.Values.FirstOrDefault(mind => mind.Profile.IsActive
++                                                     && mind.Profile.TeammateId == teammate.SelectedCharacter?.Id
++                                                     && mind.Profile.FriendId == friend.SelectedCharacter?.Id);
++
++    private ValueTask HearAsync(TeammateMind mind, OfflinePlayer teammate, Player friend, string message, ChatMessageType channel)
++        => mind.HearAsync(this.CreateTalk(teammate, friend), message.TrimStart(PartyPrefix, ' '), channel);
++
++    /// <summary>
++    /// Tells the teammate what happened.
++    /// </summary>
++    private ValueTask TellAsync(Pair pair, string kind, string textName, bool isMemorable = false, params object?[] arguments)
++    {
++        if (!HasTimeToTalk(pair.Friend) || !HasTimeToTalk(pair.Teammate))
++        {
++            return ValueTask.CompletedTask;
++        }
++
++        var text = TeammateTexts.Get(textName, pair.Friend.Culture, arguments);
++        return pair.Mind.ExperienceAsync(this.CreateTalk(pair.Teammate, pair.Friend), kind, text, isMemorable);
++    }
++
++    private TeammateTalk CreateTalk(OfflinePlayer teammate, Player friend)
++        => new(teammate, friend, this.CurrentConfiguration, () => this.IsBrainAvailable, (instructions, situation) => this.AskAsync(friend, instructions, situation));
++
++    private async ValueTask<string?> AskAsync(Player friend, string instructions, TeammateSituation situation)
++    {
++        var configuration = this.CurrentConfiguration;
++        try
++        {
++            using var timeout = new CancellationTokenSource(configuration.AnswerTimeout);
++            var answer = await this._brain!.ThinkAsync(new Uri(configuration.BrainAddress), instructions, situation, timeout.Token).ConfigureAwait(false);
++            this._isFailureReported = false;
++            return answer;
++        }
++        catch (Exception ex)
++        {
++            this._brainPausedUntilUtc = DateTime.UtcNow + PauseAfterFailure;
++            friend.Logger.LogWarning(ex, "The brain of the teammate '{Name}' at {Address} didn't answer.", situation.Me.Name, configuration.BrainAddress);
++            if (!this._isFailureReported)
++            {
++                this._isFailureReported = true;
++                await friend.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.AdoptBrainUnreachableFormat), situation.Me.Name, configuration.BrainAddress).ConfigureAwait(false);
++            }
++
++            return null;
++        }
++    }
++
++    private async ValueTask UpdateNamesAsync(Pair pair)
++    {
++        var profile = pair.Mind.Profile;
++        if (profile.TeammateName == pair.Teammate.Name && profile.FriendName == pair.Friend.Name)
++        {
++            return;
++        }
++
++        BotChoices.Set(pair.Teammate.Name, TeammateMind.ReadChoices(profile));
++        profile.TeammateName = pair.Teammate.Name;
++        profile.FriendName = pair.Friend.Name;
++        await this._repository.SaveProfileAsync(profile).ConfigureAwait(false);
++    }
++
++    /// <summary>
++    /// Runs the action, without holding up the game.
++    /// </summary>
++    private void Run(Player player, Func<ValueTask> action)
++    {
++        _ = Task.Run(async () =>
++        {
++            try
++            {
++                await action().ConfigureAwait(false);
++            }
++            catch (Exception ex)
++            {
++                player.Logger.LogError(ex, "A teammate couldn't handle an event.");
++            }
++        });
++    }
++
++    private sealed record Pair(TeammateMind Mind, OfflinePlayer Teammate, Player Friend);
++}
+diff --git a/src/GameLogic/Bots/Teammates/ITeammateBrain.cs b/src/GameLogic/Bots/Teammates/ITeammateBrain.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..bf00899dd9c06d5ac83ce5fdf760da55bf1f126a
+--- /dev/null
++++ b/src/GameLogic/Bots/Teammates/ITeammateBrain.cs
+@@ -0,0 +1,43 @@
++// <copyright file="ITeammateBrain.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots.Teammates;
++
++using System.Threading;
++
++/// <summary>
++/// Reaches the brain of a teammate: a program of the player which asks a language model.
++/// </summary>
++/// <remarks>
++/// The game never talks to a language model itself, so it neither knows which one it is nor has a key for it.
++/// The contract is described in the Readme.md next to the implementation, in the project MUnique.OpenMU.TeammateBrain.
++/// </remarks>
++public interface ITeammateBrain
++{
++    /// <summary>
++    /// Asks the brain what the teammate says and decides.
++    /// </summary>
++    /// <param name="address">The address of the brain.</param>
++    /// <param name="instructions">Who the teammate is, the rules and the format of the answer, as text for a language model.</param>
++    /// <param name="situation">What the teammate knows at the moment.</param>
++    /// <param name="cancellationToken">The cancellation token.</param>
++    /// <returns>The answer of the brain, see <see cref="TeammateAnswer.Parse"/>.</returns>
++    ValueTask<string> ThinkAsync(Uri address, string instructions, TeammateSituation situation, CancellationToken cancellationToken);
++
++    /// <summary>
++    /// Gets what the player wrote about an old friend, so that the teammate can be this friend.
++    /// </summary>
++    /// <param name="address">The address of the brain.</param>
++    /// <param name="name">The name of the old friend.</param>
++    /// <param name="cancellationToken">The cancellation token.</param>
++    /// <returns>The text; <c>null</c>, if the brain knows nobody with this name.</returns>
++    ValueTask<string?> GetFriendAsync(Uri address, string name, CancellationToken cancellationToken);
++
++    /// <summary>
++    /// Checks if the brain can be reached, and if it is one.
++    /// </summary>
++    /// <param name="address">The address of the brain.</param>
++    /// <param name="cancellationToken">The cancellation token.</param>
++    ValueTask CheckAsync(Uri address, CancellationToken cancellationToken);
++}
+diff --git a/src/GameLogic/Bots/Teammates/OldFriend.cs b/src/GameLogic/Bots/Teammates/OldFriend.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..0900c6ddc584a80fc02818b447b28e465a781a06
+--- /dev/null
++++ b/src/GameLogic/Bots/Teammates/OldFriend.cs
+@@ -0,0 +1,12 @@
++// <copyright file="OldFriend.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots.Teammates;
++
++/// <summary>
++/// An old friend of the player, who a teammate can be.
++/// </summary>
++/// <param name="Name">The name.</param>
++/// <param name="Background">What the player wrote about the friend: who it is, and what they went through together.</param>
++internal sealed record OldFriend(string Name, string Background);
+diff --git a/src/GameLogic/Bots/Teammates/TeammateAnswer.cs b/src/GameLogic/Bots/Teammates/TeammateAnswer.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..d558c3bf478ccd92547ac4dd648a4ba069987847
+--- /dev/null
++++ b/src/GameLogic/Bots/Teammates/TeammateAnswer.cs
+@@ -0,0 +1,95 @@
++// <copyright file="TeammateAnswer.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots.Teammates;
++
++using System.Text.Json;
++
++/// <summary>
++/// The answer of a brain. Everything is optional.
++/// </summary>
++/// <remarks>
++/// A language model doesn't always stick to the format, so the parser forgives what it can. Nothing of the answer is
++/// trusted: the game cleans the text, and it only accepts options which it offered.
++/// </remarks>
++public sealed record TeammateAnswer
++{
++    private const int MaximumNotes = 3;
++
++    private const int MaximumNoteLength = 200;
++
++    private static readonly JsonDocumentOptions Tolerant = new() { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip };
++
++    /// <summary>
++    /// Gets what the teammate says. If it's empty, it says nothing.
++    /// </summary>
++    public string? Say { get; init; }
++
++    /// <summary>
++    /// Gets the gesture which it makes, see <see cref="TeammateLimits.Gestures"/>.
++    /// </summary>
++    public string? Gesture { get; init; }
++
++    /// <summary>
++    /// Gets what it wants to remember forever.
++    /// </summary>
++    public IReadOnlyList<string> Remember { get; init; } = [];
++
++    /// <summary>
++    /// Gets what it decided: the identifiers of the options by the name of the decision.
++    /// </summary>
++    public IReadOnlyDictionary<string, string> Choose { get; init; } = new Dictionary<string, string>();
++
++    /// <summary>
++    /// Parses the text of a brain: a JSON object, which may be surrounded by other text, or just what the teammate says.
++    /// </summary>
++    /// <param name="text">The text.</param>
++    /// <returns>The answer.</returns>
++    /// <exception cref="JsonException">The text looks like an answer in JSON, but it isn't valid.</exception>
++    public static TeammateAnswer Parse(string text)
++    {
++        var start = text.IndexOf('{', StringComparison.Ordinal);
++        if (start < 0)
++        {
++            return new TeammateAnswer { Say = text.Trim() };
++        }
++
++        var end = text.LastIndexOf('}');
++        using var document = JsonDocument.Parse(text.AsMemory(start, Math.Max(end - start + 1, 1)), Tolerant);
++        var root = document.RootElement;
++        return new TeammateAnswer
++        {
++            Say = GetString(root, "say"),
++            Gesture = GetString(root, "gesture"),
++            Remember = GetNotes(root).Take(MaximumNotes).ToList(),
++            Choose = GetChoices(root),
++        };
++    }
++
++    private static string? GetString(JsonElement parent, string name)
++        => parent.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString()?.Trim() : null;
++
++    private static IEnumerable<string> GetNotes(JsonElement root)
++    {
++        if (!root.TryGetProperty("remember", out var notes))
++        {
++            return [];
++        }
++
++        var elements = notes.ValueKind == JsonValueKind.Array ? notes.EnumerateArray().ToList() : [notes];
++        return elements
++            .Where(note => note.ValueKind == JsonValueKind.String)
++            .Select(note => note.GetString()!.Trim())
++            .Where(note => note.Length > 0)
++            .Select(note => note.Length > MaximumNoteLength ? note[..MaximumNoteLength] : note);
++    }
++
++    private static Dictionary<string, string> GetChoices(JsonElement root)
++        => root.TryGetProperty("choose", out var choices) && choices.ValueKind == JsonValueKind.Object
++            ? choices.EnumerateObject()
++                .Where(choice => choice.Value.ValueKind == JsonValueKind.String)
++                .GroupBy(choice => choice.Name)
++                .ToDictionary(choice => choice.Key, choice => choice.Last().Value.GetString()!)
++            : [];
++}
+diff --git a/src/GameLogic/Bots/Teammates/TeammateCharacter.cs b/src/GameLogic/Bots/Teammates/TeammateCharacter.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..2f5e63cae14f0e921ac5765dcf9c709e6e46fd7b
+--- /dev/null
++++ b/src/GameLogic/Bots/Teammates/TeammateCharacter.cs
+@@ -0,0 +1,57 @@
++// <copyright file="TeammateCharacter.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots.Teammates;
++
++/// <summary>
++/// What a teammate knows about a character. A property which is <c>null</c> is unknown, and not sent.
++/// </summary>
++public sealed record TeammateCharacter
++{
++    /// <summary>
++    /// Gets the name.
++    /// </summary>
++    public required string Name { get; init; }
++
++    /// <summary>
++    /// Gets the name of the class.
++    /// </summary>
++    public string? Class { get; init; }
++
++    /// <summary>
++    /// Gets the level, including the master level.
++    /// </summary>
++    public int Level { get; init; }
++
++    /// <summary>
++    /// Gets the points which the character has per stat, by the name of the stat.
++    /// </summary>
++    public IReadOnlyDictionary<string, int>? Stats { get; init; }
++
++    /// <summary>
++    /// Gets the points which the character didn't spend yet.
++    /// </summary>
++    public int? UnspentPoints { get; init; }
++
++    /// <summary>
++    /// Gets the money.
++    /// </summary>
++    public int? Money { get; init; }
++
++    /// <summary>
++    /// Gets the health in percent.
++    /// </summary>
++    public int? HealthPercent { get; init; }
++
++    /// <summary>
++    /// Gets the worn items by the name of the slot. An item which is missing isn't listed.
++    /// </summary>
++    public IReadOnlyDictionary<string, string>? Gear { get; init; }
++
++    /// <summary>
++    /// Gets the level at which the character can change into its next class. If it isn't higher than the
++    /// <see cref="Level"/>, the player can do it right now with the command /evolve.
++    /// </summary>
++    public int? NextClassChangeLevel { get; init; }
++}
+diff --git a/src/GameLogic/Bots/Teammates/TeammateDecision.cs b/src/GameLogic/Bots/Teammates/TeammateDecision.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..020496cd8de33a6bd8f2bd1cbb8d2073aa67f2a5
+--- /dev/null
++++ b/src/GameLogic/Bots/Teammates/TeammateDecision.cs
+@@ -0,0 +1,15 @@
++// <copyright file="TeammateDecision.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots.Teammates;
++
++/// <summary>
++/// Something which the teammate decides about itself. The player can talk it into another option.
++/// </summary>
++/// <param name="Name">The name, with which the answer refers to it.</param>
++/// <param name="Title">What it is about, in the language of the player.</param>
++/// <param name="Current">The identifier of the current option; <c>null</c>, if it has no preference.</param>
++/// <param name="Options">The options.</param>
++/// <param name="Note">What the teammate should consider, if there is something.</param>
++public sealed record TeammateDecision(string Name, string Title, string? Current, IReadOnlyList<TeammateOption> Options, string? Note = null);
+diff --git a/src/GameLogic/Bots/Teammates/TeammateDecisions.cs b/src/GameLogic/Bots/Teammates/TeammateDecisions.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..cd6aeb7d34ad69a1318e54dd8160cb6f80f27f9e
+--- /dev/null
++++ b/src/GameLogic/Bots/Teammates/TeammateDecisions.cs
+@@ -0,0 +1,205 @@
++// <copyright file="TeammateDecisions.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots.Teammates;
++
++using System.Globalization;
++using MUnique.OpenMU.AttributeSystem;
++using MUnique.OpenMU.DataModel.Configuration;
++using MUnique.OpenMU.DataModel.Configuration.Items;
++using MUnique.OpenMU.GameLogic.Attributes;
++using MUnique.OpenMU.GameLogic.Offline;
++
++/// <summary>
++/// The decisions of a teammate about itself: what otherwise follows from its name (see <see cref="BotStyle"/>), the player
++/// can talk it into. The rest stays the job of the bot.
++/// </summary>
++internal static class TeammateDecisions
++{
++    private const string Build = "build";
++    private const string Weapons = "weapons";
++    private const string Outfit = "outfit";
++    private const string ArmorSet = "armor_set";
++    private const string Jewelry = "jewelry";
++
++    private const string TwoWeaponsId = "two_weapons";
++    private const string ShieldId = "shield";
++
++    /// <summary>
++    /// The number of armor sets which are offered.
++    /// </summary>
++    private const int MaximumSets = 8;
++
++    /// <summary>
++    /// Gets the names of the stats for which a character can spend its points.
++    /// </summary>
++    public static IReadOnlyList<(AttributeDefinition Stat, string Name)> StatNames { get; } =
++    [
++        (Stats.BaseStrength, nameof(PlugInResources.AiTeammate_Strength)),
++        (Stats.BaseAgility, nameof(PlugInResources.AiTeammate_Agility)),
++        (Stats.BaseVitality, nameof(PlugInResources.AiTeammate_Vitality)),
++        (Stats.BaseEnergy, nameof(PlugInResources.AiTeammate_Energy)),
++        (Stats.BaseLeadership, nameof(PlugInResources.AiTeammate_Command)),
++    ];
++
++    /// <summary>
++    /// Gets all decisions with their options. A decision between less than two options is left out.
++    /// </summary>
++    /// <param name="teammate">The teammate.</param>
++    /// <param name="others">The other members of the party, without the player.</param>
++    /// <param name="culture">The culture of the player.</param>
++    /// <returns>The decisions.</returns>
++    public static IReadOnlyList<TeammateDecision> GetAll(OfflinePlayer teammate, IReadOnlyCollection<Player> others, CultureInfo culture)
++    {
++        if (teammate.SelectedCharacter is not { CharacterClass: { } characterClass, Name: { } name })
++        {
++            return [];
++        }
++
++        var configuration = teammate.GameContext.Configuration;
++        return new[]
++            {
++                GetBuild(teammate, others, characterClass, name, culture),
++                GetWeapons(characterClass, name, culture),
++                GetOutfit(name, culture),
++                GetArmorSet(teammate, configuration, characterClass, name, culture),
++                GetJewelry(configuration, name),
++            }
++            .OfType<TeammateDecision>()
++            .Where(decision => decision.Options.Count > 1)
++            .Select(decision => decision with { Title = TeammateTexts.Get(decision.Title, culture) })
++            .ToList();
++    }
++
++    /// <summary>
++    /// Changes the choices of a bot by the answer of its brain.
++    /// </summary>
++    /// <param name="choices">The current choices.</param>
++    /// <param name="decision">The decision.</param>
++    /// <param name="optionId">The chosen option.</param>
++    /// <returns>The new choices; <c>null</c>, if the option doesn't exist or isn't new.</returns>
++    public static BotChoices? Decide(BotChoices choices, TeammateDecision decision, string optionId)
++    {
++        if (decision.Current == optionId || decision.Options.All(option => option.Id != optionId))
++        {
++            return null;
++        }
++
++        switch (decision.Name)
++        {
++            case Build:
++                var numbers = optionId.Split('-').Select(number => int.Parse(number, CultureInfo.InvariantCulture)).ToArray();
++                return choices with { BuildKind = numbers[0], Build = numbers[1] };
++            case Weapons:
++                return choices with { TwoWeapons = optionId == TwoWeaponsId };
++            case Outfit:
++                var style = Enum.Parse<BotOutfitStyle>(optionId, true);
++                return choices with { Outfit = style, FavoriteSet = style == BotOutfitStyle.Practical ? null : choices.FavoriteSet };
++            case ArmorSet:
++                return choices with { Outfit = BotOutfitStyle.Set, FavoriteSet = short.Parse(optionId, CultureInfo.InvariantCulture) };
++            case Jewelry:
++                return choices with { JewelryAttribute = Guid.Parse(optionId) };
++            default:
++                return null;
++        }
++    }
++
++    private static TeammateDecision GetBuild(OfflinePlayer teammate, IReadOnlyCollection<Player> others, CharacterClass characterClass, string name, CultureInfo culture)
++    {
++        var options = from kind in Enumerable.Range(0, 2)
++                      from build in BotProgression.GetBuilds(characterClass, kind).Select((stats, index) => (Stats: stats, Index: index))
++                      select new TeammateOption(GetBuildId(kind, build.Index), DescribeBuild(characterClass, kind, build.Stats, culture));
++        var currentKind = BotBuild.GetVariant(name);
++        var isOnlySupporter = BotBuild.IsSupportElf(teammate) && !others.Any(BotBuild.IsSupportElf);
++        var note = TeammateTexts.Get(nameof(PlugInResources.AiTeammate_BuildNote), culture)
++                   + (isOnlySupporter ? " " + TeammateTexts.Get(nameof(PlugInResources.AiTeammate_OnlySupporterNote), culture) : string.Empty);
++        return new TeammateDecision(
++            Build,
++            nameof(PlugInResources.AiTeammate_BuildDecision),
++            GetBuildId(currentKind, BotStyle.GetBuildIndex(name, BotProgression.GetBuilds(characterClass, currentKind).Length)),
++            options.ToList(),
++            note);
++    }
++
++    private static string GetBuildId(int kind, int index) => string.Create(CultureInfo.InvariantCulture, $"{kind}-{index}");
++
++    private static string DescribeBuild(CharacterClass characterClass, int kind, IEnumerable<(AttributeDefinition Stat, int Weight)> build, CultureInfo culture)
++    {
++        var text = string.Join(", ", build.Select(share => $"{TeammateTexts.Get(StatNames.First(stat => stat.Stat == share.Stat).Name, culture)} {share.Weight}%"));
++        return BotBuild.IsElf(characterClass) && kind == BotBuild.WantedVariant(true)
++            ? TeammateTexts.Get(nameof(PlugInResources.AiTeammate_SupporterBuild), culture, text)
++            : text;
++    }
++
++    private static TeammateDecision? GetWeapons(CharacterClass characterClass, string name, CultureInfo culture)
++        => BotBuild.GetLine(characterClass) is BotClassNumbers.DarkKnightNumber or BotClassNumbers.MagicGladiatorNumber
++           && BotProgression.IsPreferredWeaponGroup(characterClass, name, 0)
++            ? new TeammateDecision(
++                Weapons,
++                nameof(PlugInResources.AiTeammate_WeaponsDecision),
++                BotStyle.PrefersTwoWeapons(characterClass, name) ? TwoWeaponsId : ShieldId,
++                [
++                    new(TwoWeaponsId, TeammateTexts.Get(nameof(PlugInResources.AiTeammate_TwoWeapons), culture)),
++                    new(ShieldId, TeammateTexts.Get(nameof(PlugInResources.AiTeammate_Shield), culture)),
++                ])
++            : null;
++
++    private static TeammateDecision GetOutfit(string name, CultureInfo culture)
++        => new(
++            Outfit,
++            nameof(PlugInResources.AiTeammate_OutfitDecision),
++            GetOutfitId(BotStyle.GetOutfitStyle(name)),
++            [
++                new(GetOutfitId(BotOutfitStyle.Set), TeammateTexts.Get(nameof(PlugInResources.AiTeammate_SetOutfit), culture)),
++                new(GetOutfitId(BotOutfitStyle.Mixed), TeammateTexts.Get(nameof(PlugInResources.AiTeammate_MixedOutfit), culture)),
++                new(GetOutfitId(BotOutfitStyle.Practical), TeammateTexts.Get(nameof(PlugInResources.AiTeammate_PracticalOutfit), culture)),
++            ]);
++
++    private static string GetOutfitId(BotOutfitStyle style) => style.ToString().ToLowerInvariant();
++
++    private static TeammateDecision GetArmorSet(OfflinePlayer teammate, GameConfiguration configuration, CharacterClass characterClass, string name, CultureInfo culture)
++        => new(
++            ArmorSet,
++            nameof(PlugInResources.AiTeammate_ArmorSetDecision),
++            BotChoices.Get(name).FavoriteSet?.ToString(CultureInfo.InvariantCulture),
++            BotGearPlanner.GetChoosableSets(configuration, characterClass, name, BotSkillProgressionPlugIn.GetGearRequirementLevel(teammate))
++                .Take(MaximumSets)
++                .Select(part => new TeammateOption(
++                    part.Number.ToString(CultureInfo.InvariantCulture),
++                    TeammateTexts.Get(
++                        BotOutfitter.CanWearSet(teammate, part) ? nameof(PlugInResources.AiTeammate_WearableSet) : nameof(PlugInResources.AiTeammate_LaterSet),
++                        culture,
++                        GetSetName(configuration, characterClass, part, culture))))
++                .ToList());
++
++    /// <summary>
++    /// Gets the name of an armor set, which is what the names of its parts have in common.
++    /// </summary>
++    private static string GetSetName(GameConfiguration configuration, CharacterClass characterClass, ItemDefinition part, CultureInfo culture)
++    {
++        var partName = part.Name.GetTranslation(culture) ?? string.Empty;
++        var names = configuration.Items
++            .Where(item => item.Number == part.Number && BotGearPlanner.IsArmor(item) && item.QualifiedCharacters.Contains(characterClass))
++            .Select(item => item.Name.GetTranslation(culture) ?? string.Empty)
++            .ToList();
++        var length = 0;
++        while (length < partName.Length && names.All(name => name.Length > length && name[length] == partName[length]))
++        {
++            length++;
++        }
++
++        var setName = partName[..length].TrimEnd(' ', '-', '之', '的');
++        return setName.Length > 1 ? setName : partName;
++    }
++
++    private static TeammateDecision GetJewelry(GameConfiguration configuration, string name)
++        => new(
++            Jewelry,
++            nameof(PlugInResources.AiTeammate_JewelryDecision),
++            BotChoices.Get(name).JewelryAttribute?.ToString(),
++            BotJewelryHandler.GetChoosableOptions(configuration)
++                .Select(option => option.PowerUpDefinition!.TargetAttribute!)
++                .Select(attribute => new TeammateOption(attribute.Id.ToString(), attribute.Designation ?? string.Empty))
++                .ToList());
++}
+diff --git a/src/GameLogic/Bots/Teammates/TeammateFacts.cs b/src/GameLogic/Bots/Teammates/TeammateFacts.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..0b62c14cc97825a3dcdea89bc5f700abbcca13f7
+--- /dev/null
++++ b/src/GameLogic/Bots/Teammates/TeammateFacts.cs
+@@ -0,0 +1,106 @@
++// <copyright file="TeammateFacts.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots.Teammates;
++
++using System.Globalization;
++using MUnique.OpenMU.GameLogic.Attributes;
++using MUnique.OpenMU.GameLogic.Offline;
++using MUnique.OpenMU.GameLogic.PlayerActions.Quests;
++
++/// <summary>
++/// Collects what a teammate knows about itself, the player and their party. The numbers come from the game, so that the
++/// language model doesn't have to guess them.
++/// </summary>
++internal static class TeammateFacts
++{
++    /// <summary>
++    /// The number of characters which fit into the lines of an answer, for a language with an alphabet, and for one like Chinese.
++    /// </summary>
++    private const int MaximumLetters = 160;
++
++    private const int MaximumIdeographs = 60;
++
++    private static readonly string[] SlotNames =
++        ["leftHand", "rightHand", "helm", "armor", "pants", "gloves", "boots", "wings", "pet", "pendant", "ring1", "ring2"];
++
++    private static readonly string[] GestureNames = Enum.GetValues<BotChatGesture>()
++        .Where(gesture => gesture != BotChatGesture.None)
++        .Select(gesture => gesture.ToString().ToLowerInvariant())
++        .ToArray();
++
++    /// <summary>
++    /// Describes the current situation of the teammate.
++    /// </summary>
++    /// <param name="occasion">What just happened.</param>
++    /// <param name="teammate">The teammate.</param>
++    /// <param name="friend">The player.</param>
++    /// <param name="memory">What the teammate has in mind.</param>
++    /// <returns>The situation.</returns>
++    public static TeammateSituation Describe(TeammateOccasion occasion, OfflinePlayer teammate, Player friend, TeammateRecollection memory)
++    {
++        var culture = friend.Culture;
++        var others = teammate.Party?.PartyList.OfType<Player>().Where(member => member != teammate && member != friend).ToList() ?? [];
++        return new TeammateSituation
++        {
++            Occasion = occasion,
++            Me = DescribeFully(teammate, culture),
++            Friend = DescribeFully(friend, culture) with { NextClassChangeLevel = ClassChangeAction.GetNextQuest(friend)?.MinimumCharacterLevel },
++            Team = others.Select(member => DescribeBriefly(member, culture)).ToList(),
++            Map = teammate.CurrentMap?.Definition.Name.GetTranslation(culture),
++            Time = DateTime.Now,
++            Memory = memory,
++            Decisions = TeammateDecisions.GetAll(teammate, others, culture),
++            Limits = new TeammateLimits(culture.Name, IsIdeographic(culture) ? MaximumIdeographs : MaximumLetters, GestureNames),
++        };
++    }
++
++    /// <summary>
++    /// Describes an item with its name and its level.
++    /// </summary>
++    /// <param name="item">The item.</param>
++    /// <param name="culture">The culture of the player.</param>
++    /// <returns>The description.</returns>
++    public static string DescribeItem(Item item, CultureInfo culture)
++    {
++        var name = BotChatComposer.FormatItem(item.Definition?.Name.GetTranslation(culture), item.Level);
++        return item.IsExcellent() || item.IsAncient()
++            ? TeammateTexts.Get(item.IsAncient() ? nameof(PlugInResources.AiTeammate_AncientItem) : nameof(PlugInResources.AiTeammate_ExcellentItem), culture, name)
++            : name;
++    }
++
++    private static bool IsIdeographic(CultureInfo culture) => culture.TwoLetterISOLanguageName is "zh" or "ja" or "ko";
++
++    private static TeammateCharacter DescribeBriefly(Player player, CultureInfo culture)
++        => new()
++        {
++            Name = player.Name,
++            Class = player.SelectedCharacter?.CharacterClass?.Name.GetTranslation(culture),
++            Level = (int)(player.Attributes?[Stats.TotalLevel] ?? 0),
++        };
++
++    private static TeammateCharacter DescribeFully(Player player, CultureInfo culture)
++    {
++        var result = DescribeBriefly(player, culture);
++        if (player.Attributes is not { } attributes || player.SelectedCharacter is not { CharacterClass: { } characterClass } character)
++        {
++            return result;
++        }
++
++        return result with
++        {
++            Stats = TeammateDecisions.StatNames
++                .Where(stat => characterClass.StatAttributes.Any(attribute => attribute.Attribute == stat.Stat))
++                .ToDictionary(stat => TeammateTexts.Get(stat.Name, culture), stat => (int)attributes[stat.Stat]),
++            UnspentPoints = character.LevelUpPoints,
++            Money = player.Money,
++            HealthPercent = (int)(100 * attributes[Attributes.Stats.CurrentHealth] / Math.Max(1, attributes[Attributes.Stats.MaximumHealth])),
++            Gear = player.Inventory?.EquippedItems
++                .Where(item => item.ItemSlot < SlotNames.Length)
++                .DistinctBy(item => item.ItemSlot)
++                .OrderBy(item => item.ItemSlot)
++                .ToDictionary(item => SlotNames[item.ItemSlot], item => DescribeItem(item, culture)),
++        };
++    }
++}
+diff --git a/src/GameLogic/Bots/Teammates/TeammateLimits.cs b/src/GameLogic/Bots/Teammates/TeammateLimits.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..f4b126dd68d930c60d99c6eb6a0b05e144d0bff5
+--- /dev/null
++++ b/src/GameLogic/Bots/Teammates/TeammateLimits.cs
+@@ -0,0 +1,13 @@
++// <copyright file="TeammateLimits.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots.Teammates;
++
++/// <summary>
++/// The limits of an answer.
++/// </summary>
++/// <param name="Language">The language of the player, e.g. "zh-CN".</param>
++/// <param name="MaximumCharacters">The number of characters which the teammate can say at once. The rest is cut off.</param>
++/// <param name="Gestures">The names of the gestures it can make.</param>
++public sealed record TeammateLimits(string Language, int MaximumCharacters, IReadOnlyList<string> Gestures);
+diff --git a/src/GameLogic/Bots/Teammates/TeammateMemory.cs b/src/GameLogic/Bots/Teammates/TeammateMemory.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..eba7d20e2f87f6c774fba563f3a01db9a072d5d7
+--- /dev/null
++++ b/src/GameLogic/Bots/Teammates/TeammateMemory.cs
+@@ -0,0 +1,180 @@
++// <copyright file="TeammateMemory.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots.Teammates;
++
++using MUnique.OpenMU.Persistence.Teammates;
++
++/// <summary>
++/// The memory of a teammate. It never forgets anything, but it can only have a part of it in mind at once: its notes,
++/// the latest lines, and older ones which have to do with the current topic.
++/// </summary>
++internal sealed class TeammateMemory
++{
++    private const int MinimumWordLength = 3;
++
++    private readonly object _syncRoot = new();
++    private readonly List<TeammateMemoryEntry> _notes = [];
++    private readonly List<TeammateMemoryEntry> _lines = [];
++
++    /// <summary>
++    /// Initializes a new instance of the <see cref="TeammateMemory"/> class.
++    /// </summary>
++    /// <param name="entries">The stored entries, the oldest first.</param>
++    public TeammateMemory(IEnumerable<TeammateMemoryEntry> entries)
++    {
++        foreach (var entry in entries)
++        {
++            this.Add(entry);
++        }
++    }
++
++    /// <summary>
++    /// Gets the number of things it remembers.
++    /// </summary>
++    public int Count
++    {
++        get
++        {
++            lock (this._syncRoot)
++            {
++                return this._notes.Count + this._lines.Count;
++            }
++        }
++    }
++
++    /// <summary>
++    /// Adds an entry.
++    /// </summary>
++    /// <param name="entry">The entry.</param>
++    public void Add(TeammateMemoryEntry entry)
++    {
++        lock (this._syncRoot)
++        {
++            (entry.Kind == TeammateMemoryKind.Note ? this._notes : this._lines).Add(entry);
++        }
++    }
++
++    /// <summary>
++    /// Determines whether there is already a note or, since the given time, an event with the text.
++    /// </summary>
++    /// <param name="text">The text.</param>
++    /// <param name="since">The time (UTC).</param>
++    /// <returns><c>true</c>, if there is one.</returns>
++    public bool Contains(string text, DateTime since)
++    {
++        lock (this._syncRoot)
++        {
++            return this._notes.Any(note => note.Text == text)
++                   || Enumerable.Reverse(this._lines).TakeWhile(line => line.At >= since).Any(line => line.Kind == TeammateMemoryKind.Event && line.Text == text);
++        }
++    }
++
++    /// <summary>
++    /// Gets what the teammate has in mind.
++    /// </summary>
++    /// <param name="topic">The text of the occasion.</param>
++    /// <param name="friendsSince">The time (UTC) since when the two are friends.</param>
++    /// <param name="notes">The highest number of notes.</param>
++    /// <param name="recent">The number of latest lines.</param>
++    /// <param name="related">The highest number of older lines about the topic.</param>
++    /// <returns>The part of the memory.</returns>
++    public TeammateRecollection Recall(string topic, DateTime friendsSince, int notes, int recent, int related)
++    {
++        lock (this._syncRoot)
++        {
++            var olderCount = Math.Max(0, this._lines.Count - recent);
++            return new TeammateRecollection
++            {
++                FriendsSince = friendsSince,
++                LastContact = this._lines.LastOrDefault(line => line.Text != topic)?.At,
++                Notes = this._notes.TakeLast(notes).Select(note => note.Text).ToList(),
++                Related = this.FindRelated(topic, olderCount, related).Select(ToLine).ToList(),
++                Recent = this._lines.Skip(olderCount).Select(ToLine).ToList(),
++            };
++        }
++    }
++
++    /// <summary>
++    /// Gets the terms by which the memory is searched: the words, and the pairs of characters of a language like Chinese,
++    /// which doesn't separate its words.
++    /// </summary>
++    /// <param name="text">The text.</param>
++    /// <returns>The terms in lower case.</returns>
++    internal static HashSet<string> GetTerms(string text)
++    {
++        var terms = new HashSet<string>(StringComparer.Ordinal);
++        var lower = text.ToLowerInvariant();
++        for (var start = 0; start < lower.Length;)
++        {
++            if (!char.IsLetterOrDigit(lower[start]))
++            {
++                start++;
++                continue;
++            }
++
++            var isIdeographic = IsIdeographic(lower[start]);
++            var end = start + 1;
++            while (end < lower.Length && char.IsLetterOrDigit(lower[end]) && IsIdeographic(lower[end]) == isIdeographic)
++            {
++                end++;
++            }
++
++            if (!isIdeographic && end - start >= MinimumWordLength)
++            {
++                terms.Add(lower[start..end]);
++            }
++
++            for (var i = start; isIdeographic && i + 1 < end; i++)
++            {
++                terms.Add(lower.Substring(i, 2));
++            }
++
++            start = end;
++        }
++
++        return terms;
++    }
++
++    private static bool IsIdeographic(char character) => character >= '\u2E80';
++
++    private static TeammateMemoryLine ToLine(TeammateMemoryEntry entry)
++        => new(
++            entry.At,
++            entry.Kind switch
++            {
++                TeammateMemoryKind.FriendSaid => "friend",
++                TeammateMemoryKind.TeammateSaid => "me",
++                _ => "event",
++            },
++            entry.Text);
++
++    /// <summary>
++    /// Finds the lines which share the most telling terms with the topic: a term which is in nearly every line says little.
++    /// </summary>
++    private IEnumerable<TeammateMemoryEntry> FindRelated(string topic, int count, int maximum)
++    {
++        var terms = GetTerms(topic);
++        if (terms.Count == 0 || count == 0)
++        {
++            return [];
++        }
++
++        var matches = this._lines
++            .Take(count)
++            .Select(line => (Line: line, Terms: terms.Where(term => line.Text.Contains(term, StringComparison.OrdinalIgnoreCase)).ToList()))
++            .Where(match => match.Terms.Count > 0)
++            .ToList();
++        var weights = matches
++            .SelectMany(match => match.Terms)
++            .GroupBy(term => term)
++            .ToDictionary(term => term.Key, term => Math.Log(1 + ((double)count / term.Count())));
++        return matches
++            .OrderByDescending(match => match.Terms.Sum(term => weights[term]))
++            .ThenByDescending(match => match.Line.At)
++            .Take(maximum)
++            .Select(match => match.Line)
++            .OrderBy(line => line.At);
++    }
++}
+diff --git a/src/GameLogic/Bots/Teammates/TeammateMemoryLine.cs b/src/GameLogic/Bots/Teammates/TeammateMemoryLine.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..6bf4c7009d3dfc26e2c4167173f6d22528f9b429
+--- /dev/null
++++ b/src/GameLogic/Bots/Teammates/TeammateMemoryLine.cs
+@@ -0,0 +1,13 @@
++// <copyright file="TeammateMemoryLine.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots.Teammates;
++
++/// <summary>
++/// A line of the memory.
++/// </summary>
++/// <param name="At">The time (UTC).</param>
++/// <param name="Who">"friend" for the player, "me" for the teammate, or "event" for something which happened.</param>
++/// <param name="Text">The text.</param>
++public sealed record TeammateMemoryLine(DateTime At, string Who, string Text);
+diff --git a/src/GameLogic/Bots/Teammates/TeammateMind.cs b/src/GameLogic/Bots/Teammates/TeammateMind.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..555b02cae64a686a14c7a4347ce1538952dd6b88
+--- /dev/null
++++ b/src/GameLogic/Bots/Teammates/TeammateMind.cs
+@@ -0,0 +1,277 @@
++// <copyright file="TeammateMind.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots.Teammates;
++
++using System.Globalization;
++using System.Text.Json;
++using System.Threading;
++using Microsoft.Extensions.Logging;
++using MUnique.OpenMU.GameLogic.Offline;
++using MUnique.OpenMU.GameLogic.Views;
++using MUnique.OpenMU.Persistence.Teammates;
++using Nito.AsyncEx;
++
++/// <summary>
++/// The mind of one teammate: it remembers, thinks about one thing after the other with the help of its brain, and does
++/// what comes to it.
++/// </summary>
++internal sealed class TeammateMind
++{
++    private const int MilestoneLevels = 50;
++
++    /// <summary>
++    /// The number of times in a row in which it starts a conversation, before the player says something again.
++    /// </summary>
++    private const int MaximumUnansweredOpenings = 2;
++
++    /// <summary>
++    /// The time to read a line. If the player writes several lines, there is only one answer to them.
++    /// </summary>
++    private static readonly TimeSpan ReadingTime = TimeSpan.FromSeconds(1);
++
++    /// <summary>
++    /// The time in which the same event isn't worth to be remembered again.
++    /// </summary>
++    private static readonly TimeSpan SameEventTime = TimeSpan.FromMinutes(10);
++
++    private readonly ITeammateRepository _repository;
++    private readonly AsyncLock _memoryLock = new();
++    private readonly object _syncRoot = new();
++    private TeammateMemory? _memory;
++    private Thought? _next;
++    private bool _isThinking;
++    private DateTime _lastTalkUtc = DateTime.UtcNow;
++    private DateTime _nextRemarkUtc;
++    private int _unansweredOpenings;
++
++    /// <summary>
++    /// Initializes a new instance of the <see cref="TeammateMind"/> class.
++    /// </summary>
++    /// <param name="profile">The profile.</param>
++    /// <param name="repository">The repository of the memory.</param>
++    public TeammateMind(TeammateProfile profile, ITeammateRepository repository)
++    {
++        this.Profile = profile;
++        this._repository = repository;
++    }
++
++    /// <summary>
++    /// Gets the profile.
++    /// </summary>
++    public TeammateProfile Profile { get; }
++
++    /// <summary>
++    /// Reads the choices of a profile.
++    /// </summary>
++    /// <param name="profile">The profile.</param>
++    /// <returns>The choices.</returns>
++    public static BotChoices? ReadChoices(TeammateProfile profile) => JsonSerializer.Deserialize<BotChoices>(profile.Choices);
++
++    /// <summary>
++    /// Gets everything it remembers.
++    /// </summary>
++    /// <returns>The memory.</returns>
++    public async ValueTask<TeammateMemory> GetMemoryAsync()
++    {
++        using var l = await this._memoryLock.LockAsync().ConfigureAwait(false);
++        return this._memory ??= new TeammateMemory(await this._repository.GetMemoryAsync(this.Profile.Id).ConfigureAwait(false));
++    }
++
++    /// <summary>
++    /// Determines whether it's time to start a conversation.
++    /// </summary>
++    /// <param name="quietTime">The configured time.</param>
++    /// <returns><c>true</c>, if nobody said anything for so long.</returns>
++    public bool IsTooQuiet(TimeSpan quietTime)
++        => quietTime > TimeSpan.Zero
++           && this._unansweredOpenings < MaximumUnansweredOpenings
++           && DateTime.UtcNow - this._lastTalkUtc > quietTime * (this._unansweredOpenings + 1);
++
++    /// <summary>
++    /// Handles something which the player said.
++    /// </summary>
++    /// <param name="talk">The two and the brain.</param>
++    /// <param name="text">The text.</param>
++    /// <param name="channel">The chat in which the player said it.</param>
++    public async ValueTask HearAsync(TeammateTalk talk, string text, ChatMessageType channel)
++    {
++        this._unansweredOpenings = 0;
++        this._lastTalkUtc = DateTime.UtcNow;
++        await this.RememberAsync(TeammateMemoryKind.FriendSaid, text).ConfigureAwait(false);
++        var channelName = channel switch
++        {
++            ChatMessageType.Whisper => "whisper",
++            ChatMessageType.Party => "party",
++            _ => "nearby",
++        };
++        this.Consider(new Thought(talk, new TeammateOccasion(TeammateOccasionKind.FriendSpoke, text, channelName, true), channel));
++    }
++
++    /// <summary>
++    /// Handles something which happened. It isn't always worth a remark.
++    /// </summary>
++    /// <param name="talk">The two and the brain.</param>
++    /// <param name="kind">The kind of event.</param>
++    /// <param name="text">What happened.</param>
++    /// <param name="isMemorable">If set to <c>true</c>, it remembers the event even if it says nothing about it.</param>
++    public async ValueTask ExperienceAsync(TeammateTalk talk, string kind, string text, bool isMemorable)
++    {
++        var now = DateTime.UtcNow;
++        if (isMemorable && !(await this.GetMemoryAsync().ConfigureAwait(false)).Contains(text, now - SameEventTime))
++        {
++            await this.RememberAsync(TeammateMemoryKind.Event, text).ConfigureAwait(false);
++        }
++
++        var isAnswerExpected = kind == TeammateOccasionKind.Adopted;
++        if (!talk.IsBrainAvailable()
++            || (!isAnswerExpected && (talk.Configuration.RemarkInterval <= TimeSpan.Zero || now < this._nextRemarkUtc)))
++        {
++            return;
++        }
++
++        this._nextRemarkUtc = now + talk.Configuration.RemarkInterval;
++        if (kind == TeammateOccasionKind.Quiet)
++        {
++            this._unansweredOpenings++;
++        }
++
++        this.Consider(new Thought(talk, new TeammateOccasion(kind, text, IsAnswerExpected: isAnswerExpected), null));
++    }
++
++    /// <summary>
++    /// Determines whether the level is one which it remembers.
++    /// </summary>
++    /// <param name="level">The level.</param>
++    /// <returns><c>true</c>, if it is.</returns>
++    internal static bool IsMilestone(int level) => level > 0 && level % MilestoneLevels == 0;
++
++    /// <summary>
++    /// Takes the thought as the next one. What the player says is more important than any event.
++    /// </summary>
++    private void Consider(Thought thought)
++    {
++        lock (this._syncRoot)
++        {
++            if (thought.Occasion.IsAnswerExpected || this._next is not { Occasion.IsAnswerExpected: true })
++            {
++                this._next = thought;
++            }
++
++            if (this._isThinking)
++            {
++                return;
++            }
++
++            this._isThinking = true;
++        }
++
++        _ = Task.Run(this.ThinkAsync);
++    }
++
++    private async Task ThinkAsync()
++    {
++        while (true)
++        {
++            await Task.Delay(ReadingTime).ConfigureAwait(false);
++            Thought? thought;
++            lock (this._syncRoot)
++            {
++                thought = this._next;
++                this._next = null;
++                if (thought is null)
++                {
++                    this._isThinking = false;
++                    return;
++                }
++            }
++
++            try
++            {
++                await this.ThinkAboutAsync(thought).ConfigureAwait(false);
++            }
++            catch (Exception ex)
++            {
++                thought.Talk.Teammate.Logger.LogError(ex, "The teammate '{Name}' couldn't finish its thought.", this.Profile.TeammateName);
++            }
++        }
++    }
++
++    private async ValueTask ThinkAboutAsync(Thought thought)
++    {
++        var (talk, occasion, channel) = thought;
++        var (teammate, friend, configuration) = (talk.Teammate, talk.Friend, talk.Configuration);
++        var memory = await this.GetMemoryAsync().ConfigureAwait(false);
++        var recollection = memory.Recall(occasion.Text, this.Profile.AdoptedAt, configuration.Notes, configuration.RecentLines, configuration.RelatedLines)
++            with { Background = this.Profile.Background is { Length: > 0 } background ? background : null };
++        var situation = TeammateFacts.Describe(occasion, teammate, friend, recollection);
++        var instructions = TeammateTexts.GetInstructions(situation, configuration.Personality, friend.Culture);
++        if (await talk.AskAsync(instructions, situation).ConfigureAwait(false) is not { } text)
++        {
++            return;
++        }
++
++        TeammateAnswer answer;
++        try
++        {
++            answer = TeammateAnswer.Parse(text);
++        }
++        catch (JsonException ex)
++        {
++            teammate.Logger.LogWarning(ex, "The brain of '{Name}' answered in a wrong format: {Text}", this.Profile.TeammateName, text);
++            return;
++        }
++
++        await this.DecideAsync(teammate, situation.Decisions, answer.Choose, friend.Culture).ConfigureAwait(false);
++        foreach (var note in answer.Remember.Where(note => !memory.Contains(note, DateTime.MaxValue)))
++        {
++            await this.RememberAsync(TeammateMemoryKind.Note, note).ConfigureAwait(false);
++        }
++
++        var lines = TeammateSpeech.GetLines(answer.Say);
++        if (lines.Count > 0)
++        {
++            this._lastTalkUtc = DateTime.UtcNow;
++            await this.RememberAsync(TeammateMemoryKind.TeammateSaid, string.Join(' ', lines)).ConfigureAwait(false);
++        }
++
++        _ = Enum.TryParse<BotChatGesture>(answer.Gesture, true, out var gesture);
++        if (lines.Count > 0)
++        {
++            await TeammateSpeech.SayAsync(teammate, friend, lines, channel, gesture).ConfigureAwait(false);
++        }
++        else
++        {
++            await BotChatSpeaker.GestureAsync(teammate, gesture, friend).ConfigureAwait(false);
++        }
++    }
++
++    private async ValueTask DecideAsync(OfflinePlayer teammate, IReadOnlyList<TeammateDecision> decisions, IReadOnlyDictionary<string, string> answers, CultureInfo culture)
++    {
++        foreach (var (name, optionId) in answers)
++        {
++            if (decisions.FirstOrDefault(d => d.Name == name) is not { } decision
++                || TeammateDecisions.Decide(BotChoices.Get(teammate.Name), decision, optionId) is not { } choices)
++            {
++                continue;
++            }
++
++            BotChoices.Set(teammate.Name, choices);
++            this.Profile.Choices = JsonSerializer.Serialize(choices);
++            await this._repository.SaveProfileAsync(this.Profile).ConfigureAwait(false);
++            var option = decision.Options.First(o => o.Id == optionId);
++            await this.RememberAsync(TeammateMemoryKind.Event, TeammateTexts.Get(nameof(PlugInResources.AiTeammate_Decided), culture, decision.Title, option.Text)).ConfigureAwait(false);
++            teammate.Logger.LogInformation("The teammate '{Name}' decided: {Decision} = {Option}", teammate.Name, name, option.Text);
++        }
++    }
++
++    private async ValueTask RememberAsync(TeammateMemoryKind kind, string text)
++    {
++        var entry = new TeammateMemoryEntry { ProfileId = this.Profile.Id, At = DateTime.UtcNow, Kind = kind, Text = text };
++        (await this.GetMemoryAsync().ConfigureAwait(false)).Add(entry);
++        await this._repository.AddMemoryAsync(entry).ConfigureAwait(false);
++    }
++
++    private sealed record Thought(TeammateTalk Talk, TeammateOccasion Occasion, ChatMessageType? Channel);
++}
+diff --git a/src/GameLogic/Bots/Teammates/TeammateOccasion.cs b/src/GameLogic/Bots/Teammates/TeammateOccasion.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..0e3676cd6df9114bdfd698b5aa292bd71ce5e35c
+--- /dev/null
++++ b/src/GameLogic/Bots/Teammates/TeammateOccasion.cs
+@@ -0,0 +1,14 @@
++// <copyright file="TeammateOccasion.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots.Teammates;
++
++/// <summary>
++/// The reason why a teammate thinks.
++/// </summary>
++/// <param name="Kind">What happened, one of the <see cref="TeammateOccasionKind"/>. More may be added, and the <paramref name="Text"/> explains all of them.</param>
++/// <param name="Text">What the player said, or what happened, in the language of the player.</param>
++/// <param name="Channel">Where the player said it: "party", "whisper" or "nearby"; otherwise <c>null</c>.</param>
++/// <param name="IsAnswerExpected">If <c>true</c>, the player waits for an answer. Otherwise, silence is fine, too.</param>
++public sealed record TeammateOccasion(string Kind, string Text, string? Channel = null, bool IsAnswerExpected = false);
+diff --git a/src/GameLogic/Bots/Teammates/TeammateOccasionKind.cs b/src/GameLogic/Bots/Teammates/TeammateOccasionKind.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..f1813db16fadf666192efec25c4645f4d89cc5ff
+--- /dev/null
++++ b/src/GameLogic/Bots/Teammates/TeammateOccasionKind.cs
+@@ -0,0 +1,56 @@
++// <copyright file="TeammateOccasionKind.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots.Teammates;
++
++/// <summary>
++/// The kinds of <see cref="TeammateOccasion"/>s. They're part of the contract with the brains.
++/// </summary>
++public static class TeammateOccasionKind
++{
++    /// <summary>The player said something to the teammate.</summary>
++    public const string FriendSpoke = "friend_spoke";
++
++    /// <summary>The player just made this bot the teammate.</summary>
++    public const string Adopted = "adopted";
++
++    /// <summary>The two are in one party again, e.g. because the player entered the game.</summary>
++    public const string MetAgain = "met_again";
++
++    /// <summary>Nobody said anything for a while.</summary>
++    public const string Quiet = "quiet";
++
++    /// <summary>The teammate reached the next level.</summary>
++    public const string LevelUp = "level_up";
++
++    /// <summary>The player reached the next level.</summary>
++    public const string FriendLevelUp = "friend_level_up";
++
++    /// <summary>The teammate was killed.</summary>
++    public const string Died = "died";
++
++    /// <summary>The player was killed.</summary>
++    public const string FriendDied = "friend_died";
++
++    /// <summary>A monster dropped an excellent or ancient item for one of the two.</summary>
++    public const string RareDrop = "rare_drop";
++
++    /// <summary>A boss or another remarkable monster appeared near them.</summary>
++    public const string BossNearby = "boss_nearby";
++
++    /// <summary>The entrance of an event is open.</summary>
++    public const string EventOpen = "event_open";
++
++    /// <summary>The two finished an event.</summary>
++    public const string EventFinished = "event_finished";
++
++    /// <summary>The teammate bought something to wear, or a skill.</summary>
++    public const string NewGear = "new_gear";
++
++    /// <summary>The teammate got new wings.</summary>
++    public const string NewWings = "new_wings";
++
++    /// <summary>The player put on wings, or an excellent or ancient item.</summary>
++    public const string FriendNewGear = "friend_new_gear";
++}
+diff --git a/src/GameLogic/Bots/Teammates/TeammateOption.cs b/src/GameLogic/Bots/Teammates/TeammateOption.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..2df1a85e890b176a5481d8a885d6e775271d659b
+--- /dev/null
++++ b/src/GameLogic/Bots/Teammates/TeammateOption.cs
+@@ -0,0 +1,12 @@
++// <copyright file="TeammateOption.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots.Teammates;
++
++/// <summary>
++/// An option of a <see cref="TeammateDecision"/>.
++/// </summary>
++/// <param name="Id">The identifier, with which the answer refers to it.</param>
++/// <param name="Text">What it means, in the language of the player.</param>
++public sealed record TeammateOption(string Id, string Text);
+diff --git a/src/GameLogic/Bots/Teammates/TeammateRecollection.cs b/src/GameLogic/Bots/Teammates/TeammateRecollection.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..c598ac6113957922efd14dfa701c36560dcfa23e
+--- /dev/null
++++ b/src/GameLogic/Bots/Teammates/TeammateRecollection.cs
+@@ -0,0 +1,41 @@
++// <copyright file="TeammateRecollection.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots.Teammates;
++
++/// <summary>
++/// The part of the memory which a teammate has in mind at the moment.
++/// </summary>
++public sealed record TeammateRecollection
++{
++    /// <summary>
++    /// Gets the time (UTC) since when the two are friends.
++    /// </summary>
++    public DateTime FriendsSince { get; init; }
++
++    /// <summary>
++    /// Gets the time (UTC) of the latest thing it remembers, before the current one.
++    /// </summary>
++    public DateTime? LastContact { get; init; }
++
++    /// <summary>
++    /// Gets what the player wrote about the old friend who the teammate is.
++    /// </summary>
++    public string? Background { get; init; }
++
++    /// <summary>
++    /// Gets what the teammate decided to remember, the oldest first.
++    /// </summary>
++    public IReadOnlyList<string> Notes { get; init; } = [];
++
++    /// <summary>
++    /// Gets older lines and experiences which have to do with the occasion, the oldest first.
++    /// </summary>
++    public IReadOnlyList<TeammateMemoryLine> Related { get; init; } = [];
++
++    /// <summary>
++    /// Gets the latest lines and experiences, the oldest first. What the player just said is the last one.
++    /// </summary>
++    public IReadOnlyList<TeammateMemoryLine> Recent { get; init; } = [];
++}
+diff --git a/src/GameLogic/Bots/Teammates/TeammateSituation.cs b/src/GameLogic/Bots/Teammates/TeammateSituation.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..c48bc6956a0a176befacf223a5c6997040aad6d8
+--- /dev/null
++++ b/src/GameLogic/Bots/Teammates/TeammateSituation.cs
+@@ -0,0 +1,67 @@
++// <copyright file="TeammateSituation.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots.Teammates;
++
++/// <summary>
++/// Everything a teammate knows at the moment in which it thinks. It's sent to the brain as JSON, so the names of the
++/// properties are part of the contract with the brains: add new ones, but don't rename or remove them.
++/// </summary>
++public sealed record TeammateSituation
++{
++    /// <summary>
++    /// The version of the contract. It only increases when a brain has to be changed.
++    /// </summary>
++    public const int CurrentVersion = 1;
++
++    /// <summary>
++    /// Gets the version of the contract.
++    /// </summary>
++    public int Version { get; init; } = CurrentVersion;
++
++    /// <summary>
++    /// Gets what just happened.
++    /// </summary>
++    public required TeammateOccasion Occasion { get; init; }
++
++    /// <summary>
++    /// Gets the character of the teammate.
++    /// </summary>
++    public required TeammateCharacter Me { get; init; }
++
++    /// <summary>
++    /// Gets the character of the player.
++    /// </summary>
++    public required TeammateCharacter Friend { get; init; }
++
++    /// <summary>
++    /// Gets the other members of the party, with the name, the class and the level only.
++    /// </summary>
++    public IReadOnlyList<TeammateCharacter> Team { get; init; } = [];
++
++    /// <summary>
++    /// Gets the name of the map on which the teammate is.
++    /// </summary>
++    public string? Map { get; init; }
++
++    /// <summary>
++    /// Gets the local time of the server.
++    /// </summary>
++    public DateTime Time { get; init; }
++
++    /// <summary>
++    /// Gets what the teammate remembers.
++    /// </summary>
++    public required TeammateRecollection Memory { get; init; }
++
++    /// <summary>
++    /// Gets what the teammate can decide about itself.
++    /// </summary>
++    public IReadOnlyList<TeammateDecision> Decisions { get; init; } = [];
++
++    /// <summary>
++    /// Gets the limits of the answer.
++    /// </summary>
++    public required TeammateLimits Limits { get; init; }
++}
+diff --git a/src/GameLogic/Bots/Teammates/TeammateSpeech.cs b/src/GameLogic/Bots/Teammates/TeammateSpeech.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..bd6a79cf1b242ec62f599ac7d5c91619ada45ff5
+--- /dev/null
++++ b/src/GameLogic/Bots/Teammates/TeammateSpeech.cs
+@@ -0,0 +1,138 @@
++// <copyright file="TeammateSpeech.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots.Teammates;
++
++using System.Globalization;
++using System.Text;
++using MUnique.OpenMU.GameLogic.Offline;
++using MUnique.OpenMU.GameLogic.Views;
++using MUnique.OpenMU.Interfaces;
++
++/// <summary>
++/// Says the text of a language model like a player would: in short lines, one after the other.
++/// </summary>
++internal static class TeammateSpeech
++{
++    /// <summary>
++    /// The highest number of lines per answer.
++    /// </summary>
++    internal const int MaximumLines = 3;
++
++    /// <summary>
++    /// The highest number of bytes of a line. The game client has room for 90 characters, but it checks the number of bytes,
++    /// and a prefix selects the party chat.
++    /// </summary>
++    internal const int MaximumLineBytes = 85;
++
++    /// <summary>
++    /// The characters with which the game client recognizes the kind of a message, and the commands.
++    /// </summary>
++    private const string Prefixes = "~@#$/ ";
++
++    private const string LineEnds = "，。！？；、,.!?; ";
++
++    private static readonly TimeSpan TimePerCharacter = TimeSpan.FromMilliseconds(60);
++
++    private static readonly IReadOnlyDictionary<string, Func<CultureInfo, string>> NoValues = new Dictionary<string, Func<CultureInfo, string>>();
++
++    /// <summary>
++    /// Says the text.
++    /// </summary>
++    /// <param name="teammate">The teammate.</param>
++    /// <param name="friend">The player.</param>
++    /// <param name="lines">The lines, see <see cref="GetLines"/>.</param>
++    /// <param name="channel">The chat in which it answers; <c>null</c> for the party.</param>
++    /// <param name="gesture">The gesture.</param>
++    public static async ValueTask SayAsync(OfflinePlayer teammate, Player friend, IReadOnlyList<string> lines, ChatMessageType? channel, BotChatGesture gesture)
++    {
++        for (var i = 0; i < lines.Count; i++)
++        {
++            if (i > 0)
++            {
++                await Task.Delay(TimePerCharacter * lines[i].Length).ConfigureAwait(false);
++            }
++
++            var text = new LocalizedString(lines[i]);
++            var lineGesture = i == 0 ? gesture : BotChatGesture.None;
++            if (channel == ChatMessageType.Whisper)
++            {
++                await BotChatSpeaker.WhisperAsync(teammate, friend, text, NoValues, gesture: lineGesture).ConfigureAwait(false);
++            }
++            else if (channel != ChatMessageType.Normal && teammate.Party is { } party && ReferenceEquals(friend.Party, party))
++            {
++                await BotChatSpeaker.PartySayAsync(teammate, party, text, NoValues, gesture: lineGesture, toward: friend).ConfigureAwait(false);
++            }
++            else
++            {
++                await BotChatSpeaker.SayAsync(teammate, text, NoValues, gesture: lineGesture, toward: friend).ConfigureAwait(false);
++            }
++        }
++    }
++
++    /// <summary>
++    /// Cleans the text, and splits it into lines which the game client can show.
++    /// </summary>
++    /// <param name="text">The text of the language model.</param>
++    /// <returns>The lines, without what doesn't fit.</returns>
++    public static IReadOnlyList<string> GetLines(string? text)
++    {
++        var rest = Clean(text ?? string.Empty);
++        var lines = new List<string>();
++        while (rest.Length > 0 && lines.Count < MaximumLines)
++        {
++            var length = GetLineLength(rest);
++            if (rest[..length].Trim() is { Length: > 0 } line)
++            {
++                lines.Add(line);
++            }
++
++            rest = rest[length..].TrimStart(Prefixes.ToCharArray());
++        }
++
++        return lines;
++    }
++
++    private static string Clean(string text)
++    {
++        var result = new StringBuilder(text.Length);
++        foreach (var rune in text.EnumerateRunes())
++        {
++            if (Rune.IsControl(rune) || Rune.IsWhiteSpace(rune))
++            {
++                result.Append(' ');
++            }
++            else if (rune.IsBmp)
++            {
++                // The font of the game client has no emojis.
++                result.Append(rune.ToString());
++            }
++        }
++
++        // Two of them separate the languages of a text, see LocalizedString.
++        return string.Join(' ', result.Replace("||", " ").ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries)).TrimStart(Prefixes.ToCharArray());
++    }
++
++    private static int GetLineLength(string text)
++    {
++        var length = 0;
++        for (var bytes = 0; length < text.Length; length++)
++        {
++            bytes += Encoding.UTF8.GetByteCount(text.AsSpan(length, 1));
++            if (bytes > MaximumLineBytes)
++            {
++                break;
++            }
++        }
++
++        if (length == text.Length)
++        {
++            return length;
++        }
++
++        // The end of a phrase looks better than a full line, unless the line would get very short.
++        var end = text.LastIndexOfAny(LineEnds.ToCharArray(), length - 1);
++        return end >= length / 2 ? end + 1 : length;
++    }
++}
+diff --git a/src/GameLogic/Bots/Teammates/TeammateTalk.cs b/src/GameLogic/Bots/Teammates/TeammateTalk.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..69c5714fed8073c976d34b22995101b8a7a99bd5
+--- /dev/null
++++ b/src/GameLogic/Bots/Teammates/TeammateTalk.cs
+@@ -0,0 +1,22 @@
++// <copyright file="TeammateTalk.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots.Teammates;
++
++using MUnique.OpenMU.GameLogic.Offline;
++
++/// <summary>
++/// A player and the teammate in the game, and the way to its brain.
++/// </summary>
++/// <param name="Teammate">The teammate.</param>
++/// <param name="Friend">The player.</param>
++/// <param name="Configuration">The configuration.</param>
++/// <param name="IsBrainAvailable">Determines whether the brain answered the last time.</param>
++/// <param name="AskAsync">Asks the brain with the instructions and the situation; the result is <c>null</c>, if it didn't answer.</param>
++internal sealed record TeammateTalk(
++    OfflinePlayer Teammate,
++    Player Friend,
++    AiTeammateConfiguration Configuration,
++    Func<bool> IsBrainAvailable,
++    Func<string, TeammateSituation, ValueTask<string?>> AskAsync);
+diff --git a/src/GameLogic/Bots/Teammates/TeammateTexts.cs b/src/GameLogic/Bots/Teammates/TeammateTexts.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..003217c4392489d6e08c61750b87ec6fefc5eab1
+--- /dev/null
++++ b/src/GameLogic/Bots/Teammates/TeammateTexts.cs
+@@ -0,0 +1,59 @@
++// <copyright file="TeammateTexts.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots.Teammates;
++
++using System.Globalization;
++
++/// <summary>
++/// The texts for the brain, in the language of the player.
++/// </summary>
++internal static class TeammateTexts
++{
++    private const int PersonalityCount = 6;
++
++    /// <summary>
++    /// Gets a text of the <see cref="PlugInResources"/>.
++    /// </summary>
++    /// <param name="name">The name of the resource.</param>
++    /// <param name="culture">The culture of the player.</param>
++    /// <param name="arguments">The arguments of the format.</param>
++    /// <returns>The text.</returns>
++    public static string Get(string name, CultureInfo culture, params object?[] arguments)
++    {
++        var text = PlugInResources.ResourceManager.GetString(name, culture) ?? name;
++        return arguments.Length == 0 ? text : string.Format(culture, text, arguments);
++    }
++
++    /// <summary>
++    /// Gets the instructions for the language model.
++    /// </summary>
++    /// <param name="situation">The situation.</param>
++    /// <param name="personality">The configured personality; if it's empty, it follows from the name of the teammate.</param>
++    /// <param name="culture">The culture of the player.</param>
++    /// <returns>The instructions.</returns>
++    public static string GetInstructions(TeammateSituation situation, string personality, CultureInfo culture)
++    {
++        if (situation.Memory.Background is not null)
++        {
++            // Who it is says more than a personality which only follows from its name.
++            personality = $"{personality} {Get(nameof(PlugInResources.AiTeammate_Background), culture, situation.Friend.Name, situation.Me.Name)}".Trim();
++        }
++        else if (string.IsNullOrWhiteSpace(personality))
++        {
++            var number = 1 + (situation.Me.Name.Aggregate(0, (sum, character) => sum + character) % PersonalityCount);
++            personality = Get($"AiTeammate_Personality{number}", culture);
++        }
++
++        return Get(
++            nameof(PlugInResources.AiTeammate_Instructions),
++            culture,
++            situation.Me.Name,
++            situation.Me.Class,
++            situation.Friend.Name,
++            personality,
++            situation.Limits.MaximumCharacters,
++            culture.NativeName);
++    }
 +}
 diff --git a/src/GameLogic/Offline/CombatHandler.cs b/src/GameLogic/Offline/CombatHandler.cs
 index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..63003f13ce831c941620170eeaed33fa36f2b307 100644
@@ -15372,3 +17938,1044 @@ index 0000000000000000000000000000000000000000..c09fd37acb0b43720e892e89d65fdcd5
 +            .Where(entry => entry.Skill is { SkillType: SkillType.SummonMonster } skill && this._player.CompliesRequirements(skill))
 +            .MaxBy(entry => entry.Skill!.Number);
 +}
+diff --git a/src/Persistence/EntityFramework/Migrations/Teammates/20261228090000_AddTeammates.Designer.cs b/src/Persistence/EntityFramework/Migrations/Teammates/20261228090000_AddTeammates.Designer.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..33698baded8f4e4fe9530369650f97f66951d955
+--- /dev/null
++++ b/src/Persistence/EntityFramework/Migrations/Teammates/20261228090000_AddTeammates.Designer.cs
+@@ -0,0 +1,113 @@
++// <auto-generated />
++using System;
++using MUnique.OpenMU.Persistence.EntityFramework.Teammates;
++using Microsoft.EntityFrameworkCore;
++using Microsoft.EntityFrameworkCore.Infrastructure;
++using Microsoft.EntityFrameworkCore.Migrations;
++using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
++using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
++
++#nullable disable
++
++namespace MUnique.OpenMU.Persistence.EntityFramework.Migrations.Teammates
++{
++    [DbContext(typeof(TeammateContext))]
++    [Migration("20261228090000_AddTeammates")]
++    partial class AddTeammates
++    {
++        /// <inheritdoc />
++        protected override void BuildTargetModel(ModelBuilder modelBuilder)
++        {
++#pragma warning disable 612, 618
++            modelBuilder
++                .HasDefaultSchema("teammate")
++                .HasAnnotation("ProductVersion", "10.0.2")
++                .HasAnnotation("Relational:MaxIdentifierLength", 63);
++
++            NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
++
++            modelBuilder.Entity("MUnique.OpenMU.Persistence.Teammates.TeammateMemoryEntry", b =>
++                {
++                    b.Property<long>("Id")
++                        .ValueGeneratedOnAdd()
++                        .HasColumnType("bigint");
++
++                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
++
++                    b.Property<DateTime>("At")
++                        .HasColumnType("timestamp with time zone");
++
++                    b.Property<int>("Kind")
++                        .HasColumnType("integer");
++
++                    b.Property<Guid>("ProfileId")
++                        .HasColumnType("uuid");
++
++                    b.Property<string>("Text")
++                        .IsRequired()
++                        .HasColumnType("text");
++
++                    b.HasKey("Id");
++
++                    b.HasIndex("ProfileId", "Id");
++
++                    b.ToTable("TeammateMemoryEntry", "teammate");
++                });
++
++            modelBuilder.Entity("MUnique.OpenMU.Persistence.Teammates.TeammateProfile", b =>
++                {
++                    b.Property<Guid>("Id")
++                        .HasColumnType("uuid");
++
++                    b.Property<DateTime>("AdoptedAt")
++                        .HasColumnType("timestamp with time zone");
++
++                    b.Property<string>("Background")
++                        .IsRequired()
++                        .HasColumnType("text");
++
++                    b.Property<string>("Choices")
++                        .IsRequired()
++                        .HasColumnType("text");
++
++                    b.Property<Guid>("FriendId")
++                        .HasColumnType("uuid");
++
++                    b.Property<string>("FriendName")
++                        .IsRequired()
++                        .HasColumnType("text");
++
++                    b.Property<bool>("IsActive")
++                        .HasColumnType("boolean");
++
++                    b.Property<string>("OldFriendName")
++                        .IsRequired()
++                        .HasColumnType("text");
++
++                    b.Property<Guid>("TeammateId")
++                        .HasColumnType("uuid");
++
++                    b.Property<string>("TeammateName")
++                        .IsRequired()
++                        .HasColumnType("text");
++
++                    b.HasKey("Id");
++
++                    b.HasIndex("FriendId", "TeammateId")
++                        .IsUnique();
++
++                    b.ToTable("TeammateProfile", "teammate");
++                });
++
++            modelBuilder.Entity("MUnique.OpenMU.Persistence.Teammates.TeammateMemoryEntry", b =>
++                {
++                    b.HasOne("MUnique.OpenMU.Persistence.Teammates.TeammateProfile", null)
++                        .WithMany()
++                        .HasForeignKey("ProfileId")
++                        .OnDelete(DeleteBehavior.Cascade)
++                        .IsRequired();
++                });
++#pragma warning restore 612, 618
++        }
++    }
++}
+diff --git a/src/Persistence/EntityFramework/Migrations/Teammates/20261228090000_AddTeammates.cs b/src/Persistence/EntityFramework/Migrations/Teammates/20261228090000_AddTeammates.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..92b1bcfcbb4e2c7c022f2ac261dfc156b73ea6e0
+--- /dev/null
++++ b/src/Persistence/EntityFramework/Migrations/Teammates/20261228090000_AddTeammates.cs
+@@ -0,0 +1,89 @@
++using System;
++using Microsoft.EntityFrameworkCore.Migrations;
++using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
++
++#nullable disable
++
++namespace MUnique.OpenMU.Persistence.EntityFramework.Migrations.Teammates
++{
++    /// <inheritdoc />
++    public partial class AddTeammates : Migration
++    {
++        /// <inheritdoc />
++        protected override void Up(MigrationBuilder migrationBuilder)
++        {
++            migrationBuilder.EnsureSchema(
++                name: "teammate");
++
++            migrationBuilder.CreateTable(
++                name: "TeammateProfile",
++                schema: "teammate",
++                columns: table => new
++                {
++                    Id = table.Column<Guid>(type: "uuid", nullable: false),
++                    TeammateId = table.Column<Guid>(type: "uuid", nullable: false),
++                    TeammateName = table.Column<string>(type: "text", nullable: false),
++                    FriendId = table.Column<Guid>(type: "uuid", nullable: false),
++                    FriendName = table.Column<string>(type: "text", nullable: false),
++                    AdoptedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
++                    IsActive = table.Column<bool>(type: "boolean", nullable: false),
++                    OldFriendName = table.Column<string>(type: "text", nullable: false),
++                    Background = table.Column<string>(type: "text", nullable: false),
++                    Choices = table.Column<string>(type: "text", nullable: false)
++                },
++                constraints: table =>
++                {
++                    table.PrimaryKey("PK_TeammateProfile", x => x.Id);
++                });
++
++            migrationBuilder.CreateTable(
++                name: "TeammateMemoryEntry",
++                schema: "teammate",
++                columns: table => new
++                {
++                    Id = table.Column<long>(type: "bigint", nullable: false)
++                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
++                    ProfileId = table.Column<Guid>(type: "uuid", nullable: false),
++                    At = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
++                    Kind = table.Column<int>(type: "integer", nullable: false),
++                    Text = table.Column<string>(type: "text", nullable: false)
++                },
++                constraints: table =>
++                {
++                    table.PrimaryKey("PK_TeammateMemoryEntry", x => x.Id);
++                    table.ForeignKey(
++                        name: "FK_TeammateMemoryEntry_TeammateProfile_ProfileId",
++                        column: x => x.ProfileId,
++                        principalSchema: "teammate",
++                        principalTable: "TeammateProfile",
++                        principalColumn: "Id",
++                        onDelete: ReferentialAction.Cascade);
++                });
++
++            migrationBuilder.CreateIndex(
++                name: "IX_TeammateMemoryEntry_ProfileId_Id",
++                schema: "teammate",
++                table: "TeammateMemoryEntry",
++                columns: new[] { "ProfileId", "Id" });
++
++            migrationBuilder.CreateIndex(
++                name: "IX_TeammateProfile_FriendId_TeammateId",
++                schema: "teammate",
++                table: "TeammateProfile",
++                columns: new[] { "FriendId", "TeammateId" },
++                unique: true);
++        }
++
++        /// <inheritdoc />
++        protected override void Down(MigrationBuilder migrationBuilder)
++        {
++            migrationBuilder.DropTable(
++                name: "TeammateMemoryEntry",
++                schema: "teammate");
++
++            migrationBuilder.DropTable(
++                name: "TeammateProfile",
++                schema: "teammate");
++        }
++    }
++}
+diff --git a/src/Persistence/EntityFramework/Migrations/Teammates/TeammateContextModelSnapshot.cs b/src/Persistence/EntityFramework/Migrations/Teammates/TeammateContextModelSnapshot.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..0746f25fec0ddb060566f0f15c4841e898cf2ee8
+--- /dev/null
++++ b/src/Persistence/EntityFramework/Migrations/Teammates/TeammateContextModelSnapshot.cs
+@@ -0,0 +1,110 @@
++// <auto-generated />
++using System;
++using MUnique.OpenMU.Persistence.EntityFramework.Teammates;
++using Microsoft.EntityFrameworkCore;
++using Microsoft.EntityFrameworkCore.Infrastructure;
++using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
++using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
++
++#nullable disable
++
++namespace MUnique.OpenMU.Persistence.EntityFramework.Migrations.Teammates
++{
++    [DbContext(typeof(TeammateContext))]
++    partial class TeammateContextModelSnapshot : ModelSnapshot
++    {
++        protected override void BuildModel(ModelBuilder modelBuilder)
++        {
++#pragma warning disable 612, 618
++            modelBuilder
++                .HasDefaultSchema("teammate")
++                .HasAnnotation("ProductVersion", "10.0.2")
++                .HasAnnotation("Relational:MaxIdentifierLength", 63);
++
++            NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
++
++            modelBuilder.Entity("MUnique.OpenMU.Persistence.Teammates.TeammateMemoryEntry", b =>
++                {
++                    b.Property<long>("Id")
++                        .ValueGeneratedOnAdd()
++                        .HasColumnType("bigint");
++
++                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
++
++                    b.Property<DateTime>("At")
++                        .HasColumnType("timestamp with time zone");
++
++                    b.Property<int>("Kind")
++                        .HasColumnType("integer");
++
++                    b.Property<Guid>("ProfileId")
++                        .HasColumnType("uuid");
++
++                    b.Property<string>("Text")
++                        .IsRequired()
++                        .HasColumnType("text");
++
++                    b.HasKey("Id");
++
++                    b.HasIndex("ProfileId", "Id");
++
++                    b.ToTable("TeammateMemoryEntry", "teammate");
++                });
++
++            modelBuilder.Entity("MUnique.OpenMU.Persistence.Teammates.TeammateProfile", b =>
++                {
++                    b.Property<Guid>("Id")
++                        .HasColumnType("uuid");
++
++                    b.Property<DateTime>("AdoptedAt")
++                        .HasColumnType("timestamp with time zone");
++
++                    b.Property<string>("Background")
++                        .IsRequired()
++                        .HasColumnType("text");
++
++                    b.Property<string>("Choices")
++                        .IsRequired()
++                        .HasColumnType("text");
++
++                    b.Property<Guid>("FriendId")
++                        .HasColumnType("uuid");
++
++                    b.Property<string>("FriendName")
++                        .IsRequired()
++                        .HasColumnType("text");
++
++                    b.Property<bool>("IsActive")
++                        .HasColumnType("boolean");
++
++                    b.Property<string>("OldFriendName")
++                        .IsRequired()
++                        .HasColumnType("text");
++
++                    b.Property<Guid>("TeammateId")
++                        .HasColumnType("uuid");
++
++                    b.Property<string>("TeammateName")
++                        .IsRequired()
++                        .HasColumnType("text");
++
++                    b.HasKey("Id");
++
++                    b.HasIndex("FriendId", "TeammateId")
++                        .IsUnique();
++
++                    b.ToTable("TeammateProfile", "teammate");
++                });
++
++            modelBuilder.Entity("MUnique.OpenMU.Persistence.Teammates.TeammateMemoryEntry", b =>
++                {
++                    b.HasOne("MUnique.OpenMU.Persistence.Teammates.TeammateProfile", null)
++                        .WithMany()
++                        .HasForeignKey("ProfileId")
++                        .OnDelete(DeleteBehavior.Cascade)
++                        .IsRequired();
++                });
++#pragma warning restore 612, 618
++        }
++    }
++}
+diff --git a/src/Persistence/EntityFramework/Teammates/TeammateContext.cs b/src/Persistence/EntityFramework/Teammates/TeammateContext.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..052843d05cfa73796ef672375fbdfcc674cfc8d6
+--- /dev/null
++++ b/src/Persistence/EntityFramework/Teammates/TeammateContext.cs
+@@ -0,0 +1,64 @@
++// <copyright file="TeammateContext.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Persistence.EntityFramework.Teammates;
++
++using Microsoft.EntityFrameworkCore;
++using Microsoft.EntityFrameworkCore.Diagnostics;
++using Microsoft.EntityFrameworkCore.Migrations;
++using MUnique.OpenMU.Persistence.Teammates;
++
++/// <summary>
++/// The context which holds the memory of the teammates.
++/// </summary>
++/// <remarks>
++/// It uses an own schema and an own set of migrations, so it doesn't interfere with the migrations of the game data.
++/// The connection is the one of the <see cref="EntityDataContext"/>, which is allowed to create the schema.
++/// </remarks>
++public class TeammateContext : DbContext
++{
++    /// <summary>
++    /// Gets or sets the profiles.
++    /// </summary>
++    public DbSet<TeammateProfile> Profiles { get; set; } = null!;
++
++    /// <summary>
++    /// Gets or sets what they remember.
++    /// </summary>
++    public DbSet<TeammateMemoryEntry> Memory { get; set; } = null!;
++
++    /// <inheritdoc />
++    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
++    {
++        base.OnConfiguring(optionsBuilder);
++
++        // see https://github.com/dotnet/efcore/issues/34431
++        optionsBuilder.ConfigureWarnings(a => a.Ignore(RelationalEventId.PendingModelChangesWarning));
++        optionsBuilder.UseNpgsql(
++            ConnectionConfigurator.GetConnectionString<EntityDataContext>(),
++            options => options.MigrationsHistoryTable(HistoryRepository.DefaultTableName, SchemaNames.Teammate));
++    }
++
++    /// <inheritdoc />
++    protected override void OnModelCreating(ModelBuilder modelBuilder)
++    {
++        base.OnModelCreating(modelBuilder);
++        modelBuilder.HasDefaultSchema(SchemaNames.Teammate);
++        modelBuilder.Entity<TeammateProfile>(entity =>
++        {
++            entity.ToTable(nameof(TeammateProfile), SchemaNames.Teammate);
++            entity.HasKey(profile => profile.Id);
++            entity.Property(profile => profile.Id).ValueGeneratedNever();
++            entity.HasIndex(profile => new { profile.FriendId, profile.TeammateId }).IsUnique();
++        });
++
++        modelBuilder.Entity<TeammateMemoryEntry>(entity =>
++        {
++            entity.ToTable(nameof(TeammateMemoryEntry), SchemaNames.Teammate);
++            entity.HasKey(entry => entry.Id);
++            entity.HasIndex(entry => new { entry.ProfileId, entry.Id });
++            entity.HasOne<TeammateProfile>().WithMany().HasForeignKey(entry => entry.ProfileId).OnDelete(DeleteBehavior.Cascade);
++        });
++    }
++}
+diff --git a/src/Persistence/EntityFramework/Teammates/TeammateContextFactory.cs b/src/Persistence/EntityFramework/Teammates/TeammateContextFactory.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..9dc14cb0831d910a638c766ae0ae3a2de2da5398
+--- /dev/null
++++ b/src/Persistence/EntityFramework/Teammates/TeammateContextFactory.cs
+@@ -0,0 +1,24 @@
++// <copyright file="TeammateContextFactory.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Persistence.EntityFramework.Teammates;
++
++using Microsoft.EntityFrameworkCore.Design;
++
++/// <summary>
++/// Design-time factory for <see cref="TeammateContext"/>.
++/// </summary>
++public class TeammateContextFactory : IDesignTimeDbContextFactory<TeammateContext>
++{
++    /// <inheritdoc />
++    public TeammateContext CreateDbContext(string[] args)
++    {
++        if (!ConnectionConfigurator.IsInitialized)
++        {
++            ConnectionConfigurator.Initialize(new ConfigFileDatabaseConnectionStringProvider());
++        }
++
++        return new TeammateContext();
++    }
++}
+diff --git a/src/Persistence/EntityFramework/Teammates/TeammateRepository.cs b/src/Persistence/EntityFramework/Teammates/TeammateRepository.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..31faef55c50ab29a27a3dcc156197c0a0fb0c657
+--- /dev/null
++++ b/src/Persistence/EntityFramework/Teammates/TeammateRepository.cs
+@@ -0,0 +1,71 @@
++// <copyright file="TeammateRepository.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Persistence.EntityFramework.Teammates;
++
++using System.Threading;
++using Microsoft.EntityFrameworkCore;
++using MUnique.OpenMU.Persistence.Teammates;
++using Nito.AsyncEx;
++
++/// <summary>
++/// The <see cref="ITeammateRepository"/> which uses the database. It creates its tables when it's used the first time.
++/// </summary>
++public sealed class TeammateRepository : ITeammateRepository
++{
++    private readonly AsyncLock _migrationLock = new();
++    private bool _isMigrated;
++
++    /// <inheritdoc />
++    public async ValueTask<IReadOnlyList<TeammateProfile>> GetProfilesAsync(CancellationToken cancellationToken = default)
++    {
++        await using var context = await this.CreateContextAsync(cancellationToken).ConfigureAwait(false);
++        return await context.Profiles.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false);
++    }
++
++    /// <inheritdoc />
++    public async ValueTask SaveProfileAsync(TeammateProfile profile, CancellationToken cancellationToken = default)
++    {
++        await using var context = await this.CreateContextAsync(cancellationToken).ConfigureAwait(false);
++        var isStored = await context.Profiles.AnyAsync(stored => stored.Id == profile.Id, cancellationToken).ConfigureAwait(false);
++        context.Entry(profile).State = isStored ? EntityState.Modified : EntityState.Added;
++        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
++    }
++
++    /// <inheritdoc />
++    public async ValueTask<IReadOnlyList<TeammateMemoryEntry>> GetMemoryAsync(Guid profileId, CancellationToken cancellationToken = default)
++    {
++        await using var context = await this.CreateContextAsync(cancellationToken).ConfigureAwait(false);
++        return await context.Memory
++            .AsNoTracking()
++            .Where(entry => entry.ProfileId == profileId)
++            .OrderBy(entry => entry.Id)
++            .ToListAsync(cancellationToken)
++            .ConfigureAwait(false);
++    }
++
++    /// <inheritdoc />
++    public async ValueTask AddMemoryAsync(TeammateMemoryEntry entry, CancellationToken cancellationToken = default)
++    {
++        await using var context = await this.CreateContextAsync(cancellationToken).ConfigureAwait(false);
++        context.Memory.Add(entry);
++        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
++    }
++
++    private async ValueTask<TeammateContext> CreateContextAsync(CancellationToken cancellationToken)
++    {
++        if (!this._isMigrated)
++        {
++            using var l = await this._migrationLock.LockAsync(cancellationToken).ConfigureAwait(false);
++            if (!this._isMigrated)
++            {
++                await using var context = new TeammateContext();
++                await context.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
++                this._isMigrated = true;
++            }
++        }
++
++        return new TeammateContext();
++    }
++}
+diff --git a/src/Persistence/Teammates/ITeammateRepository.cs b/src/Persistence/Teammates/ITeammateRepository.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..e373dad463c46f3b009098d3a52faded353c4c19
+--- /dev/null
++++ b/src/Persistence/Teammates/ITeammateRepository.cs
+@@ -0,0 +1,42 @@
++// <copyright file="ITeammateRepository.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Persistence.Teammates;
++
++using System.Threading;
++
++/// <summary>
++/// Stores what the teammates remember.
++/// </summary>
++public interface ITeammateRepository
++{
++    /// <summary>
++    /// Gets all profiles, also the inactive ones.
++    /// </summary>
++    /// <param name="cancellationToken">The cancellation token.</param>
++    /// <returns>The profiles.</returns>
++    ValueTask<IReadOnlyList<TeammateProfile>> GetProfilesAsync(CancellationToken cancellationToken = default);
++
++    /// <summary>
++    /// Adds the profile, or updates it when it's already stored.
++    /// </summary>
++    /// <param name="profile">The profile.</param>
++    /// <param name="cancellationToken">The cancellation token.</param>
++    ValueTask SaveProfileAsync(TeammateProfile profile, CancellationToken cancellationToken = default);
++
++    /// <summary>
++    /// Gets everything which belongs to the profile, the oldest first.
++    /// </summary>
++    /// <param name="profileId">The identifier of the profile.</param>
++    /// <param name="cancellationToken">The cancellation token.</param>
++    /// <returns>The memory.</returns>
++    ValueTask<IReadOnlyList<TeammateMemoryEntry>> GetMemoryAsync(Guid profileId, CancellationToken cancellationToken = default);
++
++    /// <summary>
++    /// Adds an entry to the memory.
++    /// </summary>
++    /// <param name="entry">The entry.</param>
++    /// <param name="cancellationToken">The cancellation token.</param>
++    ValueTask AddMemoryAsync(TeammateMemoryEntry entry, CancellationToken cancellationToken = default);
++}
+diff --git a/src/Persistence/Teammates/InMemoryTeammateRepository.cs b/src/Persistence/Teammates/InMemoryTeammateRepository.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..76e2374cc99187cc1394a08ba7d4d47f46e0038b
+--- /dev/null
++++ b/src/Persistence/Teammates/InMemoryTeammateRepository.cs
+@@ -0,0 +1,42 @@
++// <copyright file="InMemoryTeammateRepository.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Persistence.Teammates;
++
++using System.Collections.Concurrent;
++using System.Threading;
++
++/// <summary>
++/// An <see cref="ITeammateRepository"/> which forgets everything when the server stops. It's used when there is no
++/// database, e.g. in the demo mode.
++/// </summary>
++public sealed class InMemoryTeammateRepository : ITeammateRepository
++{
++    private readonly ConcurrentDictionary<Guid, TeammateProfile> _profiles = new();
++    private readonly ConcurrentQueue<TeammateMemoryEntry> _memory = new();
++    private long _lastId;
++
++    /// <inheritdoc />
++    public ValueTask<IReadOnlyList<TeammateProfile>> GetProfilesAsync(CancellationToken cancellationToken = default)
++        => ValueTask.FromResult<IReadOnlyList<TeammateProfile>>(this._profiles.Values.ToList());
++
++    /// <inheritdoc />
++    public ValueTask SaveProfileAsync(TeammateProfile profile, CancellationToken cancellationToken = default)
++    {
++        this._profiles[profile.Id] = profile;
++        return ValueTask.CompletedTask;
++    }
++
++    /// <inheritdoc />
++    public ValueTask<IReadOnlyList<TeammateMemoryEntry>> GetMemoryAsync(Guid profileId, CancellationToken cancellationToken = default)
++        => ValueTask.FromResult<IReadOnlyList<TeammateMemoryEntry>>(this._memory.Where(entry => entry.ProfileId == profileId).ToList());
++
++    /// <inheritdoc />
++    public ValueTask AddMemoryAsync(TeammateMemoryEntry entry, CancellationToken cancellationToken = default)
++    {
++        entry.Id = Interlocked.Increment(ref this._lastId);
++        this._memory.Enqueue(entry);
++        return ValueTask.CompletedTask;
++    }
++}
+diff --git a/src/Persistence/Teammates/TeammateMemoryEntry.cs b/src/Persistence/Teammates/TeammateMemoryEntry.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..8275a6c177d9d65064d108047b9905dd9dc642d8
+--- /dev/null
++++ b/src/Persistence/Teammates/TeammateMemoryEntry.cs
+@@ -0,0 +1,36 @@
++// <copyright file="TeammateMemoryEntry.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Persistence.Teammates;
++
++/// <summary>
++/// One thing which a teammate remembers. The entries are only added, never changed.
++/// </summary>
++public class TeammateMemoryEntry
++{
++    /// <summary>
++    /// Gets or sets the identifier. It's assigned by the storage, in the order in which the entries are added.
++    /// </summary>
++    public long Id { get; set; }
++
++    /// <summary>
++    /// Gets or sets the identifier of the <see cref="TeammateProfile"/> to which it belongs.
++    /// </summary>
++    public Guid ProfileId { get; set; }
++
++    /// <summary>
++    /// Gets or sets the time (UTC).
++    /// </summary>
++    public DateTime At { get; set; }
++
++    /// <summary>
++    /// Gets or sets the kind.
++    /// </summary>
++    public TeammateMemoryKind Kind { get; set; }
++
++    /// <summary>
++    /// Gets or sets the text.
++    /// </summary>
++    public string Text { get; set; } = string.Empty;
++}
+diff --git a/src/Persistence/Teammates/TeammateMemoryKind.cs b/src/Persistence/Teammates/TeammateMemoryKind.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..87233da1499e57553fff280e82ca6cb29515107d
+--- /dev/null
++++ b/src/Persistence/Teammates/TeammateMemoryKind.cs
+@@ -0,0 +1,31 @@
++// <copyright file="TeammateMemoryKind.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Persistence.Teammates;
++
++/// <summary>
++/// The kind of a <see cref="TeammateMemoryEntry"/>. The values are stored in the database.
++/// </summary>
++public enum TeammateMemoryKind
++{
++    /// <summary>
++    /// Something the player said to the teammate.
++    /// </summary>
++    FriendSaid = 0,
++
++    /// <summary>
++    /// Something the teammate said to the player.
++    /// </summary>
++    TeammateSaid = 1,
++
++    /// <summary>
++    /// Something they experienced together.
++    /// </summary>
++    Event = 2,
++
++    /// <summary>
++    /// Something the teammate decided to remember, e.g. what the player likes.
++    /// </summary>
++    Note = 3,
++}
+diff --git a/src/Persistence/Teammates/TeammateProfile.cs b/src/Persistence/Teammates/TeammateProfile.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..18e24fa0e9d872fd191111a0e6d71db44736a62d
+--- /dev/null
++++ b/src/Persistence/Teammates/TeammateProfile.cs
+@@ -0,0 +1,62 @@
++// <copyright file="TeammateProfile.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Persistence.Teammates;
++
++/// <summary>
++/// The friendship between a character of a player and a bot which talks with the help of a language model.
++/// </summary>
++public class TeammateProfile
++{
++    /// <summary>
++    /// Gets or sets the identifier.
++    /// </summary>
++    public Guid Id { get; set; } = Guid.NewGuid();
++
++    /// <summary>
++    /// Gets or sets the character identifier of the bot.
++    /// </summary>
++    public Guid TeammateId { get; set; }
++
++    /// <summary>
++    /// Gets or sets the last known character name of the bot.
++    /// </summary>
++    public string TeammateName { get; set; } = string.Empty;
++
++    /// <summary>
++    /// Gets or sets the character identifier of the player.
++    /// </summary>
++    public Guid FriendId { get; set; }
++
++    /// <summary>
++    /// Gets or sets the last known character name of the player.
++    /// </summary>
++    public string FriendName { get; set; } = string.Empty;
++
++    /// <summary>
++    /// Gets or sets the time (UTC) at which they became friends.
++    /// </summary>
++    public DateTime AdoptedAt { get; set; }
++
++    /// <summary>
++    /// Gets or sets a value indicating whether the bot currently talks with the help of a language model.
++    /// If not, it's an ordinary bot again, but its memory is kept.
++    /// </summary>
++    public bool IsActive { get; set; }
++
++    /// <summary>
++    /// Gets or sets the name of the old friend of the player which the bot is; empty, if it's just a bot.
++    /// </summary>
++    public string OldFriendName { get; set; } = string.Empty;
++
++    /// <summary>
++    /// Gets or sets what the player wrote about this old friend: who it is, and what they went through together.
++    /// </summary>
++    public string Background { get; set; } = string.Empty;
++
++    /// <summary>
++    /// Gets or sets the decisions which the bot made because of their talks, as JSON object of names and values.
++    /// </summary>
++    public string Choices { get; set; } = "{}";
++}
+diff --git a/src/TeammateBrain/MUnique.OpenMU.TeammateBrain.csproj b/src/TeammateBrain/MUnique.OpenMU.TeammateBrain.csproj
+new file mode 100644
+index 0000000000000000000000000000000000000000..c98a7f6b8d7592a6fb2f68c43dd07280c8328a5c
+--- /dev/null
++++ b/src/TeammateBrain/MUnique.OpenMU.TeammateBrain.csproj
+@@ -0,0 +1,28 @@
++<Project Sdk="Microsoft.NET.Sdk">
++
++  <PropertyGroup>
++    <TargetFramework>net10.0</TargetFramework>
++    <Nullable>enable</Nullable>
++    <WarningsAsErrors>nullable;CS4014;VSTHRD110;VSTHRD100</WarningsAsErrors>
++    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
++    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
++  </PropertyGroup>
++
++  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
++    <OutputPath>..\..\bin\Debug\</OutputPath>
++    <DocumentationFile>..\..\bin\Debug\MUnique.OpenMU.TeammateBrain.xml</DocumentationFile>
++  </PropertyGroup>
++  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
++    <OutputPath>..\..\bin\Release\</OutputPath>
++    <DocumentationFile>..\..\bin\Release\MUnique.OpenMU.TeammateBrain.xml</DocumentationFile>
++  </PropertyGroup>
++
++  <ItemGroup>
++    <PackageReference Include="ModelContextProtocol.Core" />
++  </ItemGroup>
++
++  <ItemGroup>
++    <ProjectReference Include="..\GameLogic\MUnique.OpenMU.GameLogic.csproj" />
++  </ItemGroup>
++
++</Project>
+diff --git a/src/TeammateBrain/McpTeammateBrain.cs b/src/TeammateBrain/McpTeammateBrain.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..2dfead6447e2e5358f15d9409e98d0fe49e28826
+--- /dev/null
++++ b/src/TeammateBrain/McpTeammateBrain.cs
+@@ -0,0 +1,184 @@
++// <copyright file="McpTeammateBrain.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.TeammateBrain;
++
++using System.Net.Http;
++using System.Text.Encodings.Web;
++using System.Text.Json;
++using System.Text.Json.Serialization;
++using System.Threading;
++using Microsoft.Extensions.Logging;
++using ModelContextProtocol.Client;
++using ModelContextProtocol.Protocol;
++using MUnique.OpenMU.GameLogic.Bots.Teammates;
++using Nito.AsyncEx;
++
++/// <summary>
++/// Reaches a brain which is an MCP server with the tool <c>think</c>, and maybe <c>get_friend</c>. The contract is described in the Readme.md of this project.
++/// </summary>
++public sealed class McpTeammateBrain : ITeammateBrain, IAsyncDisposable
++{
++    /// <summary>
++    /// The name of the tool which the brain offers.
++    /// </summary>
++    public const string ToolName = "think";
++
++    /// <summary>
++    /// The name of the tool which returns what the player wrote about an old friend. A brain doesn't need to have it.
++    /// </summary>
++    public const string FriendToolName = "get_friend";
++
++    private const string ClientName = "OpenMU";
++
++    private readonly ILoggerFactory _loggerFactory;
++    private readonly AsyncLock _connectLock = new();
++    private Connection? _connection;
++
++    /// <summary>
++    /// Initializes a new instance of the <see cref="McpTeammateBrain"/> class.
++    /// </summary>
++    /// <param name="loggerFactory">The logger factory.</param>
++    public McpTeammateBrain(ILoggerFactory loggerFactory)
++    {
++        this._loggerFactory = loggerFactory;
++    }
++
++    /// <summary>
++    /// Gets the options with which the situation is written as JSON.
++    /// </summary>
++    public static JsonSerializerOptions SerializerOptions { get; } = new(JsonSerializerDefaults.Web)
++    {
++        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
++        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
++    };
++
++    /// <inheritdoc />
++    public async ValueTask<string> ThinkAsync(Uri address, string instructions, TeammateSituation situation, CancellationToken cancellationToken)
++    {
++        var arguments = new Dictionary<string, object?>
++        {
++            ["instructions"] = instructions,
++            ["situation"] = JsonSerializer.SerializeToElement(situation, SerializerOptions),
++        };
++        return await this.CallToolAsync(address, ToolName, arguments, cancellationToken).ConfigureAwait(false);
++    }
++
++    /// <inheritdoc />
++    public async ValueTask<string?> GetFriendAsync(Uri address, string name, CancellationToken cancellationToken)
++    {
++        var tools = await this.UseAsync(address, client => client.ListToolsAsync(cancellationToken: cancellationToken), cancellationToken).ConfigureAwait(false);
++        if (tools.All(tool => tool.Name != FriendToolName))
++        {
++            return null;
++        }
++
++        var text = await this.CallToolAsync(address, FriendToolName, new Dictionary<string, object?> { ["name"] = name }, cancellationToken).ConfigureAwait(false);
++        return string.IsNullOrWhiteSpace(text) ? null : text.Trim();
++    }
++
++    /// <inheritdoc />
++    public async ValueTask CheckAsync(Uri address, CancellationToken cancellationToken)
++    {
++        var tools = await this.UseAsync(address, client => client.ListToolsAsync(cancellationToken: cancellationToken), cancellationToken).ConfigureAwait(false);
++        if (tools.All(tool => tool.Name != ToolName))
++        {
++            throw new InvalidOperationException($"The MCP server has no tool '{ToolName}', so it isn't a brain.");
++        }
++    }
++
++    /// <inheritdoc />
++    public async ValueTask DisposeAsync()
++    {
++        using var l = await this._connectLock.LockAsync().ConfigureAwait(false);
++        await this.DisconnectAsync().ConfigureAwait(false);
++    }
++
++    private async ValueTask<string> CallToolAsync(Uri address, string toolName, IReadOnlyDictionary<string, object?> arguments, CancellationToken cancellationToken)
++    {
++        var result = await this.UseAsync(address, client => client.CallToolAsync(toolName, arguments, cancellationToken: cancellationToken), cancellationToken).ConfigureAwait(false);
++        var text = string.Join('\n', result.Content.OfType<TextContentBlock>().Select(block => block.Text));
++        if (result.IsError is true)
++        {
++            throw new InvalidOperationException($"The brain reported an error: {text}");
++        }
++
++        return text.Length > 0 ? text : result.StructuredContent?.GetRawText() ?? string.Empty;
++    }
++
++    /// <summary>
++    /// Calls the brain. If an existing connection fails, it tries it again with a new one: the brain may have been restarted.
++    /// </summary>
++    private async ValueTask<T> UseAsync<T>(Uri address, Func<McpClient, ValueTask<T>> call, CancellationToken cancellationToken)
++    {
++        var connection = this._connection;
++        if (connection?.Address == address)
++        {
++            try
++            {
++                return await call(connection.Client).ConfigureAwait(false);
++            }
++            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
++            {
++                this._loggerFactory.CreateLogger<McpTeammateBrain>().LogDebug(ex, "The connection to the brain is lost, connecting again.");
++            }
++        }
++
++        var newConnection = await this.ConnectAsync(address, connection, cancellationToken).ConfigureAwait(false);
++        return await call(newConnection.Client).ConfigureAwait(false);
++    }
++
++    private async ValueTask<Connection> ConnectAsync(Uri address, Connection? failedConnection, CancellationToken cancellationToken)
++    {
++        using var l = await this._connectLock.LockAsync(cancellationToken).ConfigureAwait(false);
++        if (this._connection is { } current && current.Address == address && !ReferenceEquals(current, failedConnection))
++        {
++            return current;
++        }
++
++        await this.DisconnectAsync().ConfigureAwait(false);
++
++        // A brain on the same computer is never behind a proxy. And a model may need long to answer, so only the caller limits the time.
++        var httpClient = new HttpClient(new SocketsHttpHandler { UseProxy = !address.IsLoopback }) { Timeout = Timeout.InfiniteTimeSpan };
++        var transport = new HttpClientTransport(
++            new HttpClientTransportOptions { Endpoint = address, TransportMode = HttpTransportMode.StreamableHttp, Name = ClientName },
++            httpClient,
++            this._loggerFactory,
++            true);
++        try
++        {
++            var client = await McpClient.CreateAsync(
++                transport,
++                new McpClientOptions { ClientInfo = new Implementation { Name = ClientName, Version = TeammateSituation.CurrentVersion.ToString() } },
++                this._loggerFactory,
++                cancellationToken).ConfigureAwait(false);
++            return this._connection = new Connection(address, client, transport);
++        }
++        catch
++        {
++            await transport.DisposeAsync().ConfigureAwait(false);
++            throw;
++        }
++    }
++
++    private async ValueTask DisconnectAsync()
++    {
++        if (Interlocked.Exchange(ref this._connection, null) is not { } connection)
++        {
++            return;
++        }
++
++        try
++        {
++            await connection.Client.DisposeAsync().ConfigureAwait(false);
++            await connection.Transport.DisposeAsync().ConfigureAwait(false);
++        }
++        catch (Exception ex)
++        {
++            this._loggerFactory.CreateLogger<McpTeammateBrain>().LogDebug(ex, "The connection to the brain couldn't be closed properly.");
++        }
++    }
++
++    private sealed record Connection(Uri Address, McpClient Client, HttpClientTransport Transport);
++}
+diff --git a/src/TeammateBrain/Readme.md b/src/TeammateBrain/Readme.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..20bfe53e146caa8b6e332a1f89007a697d721666
+--- /dev/null
++++ b/src/TeammateBrain/Readme.md
+@@ -0,0 +1,61 @@
++# AI teammates
++
++A player can connect one computer-controlled member of the party with a language model: `/adopt [name]`. This teammate
++then talks with its own words, remembers everything which was said, comments on what happens, and can be talked into
++decisions about its build and its outfit. It still fights, heals and shops like every other bot, so a slow or missing
++language model never disturbs the game.
++
++The server doesn't talk to a language model itself, and it has no setting for a key. It calls the **brain**, a program of
++the player, which can use whatever it likes: a command line tool, a local model, or an API.
++
++| Part | Where |
++|---|---|
++| When it talks, its memory and its decisions | `AiTeammatePlugIn` in `src/GameLogic/Bots/Teammates` |
++| The connection to the brain | `McpTeammateBrain` in this project |
++| The storage of the memory | the schema `teammate`, see `TeammateRepository` in `src/Persistence/EntityFramework/Teammates` |
++
++Only the all-in-one startup registers these services. In the distributed deployment, the teammates have no brain yet.
++
++## The contract
++
++The brain is an MCP server with the Streamable HTTP transport, by default at `http://127.0.0.1:5077/mcp`. It needs one tool,
++`think`, with two arguments:
++
++* `instructions` (string): who the teammate is, the rules, and the format of the answer, in the language of the player. It can
++  be used as the system prompt as it is.
++* `situation` (object): what just happened and what the teammate knows. These are the properties of `TeammateSituation` in
++  camel case. Properties without a value are left out.
++
++The simplest brain sends both to a language model, and returns its text.
++
++The result is a JSON object as text. Everything in it is optional, and `{}` means that the teammate says nothing. A text
++which isn't JSON is what it says.
++
++```json
++{
++  "say": "Fine, I'll get a shield the next time we are in town.",
++  "gesture": "smile",
++  "remember": ["He thinks that a knight needs a shield"],
++  "choose": { "weapons": "shield" }
++}
++```
++
++* `say` is split into at most three lines, because the game client has only room for 85 bytes per line.
++* `gesture` is one of `limits.gestures`.
++* `remember` contains up to three facts, which are in `memory.notes` from now on.
++* `choose` contains the `id` of an option by the `name` of a decision, both from `decisions`. Everything else is ignored.
++
++When the brain returns an error or needs longer than the configured time, the teammate says nothing, and it talks like the
++other bots for the next minute. There is never more than one question at a time per teammate.
++
++## Old friends
++
++With `/adopt [name] [old friend]`, the teammate is an old friend of the player from now on. The game then calls a second tool
++of the brain, `get_friend`, with the argument `name`. It returns what the player wrote about this friend as text, or an empty
++text if there is nothing. The game stores the first 6000 characters in the profile and sends them with every question, as
++`memory.background`. A brain without this tool works as well, but only for `/adopt [name]`.
++
++## Changes
++
++New kinds of occasions and new properties can be added at any time, and a brain should ignore what it doesn't know. The
++`version` only increases when an existing brain would stop working.

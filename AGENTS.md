@@ -10,7 +10,7 @@
 
 | 位置 | 内容 |
 |---|---|
-| `patches/openmu/1-bots.patch` | 电脑玩家：组队跟随、固定班底、买装备、学技能、弓箭手召唤怪物、加点、战盟、足球、攻城、聊天、取名 |
+| `patches/openmu/1-bots.patch` | 电脑玩家：组队跟随、固定班底、买装备、学技能、弓箭手召唤怪物、加点、战盟、足球、攻城、聊天、取名，接大模型的 AI 队友 |
 | `patches/openmu/2-commands.patch` | 新的聊天命令，查看装备用的网络包，只监听一个地址的 `LISTEN_IP` |
 | `patches/openmu/3-castle-siege.patch` | 随时开攻城战，复活点和双方人数平衡 |
 | `patches/openmu/4-texts.patch` | 服务端提示：主要是英文和简体中文，玩家提示还有西班牙文和葡萄牙文 |
@@ -19,6 +19,7 @@
 | `patches/mumain/client-source.patch` | 客户端：查看装备的窗口、敌方名字变红、中文角色名、聊天栏图标、宝石上限、中文断行 |
 | `server/settings/*.sql` | 数据库设置：倍率、掉落、电脑玩家数量、台词和名字。每个文件开头写了用途 |
 | `friends.ps1` | 让别的电脑能加入游戏，或者关掉。默认关着，`start-server.cmd` 用 `LISTEN_IP` 只监听本机 |
+| `start-brain.cmd`、`tools/brain` | AI 队友的示例大脑：游戏通过 MCP 找它，它再去问玩家自己的大模型 |
 | `tools/shops` | 生成勇者大陆的 27 个商人和他们的货，改客户端的物品数据 |
 | `tools/zh-client` | 客户端汉化的词表和编译脚本 |
 
@@ -49,7 +50,7 @@ dotnet build src/Startup/MUnique.OpenMU.Startup.csproj -c Release -p:ci=true
 
 **客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，不能起中文角色名，灵魂宝石只能砸到 +9，卓越宝石和“刷新卓越属性”用不了，整组宝石和收购价显示成原版的数字。要这些就用 `tools/zh-client/build-client.cmd` 重新编译。
 
-**检查：** 打完补丁后 `git diff --cached --stat` 应该是 274 个文件。
+**检查：** 打完补丁后 `git diff --cached --stat` 应该是 324 个文件。
 
 ```bash
 dotnet build tests/MUnique.OpenMU.Tests -p:ci=true
@@ -63,6 +64,7 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 | 命令 | 作用 |
 |---|---|
 | `/team [1-4]`、`/team off` | 召来电脑队友，第一次召来的成为这个角色的固定班底，以后进游戏自动归队 |
+| `/adopt [名字] [老朋友]`、`/adopt off` | 把一位队友接上玩家自己的大模型，还可以让他就是玩家的某位老朋友；不写名字就查看状态 |
 | `/bc [层]`、`/ds [层]` | 随时带队进血色城堡、恶魔广场，不用门票 |
 | `/siege`、`/siege defend`、`/siege status`、`/siege stop` | 随时开攻城战，攻或守 |
 | `/leader` | 当前角色当正义联盟的盟主 |
@@ -92,6 +94,9 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 - **人数：** 野外打架和守城时，两边人数相等。
 - **谁在线：** 电脑玩家只在玩家所在的地图出现（`BotPopulation.cs`，设置里的 `PopulationOnDemand`），平时只有 8 位盟主在线：
   盟主全下线的话战盟会被卸载，编号就变了。新功能要用电脑玩家时，先从 `BotPopulation` 叫人，不要只在在线的人里找。
+- **AI 队友：** 大模型只管说话和五个决定（加点、武器、穿法、套装、首饰），动作仍然自动。游戏是 MCP 客户端，大脑是玩家自己运行的程序。
+  接口写在 [接入说明](docs/接入AI队友.md) 和 `OpenMU/src/TeammateBrain/Readme.md`，改了要两处一起改；旧的大脑会用不了时才增加 `version`。
+  服务端不能有存密钥的地方。老朋友档案由大脑提供（`tools/brain/friends`），认领时存进数据库。记忆在数据库的 `teammate` 里，和游戏数据一起备份。
 
 ## 改代码时
 
@@ -114,6 +119,6 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 
 ## 不能放进仓库
 
-- 密码和 `server/db.env`、数据库备份、个人信息。
+- 密码、大模型的密钥、`tools/brain/brain.json`、老朋友档案（`tools/brain/friends`）和 `server/db.env`、数据库备份、个人信息。
 - 游戏素材和编译好的客户端（`docs/images` 里给 README 用的截图除外）：素材归 Webzen，MuMain 没有写许可证。
 - 别人没有写许可证的译文。界面中文是我们自己从英文翻的，在 `tools/zh-client/interface/*.own.tsv`，补译时也不要照抄别处。

@@ -1,3 +1,15 @@
+diff --git a/src/Directory.Packages.props b/src/Directory.Packages.props
+index 848f97313f1d9c7e16d872d4374691f7c40399fd..d5fff6c2debeedb42d43ae536224a81a13b65c8e 100644
+--- a/src/Directory.Packages.props
++++ b/src/Directory.Packages.props
+@@ -36,6 +36,7 @@
+     <PackageVersion Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.22.1" />
+     <PackageVersion Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.12.1" />
+     <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="1.4.1" />
++    <PackageVersion Include="ModelContextProtocol.Core" Version="1.4.1" />
+     <PackageVersion Include="Moq" Version="4.20.72" />
+     <PackageVersion Include="Nito.AsyncEx" Version="5.1.2" />
+     <PackageVersion Include="Nito.AsyncEx.Coordination" Version="5.1.2" />
 diff --git a/src/GameLogic/CharacterInitialization.cs b/src/GameLogic/CharacterInitialization.cs
 index 510584d5b019d24706088eba481e60f50e0fe04e..45473b994c5f4921a4311a1826cb9f3dbb3ef1ff 100644
 --- a/src/GameLogic/CharacterInitialization.cs
@@ -2427,6 +2439,109 @@ index 7246a4a3b48ed22146c381a1c265cde21d9a2f30..2daaaaaa3facc50ad87f34737889077a
      /// <summary>
      /// Shows a message of the world chat. A message which was written in Discord is sent as external chat message
      /// to the clients which support it.
+diff --git a/src/MUnique.OpenMU.slnx b/src/MUnique.OpenMU.slnx
+index c0f4e4a4ee815e3f49ccae6b130d25ae3914f5fe..501342c981c0c874832ef93d7d8d59a2631ba036 100644
+--- a/src/MUnique.OpenMU.slnx
++++ b/src/MUnique.OpenMU.slnx
+@@ -60,6 +60,7 @@
+     <Project Path="GameServer/MUnique.OpenMU.GameServer.csproj" />
+     <Project Path="GuildServer/MUnique.OpenMU.GuildServer.csproj" />
+     <Project Path="LoginServer/MUnique.OpenMU.LoginServer.csproj" />
++    <Project Path="TeammateBrain/MUnique.OpenMU.TeammateBrain.csproj" />
+   </Folder>
+   <Folder Name="/Solution Items/">
+     <File Path="../.github/workflows/docker.yml" />
+diff --git a/src/Persistence/EntityFramework/DatabaseSnapshotService.cs b/src/Persistence/EntityFramework/DatabaseSnapshotService.cs
+index 61401b2d06b799638c5f319ef2b5f542d6257f7e..09c8a3bcdf6689e0332d3cb9627317c38978f4da 100644
+--- a/src/Persistence/EntityFramework/DatabaseSnapshotService.cs
++++ b/src/Persistence/EntityFramework/DatabaseSnapshotService.cs
+@@ -12,6 +12,7 @@ using Microsoft.EntityFrameworkCore;
+ using Microsoft.EntityFrameworkCore.Infrastructure;
+ using Microsoft.EntityFrameworkCore.Migrations;
+ using MUnique.OpenMU.Persistence.EntityFramework.AdminAuth;
++using MUnique.OpenMU.Persistence.EntityFramework.Teammates;
+ using Npgsql;
+ 
+ /// <summary>
+@@ -42,6 +43,7 @@ public class DatabaseSnapshotService : IDatabaseSnapshotService
+         SchemaNames.Guild,
+         SchemaNames.Friend,
+         SchemaNames.AdminPanel,
++        SchemaNames.Teammate,
+     ];
+ 
+     /// <inheritdoc />
+@@ -56,7 +58,8 @@ public class DatabaseSnapshotService : IDatabaseSnapshotService
+             DateTime.UtcNow,
+             await GetAppliedMigrationsAsync<EntityDataContext>(cancellationToken).ConfigureAwait(false),
+             await GetAppliedMigrationsAsync<AdminPanelContext>(cancellationToken).ConfigureAwait(false),
+-            tables.Select(table => table.ToString()).ToArray());
++            tables.Select(table => table.ToString()).ToArray(),
++            await GetAppliedMigrationsAsync<TeammateContext>(cancellationToken).ConfigureAwait(false));
+ 
+         var manifestEntry = archive.CreateEntry(ManifestEntryName);
+         await using (var manifestStream = await manifestEntry.OpenAsync(cancellationToken).ConfigureAwait(false))
+@@ -94,7 +97,8 @@ public class DatabaseSnapshotService : IDatabaseSnapshotService
+             }
+ 
+             return GetIncompatibilityReason<EntityDataContext>(manifest.Migrations, "game database")
+-                   ?? GetIncompatibilityReason<AdminPanelContext>(manifest.AdminPanelMigrations, "admin panel database");
++                   ?? GetIncompatibilityReason<AdminPanelContext>(manifest.AdminPanelMigrations, "admin panel database")
++                   ?? GetIncompatibilityReason<TeammateContext>(manifest.TeammateMigrations ?? [], "memory of the teammates");
+         }
+         catch (InvalidDataException)
+         {
+@@ -114,7 +118,8 @@ public class DatabaseSnapshotService : IDatabaseSnapshotService
+                        ?? throw new ArgumentException($"The archive doesn't contain a {ManifestEntryName}, so it's no database snapshot.", nameof(inputStream));
+ 
+         if ((GetIncompatibilityReason<EntityDataContext>(manifest.Migrations, "game database")
+-             ?? GetIncompatibilityReason<AdminPanelContext>(manifest.AdminPanelMigrations, "admin panel database")) is { } incompatibility)
++             ?? GetIncompatibilityReason<AdminPanelContext>(manifest.AdminPanelMigrations, "admin panel database")
++             ?? GetIncompatibilityReason<TeammateContext>(manifest.TeammateMigrations ?? [], "memory of the teammates")) is { } incompatibility)
+         {
+             throw new InvalidOperationException(incompatibility);
+         }
+@@ -125,6 +130,7 @@ public class DatabaseSnapshotService : IDatabaseSnapshotService
+         await DeleteDatabaseAsync(cancellationToken).ConfigureAwait(false);
+         await MigrateToSnapshotStateAsync<EntityDataContext>(manifest.Migrations, cancellationToken).ConfigureAwait(false);
+         await MigrateToSnapshotStateAsync<AdminPanelContext>(manifest.AdminPanelMigrations, cancellationToken).ConfigureAwait(false);
++        await MigrateToSnapshotStateAsync<TeammateContext>(manifest.TeammateMigrations ?? [], cancellationToken).ConfigureAwait(false);
+ 
+         await using var connection = await CreateConnectionAsync(cancellationToken).ConfigureAwait(false);
+         var existingTables = (await GetTableNamesAsync(connection, cancellationToken).ConfigureAwait(false))
+@@ -163,6 +169,7 @@ public class DatabaseSnapshotService : IDatabaseSnapshotService
+         // Bring the restored data to the current state of this server.
+         await MigrateToAsync<EntityDataContext>(null, cancellationToken).ConfigureAwait(false);
+         await MigrateToAsync<AdminPanelContext>(null, cancellationToken).ConfigureAwait(false);
++        await MigrateToAsync<TeammateContext>(null, cancellationToken).ConfigureAwait(false);
+     }
+ 
+     /// <summary>
+@@ -337,7 +344,8 @@ public class DatabaseSnapshotService : IDatabaseSnapshotService
+     /// <param name="Migrations">The migrations of the game database which were applied when the snapshot was created.</param>
+     /// <param name="AdminPanelMigrations">The migrations of the admin panel database which were applied when the snapshot was created.</param>
+     /// <param name="Tables">The names of the tables which are contained in the snapshot.</param>
+-    private sealed record SnapshotManifest(int FormatVersion, DateTime CreatedAt, string[] Migrations, string[] AdminPanelMigrations, string[] Tables);
++    /// <param name="TeammateMigrations">The applied migrations of the <see cref="TeammateContext"/>; <c>null</c> in an older snapshot.</param>
++    private sealed record SnapshotManifest(int FormatVersion, DateTime CreatedAt, string[] Migrations, string[] AdminPanelMigrations, string[] Tables, string[]? TeammateMigrations = null);
+ 
+     /// <summary>
+     /// The name of a table of the database.
+diff --git a/src/Persistence/EntityFramework/SchemaNames.cs b/src/Persistence/EntityFramework/SchemaNames.cs
+index b19bbf7470d5b69caa5825b326953b74c226e150..a13dfc479072295620f4cb75ab37a5adc233e06b 100644
+--- a/src/Persistence/EntityFramework/SchemaNames.cs
++++ b/src/Persistence/EntityFramework/SchemaNames.cs
+@@ -36,4 +36,9 @@ internal static class SchemaNames
+     /// It is deliberately not granted to any of the game server database roles.
+     /// </remarks>
+     internal const string AdminPanel = "admin";
++
++    /// <summary>
++    /// The schema name for the memory of the teammates which talk with the help of a language model.
++    /// </summary>
++    internal const string Teammate = "teammate";
+ }
+\ No newline at end of file
 diff --git a/src/PlugIns/PlugInContainerBase.cs b/src/PlugIns/PlugInContainerBase.cs
 index 64199995d17bb7df284e24dd6ca1857a186bc836..aea910ae8ccf2852f8ec2cc904c202e1535a33bd 100644
 --- a/src/PlugIns/PlugInContainerBase.cs
@@ -2492,6 +2607,55 @@ index 00cda008d2be42e381efc56a45f1e12fc49c5348..1cf447acab842a104ae7db257da5664d
      /// <summary>
      /// Deactivates the plugin of type <typeparamref name="TPlugIn"/>.
      /// </summary>
+diff --git a/src/Startup/MUnique.OpenMU.Startup.csproj b/src/Startup/MUnique.OpenMU.Startup.csproj
+index 0b2a4adbdec6bb0364f90905875a953b6e07f7bb..62a921a01b0878b7d507e7e996f5e01d5bbb0330 100644
+--- a/src/Startup/MUnique.OpenMU.Startup.csproj
++++ b/src/Startup/MUnique.OpenMU.Startup.csproj
+@@ -33,6 +33,7 @@
+     <ProjectReference Include="..\ConnectServer\MUnique.OpenMU.ConnectServer.csproj" />
+     <ProjectReference Include="..\DataModel\MUnique.OpenMU.DataModel.csproj" />
+     <ProjectReference Include="..\Discord\MUnique.OpenMU.Discord.csproj" />
++    <ProjectReference Include="..\TeammateBrain\MUnique.OpenMU.TeammateBrain.csproj" />
+     <ProjectReference Include="..\FriendServer\MUnique.OpenMU.FriendServer.csproj" />
+     <ProjectReference Include="..\GameLogic\MUnique.OpenMU.GameLogic.csproj" />
+     <ProjectReference Include="..\GameServer\MUnique.OpenMU.GameServer.csproj" /> 
+diff --git a/src/Startup/Program.cs b/src/Startup/Program.cs
+index 270139546eb4aaf5a24fdb1647918e31a6db4c65..890d341fd20e8353f38ebfe76db97902b6d91d23 100644
+--- a/src/Startup/Program.cs
++++ b/src/Startup/Program.cs
+@@ -22,6 +22,7 @@ using MUnique.OpenMU.DataModel.Configuration;
+ using MUnique.OpenMU.Discord;
+ using MUnique.OpenMU.FriendServer;
+ using MUnique.OpenMU.GameLogic;
++using MUnique.OpenMU.GameLogic.Bots.Teammates;
+ using MUnique.OpenMU.GameLogic.PlugIns;
+ using MUnique.OpenMU.GameLogic.PlugIns.GameEvents;
+ using MUnique.OpenMU.GameLogic.TestActors;
+@@ -36,12 +37,15 @@ using MUnique.OpenMU.Persistence.AdminAuth;
+ using MUnique.OpenMU.Persistence.EntityFramework;
+ using MUnique.OpenMU.Persistence.EntityFramework.AdminAuth;
+ using MUnique.OpenMU.Persistence.EntityFramework.Json;
++using MUnique.OpenMU.Persistence.EntityFramework.Teammates;
+ using MUnique.OpenMU.Persistence.Initialization;
+ using MUnique.OpenMU.Persistence.Initialization.Updates;
+ using MUnique.OpenMU.Persistence.Initialization.Version075;
+ using MUnique.OpenMU.Persistence.InMemory;
++using MUnique.OpenMU.Persistence.Teammates;
+ using MUnique.OpenMU.PlugIns;
+ using MUnique.OpenMU.Startup.TestActors;
++using MUnique.OpenMU.TeammateBrain;
+ using MUnique.OpenMU.Telemetry;
+ using MUnique.OpenMU.Web.AdminPanel;
+ using MUnique.OpenMU.Web.AdminPanel.API;
+@@ -434,6 +438,8 @@ internal sealed class Program : IDisposable
+             .AddSingleton<IGuildServerAdministration>(s => (GuildServer)s.GetRequiredService<IGuildServer>())
+             .AddSingleton<IFriendServer, FriendServer>()
+             .AddDiscordIntegration(builder.Configuration.GetSection(DiscordSettings.SectionName), () => ServerTimeZone)
++            .AddSingleton<ITeammateBrain, McpTeammateBrain>()
++            .AddSingleton<ITeammateRepository>(_ => args.Contains("-demo") ? new InMemoryTeammateRepository() : new TeammateRepository())
+             .AddSingleton<IGameEventListener, GameEventPlugInListener>()
+             .AddSingleton<ChatServer>()
+             .AddSingleton<IChatServer>(s => s.GetService<ChatServer>()!)
 diff --git a/src/Web/AdminPanel/Pages/InitialItemsPlugInConfig.razor b/src/Web/AdminPanel/Pages/InitialItemsPlugInConfig.razor
 index 807d779097df184a0166d20bbd42ef6678410c27..c8d23f5e7fb993fc768ba631acd4fbffa0fb0b22 100644
 --- a/src/Web/AdminPanel/Pages/InitialItemsPlugInConfig.razor
