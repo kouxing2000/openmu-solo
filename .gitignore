@@ -37,3 +37,6 @@ ai-friend-*.json
 
 # Invitations for friends, written by friends.ps1: they name the address of this computer and an account.
 /邀请-*.md
+
+# Pictures and videos for telling others about the project, only on this computer.
+/宣传素材/
