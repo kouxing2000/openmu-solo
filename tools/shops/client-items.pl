@@ -1,7 +1,7 @@
 #!/usr/bin/perl
 # Changes the item data of the client, so that it shows what these files in server/settings have set:
 # 2026-12-27-upgrades.sql, 2026-12-27-jewel-prices.sql, 2026-12-28-cheaper-jewels.sql,
-# 2026-12-28-unknown-excellent-items.sql and 2026-12-28-unknown-set-items.sql. That is the values of the additional
+# 2026-12-28-unknown-excellent-items.sql, 2026-12-28-unknown-set-items.sql and 2026-12-29-sell-worn-shop-goods.sql. That is the values of the additional
 # option up to level 7 (+28), the texts of the Jewel of Soul and the Jewel of Life, the two jewels for excellent options,
 # the new jewel for the ancient sets, the prices of the jewels, and what Moss and the merchant of the ancient sets sell:
 # the unknown weapons, and 66 new items for the unknown armor.
@@ -112,7 +112,12 @@ ITEM
     change_price(22, 5_000_000);
     change_price(31, 10_000_000);
 });
-change('Group12_Wing.json', sub { change_price(15, 500_000) });
+# Lets the merchants take the item back.
+sub allow_selling {
+    for my $number (@_) { change_item($number, sub { s{\n      "sellable": false,}{} }) }
+}
+change('Group12_Wing.json', sub { change_price(15, 500_000); allow_selling(130 .. 135) });
+change('Group13_Helper.json', sub { allow_selling(20, 64, 65, 76, 80, 106, 107, 109 .. 115, 122, 123) });
 # It looks like the Jewel of Creation, in another color.
 change('Models/Group14_Potion.json', sub { write_item(200, <<'MODEL') });
       "model": "jewelOfCreation",
