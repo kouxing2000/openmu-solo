@@ -92,6 +92,7 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
   不要改经验公式：客户端按原版公式自己算经验条，改了会显示错，现有角色的等级也对不上。
 - **掉落：** 只掉卓越装备、宝石、药水和金币，其余都在商店卖。要停掉一样掉落，先确认商店有卖。
 - **阵营：** 正义联盟是玩家这边，邪恶联盟是对手。同队、同战盟、同联盟互相打不到。
+- **活动时间：** 血色城堡和恶魔广场的定时开放默认关掉（`2026-12-28-no-timed-blood-castle-devil-square.sql`），随时能进。关掉时 `/startbc` 和 `/startds` 用不了。
 - **人数：** 野外打架和守城时，两边人数相等。
 - **谁在线：** 电脑玩家只在玩家所在的地图出现（`BotPopulation.cs`，设置里的 `PopulationOnDemand`），平时只有 8 位盟主在线：
   盟主全下线的话战盟会被卸载，编号就变了。新功能要用电脑玩家时，先从 `BotPopulation` 叫人，不要只在在线的人里找。
