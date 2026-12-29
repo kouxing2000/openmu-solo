@@ -3,11 +3,14 @@
 # sorted by level. Each class has up to 3 merchants; what several classes can wear is sold by the general merchants, so
 # that nothing is sold twice. Everything has luck and the additional option of level 3 (+12), if the item can have it.
 # 6 more merchants sell all skill books and stones, jewels, socket stones, potions, tickets and quest items, jewelry and pets.
+# The jewelry is also sold excellent. Its options are decided when it's bought (UnknownExcellentOptionsPlugIn), the client
+# shows question marks until then.
 #
 #   perl make-shops.pl items.txt shops.sql [Monsters.json]
 #
 # items.txt comes from items.sql. The SQL file replaces the merchants of an earlier run, so both can be repeated.
-# With the third argument, the merchants get their name and figure in the client, too.
+# With the third argument, the merchants get their name and figure in the client, too, and the client knows Moss in Lorencia
+# (server/settings/2026-12-28-unknown-excellent-items.sql).
 use strict; use warnings; use utf8;
 binmode STDOUT, ':utf8';
 
@@ -37,7 +40,8 @@ my %shops = (
     TIC => { name => '活动门票·任务物品', en => 'Tickets and quest items', shops => 1, figure => 'MODEL_KALIMA_SHOP' },
     ACC => { name => '首饰·宠物·坐骑', en => 'Jewelry and pets',       shops => 1, figure => 'MODEL_NPC_SERBIS' },
 );
-# What the merchants of goods sell, in this order: group:number, several numbers as a range, and the levels after the +.
+# What the merchants of goods sell, in this order: group:number, several numbers as a range, the levels after the +, and a !
+# for an excellent item.
 # Only things which do something on this server: consumables without a handler or an effect are left out.
 my %goods = (
     SKL => '15:0-36 12:21-24 12:35 12:48 12:7-10 12:11+0-6 12:12-14 12:16-19 12:44-47',
@@ -45,17 +49,19 @@ my %goods = (
     SOC => '12:60-65+0-5 12:70-74 12:112-129+0-5',
     POT => '14:0-3+0-1 14:4-6 14:35-40 14:8 14:70-71 14:94 14:133 14:7+0-1 4:15+0-3 4:7+0-3 14:46-50 14:85-87 13:43-45 13:62-63 13:81-82 13:93-95 13:104-105 13:69-70 13:54-58 13:15+0-4 14:9-10 14:78-82 14:72-77 14:97-98 14:140',
     TIC => '14:19+1-7 13:46-48 13:61 13:66 13:121 13:125 13:18+1-8 13:51+1-6 13:29 14:28-29+1-7 14:101-109 14:23-24+0-1 14:25-26 14:65-68',
-    ACC => '13:0-3 13:64-65 13:67 13:80 13:106 13:123 13:4-5+1 13:37 13:8-9 13:21-24 13:20 13:107 13:109-112 13:12-13 13:25-28 13:113-115 13:10+0-5 13:38-41 13:68 13:76 13:122',
+    ACC => '13:0-3 13:64-65 13:67 13:80 13:106 13:123 13:4-5+1 13:37 13:8-9 13:21-24 13:20 13:107 13:109-112 13:12-13 13:25-28 13:8-9! 13:21-24! 13:12-13! 13:25-28! 13:113-115 13:10+0-5 13:38-41 13:68 13:76 13:122',
 );
 # The Horn of Fenrir is also sold in its colors, by the number of the option: black (damage), blue (protection) and gold (illusion).
 my ($FenrirNumber, @FenrirColors) = ('13 37', 1, 2, 4);
+# The excellent items of the shops have the first excellent option, for the price.
+my ($ExcellentType, $ExcellentNumber) = ('6487c498-58e0-48e5-b409-35d7598313fc', 1);
 my %good;
 for my $shop (keys %goods) {
     my $order = 0;
     for my $entry (split ' ', $goods{$shop}) {
-        my ($group, $from, $to, $low, $high) = $entry =~ /^(\d+):(\d+)(?:-(\d+))?(?:\+(\d+)(?:-(\d+))?)?$/ or die "$shop: $entry";
-        $low //= 0;
-        $good{"$group $_"} = { shop => $shop, order => $order++, low => $low, high => $high // $low } for $from .. $to // $from;
+        my ($group, $from, $to, $low, $high) = $entry =~ /^(\d+):(\d+)(?:-(\d+))?(?:\+(\d+)(?:-(\d+))?)?(!?)$/ or die "$shop: $entry";
+        my $excellent = $6 ? 1 : 0; $low //= 0;
+        push @{$good{"$group $_"}}, { shop => $shop, order => $order++, low => $low, high => $high // $low, excellent => $excellent } for $from .. $to // $from;
     }
 }
 # Shop, part, x and y. The merchants of a class stand together, with wide ways between the groups, so that a player can
@@ -82,15 +88,15 @@ open my $f, '<:utf8', $itemsFile or die "$itemsFile: $!";
 while (<$f>) {
     s{\s+\z}{};
     my ($id, $group, $number, $name, $width, $height, $dropLevel, $level, $classes, $ammunition, $sockets, $skill, $durability, $maximumLevel, $luck, $option) = split /\|/;
-    if (my $good = $good{"$group $number"}) {
+    for my $good (@{$good{"$group $number"} || []}) {
         $good->{found} = 1;
         for my $itemLevel ($good->{low} .. ($good->{high} < $maximumLevel ? $good->{high} : $maximumLevel)) {
             for my $color (0, "$group $number" eq $FenrirNumber ? @FenrirColors : ()) {
-                $units{$good->{shop}}{"$group $number+$itemLevel-$color"} = { level => $good->{order} * 100 + $itemLevel + $color, items => [{ id => $id, group => $group, number => $number, name => $name, width => $width, height => $height, sockets => 0, skill => ($group == 13 ? $skill : "f"), durability => $durability, level => $itemLevel, luck => $luck, option => $option, color => $color }] };
+                $units{$good->{shop}}{"$group $number+$itemLevel-$color-$good->{excellent}"} = { level => $good->{order} * 100 + $itemLevel + $color, items => [{ id => $id, group => $group, number => $number, name => $name, width => $width, height => $height, sockets => 0, skill => ($group == 13 ? $skill : "f"), durability => $durability, level => $itemLevel, luck => $luck, option => $option, color => $color, excellent => $good->{excellent} }] };
             }
         }
-        next;
     }
+    next if $good{"$group $number"};
     next if $ammunition eq 't';
     next if $group > 13 || ($group == 13 && $number != 30);                   # nothing to wear
     next if $group == 12 && $number > 6 && $number < 36 || $group == 12 && $number > 50 && $number < 130 || $group == 12 && $number > 135;
@@ -105,7 +111,7 @@ while (<$f>) {
     $unit->{level} = $sortLevel if $sortLevel > $unit->{level};
     push @{$unit->{items}}, { id => $id, group => $group, number => $number, name => $name, width => $width, height => $height, sockets => $sockets, skill => $skill, durability => $durability, level => 0, luck => $luck, option => $option };
 }
-for my $name (sort grep { !$good{$_}{found} } keys %good) { print "unknown item: $name\n" }
+for my $name (sort grep { !$good{$_}[0]{found} } keys %good) { print "unknown item: $name\n" }
 
 sub player_figure {
     my ($class, $set, @weapons) = @_;
@@ -193,6 +199,9 @@ for my $entry (@grid) {
         my $definitions = qq{select "ItemOptionDefinitionId" from config."ItemDefinitionItemOptionDefinition" where "ItemDefinitionId"='$place->{item}{id}'};
         print $sql qq{insert into data."ItemOptionLink" ("Id","ItemId","ItemOptionId","Level","Index") select gen_random_uuid(),'} . $item_id->($place) . qq{',"Id",0,0 from config."IncreasableItemOption" where "Number"=$place->{item}{color} and "ItemOptionDefinitionId" in ($definitions);\n};
     }
+    if (my @excellent = map { "'" . $item_id->($_) . "'" } grep { $_->{item}{excellent} } @placed) {
+        print $sql qq{insert into data."ItemOptionLink" ("Id","ItemId","ItemOptionId","Level","Index") select gen_random_uuid(),i."Id",o."Id",0,0 from data."Item" i join config."ItemDefinitionItemOptionDefinition" d on d."ItemDefinitionId"=i."DefinitionId" join config."IncreasableItemOption" o on o."ItemOptionDefinitionId"=d."ItemOptionDefinitionId" where o."OptionTypeId"='$ExcellentType' and o."Number"=$ExcellentNumber and i."Id" in (} . join(',', @excellent) . qq{);\n};
+    }
     my $figure = ref $shop->{figure} ? player_figure(@{$shop->{figure}[$part]}) : qq{      "model": "$shop->{figure}",\n};
     push @client, <<"JSON";
     {
@@ -227,6 +236,8 @@ if ($clientFile) {
     my $end = index $text, "\n  ]", $monsters; die 'no end of the list' if $end < 0;
     my $list = join ",\n", map { s/\n\z//r } @client;
     substr($text, $end, 0) = ",\n$list";
+    # Moss is only in Elbeland in the original game.
+    $text =~ s/("number": 492,\s*"maps": \[\s*)(?=51\b)/${1}0,\n            /;
     $text =~ s/\n/$newLine/g;
     open my $out, '>:raw:utf8', $clientFile or die "$clientFile: $!"; print $out $text; close $out;
 }

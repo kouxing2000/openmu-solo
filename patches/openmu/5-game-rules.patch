@@ -1222,10 +1222,10 @@ index 38c48e0784dd92951472d1e107f5acc7e6a67650..18bdfd965eb50bab1eda8c4e3cf7a56a
                  SelectMany(o => o.PossibleOptions).
 diff --git a/src/GameLogic/PlayerActions/ItemConsumeActions/RandomExcellentOptions.cs b/src/GameLogic/PlayerActions/ItemConsumeActions/RandomExcellentOptions.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..4ad99ff38ceb223cfa45d3b59e0ef39f28f38a7c
+index 0000000000000000000000000000000000000000..ca302272be74a68f76e39a7182c5d48f34ee4a79
 --- /dev/null
 +++ b/src/GameLogic/PlayerActions/ItemConsumeActions/RandomExcellentOptions.cs
-@@ -0,0 +1,54 @@
+@@ -0,0 +1,67 @@
 +// -----------------------------------------------------------------------
 +// <copyright file="RandomExcellentOptions.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
@@ -1237,14 +1237,14 @@ index 0000000000000000000000000000000000000000..4ad99ff38ceb223cfa45d3b59e0ef39f
 +using MUnique.OpenMU.DataModel.Configuration.Items;
 +
 +/// <summary>
-+/// Selects the excellent options which an item gets from a jewel.
++/// Selects the excellent options which an item gets from a jewel, or from a merchant who doesn't tell them before.
 +/// </summary>
 +internal static class RandomExcellentOptions
 +{
-+    private static readonly int[] OptionCounts = [1, 2, 3];
++    private const int MaximumOptionCount = 3;
 +
 +    /// <summary>
-+    /// The chances of the <see cref="OptionCounts"/>, in percent.
++    /// The chances of one, two and three options, in percent.
 +    /// </summary>
 +    private static readonly int[] OptionCountChances = [50, 35, 15];
 +
@@ -1269,7 +1269,7 @@ index 0000000000000000000000000000000000000000..4ad99ff38ceb223cfa45d3b59e0ef39f
 +    public static IList<IncreasableItemOption> Select(IEnumerable<IncreasableItemOption> possibleOptions)
 +    {
 +        var remainingOptions = possibleOptions.ToList();
-+        var count = OptionCounts.SelectWeightedRandom(OptionCountChances);
++        var count = SelectCount(1, MaximumOptionCount, Rand.GetRandomizer());
 +        var result = new List<IncreasableItemOption>(count);
 +        while (result.Count < count && remainingOptions.SelectRandom() is { } option)
 +        {
@@ -1278,6 +1278,19 @@ index 0000000000000000000000000000000000000000..4ad99ff38ceb223cfa45d3b59e0ef39f
 +        }
 +
 +        return result;
++    }
++
++    /// <summary>
++    /// Selects the number of options. A higher number is less probable, but not above three options.
++    /// </summary>
++    /// <param name="minimum">The minimum number.</param>
++    /// <param name="maximum">The maximum number.</param>
++    /// <param name="randomizer">The randomizer.</param>
++    /// <returns>The number of options.</returns>
++    public static int SelectCount(int minimum, int maximum, IRandomizer randomizer)
++    {
++        var counts = Enumerable.Range(minimum, Math.Max(0, maximum - minimum) + 1).ToList();
++        return counts.SelectWeightedRandom(counts.Select(count => OptionCountChances[Math.Clamp(count, 1, OptionCountChances.Length) - 1]), randomizer);
 +    }
 +}
 diff --git a/src/GameLogic/PlayerActions/ItemConsumeActions/RefineStoneUpgradeConsumeHandlerPlugIn.cs b/src/GameLogic/PlayerActions/ItemConsumeActions/RefineStoneUpgradeConsumeHandlerPlugIn.cs
@@ -2069,6 +2082,58 @@ index cd0d86ed572d085823d7ed6378361046035f8ca6..66daeea4e9ccd5c53059e44fe343eb8a
          using var logScope = logger.BeginScope(this.GetType());
  
          // The items with a slot come first, so that the others don't take their place.
+diff --git a/src/GameLogic/PlugIns/MossMerchant/MossMerchantPlugIn.cs b/src/GameLogic/PlugIns/MossMerchant/MossMerchantPlugIn.cs
+index 1115776670bdc4acae10f4e03acc18a33830b3e1..c5a5dfebe6c4b60b9148f137d3b1d7d11be9d985 100644
+--- a/src/GameLogic/PlugIns/MossMerchant/MossMerchantPlugIn.cs
++++ b/src/GameLogic/PlugIns/MossMerchant/MossMerchantPlugIn.cs
+@@ -90,7 +90,7 @@ public class MossMerchantPlugIn : PeriodicTaskBasePlugIn<MossMerchantConfigurati
+         }
+ 
+         eventArgs.ReplacementItem = generated.Item;
+-        eventArgs.Price = configuration.Price;
++        eventArgs.Price = rewardGroup.Price ?? configuration.Price;
+         if (generated.SelectedReward.Announce)
+         {
+             this._rewardsToAnnounce.Add(eventArgs, generated.SelectedReward);
+diff --git a/src/GameLogic/PlugIns/MossMerchant/MossRewardEnhancer.cs b/src/GameLogic/PlugIns/MossMerchant/MossRewardEnhancer.cs
+index 58f1222891e676dee1784aed7506ea3cba3289c5..e76d3f36de3c53c7b5350a04c62a148e8a284bee 100644
+--- a/src/GameLogic/PlugIns/MossMerchant/MossRewardEnhancer.cs
++++ b/src/GameLogic/PlugIns/MossMerchant/MossRewardEnhancer.cs
+@@ -5,6 +5,7 @@
+ namespace MUnique.OpenMU.GameLogic.PlugIns.MossMerchant;
+ 
+ using MUnique.OpenMU.DataModel.Configuration.Items;
++using MUnique.OpenMU.GameLogic.PlayerActions.ItemConsumeActions;
+ 
+ /// <summary>
+ /// Rolls the properties of a reward: level, skill, luck, additional and excellent options, as far as the profile and
+@@ -66,7 +67,7 @@ internal sealed class MossRewardEnhancer(IRandomizer randomizer)
+             return false;
+         }
+ 
+-        var count = this.NextInRange(profile.MinimumExcellentOptions, profile.MaximumExcellentOptions);
++        var count = RandomExcellentOptions.SelectCount(profile.MinimumExcellentOptions, profile.MaximumExcellentOptions, randomizer);
+         count = Math.Min(count, Math.Min(optionDefinition.MaximumOptionsPerItem, possibleOptions.Count));
+         for (var i = 0; i < count; i++)
+         {
+diff --git a/src/GameLogic/PlugIns/MossMerchant/MossRewardGroup.cs b/src/GameLogic/PlugIns/MossMerchant/MossRewardGroup.cs
+index 0e1f16cb9e0bf36c09f305d7ee6871f1c30a2c9a..e3cfbb74ebfbe036ae90715333e9f1835c6051e6 100644
+--- a/src/GameLogic/PlugIns/MossMerchant/MossRewardGroup.cs
++++ b/src/GameLogic/PlugIns/MossMerchant/MossRewardGroup.cs
+@@ -23,6 +23,13 @@ public sealed class MossRewardGroup
+     [System.ComponentModel.DataAnnotations.Display(Name = nameof(PlugInResources.MossRewardGroup_MossItemNumber_Caption), Description = nameof(PlugInResources.MossRewardGroup_MossItemNumber_Description), ResourceType = typeof(PlugInResources))]
+     public short MossItemNumber { get; set; }
+ 
++    /// <summary>
++    /// Gets or sets the price of the shop item. If it's <c>null</c>, it costs as much as the configuration says for all.
++    /// </summary>
++    [Range(0, int.MaxValue)]
++    [System.ComponentModel.DataAnnotations.Display(Name = nameof(PlugInResources.MossRewardGroup_Price_Caption), Description = nameof(PlugInResources.MossRewardGroup_Price_Description), ResourceType = typeof(PlugInResources))]
++    public long? Price { get; set; }
++
+     /// <summary>
+     /// Gets or sets the rewards which can be won.
+     /// </summary>
 diff --git a/src/GameLogic/PlugIns/PlugInConfigurationPersistence.cs b/src/GameLogic/PlugIns/PlugInConfigurationPersistence.cs
 new file mode 100644
 index 0000000000000000000000000000000000000000..ccffc407c9b976a7b57a5247a5597e041b146813
@@ -2404,6 +2469,64 @@ index 0158990758da2129237c7557f7056b9f98e7d6ab..3e50a82b0f625c919a2b6ac3429777cf
      }
  }
 \ No newline at end of file
+diff --git a/src/GameLogic/PlugIns/UnknownExcellentOptionsPlugIn.cs b/src/GameLogic/PlugIns/UnknownExcellentOptionsPlugIn.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..b401bcb4828fe1fef26cd8852fdf6b07cb9499eb
+--- /dev/null
++++ b/src/GameLogic/PlugIns/UnknownExcellentOptionsPlugIn.cs
+@@ -0,0 +1,52 @@
++// <copyright file="UnknownExcellentOptionsPlugIn.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.PlugIns;
++
++using System.Runtime.InteropServices;
++using MUnique.OpenMU.DataModel.Configuration.Items;
++using MUnique.OpenMU.GameLogic.NPC;
++using MUnique.OpenMU.GameLogic.PlayerActions.ItemConsumeActions;
++using MUnique.OpenMU.PlugIns;
++
++/// <summary>
++/// Merchants don't tell which excellent options their excellent items have. The player gets random ones when it buys
++/// the item, with the same chances as with a jewel. The options of the offered item only determine its price.
++/// </summary>
++[PlugIn]
++[Display(Name = nameof(PlugInResources.UnknownExcellentOptionsPlugIn_Name), Description = nameof(PlugInResources.UnknownExcellentOptionsPlugIn_Description), ResourceType = typeof(PlugInResources))]
++[Guid("B0A5C1F3-52D9-4C86-9A3E-6F1B7D2E8C40")]
++public class UnknownExcellentOptionsPlugIn : INpcItemPurchasePlugIn
++{
++    /// <inheritdoc />
++    public ValueTask BeforePurchaseAsync(Player player, NonPlayerCharacter merchant, NpcItemPurchaseArgs eventArgs)
++    {
++        if (eventArgs is { Cancel: false, ReplacementItem: null } && eventArgs.StoreItem.IsExcellent())
++        {
++            eventArgs.ReplacementItem = CreateItemWithRandomOptions(eventArgs.StoreItem);
++        }
++
++        return ValueTask.CompletedTask;
++    }
++
++    /// <inheritdoc />
++    public ValueTask AfterPurchaseAsync(Player player, NonPlayerCharacter merchant, NpcItemPurchaseArgs eventArgs, Item boughtItem) => ValueTask.CompletedTask;
++
++    private static Item CreateItemWithRandomOptions(Item storeItem)
++    {
++        var item = new TemporaryItem();
++        item.AssignValues(storeItem);
++        foreach (var link in item.ItemOptions.Where(link => link.ItemOption?.OptionType == ItemOptionTypes.Excellent).ToList())
++        {
++            item.ItemOptions.Remove(link);
++        }
++
++        foreach (var option in RandomExcellentOptions.Select(RandomExcellentOptions.GetPossibleOptions(item)))
++        {
++            item.ItemOptions.Add(new ItemOptionLink { ItemOption = option });
++        }
++
++        return item;
++    }
++}
 diff --git a/src/GameLogic/SoccerGameMap.cs b/src/GameLogic/SoccerGameMap.cs
 index 3becd3fea193f9a4208a1ed26aa65c8e84496cac..7997e68014a8b1a984a241a415b1d919e9909ebb 100644
 --- a/src/GameLogic/SoccerGameMap.cs
@@ -2679,6 +2802,21 @@ index b19bbf7470d5b69caa5825b326953b74c226e150..a13dfc479072295620f4cb75ab37a5ad
 +    internal const string Teammate = "teammate";
  }
 \ No newline at end of file
+diff --git a/src/Persistence/Initialization/Properties/PlugInResources.zh-CN.resx b/src/Persistence/Initialization/Properties/PlugInResources.zh-CN.resx
+index bd9d6ef134a6454e422414002e8a4ece31ecdda6..4598198a9083558d0e493e7c38061cc604406207 100644
+--- a/src/Persistence/Initialization/Properties/PlugInResources.zh-CN.resx
++++ b/src/Persistence/Initialization/Properties/PlugInResources.zh-CN.resx
+@@ -523,8 +523,8 @@
+   <data name="DevilSquareRewardTiersUpdatePlugIn_Description" xml:space="preserve">
+     <value>按档次配置恶魔广场的奖励，使每位排名玩家都能获得奖励，而不仅是第 1 到 4 名：六名及以下玩家按名次，更多玩家按名次百分比。第 1 到 4 名的奖励数量保留为第 1 到 4 档的数量。</value>
+   </data>
+-  <data name="AddMossMerchantUpdatePlugIn_Name" xml:space="preserve"><value>添加赌徒苔藓</value></data>
+-  <data name="AddMossMerchantUpdatePlugIn_Description" xml:space="preserve"><value>添加赌徒苔藓（492）的商店物品、商店和苔藓窗口，让苔藓商人插件负责其刷新，并修正稀有奖励物品的过时名称。已自定义的商店、窗口、刷新触发方式和名称将被保留。</value></data>
++  <data name="AddMossMerchantUpdatePlugIn_Name" xml:space="preserve"><value>添加赌徒摩斯</value></data>
++  <data name="AddMossMerchantUpdatePlugIn_Description" xml:space="preserve"><value>添加赌徒摩斯（492）的商店物品、商店和摩斯窗口，让摩斯插件负责其刷新，并修正稀有奖励物品的过时名称。已自定义的商店、窗口、刷新触发方式和名称将被保留。</value></data>
+   <data name="SkillBehaviourAsDataUpdatePlugIn_Name" xml:space="preserve">
+     <value>技能行为数据化</value>
+   </data>
 diff --git a/src/PlugIns/PlugInContainerBase.cs b/src/PlugIns/PlugInContainerBase.cs
 index 64199995d17bb7df284e24dd6ca1857a186bc836..aea910ae8ccf2852f8ec2cc904c202e1535a33bd 100644
 --- a/src/PlugIns/PlugInContainerBase.cs
@@ -3594,6 +3732,37 @@ index 7165cf0bbe44dfa83b6868e7ca1c4225cecbb52b..4ce8a702482882a11ca36704bf3cd30c
          new("castle-siege", () => Resources.CastleSiege, AdminPolicies.Administrator),
          new("audit", () => Resources.AuditHistory, AdminPolicies.Administrator),
          new("game-rules", () => Resources.GameRules, AdminPolicies.Administrator),
+diff --git a/src/Web/Shared/Components/Form/MossRewardGroupTable.razor b/src/Web/Shared/Components/Form/MossRewardGroupTable.razor
+index f5bd155a82051f7d4db876b855cdda171ac061fa..92d9837b34fb17eee47f088e40ef39e5aa79f14a 100644
+--- a/src/Web/Shared/Components/Form/MossRewardGroupTable.razor
++++ b/src/Web/Shared/Components/Form/MossRewardGroupTable.razor
+@@ -16,6 +16,10 @@
+                 <div class="card-header">
+                     <LookupField TObject="ItemDefinition" Label="@PlugInResources.MossRewardGroup_MossItemNumber_Caption"
+                                  @bind-Value="shopGroup.ShopItem" />
++                    <label class="form-label" for="@($"moss-group-price-{shopGroup.Model.GetHashCode()}")" title="@PlugInResources.MossRewardGroup_Price_Description">@PlugInResources.MossRewardGroup_Price_Caption</label>
++                    <InputNumber id="@($"moss-group-price-{shopGroup.Model.GetHashCode()}")" class="form-control" style="max-width: 240px;"
++                                 @bind-Value="shopGroup.Model.Price" min="0" max="@int.MaxValue"
++                                 placeholder="@this.DefaultPrice.ToString()" />
+                 </div>
+                 <div class="card-body p-2">
+                     <table class="table table-sm align-middle mb-2">
+diff --git a/src/Web/Shared/Components/Form/MossRewardGroupTable.razor.cs b/src/Web/Shared/Components/Form/MossRewardGroupTable.razor.cs
+index 76ff9a88e7cb2638a670377fa53adc44d88c601d..2482977ddc321335bb342129a2ea7554cb0ebfa0 100644
+--- a/src/Web/Shared/Components/Form/MossRewardGroupTable.razor.cs
++++ b/src/Web/Shared/Components/Form/MossRewardGroupTable.razor.cs
+@@ -38,6 +38,11 @@ public partial class MossRewardGroupTable : InputBase<IList<MossRewardGroup>>
+     [Inject]
+     private IDataSource<GameConfiguration> GameConfigurationSource { get; set; } = null!;
+ 
++    /// <summary>
++    /// Gets the price for all items, shown as placeholder of the overridden ones.
++    /// </summary>
++    private long DefaultPrice => (this.EditContext?.Model as MossMerchantConfiguration)?.Price ?? MossMerchantConfiguration.DefaultPrice;
++
+     /// <summary>
+     /// Gets the default values, shown as placeholders of the overridden ones.
+     /// </summary>
 diff --git a/src/Web/Shared/Services/AccountService.cs b/src/Web/Shared/Services/AccountService.cs
 index c7f78ad4482348f1b92294c6162c50d7a31a3e35..342d18532b6cb9587c3b40552ace1ea9688bbe1f 100644
 --- a/src/Web/Shared/Services/AccountService.cs

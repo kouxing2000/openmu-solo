@@ -1,8 +1,9 @@
 #!/usr/bin/perl
 # Changes the item data of the client, so that it shows what these files in server/settings have set:
-# 2026-12-27-upgrades.sql, 2026-12-27-jewel-prices.sql and 2026-12-28-cheaper-jewels.sql. That is the values of
-# the additional option up to level 7 (+28), the texts of the Jewel of Soul and the Jewel of Life, the two jewels
-# for excellent options, and the prices of the jewels.
+# 2026-12-27-upgrades.sql, 2026-12-27-jewel-prices.sql, 2026-12-28-cheaper-jewels.sql and
+# 2026-12-28-unknown-excellent-items.sql. That is the values of the additional option up to level 7 (+28), the texts of
+# the Jewel of Soul and the Jewel of Life, the two jewels for excellent options, the prices of the jewels, and what Moss
+# sells: the unknown weapons, and 33 new items for the unknown armor.
 #
 #   perl client-items.pl <client>/Data/Items
 #
@@ -108,3 +109,105 @@ ITEM
     change_price(31, 10_000_000);
 });
 change('Group12_Wing.json', sub { change_price(15, 500_000) });
+
+# Writes an entry with a number which the original data don't have. They come after the others.
+sub write_item {
+    my ($number, $body) = @_;
+    $body =~ s/\n\z//;
+    return if s/(\n    \{\n      "number": $number,\n).*?(\n    \})/$1$body$2/s;
+    s/\n    \}\n  \]\n\}\s*\z/\n    \},\n    {\n      "number": $number,\n$body\n    }\n  ]\n}\n/ or die "no place for item $number";
+}
+
+# What Moss sells. The prices are the ones of the settings file.
+my @luck = ('Always excellent, with 1 to 3 random options. Good or poor item: that is luck',
+    'Immer exzellent, mit 1 bis 3 zufälligen Optionen. Guter oder schlechter Gegenstand: das ist Glück', '必出卓越，随机 1 到 3 条属性；装备等级高低看运气');
+sub description {
+    my @lines = map { sprintf qq~        {\n          "text": {\n            "en": "%s",\n            "de": "%s",\n            "zh-CN": "%s"\n          }\n        }~, @$_ } @_, \@luck;
+    return qq{      "description": [\n} . join(",\n", @lines) . "\n      ],\n";
+}
+change('Group13_Helper.json', sub {
+    for my $weapon (
+        [71, 1_000_000, 'A random sword, axe, mace, spear or fighter glove', 'Ein zufälliges Schwert, eine Axt, ein Streitkolben, ein Speer oder ein Kampfhandschuh', '随机一把剑、斧、锤、枪，或者格斗家的拳套'],
+        [72, 1_000_000, 'A random staff of the wizards', 'Ein zufälliger Stab der Zauberer', '随机一把法师的法杖'],
+        [73, 1_000_000, 'A random bow or crossbow', 'Ein zufälliger Bogen oder eine Armbrust', '随机一把弓或弩'],
+        [74, 2_000_000, 'A random scepter of the lords', 'Ein zufälliges Zepter der Fürsten', '随机一把圣导师的权杖'],
+        [75, 1_000_000, 'A random stick or book of the summoners', 'Ein zufälliger Stab oder ein Buch der Beschwörer', '随机一把召唤术士的短杖或魔书'],
+    ) {
+        my ($number, $price, @text) = @$weapon;
+        my $description = description(\@text);
+        change_item($number, sub { s/      "description": \[\n.*?\n      \],\n/$description/s or die "item $number has no description" });
+        change_price($number, $price);
+    }
+});
+
+# The unknown armor: one for each part and class, as number 200 + 5 * class + part. The player knows for whom and for
+# which part of the body it is, but not from which set. In the shop they stand in a row for each class.
+my @parts = (
+    # model, position in its cells, scale and height of the body
+    ['Helm', 0.65, 0.002, -160, 'helm', 'r Helm', '头盔'],
+    ['Armor', 0.85, 0.002, -100, 'armor', ' Rüstung', '铠甲'],
+    ['Pant', 0.7, 0.0017, -50, 'pants', ' Hose', '护腿'],
+    ['Glove', 0.7, 0.0019, -70, 'gloves', ' Handschuhe', '护手'],
+    ['Boot', 0.7, 0.0017, -1, 'boots', ' Stiefel', '靴子'],
+);
+my @classes = (
+    ['Male04', 'Wizard', 'Zauberer', '法师', 'darkWizard'],
+    ['Male02', 'Knight', 'Ritter', '战士', 'darkKnight'],
+    ['Elf05', 'Elf', 'Elfen', '弓箭手', 'fairyElf'],
+    ['Male16', 'Gladiator', 'Gladiatoren', '魔剑士', 'magicGladiator'],
+    ['Male27', 'Lord', 'Fürsten', '圣导师', 'darkLord'],
+    ['Male41', 'Summoner', 'Beschwörer', '召唤术士', 'summoner'],
+    ['Male61', 'Fighter', 'Kämpfer', '格斗家', 'rageFighter'],
+);
+my (@items, @models);
+for my $c (0 .. $#classes) {
+    for my $p (0 .. $#parts) {
+        my ($look, $en, $de, $zh, $class) = @{$classes[$c]};
+        my ($model, $anchor, $scale, $height, $partEn, $partDe, $partZh) = @{$parts[$p]};
+        next if $class eq 'magicGladiator' && $model eq 'Helm' || $class eq 'rageFighter' && $model eq 'Glove'; # the game has none
+        my $number = 200 + 5 * $c + $p;
+        push @items, [$number, sprintf(<<'ITEM', "Unknown $en \u$partEn", "Unbekannte$partDe ($de)", "${zh}问号$partZh") . description(["Random $partEn of this class", "Für die Klasse, zufällig ausgewählt", "随机一件${zh}能穿的$partZh"]) . sprintf(<<'ITEM', $class)];
+      "name": {
+        "en": "%s",
+        "de": "%s",
+        "zh-CN": "%s"
+      },
+      "tags": [
+        "gambleItem"
+      ],
+ITEM
+      "tooltipLayout": "noClassOrDurabilityLines",
+      "width": 1,
+      "height": 2,
+      "slot": "pet",
+      "durability": 255,
+      "buyPrice": 1000000,
+      "repairable": false,
+      "classRequirements": {
+        "%s": 1
+      }
+ITEM
+        my ($file, $offset, $rotation) = ("$model$look", 0, 270);
+        # The armor of a fighter has another model for the bag, which is turned.
+        ($file, $anchor, $offset, $rotation, $scale) = ('Armor_inventory60', 0.72, 0.03, 0, 0.0015) if $class eq 'rageFighter' && $model eq 'Armor';
+        push @models, [$number, sprintf <<'MODEL', $file, $anchor, $offset, $rotation, $scale, $height, $height];
+      "file": "Data/Player/%s.bmd",
+      "textureFolders": ["Player"],
+      "inventory": {
+        "anchor": [0.5, %s],
+        "offset": [0, %s],
+        "rotation": [%d, 0, 0],
+        "scale": %s,
+        "bodyHeight": %d
+      },
+      "ground": {
+        "rotation": [270, 0, -45],
+        "bodyHeight": %d
+      },
+      "renderStyle": "goldenChrome"
+MODEL
+    }
+}
+change('Group13_Helper.json', sub { for my $entry (@items) { write_item(@$entry) } });
+# The body height tells the client that a model is an armor. The changed client is needed to draw it at the right place.
+change('Models/Group13_Helper.json', sub { for my $entry (@models) { write_item(@$entry) } });

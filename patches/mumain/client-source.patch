@@ -1,11 +1,27 @@
+diff --git a/docs/item-data.md b/docs/item-data.md
+index a21390059a44bb76b20e0fcdbe576e706ac01ab1..1dba11a836543112a777fb5c71087098c795ee91 100644
+--- a/docs/item-data.md
++++ b/docs/item-data.md
+@@ -1536,7 +1536,7 @@ default, which is the look of items without values of their own:
+ | `inventory.offset` | Moves the model from there: `[x, y]`, or `[x, y, z]` to also move it in depth. | `[0, 0]` |
+ | `inventory.rotation` | Degrees around x, y and z. | `[270, -10, 0]` |
+ | `inventory.scale` | Size of the model. | `0.0025` |
+-| `inventory.bodyHeight`, `ground.bodyHeight` | For armor, which is drawn on the character skeleton: how far down it sits (e.g. `-160` for helms). | `0` |
++| `inventory.bodyHeight`, `ground.bodyHeight` | For armor, which is drawn on the character skeleton: how far down it sits (e.g. `-160` for helms). An item of another group with an `inventory.bodyHeight` is drawn on the skeleton, too, so it can use the model of an armor. | `0` |
+ | `ground.rotation` | Degrees around x, y and z. | `[0, 0, -45]` |
+ | `ground.scale` | Size of the model on the ground. Without it the item keeps the size all dropped items have. | none |
+ 
 diff --git a/src/Localization/Game.de.resx b/src/Localization/Game.de.resx
-index be5c29ba7952135409583c04cd63e80871f92581..7fea4afbec92bad96a77e9c827e0ea0ca61ecd2c 100644
+index be5c29ba7952135409583c04cd63e80871f92581..7ed93ac8f065aa859d68d795af90057caeccb907 100644
 --- a/src/Localization/Game.de.resx
 +++ b/src/Localization/Game.de.resx
-@@ -9263,4 +9263,10 @@ Vollbild stellt den Monitor auf die gewählte Auflösung um.</value>
+@@ -9263,4 +9263,13 @@ Vollbild stellt den Monitor auf die gewählte Auflösung um.</value>
    <data name="Warp resets %d" xml:space="preserve">
      <value>R %d</value>
    </data>
++  <data name="UnknownExcellentOptions" xml:space="preserve">
++    <value>Exzellente Optionen: ??? (1 bis 3 zufällige beim Kauf)</value>
++  </data>
 +  <data name="LookAtEquipment" xml:space="preserve">
 +    <value>Ausrüstung</value>
 +  </data>
@@ -14,13 +30,16 @@ index be5c29ba7952135409583c04cd63e80871f92581..7fea4afbec92bad96a77e9c827e0ea0c
 +  </data>
  </root>
 diff --git a/src/Localization/Game.en.resx b/src/Localization/Game.en.resx
-index 729c6d8662e6280d093407b77d2fcc8df021b2ee..a90450143b89125a4c37ac4767da62b420427354 100644
+index 729c6d8662e6280d093407b77d2fcc8df021b2ee..ed983ce723099dc4ebf9edb85a90d21f610daa77 100644
 --- a/src/Localization/Game.en.resx
 +++ b/src/Localization/Game.en.resx
-@@ -9690,4 +9690,10 @@ Fullscreen changes the monitor to the chosen resolution.</value>
+@@ -9690,4 +9690,13 @@ Fullscreen changes the monitor to the chosen resolution.</value>
    <data name="Warp resets %d" xml:space="preserve">
      <value>R %d</value>
    </data>
++  <data name="UnknownExcellentOptions" xml:space="preserve">
++    <value>Excellent options: ??? (1 to 3 random ones when you buy it)</value>
++  </data>
 +  <data name="LookAtEquipment" xml:space="preserve">
 +    <value>Equipment</value>
 +  </data>
@@ -29,13 +48,16 @@ index 729c6d8662e6280d093407b77d2fcc8df021b2ee..a90450143b89125a4c37ac4767da62b4
 +  </data>
  </root>
 diff --git a/src/Localization/Game.pl.resx b/src/Localization/Game.pl.resx
-index 66307087257f213b5642450173c91a728629a8b3..60612b3e6482b51fb56c20725f7f3ca12b7ab088 100644
+index 66307087257f213b5642450173c91a728629a8b3..a0e8d376419f9b12f468ecaee75bcb2a8a86b4ad 100644
 --- a/src/Localization/Game.pl.resx
 +++ b/src/Localization/Game.pl.resx
-@@ -9572,4 +9572,10 @@ Pełny ekran przełącza monitor na wybraną rozdzielczość.</value>
+@@ -9572,4 +9572,13 @@ Pełny ekran przełącza monitor na wybraną rozdzielczość.</value>
    <data name="Warp resets %d" xml:space="preserve">
      <value>R %d</value>
    </data>
++  <data name="UnknownExcellentOptions" xml:space="preserve">
++    <value>Opcje doskonałe: ??? (od 1 do 3 losowych przy zakupie)</value>
++  </data>
 +  <data name="LookAtEquipment" xml:space="preserve">
 +    <value>Ekwipunek</value>
 +  </data>
@@ -732,6 +754,48 @@ index 6ff08f3ecadc755e19b40ec47b378081dd25a74e..bd63cba1183463ecc6134ebdb1e1e8f9
          break;
      }
  
+diff --git a/src/source/Engine/Object/ZzzInventory.cpp b/src/source/Engine/Object/ZzzInventory.cpp
+index 5fd84c07f3a396e39f2448e7a4393c1e5670fdde..4bcae4651f51011a508addec9bd1dea44d5c9f0b 100644
+--- a/src/source/Engine/Object/ZzzInventory.cpp
++++ b/src/source/Engine/Object/ZzzInventory.cpp
+@@ -1092,6 +1092,12 @@ WORD CalcMaxDurability(const ITEM* ip, ITEM_ATTRIBUTE* p, int Level)
+     return  maxDurability;
+ }
+ 
++static bool IsExcellentOptionSlot(const ITEM& item, int slot)
++{
++    const std::optional<GameLogic::Items::SlotOption> slotOption = GameLogic::Items::FindSlotOption(item, slot);
++    return slotOption && slotOption->definition->type == Data::Items::ItemOptionType::Excellent;
++}
++
+ std::optional<int> WriteDefinitionOptionLines(const ITEM& item, int slot, int textNum, int rowLimit)
+ {
+     const std::optional<GameLogic::Items::SlotOption> slotOption = GameLogic::Items::FindSlotOption(item, slot);
+@@ -2204,8 +2210,24 @@ static ItemTooltipBuild BuildItemTooltipText(const ITEM* ip, bool Sell, int Inve
+     TextNum = g_csItemOption.RenderDefaultOptionText(ip, TextNum);
+ 
+     int iMana;
++    bool unknownOptionsWritten = false;
+     for (int i = 0; i < ip->SpecialNum; i++)
+     {
++        // The server decides about the excellent options when the item is bought, the ones of the shop's item are only
++        // for its price.
++        if (Sell && IsExcellentOptionSlot(*ip, i))
++        {
++            if (!unknownOptionsWritten)
++            {
++                mu_swprintf(TextList[TextNum], L"%ls", I18N::Game::UnknownExcellentOptions);
++                TextListColor[TextNum] = TEXT_COLOR_BLUE;
++                TextBold[TextNum] = false;
++                TextNum++;
++                unknownOptionsWritten = true;
++            }
++            continue;
++        }
++
+         if (const std::optional<int> rows = WriteDefinitionOptionLines(*ip, i, TextNum, MaxTextListRows))
+         {
+             TextNum += *rows;
 diff --git a/src/source/GameLogic/Events/w_CursedTemple.cpp b/src/source/GameLogic/Events/w_CursedTemple.cpp
 index 5d8801d8b5fbe589d2d99ca2c90247939ca9fbd1..e4e5bf3c31d1be1a5d39dab7c67edcc77002c444 100644
 --- a/src/source/GameLogic/Events/w_CursedTemple.cpp
@@ -1170,6 +1234,41 @@ index 9c7618e1dd36d1697e982d699151ef21f02f154e..91b6cd3cf8dbb263d12e3912030b1def
          case 0x05: // receive level up
              ReceiveLevelUp(ReceiveBuffer, Size);
              break;
+diff --git a/src/source/Render/Items/ItemDisplay.cpp b/src/source/Render/Items/ItemDisplay.cpp
+index bd58b1bfa2bccab182566a02ae732d9f9c726d59..3d7d735ab29b94525a1d5b48a0985a735a849ef3 100644
+--- a/src/source/Render/Items/ItemDisplay.cpp
++++ b/src/source/Render/Items/ItemDisplay.cpp
+@@ -314,8 +314,15 @@ bool IsLiftedOnGround(int modelType)
+ 
+ bool IsDrawnOnCharacterSkeleton(int modelType)
+ {
+-    return (modelType >= MODEL_HELM && modelType < MODEL_BOOTS + MAX_ITEM_INDEX) ||
+-           FindArmorInventoryModel(modelType) != nullptr;
++    if ((modelType >= MODEL_HELM && modelType < MODEL_BOOTS + MAX_ITEM_INDEX) ||
++        FindArmorInventoryModel(modelType) != nullptr)
++    {
++        return true;
++    }
++    // Another item which looks like an armor, e.g. the unknown armor of a merchant. Its data say at which height
++    // of the body it is.
++    const ItemModelDefinition* model = FindItemModel(modelType);
++    return model != nullptr && model->inventory.bodyHeight != 0.0;
+ }
+ 
+ InventoryDisplay GetInventoryDisplay(int modelType)
+diff --git a/src/source/Render/Items/ItemDisplay.h b/src/source/Render/Items/ItemDisplay.h
+index 7be8c398020d3897e9949adaaba2ce6ba3055e5e..8c39abfc47729a7f80f66550fabd54c25779b260 100644
+--- a/src/source/Render/Items/ItemDisplay.h
++++ b/src/source/Render/Items/ItemDisplay.h
+@@ -86,7 +86,7 @@ constexpr int GetDrawnModel(int modelType, int level)
+     return modelType;
+ }
+ 
+-// Armor is drawn on the character skeleton, like when it is worn.
++// Armor and items which look like one are drawn on the character skeleton, like when it is worn.
+ bool IsDrawnOnCharacterSkeleton(int modelType);
+ 
+ // How high a dropped item lies above the ground, and how much higher the
 diff --git a/src/source/Render/Text/TextWrap.cpp b/src/source/Render/Text/TextWrap.cpp
 index b3d4a188e0018d8550e1b1efc3fa46bee2fbf043..da17cbb0d774b3362d0e3d74df7b0f5540857d35 100644
 --- a/src/source/Render/Text/TextWrap.cpp

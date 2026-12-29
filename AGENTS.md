@@ -20,7 +20,7 @@
 | `server/settings/*.sql` | 数据库设置：倍率、掉落、电脑玩家数量、台词和名字。每个文件开头写了用途 |
 | `friends.ps1` | 让别的电脑能加入游戏，或者关掉。默认关着，`start-server.cmd` 用 `LISTEN_IP` 只监听本机 |
 | `start-brain.cmd`、`tools/brain` | AI 队友的示例大脑：游戏通过 MCP 找它，它再去问玩家自己的大模型 |
-| `tools/shops` | 生成勇者大陆的 27 个商人和他们的货，改客户端的物品数据 |
+| `tools/shops` | 生成勇者大陆的 27 个商人和他们的货，改客户端的物品数据（第 28 个摩斯是原版的，在设置里） |
 | `tools/zh-client` | 客户端汉化的词表和编译脚本 |
 | `.claude/skills` | 两份照着做的步骤：`before-commit` 提交前的检查，`test-in-game` 进游戏实测。Claude Code 会自己用，别的助手直接读里面的 `SKILL.md` |
 
@@ -49,9 +49,9 @@ dotnet build src/Startup/MUnique.OpenMU.Startup.csproj -c Release -p:ci=true
    再运行 `tools/shops/client-items.pl`，它改客户端的 `Data/Items`。
 4. 运行 `tools/zh-client/server-texts.pl`，把公告换成中文。
 
-**客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，不能起中文角色名，灵魂宝石只能砸到 +9，卓越宝石和“刷新卓越属性”用不了，整组宝石和收购价显示成原版的数字。要这些就用 `tools/zh-client/build-client.cmd` 重新编译。
+**客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，不能起中文角色名，灵魂宝石只能砸到 +9，卓越宝石和“刷新卓越属性”用不了，商店里不显示“？？？”，问号防具画得不对，整组宝石和收购价显示成原版的数字。要这些就用 `tools/zh-client/build-client.cmd` 重新编译。
 
-**检查：** 打完补丁后 `git diff --cached --stat` 应该是 367 个文件。
+**检查：** 打完补丁后 `git diff --cached --stat` 应该是 376 个文件。
 
 ```bash
 dotnet build tests/MUnique.OpenMU.Tests -p:ci=true
@@ -86,6 +86,9 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 - **宝石：** 灵魂宝石一级一级升到 +15，生命宝石升到追 28，卓越宝石（原来没用的 14 组 161 号）把普通装备变成卓越，
   “刷新卓越属性”（14 组 160 号）把卓越属性重新随机，都是 1 到 3 条。
   上限在 `2026-12-27-upgrades.sql` 里。客户端自己也检查，要一起改 `client-items.pl` 和 `JewelTargets.h`。
+- **买下才揭晓：** 商店里的卓越首饰带一条固定的卓越属性，只用来定价，买下时换成随机的 1 到 3 条（`UnknownExcellentOptionsPlugIn.cs`），客户端在商店里只显示“？？？”。
+  所以商人的货里只要是卓越的，买到的属性都会变。摩斯的货、价格和机会都在 `2026-12-28-unknown-excellent-items.sql`，不要改代码里的默认值，原版的测试会查。
+  33 种问号防具（每个职业的每个部位一种）是新加的 13 组 200 到 234 号，编号是 200 + 5 × 职业 + 部位。客户端的名字、样子和价格在 `client-items.pl`，改一处要两处一起改。
 - **价格：** 宝石价格在 `2026-12-27-jewel-prices.sql`、`2026-12-27-upgrades.sql` 和 `2026-12-28-cheaper-jewels.sql`（后面的覆盖前面的），客户端的在 `client-items.pl`，两边要一样，否则显示的和扣的不同。
   商人收购只算到 +6，也不算翅膀的追加；这条规则服务端在 `ItemPriceCalculator.cs`，客户端在 `ZzzInfomation.cpp` 的 `ItemValue`。
 - **经验：** 255 级以后原版多要的经验去掉了，做法是打怪多给经验（`HighLevelExperiencePlugIn.cs`，`2026-12-27-high-level-experience.sql`）。

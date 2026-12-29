@@ -436,6 +436,7 @@ Defense (rate):%d (%d)	防御力：%d（%d）
 Battle Zone	纷争
 one of the certain weapons to 50%%.	耐久降低到50%
 and you can join the guild.	盟主同意后即可加入战盟
+UnknownExcellentOptions	卓越属性：？？？（买下后随机得到 1～3 条）
 LookAtEquipment	查看装备
 EquipmentLevelD	装备 · 等级 %d
 WarningContinuedAttemptsAtHackingWill	警告！！！继续尝试使用外挂，账号（%s）将被永久封停！！
