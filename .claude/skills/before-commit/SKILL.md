@@ -72,8 +72,7 @@ git -c push.negotiate=true push origin main
 顺序是先 fork，后这个仓库，这样别人看到补丁时代码已经在了。
 
 推完看一次 GitHub 的自动检查：`gh run list -R <用户名>/OpenMU -L 1`，大约要 20 分钟，不用守着。
-红了就用 `gh run view <编号> -R <用户名>/OpenMU --log-failed` 找出是哪个测试。
-原版的 `LeaderboardsPageTests.LateResultOfPreviousSelectionDoesNotOverwriteCurrentOne` 在那边有时会失败，和我们的改动无关；别的失败都要查。
+红了就用 `gh run view <编号> -R <用户名>/OpenMU --log-failed` 找出是哪个测试，每个失败都要查。
 
 ## 汇报
 
