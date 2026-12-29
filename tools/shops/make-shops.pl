@@ -10,9 +10,9 @@
 #   perl make-shops.pl Monsters.json     only changes the client, for a computer without the server
 #
 # items.txt comes from items.sql. The SQL file replaces the merchants of an earlier run, so both can be repeated.
-# With the third argument, the merchants get their name and figure in the client, too, and the client knows Moss in Lorencia
-# (server/settings/2026-12-28-unknown-excellent-items.sql) and the merchant of the ancient sets
-# (2026-12-28-unknown-set-items.sql). What these two sell is in the settings.
+# With the third argument, the merchants get their name and figure in the client, too, and the client knows Moss
+# (server/settings/2026-12-28-unknown-excellent-items.sql), the merchant of the ancient sets (2026-12-28-unknown-set-items.sql)
+# and Lahap (2026-12-29-merchants-further-apart.sql) in Lorencia. What the first two sell is in the settings.
 use strict; use warnings; use utf8;
 binmode STDOUT, ':utf8';
 
@@ -80,7 +80,8 @@ my @grid = (
     ['WNG', 0, 151, 114],
     ['SUM', 0, 151, 118], ['SUM', 1, 153, 118],
     ['WNG', 1, 153, 114],
-    ['SKL', 0, 132, 137], ['JWL', 0, 134, 137], ['SOC', 0, 136, 137],
+    # Between these two stands Lahap, who splits the packed jewels.
+    ['SKL', 0, 130, 137], ['JWL', 0, 134, 137], ['SOC', 0, 136, 137],
     ['POT', 0, 129, 142], ['TIC', 0, 131, 142], ['ACC', 0, 133, 142],
 );
 my %levels = (1 => [''], 2 => ['低级','高级'], 3 => ['低级','中级','高级']);
@@ -256,8 +257,9 @@ if ($clientFile) {
     my $end = index $text, "\n  ]", $monsters; die 'no end of the list' if $end < 0;
     my $list = join ",\n", map { s/\n\z//r } @client;
     substr($text, $end, 0) = ",\n$list";
-    # Moss is only in Elbeland in the original game.
+    # In the original game, Moss is only in Elbeland, and Lahap isn't in Lorencia.
     $text =~ s/("number": 492,\s*"maps": \[\s*)(?=51\b)/${1}0,\n            /;
+    $text =~ s/("number": 256,\s*"maps": \[\s*)(?=2\b)/${1}0,\n            /;
     $text =~ s/\n/$newLine/g;
     open my $out, '>:raw:utf8', $clientFile or die "$clientFile: $!"; print $out $text; close $out;
 }
