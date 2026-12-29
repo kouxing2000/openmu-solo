@@ -14,13 +14,13 @@
 | `patches/openmu/2-commands.patch` | 新的聊天命令，查看装备用的网络包，只监听一个地址的 `LISTEN_IP` |
 | `patches/openmu/3-castle-siege.patch` | 随时开攻城战，复活点和双方人数平衡 |
 | `patches/openmu/4-texts.patch` | 服务端提示：主要是英文和简体中文，玩家提示还有西班牙文和葡萄牙文 |
-| `patches/openmu/5-game-rules.patch` | 必定成功、直接转职、卓越宝石和刷新卓越属性、收购价、PvP 开关、不误伤自己人、初始金币、随时进活动，和几处原版错误的修复 |
+| `patches/openmu/5-game-rules.patch` | 必定成功、直接转职、卓越宝石、套装宝石和刷新卓越属性、收购价、PvP 开关、不误伤自己人、初始金币、随时进活动，和几处原版错误的修复 |
 | `patches/openmu/6-tests-and-docs.patch` | 上面这些的测试和说明 |
 | `patches/mumain/client-source.patch` | 客户端：查看装备的窗口、敌方名字变红、中文角色名、聊天栏图标、宝石上限、中文断行 |
 | `server/settings/*.sql` | 数据库设置：倍率、掉落、电脑玩家数量、台词和名字。每个文件开头写了用途 |
 | `friends.ps1` | 让别的电脑能加入游戏，或者关掉。默认关着，`start-server.cmd` 用 `LISTEN_IP` 只监听本机 |
 | `start-brain.cmd`、`tools/brain` | AI 队友的示例大脑：游戏通过 MCP 找它，它再去问玩家自己的大模型 |
-| `tools/shops` | 生成勇者大陆的 27 个商人和他们的货，改客户端的物品数据（第 28 个摩斯是原版的，在设置里） |
+| `tools/shops` | 生成勇者大陆的 27 个商人和他们的货，改客户端的物品数据（另外两个，摩斯和“远古套装”，在设置里） |
 | `tools/zh-client` | 客户端汉化的词表和编译脚本 |
 | `.claude/skills` | 两份照着做的步骤：`before-commit` 提交前的检查，`test-in-game` 进游戏实测。Claude Code 会自己用，别的助手直接读里面的 `SKILL.md` |
 
@@ -49,9 +49,9 @@ dotnet build src/Startup/MUnique.OpenMU.Startup.csproj -c Release -p:ci=true
    再运行 `tools/shops/client-items.pl`，它改客户端的 `Data/Items`。
 4. 运行 `tools/zh-client/server-texts.pl`，把公告换成中文。
 
-**客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，不能起中文角色名，灵魂宝石只能砸到 +9，卓越宝石和“刷新卓越属性”用不了，商店里不显示“？？？”，问号防具画得不对，整组宝石和收购价显示成原版的数字。要这些就用 `tools/zh-client/build-client.cmd` 重新编译。
+**客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，不能起中文角色名，灵魂宝石只能砸到 +9，卓越宝石、套装宝石和“刷新卓越属性”用不了，商店里不显示“？？？”，问号防具画得不对，整组宝石和收购价显示成原版的数字。要这些就用 `tools/zh-client/build-client.cmd` 重新编译。
 
-**检查：** 打完补丁后 `git diff --cached --stat` 应该是 376 个文件。
+**检查：** 打完补丁后 `git diff --cached --stat` 应该是 382 个文件。
 
 ```bash
 dotnet build tests/MUnique.OpenMU.Tests -p:ci=true
@@ -85,10 +85,14 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
   `2026-12-27-quest-items-only-in-the-shop.sql` 和 `make-shops.pl` 要一起用，否则任务做不完。
 - **宝石：** 灵魂宝石一级一级升到 +15，生命宝石升到追 28，卓越宝石（原来没用的 14 组 161 号）把普通装备变成卓越，
   “刷新卓越属性”（14 组 160 号）把卓越属性重新随机，都是 1 到 3 条。
+  套装宝石是新加的 14 组 200 号，把普通装备变成远古套装的一件；哪些装备能成套，服务端看数据库，客户端看自己的 `ItemSetType` 文件。
   上限在 `2026-12-27-upgrades.sql` 里。客户端自己也检查，要一起改 `client-items.pl` 和 `JewelTargets.h`。
 - **买下才揭晓：** 商店里的卓越首饰带一条固定的卓越属性，只用来定价，买下时换成随机的 1 到 3 条（`UnknownExcellentOptionsPlugIn.cs`），客户端在商店里只显示“？？？”。
   所以商人的货里只要是卓越的，买到的属性都会变。摩斯的货、价格和机会都在 `2026-12-28-unknown-excellent-items.sql`，不要改代码里的默认值，原版的测试会查。
   33 种问号防具（每个职业的每个部位一种）是新加的 13 组 200 到 234 号，编号是 200 + 5 × 职业 + 部位。客户端的名字、样子和价格在 `client-items.pl`，改一处要两处一起改。
+- **赌套装：** 799 号商人“远古套装”和摩斯用同一个插件，货是 13 组 235 到 269 号，编号是 235 + 5 × 职业 + 部位，奖励组也写在摩斯的设置里。
+  所以重新执行 `2026-12-28-unknown-excellent-items.sql` 以后，要再执行一次 `2026-12-28-unknown-set-items.sql`。
+  客户端和服务端按编号认同一套：原版数据里有一套（Karis）两边编号不同，这个 SQL 改过来了。套装的中文名在 `tools/zh-client/legacy.tsv` 的 `set` 行，要和服务端的一样，手册的表也用这些名字。
 - **价格：** 宝石价格在 `2026-12-27-jewel-prices.sql`、`2026-12-27-upgrades.sql` 和 `2026-12-28-cheaper-jewels.sql`（后面的覆盖前面的），客户端的在 `client-items.pl`，两边要一样，否则显示的和扣的不同。
   商人收购只算到 +6，也不算翅膀的追加；这条规则服务端在 `ItemPriceCalculator.cs`，客户端在 `ZzzInfomation.cpp` 的 `ItemValue`。
 - **经验：** 255 级以后原版多要的经验去掉了，做法是打怪多给经验（`HighLevelExperiencePlugIn.cs`，`2026-12-27-high-level-experience.sql`）。

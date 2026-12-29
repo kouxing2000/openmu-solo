@@ -1,9 +1,10 @@
 #!/usr/bin/perl
 # Changes the item data of the client, so that it shows what these files in server/settings have set:
-# 2026-12-27-upgrades.sql, 2026-12-27-jewel-prices.sql, 2026-12-28-cheaper-jewels.sql and
-# 2026-12-28-unknown-excellent-items.sql. That is the values of the additional option up to level 7 (+28), the texts of
-# the Jewel of Soul and the Jewel of Life, the two jewels for excellent options, the prices of the jewels, and what Moss
-# sells: the unknown weapons, and 33 new items for the unknown armor.
+# 2026-12-27-upgrades.sql, 2026-12-27-jewel-prices.sql, 2026-12-28-cheaper-jewels.sql,
+# 2026-12-28-unknown-excellent-items.sql and 2026-12-28-unknown-set-items.sql. That is the values of the additional
+# option up to level 7 (+28), the texts of the Jewel of Soul and the Jewel of Life, the two jewels for excellent options,
+# the new jewel for the ancient sets, the prices of the jewels, and what Moss and the merchant of the ancient sets sell:
+# the unknown weapons, and 66 new items for the unknown armor.
 #
 #   perl client-items.pl <client>/Data/Items
 #
@@ -59,6 +60,10 @@ change('Group14_Potion.json', sub {
         s/("description": .*?"zh-CN": ")[^"]*/$1装备追加属性提高一级，最高砸到追 28/s;
     });
     for my $jewel (
+        [200, 3_000_000, 'Jewel of Ancients', 'Juwel der Antike', '套装宝石',
+            'Makes a normal item a part of an ancient set. Not for excellent items',
+            'Macht einen normalen Gegenstand zum Teil eines antiken Sets. Nicht für exzellente Gegenstände',
+            '砸在普通装备上，变成远古套装的一件；卓越装备不能用'],
         [161, 2_500_000, 'Jewel of Excellence', 'Juwel der Exzellenz', '卓越宝石',
             'Makes a normal item excellent, with 1 to 3 random excellent options',
             'Macht einen normalen Gegenstand exzellent, mit 1 bis 3 zufälligen exzellenten Optionen',
@@ -69,8 +74,7 @@ change('Group14_Potion.json', sub {
             '砸在卓越装备上，卓越属性重新随机，得到 1 到 3 条'],
     ) {
         my ($number, $price, @text) = @$jewel;
-        change_item($number, sub {
-            $_ = sprintf <<'ITEM' =~ s/\n\z//r, @text, $price;
+        my $body = sprintf <<'ITEM', @text, $price;
       "name": {
         "en": "%s",
         "de": "%s",
@@ -100,7 +104,7 @@ change('Group14_Potion.json', sub {
       "buyPrice": %d,
       "repairable": false
 ITEM
-        });
+        write_item($number, $body);
     }
     change_price(13, 500_000);
     change_price(14, 750_000);
@@ -109,6 +113,16 @@ ITEM
     change_price(31, 10_000_000);
 });
 change('Group12_Wing.json', sub { change_price(15, 500_000) });
+# It looks like the Jewel of Creation, in another color.
+change('Models/Group14_Potion.json', sub { write_item(200, <<'MODEL') });
+      "model": "jewelOfCreation",
+      "inventory": {
+        "anchor": [0.5, 0.95],
+        "offset": [0.005, 0.015]
+      },
+      "renderStyle": "socketSeed",
+      "renderStyleValues": {"color": [0.3, 1, 0.6]}
+MODEL
 
 # Writes an entry with a number which the original data don't have. They come after the others.
 sub write_item {
@@ -118,11 +132,11 @@ sub write_item {
     s/\n    \}\n  \]\n\}\s*\z/\n    \},\n    {\n      "number": $number,\n$body\n    }\n  ]\n}\n/ or die "no place for item $number";
 }
 
-# What Moss sells. The prices are the ones of the settings file.
-my @luck = ('Always excellent, with 1 to 3 random options. Good or poor item: that is luck',
-    'Immer exzellent, mit 1 bis 3 zufälligen Optionen. Guter oder schlechter Gegenstand: das ist Glück', '必出卓越，随机 1 到 3 条属性；装备等级高低看运气');
+# What Moss sells. The prices are the ones of the settings files.
+my $excellent = ['Always excellent, with 1 to 3 random options. Good or poor item: that is luck',
+    'Immer exzellent, mit 1 bis 3 zufälligen Optionen. Guter oder schlechter Gegenstand: das ist Glück', '必出卓越，随机 1 到 3 条属性；装备等级高低看运气'];
 sub description {
-    my @lines = map { sprintf qq~        {\n          "text": {\n            "en": "%s",\n            "de": "%s",\n            "zh-CN": "%s"\n          }\n        }~, @$_ } @_, \@luck;
+    my @lines = map { sprintf qq~        {\n          "text": {\n            "en": "%s",\n            "de": "%s",\n            "zh-CN": "%s"\n          }\n        }~, @$_ } @_;
     return qq{      "description": [\n} . join(",\n", @lines) . "\n      ],\n";
 }
 change('Group13_Helper.json', sub {
@@ -134,7 +148,7 @@ change('Group13_Helper.json', sub {
         [75, 1_000_000, 'A random stick or book of the summoners', 'Ein zufälliger Stab oder ein Buch der Beschwörer', '随机一把召唤术士的短杖或魔书'],
     ) {
         my ($number, $price, @text) = @$weapon;
-        my $description = description(\@text);
+        my $description = description(\@text, $excellent);
         change_item($number, sub { s/      "description": \[\n.*?\n      \],\n/$description/s or die "item $number has no description" });
         change_price($number, $price);
     }
@@ -159,14 +173,21 @@ my @classes = (
     ['Male41', 'Summoner', 'Beschwörer', '召唤术士', 'summoner'],
     ['Male61', 'Fighter', 'Kämpfer', '格斗家', 'rageFighter'],
 );
+# The unknown armor of Moss, and the one of the merchant of the ancient sets with the numbers from 235.
+my @kinds = (
+    [200, 1_000_000, 'Unknown', 'Unbekannte', '问号', '"goldenChrome"', $excellent],
+    [235, 2_000_000, 'Ancient', 'Antike', '套装', qq~"socketSeed",\n      "renderStyleValues": {"color": [0.3, 1, 0.6]}~,
+        ['Always a part of an ancient set, never excellent. Which set: that is luck', 'Immer ein Teil eines antiken Sets, nie exzellent. Welches Set: das ist Glück', '必定是远古套装的一件，不带卓越属性；是哪一套看运气']],
+);
 my (@items, @models);
-for my $c (0 .. $#classes) {
+for my $kind (@kinds) { for my $c (0 .. $#classes) {
+    my ($first, $price, $kindEn, $kindDe, $kindZh, $style, $luck) = @$kind;
     for my $p (0 .. $#parts) {
         my ($look, $en, $de, $zh, $class) = @{$classes[$c]};
         my ($model, $anchor, $scale, $height, $partEn, $partDe, $partZh) = @{$parts[$p]};
         next if $class eq 'magicGladiator' && $model eq 'Helm' || $class eq 'rageFighter' && $model eq 'Glove'; # the game has none
-        my $number = 200 + 5 * $c + $p;
-        push @items, [$number, sprintf(<<'ITEM', "Unknown $en \u$partEn", "Unbekannte$partDe ($de)", "${zh}问号$partZh") . description(["Random $partEn of this class", "Für die Klasse, zufällig ausgewählt", "随机一件${zh}能穿的$partZh"]) . sprintf(<<'ITEM', $class)];
+        my $number = $first + 5 * $c + $p;
+        push @items, [$number, sprintf(<<'ITEM', "$kindEn $en \u$partEn", "$kindDe$partDe ($de)", "$zh$kindZh$partZh") . description(["Random $partEn of this class", "Für die Klasse, zufällig ausgewählt", "随机一件${zh}能穿的$partZh"], $luck) . sprintf(<<'ITEM', $price, $class)];
       "name": {
         "en": "%s",
         "de": "%s",
@@ -181,7 +202,7 @@ ITEM
       "height": 2,
       "slot": "pet",
       "durability": 255,
-      "buyPrice": 1000000,
+      "buyPrice": %d,
       "repairable": false,
       "classRequirements": {
         "%s": 1
@@ -190,7 +211,7 @@ ITEM
         my ($file, $offset, $rotation) = ("$model$look", 0, 270);
         # The armor of a fighter has another model for the bag, which is turned.
         ($file, $anchor, $offset, $rotation, $scale) = ('Armor_inventory60', 0.72, 0.03, 0, 0.0015) if $class eq 'rageFighter' && $model eq 'Armor';
-        push @models, [$number, sprintf <<'MODEL', $file, $anchor, $offset, $rotation, $scale, $height, $height];
+        push @models, [$number, sprintf <<'MODEL', $file, $anchor, $offset, $rotation, $scale, $height, $height, $style];
       "file": "Data/Player/%s.bmd",
       "textureFolders": ["Player"],
       "inventory": {
@@ -204,10 +225,10 @@ ITEM
         "rotation": [270, 0, -45],
         "bodyHeight": %d
       },
-      "renderStyle": "goldenChrome"
+      "renderStyle": %s
 MODEL
     }
-}
+} }
 change('Group13_Helper.json', sub { for my $entry (@items) { write_item(@$entry) } });
 # The body height tells the client that a model is an armor. The changed client is needed to draw it at the right place.
 change('Models/Group13_Helper.json', sub { for my $entry (@models) { write_item(@$entry) } });

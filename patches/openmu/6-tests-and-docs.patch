@@ -9867,10 +9867,10 @@ index 0000000000000000000000000000000000000000..d06b8348b53c3497f47c37278aba966a
 +    }
 +}
 diff --git a/tests/MUnique.OpenMU.Tests/ItemConsumptionTest.cs b/tests/MUnique.OpenMU.Tests/ItemConsumptionTest.cs
-index 888bafedc1913a121c0ef730e2c8ebeead008fe8..66f7e33ef76b499f2f6505ae7b63a6f1a51f057b 100644
+index 888bafedc1913a121c0ef730e2c8ebeead008fe8..97a879f701ace5e9b8f351efe1fa8d42f2a4c6ae 100644
 --- a/tests/MUnique.OpenMU.Tests/ItemConsumptionTest.cs
 +++ b/tests/MUnique.OpenMU.Tests/ItemConsumptionTest.cs
-@@ -147,6 +147,180 @@ public class ItemConsumptionTest
+@@ -147,6 +147,242 @@ public class ItemConsumptionTest
          Assert.That(upgradeableItem.Level, Is.EqualTo(expectedItemLevel));
      }
  
@@ -10048,10 +10048,72 @@ index 888bafedc1913a121c0ef730e2c8ebeead008fe8..66f7e33ef76b499f2f6505ae7b63a6f1
 +        Assert.That(jewel.Durability, Is.EqualTo(1));
 +    }
 +
++    /// <summary>
++    /// Tests that the jewel of ancients makes a normal item a part of one of its ancient sets, and that it isn't used up on an ancient one.
++    /// </summary>
++    [Test]
++    public async ValueTask JewelOfAncientsMakesItemAncientAsync()
++    {
++        var player = await this.GetPlayerAsync().ConfigureAwait(false);
++        var item = this.GetItemWithPossibleOption();
++        var sets = new[] { AddAncientSet(item, 1), AddAncientSet(item, 2) };
++        item.Level = 11;
++        await player.Inventory!.AddItemAsync((byte)(ItemSlot + 1), item).ConfigureAwait(false);
++        var consumeHandler = new AncientJewelConsumeHandlerPlugIn();
++
++        var jewel = this.GetItem();
++        await player.Inventory.AddItemAsync(ItemSlot, jewel).ConfigureAwait(false);
++        Assert.That(await consumeHandler.ConsumeItemAsync(player, jewel, item, FruitUsage.Undefined).ConfigureAwait(false), Is.True);
++        Assert.That(item.IsAncient(), Is.True);
++        Assert.That(sets, Does.Contain(item.ItemSetGroups.Single()));
++        Assert.That(item.ItemOptions.Single().ItemOption, Is.SameAs(item.ItemSetGroups.Single().BonusOption));
++        Assert.That(item.ItemOptions.Single().Level, Is.InRange(1, 2));
++        Assert.That(item.Level, Is.EqualTo(11));
++        Assert.That(jewel.Durability, Is.Zero);
++
++        var secondJewel = this.GetItem();
++        Assert.That(await consumeHandler.ConsumeItemAsync(player, secondJewel, item, FruitUsage.Undefined).ConfigureAwait(false), Is.False);
++        Assert.That(item.ItemSetGroups, Has.Count.EqualTo(1));
++        Assert.That(secondJewel.Durability, Is.EqualTo(1));
++    }
++
++    /// <summary>
++    /// Tests that the jewel of ancients isn't used up on items which can't be ancient.
++    /// </summary>
++    /// <param name="hasSet">If set to <c>true</c>, there is an ancient set with such an item.</param>
++    /// <param name="isExcellent">If set to <c>true</c>, the item is excellent.</param>
++    /// <param name="socketCount">The number of sockets of the item.</param>
++    [TestCase(false, false, 0)]
++    [TestCase(true, true, 0)]
++    [TestCase(true, false, 3)]
++    public async ValueTask JewelOfAncientsNeedsSuitableItemAsync(bool hasSet, bool isExcellent, int socketCount)
++    {
++        var player = await this.GetPlayerAsync().ConfigureAwait(false);
++        var item = this.GetItemWithPossibleOption();
++        item.SocketCount = socketCount;
++        if (hasSet)
++        {
++            AddAncientSet(item, 1);
++        }
++
++        if (isExcellent)
++        {
++            item.ItemOptions.Add(new ItemOptionLink { ItemOption = new Persistence.BasicModel.IncreasableItemOption { OptionType = ItemOptionTypes.Excellent } });
++        }
++
++        await player.Inventory!.AddItemAsync((byte)(ItemSlot + 1), item).ConfigureAwait(false);
++        var jewel = this.GetItem();
++        await player.Inventory.AddItemAsync(ItemSlot, jewel).ConfigureAwait(false);
++
++        Assert.That(await new AncientJewelConsumeHandlerPlugIn().ConsumeItemAsync(player, jewel, item, FruitUsage.Undefined).ConfigureAwait(false), Is.False);
++        Assert.That(item.IsAncient(), Is.False);
++        Assert.That(jewel.Durability, Is.EqualTo(1));
++    }
++
      /// <summary>
      /// Test if the jewel of life consumption increases the item option level by 1 until the maximum level is reached.
      /// </summary>
-@@ -756,6 +930,17 @@ public class ItemConsumptionTest
+@@ -756,6 +992,37 @@ public class ItemConsumptionTest
          };
      }
  
@@ -10066,9 +10128,37 @@ index 888bafedc1913a121c0ef730e2c8ebeead008fe8..66f7e33ef76b499f2f6505ae7b63a6f1
 +        item.Definition!.PossibleItemOptions.Add(definition);
 +    }
 +
++    private static ItemOfItemSet AddAncientSet(Item item, int discriminator)
++    {
++        var bonusOption = new Persistence.BasicModel.IncreasableItemOption { Id = Guid.NewGuid(), OptionType = ItemOptionTypes.AncientBonus };
++        bonusOption.LevelDependentOptions.Add(new Persistence.BasicModel.ItemOptionOfLevel { Level = 1 });
++        bonusOption.LevelDependentOptions.Add(new Persistence.BasicModel.ItemOptionOfLevel { Level = 2 });
++
++        var options = new Mock<ItemOptionDefinition>();
++        options.Setup(o => o.PossibleOptions).Returns(new List<IncreasableItemOption> { new Persistence.BasicModel.IncreasableItemOption { OptionType = ItemOptionTypes.AncientOption } });
++        var itemOfSet = new Mock<ItemOfItemSet>();
++        itemOfSet.SetupAllProperties();
++        itemOfSet.Object.AncientSetDiscriminator = discriminator;
++        itemOfSet.Object.BonusOption = bonusOption;
++        itemOfSet.Object.ItemDefinition = item.Definition;
++        var set = new Mock<ItemSetGroup>();
++        set.Setup(s => s.Options).Returns(options.Object);
++        set.Setup(s => s.Items).Returns(new List<ItemOfItemSet> { itemOfSet.Object });
++        item.Definition!.PossibleItemSetGroups.Add(set.Object);
++        return itemOfSet.Object;
++    }
++
      private Item GetItem()
      {
          return new()
+@@ -786,6 +1053,7 @@ public class ItemConsumptionTest
+         var definition = new Mock<ItemDefinition>();
+         definition.SetupAllProperties();
+         definition.Setup(d => d.PossibleItemOptions).Returns(new List<ItemOptionDefinition>());
++        definition.Setup(d => d.PossibleItemSetGroups).Returns(new List<ItemSetGroup>());
+         definition.Setup(d => d.BasePowerUpAttributes).Returns(new List<ItemBasePowerUpDefinition>());
+         definition.Object.MaximumItemLevel = 15;
+         var itemSlot = new Mock<ItemSlotType>();
 diff --git a/tests/MUnique.OpenMU.Tests/ItemCraftingPreviewTests.cs b/tests/MUnique.OpenMU.Tests/ItemCraftingPreviewTests.cs
 index 2f1a5d1e5bf1cfcbe78f9ea5d719ca414668d0ac..00471dd16e4f0990f4becf9ee6bfef52a128d964 100644
 --- a/tests/MUnique.OpenMU.Tests/ItemCraftingPreviewTests.cs
@@ -10834,6 +10924,89 @@ index bbe33d368fe3473dca4327b2ef081f76af3771d8..98e3419f56e5510e35c685f920f5ed4e
          Assert.That(copy.Defaults.SkillChancePercentage, Is.EqualTo(77));
          Assert.That(copy.RewardGroups.Select(group => group.Rewards.Count), Is.EqualTo(configuration.RewardGroups.Select(group => group.Rewards.Count)));
          Assert.That(copy.RewardGroups.SelectMany(group => group.Rewards).Sum(reward => reward.OverrideCount), Is.EqualTo(configuration.RewardGroups.SelectMany(group => group.Rewards).Sum(reward => reward.OverrideCount)));
+diff --git a/tests/MUnique.OpenMU.Tests/MossRewardGeneratorTest.cs b/tests/MUnique.OpenMU.Tests/MossRewardGeneratorTest.cs
+index 291ba5785a69a30cdb0e690db02ffe6900f83b3e..e3f5ee825fcb1112d945820130fd62a7f950c17a 100644
+--- a/tests/MUnique.OpenMU.Tests/MossRewardGeneratorTest.cs
++++ b/tests/MUnique.OpenMU.Tests/MossRewardGeneratorTest.cs
+@@ -38,6 +38,7 @@ public class MossRewardGeneratorTest
+         AdditionalOptionChancePercentage = 0,
+         MinimumAdditionalOptionLevel = 0,
+         MaximumAdditionalOptionLevel = 0,
++        AncientChancePercentage = 0,
+         ExcellentChancePercentage = 0,
+         MinimumExcellentOptions = 0,
+         MaximumExcellentOptions = 0,
+@@ -292,10 +293,10 @@ public class MossRewardGeneratorTest
+     }
+ 
+     /// <summary>
+-    /// Tests that the generator never adds ancient or socket options.
++    /// Tests that the generator never adds socket options, and no ancient set unless it is configured.
+     /// </summary>
+     [Test]
+-    public void NeverAddsAncientOrSocketOptions()
++    public void AddsNoAncientOrSocketOptionsByDefault()
+     {
+         var definition = CreateFullDefinition(1);
+         var reward = CreateReward(1);
+@@ -317,6 +318,57 @@ public class MossRewardGeneratorTest
+         Assert.That(item.ItemSetGroups, Is.Empty);
+     }
+ 
++    /// <summary>
++    /// Tests that a reward with an ancient chance of 100 percent belongs to one of its ancient sets, has its skill and is
++    /// never excellent, for every item of the season 6 data which can be ancient.
++    /// </summary>
++    [Test]
++    public void AncientRewardBelongsToSetAndIsNotExcellent()
++    {
++        var configuration = this._seasonSixConfiguration!;
++        var generator = new MossRewardGenerator(Rand.GetRandomizer());
++        var definitions = configuration.Items.Where(item => item.PossibleItemSetGroups.Any(IsAncientSet)).ToList();
++        Assert.That(definitions, Is.Not.Empty);
++
++        foreach (var definition in definitions)
++        {
++            var reward = new MossRewardItem { ItemGroup = definition.Group, ItemNumber = definition.Number, AncientChancePercentage = 100, ExcellentChancePercentage = 100, MinimumExcellentOptions = 1, MaximumExcellentOptions = 1 };
++            var sets = new HashSet<ItemOfItemSet>();
++            for (var i = 0; i < 40; i++)
++            {
++                var item = generator.GenerateReward(configuration, CreateGroup(reward), ZeroProfile)!.Value.Item;
++
++                Assert.That(item.IsAncient(), Is.True, $"{definition.Name}");
++                Assert.That(item.IsExcellent(), Is.False, $"{definition.Name}");
++                Assert.That(item.HasSkill, Is.EqualTo(definition.Skill is not null), $"{definition.Name}");
++                Assert.That(item.Durability, Is.EqualTo(item.GetMaximumDurabilityOfOnePiece()), $"{definition.Name}");
++                sets.Add(item.ItemSetGroups.Single());
++            }
++
++            Assert.That(sets, Has.Count.EqualTo(definition.PossibleItemSetGroups.Count(IsAncientSet)), $"{definition.Name}");
++        }
++
++        static bool IsAncientSet(ItemSetGroup set) => set.Items.Any(item => item.AncientSetDiscriminator > 0);
++    }
++
++    /// <summary>
++    /// Tests that an item without an ancient set gets the other properties of its profile instead.
++    /// </summary>
++    [Test]
++    public void AncientChanceIsIgnoredWithoutSet()
++    {
++        var reward = CreateReward(1);
++        reward.AncientChancePercentage = 100;
++        reward.ExcellentChancePercentage = 100;
++        reward.MinimumExcellentOptions = 1;
++        reward.MaximumExcellentOptions = 1;
++
++        var item = new MossRewardGenerator(CreateRandomizer(int.MinValue)).GenerateReward(CreateConfiguration(CreateFullDefinition(1)), CreateGroup(reward), ZeroProfile)!.Value.Item;
++
++        Assert.That(item.IsAncient(), Is.False);
++        Assert.That(item.IsExcellent(), Is.True);
++    }
++
+     /// <summary>
+     /// Tests that the durability depends on the level, like for dropped items.
+     /// </summary>
 diff --git a/tests/MUnique.OpenMU.Tests/MoveChatCommandPlugInTest.cs b/tests/MUnique.OpenMU.Tests/MoveChatCommandPlugInTest.cs
 new file mode 100644
 index 0000000000000000000000000000000000000000..8e7e4bb2d88df819eb6b3f514698a0400f6684b3

@@ -98,6 +98,49 @@ index 510584d5b019d24706088eba481e60f50e0fe04e..45473b994c5f4921a4311a1826cb9f3d
          {
              return false;
          }
+diff --git a/src/GameLogic/DefaultDropGenerator.cs b/src/GameLogic/DefaultDropGenerator.cs
+index c3893b5d7a97cbcc13baf4998e00db0312250ed0..3db995e82997cabab89b271c812196cd676e24af 100644
+--- a/src/GameLogic/DefaultDropGenerator.cs
++++ b/src/GameLogic/DefaultDropGenerator.cs
+@@ -190,7 +190,7 @@ public class DefaultDropGenerator : IDropGenerator
+ 
+         item.HasSkill = item.CanHaveSkill(); // every ancient item got skill
+ 
+-        this.ApplyRandomAncientOption(item);
++        RandomAncientSet.TryAssign(item, this._randomizer);
+         item.Durability = item.GetMaximumDurabilityOfOnePiece();
+         return item;
+     }
+@@ -481,29 +481,6 @@ public class DefaultDropGenerator : IDropGenerator
+         return item;
+     }
+ 
+-    private void ApplyRandomAncientOption(Item item)
+-    {
+-        var ancientSet = item.Definition?.PossibleItemSetGroups
+-            .Where(DropRules.HasAncientOption)
+-            .SelectRandom(this._randomizer);
+-        if (ancientSet is null)
+-        {
+-            return;
+-        }
+-
+-        var itemOfSet = ancientSet.Items.First(i => object.Equals(i.ItemDefinition, item.Definition));
+-        item.ItemSetGroups.Add(itemOfSet);
+-
+-        // For example: +5str or +10str.
+-        if (itemOfSet.BonusOption is { } bonusOption)
+-        {
+-            var bonusOptionLink = new ItemOptionLink();
+-            bonusOptionLink.ItemOption = bonusOption;
+-            bonusOptionLink.Level = bonusOption.LevelDependentOptions.Select(o => o.Level).SelectRandom();
+-            item.ItemOptions.Add(bonusOptionLink);
+-        }
+-    }
+-
+     private void AddRandomExcOptions(Item item, DropItemGroup? dropGroup)
+     {
+         var excellentOptions = item.Definition!.PossibleItemOptions.FirstOrDefault(
 diff --git a/src/GameLogic/DroppedItem.cs b/src/GameLogic/DroppedItem.cs
 index 6f91391c7315ccec37880d3301e1382385eddd49..1596f35043742f082be3dad44e64ad3b0f49ece0 100644
 --- a/src/GameLogic/DroppedItem.cs
@@ -114,6 +157,57 @@ index 6f91391c7315ccec37880d3301e1382385eddd49..1596f35043742f082be3dad44e64ad3b
      /// <summary>
      /// Gets a value indicating whether the owner-pickup priority period is still active.
      /// </summary>
+diff --git a/src/GameLogic/Drops/RandomAncientSet.cs b/src/GameLogic/Drops/RandomAncientSet.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..1a7d5582786890a8851f1643b5c7e0652fa87f97
+--- /dev/null
++++ b/src/GameLogic/Drops/RandomAncientSet.cs
+@@ -0,0 +1,45 @@
++// <copyright file="RandomAncientSet.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Drops;
++
++using MUnique.OpenMU.DataModel.Configuration.Items;
++
++/// <summary>
++/// Makes items ancient, by assigning them to one of their possible ancient sets.
++/// </summary>
++internal static class RandomAncientSet
++{
++    /// <summary>
++    /// Tries to assign the item to a random one of its possible ancient sets.
++    /// </summary>
++    /// <param name="item">The item, which needs to have its definition set.</param>
++    /// <param name="randomizer">The randomizer.</param>
++    /// <param name="createOptionLink">The function which creates the link to the bonus option. It has to be specified for an item of a persistence context.</param>
++    /// <returns><c>true</c>, if the item is ancient now; <c>false</c>, if no ancient set contains such an item.</returns>
++    public static bool TryAssign(Item item, IRandomizer randomizer, Func<ItemOptionLink>? createOptionLink = null)
++    {
++        var ancientSet = item.Definition?.PossibleItemSetGroups
++            .Where(DropRules.HasAncientOption)
++            .SelectRandom(randomizer);
++        if (ancientSet is null)
++        {
++            return false;
++        }
++
++        var itemOfSet = ancientSet.Items.First(i => object.Equals(i.ItemDefinition, item.Definition));
++        item.ItemSetGroups.Add(itemOfSet);
++
++        // For example: +5str or +10str.
++        if (itemOfSet.BonusOption is { } bonusOption)
++        {
++            var bonusOptionLink = createOptionLink?.Invoke() ?? new ItemOptionLink();
++            bonusOptionLink.ItemOption = bonusOption;
++            bonusOptionLink.Level = bonusOption.LevelDependentOptions.Select(o => o.Level).SelectRandom(randomizer);
++            item.ItemOptions.Add(bonusOptionLink);
++        }
++
++        return true;
++    }
++}
 diff --git a/src/GameLogic/FeaturePlugInContainer.cs b/src/GameLogic/FeaturePlugInContainer.cs
 index e74d0440312367b561fd1fb231bab7f7cd4f8464..9872649a34ac2291e324c2fec70b28cf4386190c 100644
 --- a/src/GameLogic/FeaturePlugInContainer.cs
@@ -274,10 +368,10 @@ index 0000000000000000000000000000000000000000..474356cc0f3bcc525b1d8a8213d2b06c
 +    }
 +}
 diff --git a/src/GameLogic/ItemConstants.cs b/src/GameLogic/ItemConstants.cs
-index 56835f078a804f68f5dc9be194ae4c9f68d94613..5a4ced7e5bc3cb14eea47a77ff54b1537b4f301e 100644
+index 56835f078a804f68f5dc9be194ae4c9f68d94613..590a305aa25e3edc283e8f7977d76e19f1b20416 100644
 --- a/src/GameLogic/ItemConstants.cs
 +++ b/src/GameLogic/ItemConstants.cs
-@@ -199,6 +199,16 @@ public class ItemConstants
+@@ -199,6 +199,21 @@ public class ItemConstants
      /// </summary>
      public static ItemIdentifier JewelOfGuardian => new(31, 14);
  
@@ -290,6 +384,11 @@ index 56835f078a804f68f5dc9be194ae4c9f68d94613..5a4ced7e5bc3cb14eea47a77ff54b153
 +    /// Gets the identifier for the jewel of elevation.
 +    /// </summary>
 +    public static ItemIdentifier JewelOfElevation => new(161, 14);
++
++    /// <summary>
++    /// Gets the identifier for the jewel of ancients. It's not an item of the original game.
++    /// </summary>
++    public static ItemIdentifier JewelOfAncients => new(200, 14);
 +
      /// <summary>
      /// Gets the identifier for the gemstone.
@@ -946,6 +1045,53 @@ index 48e29d7a07adec8fdc1ccc241756800830e2cdc2..e63dd6a69709c28a70cbcafdaa6b7a22
      private static void RegisterScoreChangedEventWeakly(Player guildPlayer, GuildWarScore score, SoccerGameMap? soccerMap)
      {
          var playerReference = new WeakReference<Player>(guildPlayer);
+diff --git a/src/GameLogic/PlayerActions/ItemConsumeActions/AncientJewelConsumeHandlerPlugIn.cs b/src/GameLogic/PlayerActions/ItemConsumeActions/AncientJewelConsumeHandlerPlugIn.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..870dbc694bb05db9c586a9792641547ecad2cb03
+--- /dev/null
++++ b/src/GameLogic/PlayerActions/ItemConsumeActions/AncientJewelConsumeHandlerPlugIn.cs
+@@ -0,0 +1,41 @@
++// -----------------------------------------------------------------------
++// <copyright file="AncientJewelConsumeHandlerPlugIn.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++// -----------------------------------------------------------------------
++
++namespace MUnique.OpenMU.GameLogic.PlayerActions.ItemConsumeActions;
++
++using System.Runtime.InteropServices;
++using MUnique.OpenMU.GameLogic.Drops;
++using MUnique.OpenMU.Persistence;
++using MUnique.OpenMU.PlugIns;
++
++/// <summary>
++/// Consume handler for the Jewel of Ancients, which makes a normal item ancient: it becomes a part of a random one of its possible ancient sets.
++/// The original game doesn't have this jewel.
++/// </summary>
++[Guid("5B0E7C94-6A1D-4F38-8E25-93C4D1A7F06B")]
++[PlugIn]
++[Display(Name = nameof(PlugInResources.AncientJewelConsumeHandlerPlugIn_Name), Description = nameof(PlugInResources.AncientJewelConsumeHandlerPlugIn_Description), ResourceType = typeof(PlugInResources))]
++public class AncientJewelConsumeHandlerPlugIn : ItemModifyConsumeHandlerPlugIn
++{
++    /// <inheritdoc />
++    public override ItemIdentifier Key => ItemConstants.JewelOfAncients;
++
++    /// <inheritdoc/>
++    protected override bool ModifyItem(Item item, IContext persistenceContext, bool isSuccessGuaranteed)
++    {
++        // Ancient items are never excellent, and don't have sockets.
++        if (!item.IsWearable() || item.IsExcellent() || item.IsAncient() || item.SocketCount > 0
++            || !RandomAncientSet.TryAssign(item, Rand.GetRandomizer(), () => persistenceContext.CreateNew<ItemOptionLink>()))
++        {
++            return false;
++        }
++
++        // Every ancient item has its skill, like the ones which are dropped.
++        item.HasSkill |= item.CanHaveSkill();
++        item.Durability = item.GetMaximumDurabilityOfOnePiece();
++        return true;
++    }
++}
 diff --git a/src/GameLogic/PlayerActions/ItemConsumeActions/BlessJewelConsumeHandlerPlugIn.cs b/src/GameLogic/PlayerActions/ItemConsumeActions/BlessJewelConsumeHandlerPlugIn.cs
 index 728e4f9e342baf7ccb6acf10cb4e4cb1699961ed..8ceadb45f81582ecd7143906e66a9a9062af4374 100644
 --- a/src/GameLogic/PlayerActions/ItemConsumeActions/BlessJewelConsumeHandlerPlugIn.cs
@@ -2096,18 +2242,49 @@ index 1115776670bdc4acae10f4e03acc18a33830b3e1..c5a5dfebe6c4b60b9148f137d3b1d7d1
          {
              this._rewardsToAnnounce.Add(eventArgs, generated.SelectedReward);
 diff --git a/src/GameLogic/PlugIns/MossMerchant/MossRewardEnhancer.cs b/src/GameLogic/PlugIns/MossMerchant/MossRewardEnhancer.cs
-index 58f1222891e676dee1784aed7506ea3cba3289c5..e76d3f36de3c53c7b5350a04c62a148e8a284bee 100644
+index 58f1222891e676dee1784aed7506ea3cba3289c5..32a0ef03a59a458a1a21da7a08a7ad92fb98fdc1 100644
 --- a/src/GameLogic/PlugIns/MossMerchant/MossRewardEnhancer.cs
 +++ b/src/GameLogic/PlugIns/MossMerchant/MossRewardEnhancer.cs
-@@ -5,6 +5,7 @@
+@@ -5,13 +5,15 @@
  namespace MUnique.OpenMU.GameLogic.PlugIns.MossMerchant;
  
  using MUnique.OpenMU.DataModel.Configuration.Items;
++using MUnique.OpenMU.GameLogic.Drops;
 +using MUnique.OpenMU.GameLogic.PlayerActions.ItemConsumeActions;
  
  /// <summary>
- /// Rolls the properties of a reward: level, skill, luck, additional and excellent options, as far as the profile and
-@@ -66,7 +67,7 @@ internal sealed class MossRewardEnhancer(IRandomizer randomizer)
+-/// Rolls the properties of a reward: level, skill, luck, additional and excellent options, as far as the profile and
+-/// the item allow.
++/// Rolls the properties of a reward: level, skill, luck, ancient set, additional and excellent options, as far as the
++/// profile and the item allow.
+ /// </summary>
+ /// <remarks>
+-/// An item with excellent options is always reset to level +0; ancient and socket options are never added.
++/// An item with excellent options is always reset to level +0; an ancient item never has them. Socket options are never added.
+ /// </remarks>
+ /// <param name="randomizer">The randomizer.</param>
+ internal sealed class MossRewardEnhancer(IRandomizer randomizer)
+@@ -26,15 +28,16 @@ internal sealed class MossRewardEnhancer(IRandomizer randomizer)
+     public void Enhance(Item item, MossRewardProfile profile)
+     {
+         var definition = item.Definition!;
+-        var hasExcellentOptions = this.TryAddExcellentOptions(item, definition, profile);
++        var isAncient = this.Roll(profile.AncientChancePercentage) && RandomAncientSet.TryAssign(item, randomizer);
++        var hasExcellentOptions = !isAncient && this.TryAddExcellentOptions(item, definition, profile);
+ 
+         item.Level = hasExcellentOptions ? ExcellentItemLevel : this.RollLevel(profile, definition);
+-        item.HasSkill = definition.Skill is not null && (hasExcellentOptions || this.Roll(profile.SkillChancePercentage));
++        item.HasSkill = definition.Skill is not null && (isAncient || hasExcellentOptions || this.Roll(profile.SkillChancePercentage));
+ 
+         this.TryAddLuck(item, definition, profile);
+         this.TryAddAdditionalOption(item, definition, profile);
+ 
+-        // Like for dropped items, the durability depends on the level and the excellent options.
++        // Like for dropped items, the durability depends on the level, the ancient set and the excellent options.
+         item.Durability = item.GetMaximumDurabilityOfOnePiece();
+     }
+ 
+@@ -66,7 +69,7 @@ internal sealed class MossRewardEnhancer(IRandomizer randomizer)
              return false;
          }
  
@@ -2133,6 +2310,89 @@ index 0e1f16cb9e0bf36c09f305d7ee6871f1c30a2c9a..e3cfbb74ebfbe036ae90715333e9f183
 +
      /// <summary>
      /// Gets or sets the rewards which can be won.
+     /// </summary>
+diff --git a/src/GameLogic/PlugIns/MossMerchant/MossRewardItem.cs b/src/GameLogic/PlugIns/MossMerchant/MossRewardItem.cs
+index 5e3b350b6af84af9c11868f45b8387e3935d969c..e4446ec21a8b166147eebedd8e8d45c140a48807 100644
+--- a/src/GameLogic/PlugIns/MossMerchant/MossRewardItem.cs
++++ b/src/GameLogic/PlugIns/MossMerchant/MossRewardItem.cs
+@@ -90,6 +90,13 @@ public sealed class MossRewardItem
+     [System.ComponentModel.DataAnnotations.Display(Name = nameof(PlugInResources.MossRewardItem_MaximumAdditionalOptionLevel_Caption), Description = nameof(PlugInResources.MossRewardItem_MaximumAdditionalOptionLevel_Description), ResourceType = typeof(PlugInResources))]
+     public byte? MaximumAdditionalOptionLevel { get; set; }
+ 
++    /// <summary>
++    /// Gets or sets the chance in percent that the reward belongs to an ancient set; <see langword="null"/> uses the default value.
++    /// </summary>
++    [Range(0, MossRewardLimits.MaximumPercentage)]
++    [System.ComponentModel.DataAnnotations.Display(Name = nameof(PlugInResources.MossRewardItem_AncientChancePercentage_Caption), Description = nameof(PlugInResources.MossRewardItem_AncientChancePercentage_Description), ResourceType = typeof(PlugInResources))]
++    public int? AncientChancePercentage { get; set; }
++
+     /// <summary>
+     /// Gets or sets the chance in percent that the reward has excellent options; <see langword="null"/> uses the default value.
+     /// </summary>
+@@ -125,6 +132,7 @@ public sealed class MossRewardItem
+         + (this.AdditionalOptionChancePercentage.HasValue ? 1 : 0)
+         + (this.MinimumAdditionalOptionLevel.HasValue ? 1 : 0)
+         + (this.MaximumAdditionalOptionLevel.HasValue ? 1 : 0)
++        + (this.AncientChancePercentage.HasValue ? 1 : 0)
+         + (this.ExcellentChancePercentage.HasValue ? 1 : 0)
+         + (this.MinimumExcellentOptions.HasValue ? 1 : 0)
+         + (this.MaximumExcellentOptions.HasValue ? 1 : 0);
+@@ -146,6 +154,7 @@ public sealed class MossRewardItem
+             AdditionalOptionChancePercentage = this.AdditionalOptionChancePercentage ?? defaults.AdditionalOptionChancePercentage,
+             MinimumAdditionalOptionLevel = this.MinimumAdditionalOptionLevel ?? defaults.MinimumAdditionalOptionLevel,
+             MaximumAdditionalOptionLevel = this.MaximumAdditionalOptionLevel ?? defaults.MaximumAdditionalOptionLevel,
++            AncientChancePercentage = this.AncientChancePercentage ?? defaults.AncientChancePercentage,
+             ExcellentChancePercentage = this.ExcellentChancePercentage ?? defaults.ExcellentChancePercentage,
+             MinimumExcellentOptions = this.MinimumExcellentOptions ?? defaults.MinimumExcellentOptions,
+             MaximumExcellentOptions = this.MaximumExcellentOptions ?? defaults.MaximumExcellentOptions,
+@@ -165,6 +174,7 @@ public sealed class MossRewardItem
+         this.AdditionalOptionChancePercentage = null;
+         this.MinimumAdditionalOptionLevel = null;
+         this.MaximumAdditionalOptionLevel = null;
++        this.AncientChancePercentage = null;
+         this.ExcellentChancePercentage = null;
+         this.MinimumExcellentOptions = null;
+         this.MaximumExcellentOptions = null;
+diff --git a/src/GameLogic/PlugIns/MossMerchant/MossRewardProfile.cs b/src/GameLogic/PlugIns/MossMerchant/MossRewardProfile.cs
+index d883a46e537a17c4e692a82e88066ccc63cd1f34..fcffdb450a43eb36546a98b4a700f8c663f0df02 100644
+--- a/src/GameLogic/PlugIns/MossMerchant/MossRewardProfile.cs
++++ b/src/GameLogic/PlugIns/MossMerchant/MossRewardProfile.cs
+@@ -11,7 +11,8 @@ namespace MUnique.OpenMU.GameLogic.PlugIns.MossMerchant;
+ /// </summary>
+ /// <remarks>
+ /// A common reward has a high weight and a low excellent chance; a rare reward has a low weight and an excellent
+-/// chance of 100. An item with excellent options is always +0; ancient and socket options are never generated.
++/// chance of 100. An item with excellent options is always +0; ancient items have none, and socket options are never
++/// generated.
+ /// </remarks>
+ public sealed class MossRewardProfile
+ {
+@@ -55,6 +56,11 @@ public sealed class MossRewardProfile
+     /// </summary>
+     public const byte DefaultMaximumAdditionalOptionLevel = 3;
+ 
++    /// <summary>
++    /// The default value of <see cref="AncientChancePercentage"/>.
++    /// </summary>
++    public const int DefaultAncientChancePercentage = 0;
++
+     /// <summary>
+     /// The default value of <see cref="ExcellentChancePercentage"/>.
+     /// </summary>
+@@ -126,6 +132,14 @@ public sealed class MossRewardProfile
+     [System.ComponentModel.DataAnnotations.Display(Name = nameof(PlugInResources.MossRewardItem_MaximumAdditionalOptionLevel_Caption), Description = nameof(PlugInResources.MossRewardItem_MaximumAdditionalOptionLevel_Description), ResourceType = typeof(PlugInResources))]
+     public byte MaximumAdditionalOptionLevel { get; set; } = DefaultMaximumAdditionalOptionLevel;
+ 
++    /// <summary>
++    /// Gets or sets the chance in percent that the reward belongs to a random one of its ancient sets, if there is one.
++    /// An ancient reward always has its skill, and never has excellent options.
++    /// </summary>
++    [Range(0, MossRewardLimits.MaximumPercentage)]
++    [System.ComponentModel.DataAnnotations.Display(Name = nameof(PlugInResources.MossRewardItem_AncientChancePercentage_Caption), Description = nameof(PlugInResources.MossRewardItem_AncientChancePercentage_Description), ResourceType = typeof(PlugInResources))]
++    public int AncientChancePercentage { get; set; } = DefaultAncientChancePercentage;
++
+     /// <summary>
+     /// Gets or sets the chance in percent that the reward has excellent options, if the item can have them.
      /// </summary>
 diff --git a/src/GameLogic/PlugIns/PlugInConfigurationPersistence.cs b/src/GameLogic/PlugIns/PlugInConfigurationPersistence.cs
 new file mode 100644
@@ -3748,7 +4008,7 @@ index f5bd155a82051f7d4db876b855cdda171ac061fa..92d9837b34fb17eee47f088e40ef39e5
                  <div class="card-body p-2">
                      <table class="table table-sm align-middle mb-2">
 diff --git a/src/Web/Shared/Components/Form/MossRewardGroupTable.razor.cs b/src/Web/Shared/Components/Form/MossRewardGroupTable.razor.cs
-index 76ff9a88e7cb2638a670377fa53adc44d88c601d..2482977ddc321335bb342129a2ea7554cb0ebfa0 100644
+index 76ff9a88e7cb2638a670377fa53adc44d88c601d..2047a6c4eec14a6b8ca687a2246a21a9e3b94ae2 100644
 --- a/src/Web/Shared/Components/Form/MossRewardGroupTable.razor.cs
 +++ b/src/Web/Shared/Components/Form/MossRewardGroupTable.razor.cs
 @@ -38,6 +38,11 @@ public partial class MossRewardGroupTable : InputBase<IList<MossRewardGroup>>
@@ -3763,6 +4023,14 @@ index 76ff9a88e7cb2638a670377fa53adc44d88c601d..2482977ddc321335bb342129a2ea7554
      /// <summary>
      /// Gets the default values, shown as placeholders of the overridden ones.
      /// </summary>
+@@ -173,6 +178,7 @@ public partial class MossRewardGroupTable : InputBase<IList<MossRewardGroup>>
+                 CreateField(PlugInResources.MossRewardItem_AdditionalOptionChancePercentage_Caption, MossRewardLimits.MaximumPercentage, () => model.AdditionalOptionChancePercentage, value => model.AdditionalOptionChancePercentage = value, () => parent.DefaultProfile.AdditionalOptionChancePercentage),
+                 CreateField(PlugInResources.MossRewardItem_MinimumAdditionalOptionLevel_Caption, MossRewardLimits.MaximumAdditionalOptionLevel, () => model.MinimumAdditionalOptionLevel, value => model.MinimumAdditionalOptionLevel = ToByte(value), () => parent.DefaultProfile.MinimumAdditionalOptionLevel),
+                 CreateField(PlugInResources.MossRewardItem_MaximumAdditionalOptionLevel_Caption, MossRewardLimits.MaximumAdditionalOptionLevel, () => model.MaximumAdditionalOptionLevel, value => model.MaximumAdditionalOptionLevel = ToByte(value), () => parent.DefaultProfile.MaximumAdditionalOptionLevel),
++                CreateField(PlugInResources.MossRewardItem_AncientChancePercentage_Caption, MossRewardLimits.MaximumPercentage, () => model.AncientChancePercentage, value => model.AncientChancePercentage = value, () => parent.DefaultProfile.AncientChancePercentage),
+                 CreateField(PlugInResources.MossRewardItem_ExcellentChancePercentage_Caption, MossRewardLimits.MaximumPercentage, () => model.ExcellentChancePercentage, value => model.ExcellentChancePercentage = value, () => parent.DefaultProfile.ExcellentChancePercentage),
+                 CreateField(PlugInResources.MossRewardItem_MinimumExcellentOptions_Caption, MossRewardLimits.MaximumExcellentOptions, () => model.MinimumExcellentOptions, value => model.MinimumExcellentOptions = ToByte(value), () => parent.DefaultProfile.MinimumExcellentOptions),
+                 CreateField(PlugInResources.MossRewardItem_MaximumExcellentOptions_Caption, MossRewardLimits.MaximumExcellentOptions, () => model.MaximumExcellentOptions, value => model.MaximumExcellentOptions = ToByte(value), () => parent.DefaultProfile.MaximumExcellentOptions),
 diff --git a/src/Web/Shared/Services/AccountService.cs b/src/Web/Shared/Services/AccountService.cs
 index c7f78ad4482348f1b92294c6162c50d7a31a3e35..342d18532b6cb9587c3b40552ace1ea9688bbe1f 100644
 --- a/src/Web/Shared/Services/AccountService.cs

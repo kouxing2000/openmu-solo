@@ -3721,7 +3721,7 @@ index b4d30db1738b4205f691a4b42a83f7671e5fc752..4b09a71ea9d3f005bf768f9c4bad7d09
 +  </data>
  </root>
 diff --git a/src/GameLogic/Properties/PlugInResources.Designer.cs b/src/GameLogic/Properties/PlugInResources.Designer.cs
-index cfea3b545f07b4e20b2a33b7bac151abec155bcc..276c82c36b4f28a066fc45cd620fff671e4cfa99 100644
+index cfea3b545f07b4e20b2a33b7bac151abec155bcc..12a2cdd8a1715a62333d5284e41e9a646a0a47f2 100644
 --- a/src/GameLogic/Properties/PlugInResources.Designer.cs
 +++ b/src/GameLogic/Properties/PlugInResources.Designer.cs
 @@ -600,6 +600,24 @@ namespace MUnique.OpenMU.GameLogic.Properties {
@@ -3835,7 +3835,20 @@ index cfea3b545f07b4e20b2a33b7bac151abec155bcc..276c82c36b4f28a066fc45cd620fff67
          /// <summary>Gets the localized MossMerchantConfiguration_Price_Caption text.</summary>
          public static string MossMerchantConfiguration_Price_Caption => ResourceManager.GetString("MossMerchantConfiguration_Price_Caption", resourceCulture)!;
  
-@@ -9663,6 +9753,12 @@ namespace MUnique.OpenMU.GameLogic.Properties {
+@@ -9516,6 +9606,12 @@ namespace MUnique.OpenMU.GameLogic.Properties {
+         /// <summary>Gets the localized MossRewardItem_Announce_Description text.</summary>
+         public static string MossRewardItem_Announce_Description => ResourceManager.GetString("MossRewardItem_Announce_Description", resourceCulture)!;
+ 
++        /// <summary>Gets the localized MossRewardItem_AncientChancePercentage_Caption text.</summary>
++        public static string MossRewardItem_AncientChancePercentage_Caption => ResourceManager.GetString("MossRewardItem_AncientChancePercentage_Caption", resourceCulture)!;
++
++        /// <summary>Gets the localized MossRewardItem_AncientChancePercentage_Description text.</summary>
++        public static string MossRewardItem_AncientChancePercentage_Description => ResourceManager.GetString("MossRewardItem_AncientChancePercentage_Description", resourceCulture)!;
++
+         /// <summary>Gets the localized MossRewardItem_ExcellentChancePercentage_Caption text.</summary>
+         public static string MossRewardItem_ExcellentChancePercentage_Caption => ResourceManager.GetString("MossRewardItem_ExcellentChancePercentage_Caption", resourceCulture)!;
+ 
+@@ -9663,6 +9759,12 @@ namespace MUnique.OpenMU.GameLogic.Properties {
          /// <summary>Gets the localized InitialItemsConfiguration_Items_Description text.</summary>
          public static string InitialItemsConfiguration_Items_Description => ResourceManager.GetString("InitialItemsConfiguration_Items_Description", resourceCulture)!;
  
@@ -3848,7 +3861,7 @@ index cfea3b545f07b4e20b2a33b7bac151abec155bcc..276c82c36b4f28a066fc45cd620fff67
          /// <summary>Gets the localized InitialItem_CharacterClass_Name text.</summary>
          public static string InitialItem_CharacterClass_Name => ResourceManager.GetString("InitialItem_CharacterClass_Name", resourceCulture)!;
  
-@@ -9708,6 +9804,345 @@ namespace MUnique.OpenMU.GameLogic.Properties {
+@@ -9708,6 +9810,351 @@ namespace MUnique.OpenMU.GameLogic.Properties {
          /// <summary>Gets the localized InitialItem_Duration_Description text.</summary>
          public static string InitialItem_Duration_Description => ResourceManager.GetString("InitialItem_Duration_Description", resourceCulture)!;
  
@@ -4068,6 +4081,12 @@ index cfea3b545f07b4e20b2a33b7bac151abec155bcc..276c82c36b4f28a066fc45cd620fff67
 +        /// <summary>Gets the localized EvolveChatCommandPlugIn_Name text.</summary>
 +        public static string EvolveChatCommandPlugIn_Name => ResourceManager.GetString("EvolveChatCommandPlugIn_Name", resourceCulture)!;
 +
++        /// <summary>Gets the localized AncientJewelConsumeHandlerPlugIn_Description text.</summary>
++        public static string AncientJewelConsumeHandlerPlugIn_Description => ResourceManager.GetString("AncientJewelConsumeHandlerPlugIn_Description", resourceCulture)!;
++
++        /// <summary>Gets the localized AncientJewelConsumeHandlerPlugIn_Name text.</summary>
++        public static string AncientJewelConsumeHandlerPlugIn_Name => ResourceManager.GetString("AncientJewelConsumeHandlerPlugIn_Name", resourceCulture)!;
++
 +        /// <summary>Gets the localized ExcellenceJewelConsumeHandlerPlugIn_Description text.</summary>
 +        public static string ExcellenceJewelConsumeHandlerPlugIn_Description => ResourceManager.GetString("ExcellenceJewelConsumeHandlerPlugIn_Description", resourceCulture)!;
 +
@@ -4194,7 +4213,7 @@ index cfea3b545f07b4e20b2a33b7bac151abec155bcc..276c82c36b4f28a066fc45cd620fff67
          /// <summary>Gets the localized ChaosCastleContextFactoryPlugIn_Name text.</summary>
          public static string ChaosCastleContextFactoryPlugIn_Name => ResourceManager.GetString("ChaosCastleContextFactoryPlugIn_Name", resourceCulture)!;
  
-@@ -9749,5 +10184,212 @@ namespace MUnique.OpenMU.GameLogic.Properties {
+@@ -9749,5 +10196,212 @@ namespace MUnique.OpenMU.GameLogic.Properties {
  
          /// <summary>Gets the localized ImperialGuardianContextFactoryPlugIn_Description text.</summary>
          public static string ImperialGuardianContextFactoryPlugIn_Description => ResourceManager.GetString("ImperialGuardianContextFactoryPlugIn_Description", resourceCulture)!;
@@ -4408,10 +4427,23 @@ index cfea3b545f07b4e20b2a33b7bac151abec155bcc..276c82c36b4f28a066fc45cd620fff67
      }
  }
 diff --git a/src/GameLogic/Properties/PlugInResources.de.resx b/src/GameLogic/Properties/PlugInResources.de.resx
-index aee0f5773686b42b2585d1b9154cf8c477cc0fa6..c1d166fdeb61009463574ffcbb35c2862f0506ea 100644
+index aee0f5773686b42b2585d1b9154cf8c477cc0fa6..1b2bb9d424d8e5e5ac2c870b25b19b937f43467a 100644
 --- a/src/GameLogic/Properties/PlugInResources.de.resx
 +++ b/src/GameLogic/Properties/PlugInResources.de.resx
-@@ -2334,6 +2334,18 @@
+@@ -2259,6 +2259,12 @@
+   <data name="MossRewardItem_MaximumAdditionalOptionLevel_Description" xml:space="preserve">
+     <value>Die maximale Stufe der Zusatzoption. Eine Stufe entspricht +4.</value>
+   </data>
++  <data name="MossRewardItem_AncientChancePercentage_Caption" xml:space="preserve">
++    <value>Antike Chance (%)</value>
++  </data>
++  <data name="MossRewardItem_AncientChancePercentage_Description" xml:space="preserve">
++    <value>Die Chance in Prozent, dass die Belohnung zu einem zufälligen ihrer antiken Sets gehört, sofern es eines gibt. Eine antike Belohnung hat ihren Skill und keine Excellent-Optionen.</value>
++  </data>
+   <data name="MossRewardItem_ExcellentChancePercentage_Caption" xml:space="preserve">
+     <value>Excellent-Chance (%)</value>
+   </data>
+@@ -2334,6 +2340,18 @@
    <data name="KalimaGateOnKundunKilledPlugInConfiguration_WarpDelay_Name" xml:space="preserve">
      <value>Verzögerung, bis das Tor teleportiert</value>
    </data>
@@ -4431,7 +4463,7 @@ index aee0f5773686b42b2585d1b9154cf8c477cc0fa6..c1d166fdeb61009463574ffcbb35c286
      <value>Chaos-Castle-Regeln</value>
    </data>
 diff --git a/src/GameLogic/Properties/PlugInResources.resx b/src/GameLogic/Properties/PlugInResources.resx
-index ccfc3a52358decb9f236ddbb85395c1db1736708..3eb6cd28778c2cf6a903d24e6688506c6c10a0d7 100644
+index ccfc3a52358decb9f236ddbb85395c1db1736708..7907fd48b29ed1dbf2e966cef2aa7ad500cf8a77 100644
 --- a/src/GameLogic/Properties/PlugInResources.resx
 +++ b/src/GameLogic/Properties/PlugInResources.resx
 @@ -897,7 +897,7 @@
@@ -4499,7 +4531,20 @@ index ccfc3a52358decb9f236ddbb85395c1db1736708..3eb6cd28778c2cf6a903d24e6688506c
    <data name="MossMerchantConfiguration_Price_Caption" xml:space="preserve">
      <value>Price</value>
    </data>
-@@ -2618,6 +2646,12 @@
+@@ -2507,6 +2535,12 @@
+   <data name="MossRewardItem_MaximumAdditionalOptionLevel_Description" xml:space="preserve">
+     <value>The maximum level of the additional option. One level stands for +4.</value>
+   </data>
++  <data name="MossRewardItem_AncientChancePercentage_Caption" xml:space="preserve">
++    <value>Ancient chance (%)</value>
++  </data>
++  <data name="MossRewardItem_AncientChancePercentage_Description" xml:space="preserve">
++    <value>The chance in percent that the reward belongs to a random one of its ancient sets, if there is one. An ancient reward has its skill and no excellent options.</value>
++  </data>
+   <data name="MossRewardItem_ExcellentChancePercentage_Caption" xml:space="preserve">
+     <value>Excellent chance (%)</value>
+   </data>
+@@ -2618,6 +2652,12 @@
    <data name="InitialItemsConfiguration_Items_Description" xml:space="preserve">
      <value>The items which newly created characters get.</value>
    </data>
@@ -4512,7 +4557,7 @@ index ccfc3a52358decb9f236ddbb85395c1db1736708..3eb6cd28778c2cf6a903d24e6688506c
    <data name="InitialItem_CharacterClass_Name" xml:space="preserve">
      <value>Character class</value>
    </data>
-@@ -2663,6 +2697,339 @@
+@@ -2663,6 +2703,345 @@
    <data name="InitialItem_Duration_Description" xml:space="preserve">
      <value>The time for which the item is usable, starting when the character is created. 0 means that the item doesn't expire. A time-limited item can't be traded or stored, and it stays in the inventory without effect when it expired.</value>
    </data>
@@ -4723,6 +4768,12 @@ index ccfc3a52358decb9f236ddbb85395c1db1736708..3eb6cd28778c2cf6a903d24e6688506c
 +  <data name="EvolveChatCommandPlugIn_Name" xml:space="preserve">
 +    <value>Chat command: change the class</value>
 +  </data>
++  <data name="AncientJewelConsumeHandlerPlugIn_Description" xml:space="preserve">
++    <value>Makes a normal item ancient when a Jewel of Ancients is used on it. The item becomes a part of a random one of its possible ancient sets.</value>
++  </data>
++  <data name="AncientJewelConsumeHandlerPlugIn_Name" xml:space="preserve">
++    <value>Jewel of Ancients Consume Handler</value>
++  </data>
 +  <data name="ExcellenceJewelConsumeHandlerPlugIn_Description" xml:space="preserve">
 +    <value>Makes a normal item excellent when a Jewel of Elevation is used on it. The item gets one to three random excellent options.</value>
 +  </data>
@@ -4852,7 +4903,7 @@ index ccfc3a52358decb9f236ddbb85395c1db1736708..3eb6cd28778c2cf6a903d24e6688506c
    <data name="ChaosCastleContextFactoryPlugIn_Name" xml:space="preserve">
      <value>Chaos Castle rules</value>
    </data>
-@@ -2705,4 +3072,229 @@
+@@ -2705,4 +3084,229 @@
    <data name="ImperialGuardianContextFactoryPlugIn_Description" xml:space="preserve">
      <value>Hosts the Imperial Guardian event with its own rules. When it's deactivated, and no other plugin replaces it, the event runs without these rules.</value>
    </data>
@@ -5083,7 +5134,7 @@ index ccfc3a52358decb9f236ddbb85395c1db1736708..3eb6cd28778c2cf6a903d24e6688506c
 +  </data>
  </root>
 diff --git a/src/GameLogic/Properties/PlugInResources.zh-CN.resx b/src/GameLogic/Properties/PlugInResources.zh-CN.resx
-index 1ea7644421432dcd49303953e60a6bb58fbf4c87..fdba45996e166c07c18ee2bc70389051f1b46a68 100644
+index 1ea7644421432dcd49303953e60a6bb58fbf4c87..769d8f87c2fafb0dbc56869984a35527ee8035b2 100644
 --- a/src/GameLogic/Properties/PlugInResources.zh-CN.resx
 +++ b/src/GameLogic/Properties/PlugInResources.zh-CN.resx
 @@ -1855,6 +1855,24 @@
@@ -5162,7 +5213,20 @@ index 1ea7644421432dcd49303953e60a6bb58fbf4c87..fdba45996e166c07c18ee2bc70389051
    </data>
    <data name="MossRewardItem_ItemGroup_Caption" xml:space="preserve">
      <value>物品组</value>
-@@ -2075,13 +2099,13 @@
+@@ -2047,6 +2071,12 @@
+   <data name="MossRewardItem_MaximumAdditionalOptionLevel_Description" xml:space="preserve">
+     <value>追加属性的最高等级。每一级代表 +4。</value>
+   </data>
++  <data name="MossRewardItem_AncientChancePercentage_Caption" xml:space="preserve">
++    <value>套装几率（%）</value>
++  </data>
++  <data name="MossRewardItem_AncientChancePercentage_Description" xml:space="preserve">
++    <value>奖励属于一套远古套装的几率（百分比），前提是该物品能成套；能属于几套时随机选一套。套装奖励一定带技能，不带卓越属性。</value>
++  </data>
+   <data name="MossRewardItem_ExcellentChancePercentage_Caption" xml:space="preserve">
+     <value>卓越几率（%）</value>
+   </data>
+@@ -2075,13 +2105,13 @@
      <value>商人编号</value>
    </data>
    <data name="MossMerchantConfiguration_MerchantNumber_Description" xml:space="preserve">
@@ -5179,7 +5243,7 @@ index 1ea7644421432dcd49303953e60a6bb58fbf4c87..fdba45996e166c07c18ee2bc70389051
    </data>
    <data name="MossMerchantConfiguration_Defaults_Caption" xml:space="preserve">
      <value>默认值</value>
-@@ -2122,6 +2146,357 @@
+@@ -2122,6 +2152,363 @@
    <data name="KalimaGateOnKundunKilledPlugInConfiguration_WarpDelay_Name" xml:space="preserve">
      <value>入口开始传送前的延迟</value>
    </data>
@@ -5408,6 +5472,12 @@ index 1ea7644421432dcd49303953e60a6bb58fbf4c87..fdba45996e166c07c18ee2bc70389051
 +  <data name="EvolveChatCommandPlugIn_Name" xml:space="preserve">
 +    <value>聊天命令：直接转职</value>
 +  </data>
++  <data name="AncientJewelConsumeHandlerPlugIn_Description" xml:space="preserve">
++    <value>把套装宝石用在能成套的普通装备上，装备变成远古套装的一件；能属于几套时随机选一套。</value>
++  </data>
++  <data name="AncientJewelConsumeHandlerPlugIn_Name" xml:space="preserve">
++    <value>套装宝石使用</value>
++  </data>
 +  <data name="ExcellenceJewelConsumeHandlerPlugIn_Description" xml:space="preserve">
 +    <value>把卓越宝石（提升宝石）用在普通装备上，装备变成卓越，随机得到 1 到 3 条卓越属性。</value>
 +  </data>
@@ -5537,7 +5607,7 @@ index 1ea7644421432dcd49303953e60a6bb58fbf4c87..fdba45996e166c07c18ee2bc70389051
    <data name="ChaosCastleContextFactoryPlugIn_Name" xml:space="preserve">
      <value>赤色要塞规则</value>
    </data>
-@@ -2164,4 +2539,229 @@
+@@ -2164,4 +2551,229 @@
    <data name="ImperialGuardianContextFactoryPlugIn_Description" xml:space="preserve">
      <value>按照帝国军要塞活动自身的规则运行该活动。如果停用且没有其他插件替代，活动将在没有这些规则的情况下运行。</value>
    </data>

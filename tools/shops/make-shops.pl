@@ -10,7 +10,8 @@
 #
 # items.txt comes from items.sql. The SQL file replaces the merchants of an earlier run, so both can be repeated.
 # With the third argument, the merchants get their name and figure in the client, too, and the client knows Moss in Lorencia
-# (server/settings/2026-12-28-unknown-excellent-items.sql).
+# (server/settings/2026-12-28-unknown-excellent-items.sql) and the merchant of the ancient sets
+# (2026-12-28-unknown-set-items.sql). What these two sell is in the settings.
 use strict; use warnings; use utf8;
 binmode STDOUT, ':utf8';
 
@@ -45,7 +46,7 @@ my %shops = (
 # Only things which do something on this server: consumables without a handler or an effect are left out.
 my %goods = (
     SKL => '15:0-36 12:21-24 12:35 12:48 12:7-10 12:11+0-6 12:12-14 12:16-19 12:44-47',
-    JWL => '14:13 14:14 12:15 14:16 14:22 14:31 14:161 14:160 14:41-44 12:30-31+0-2 12:141+0-2 12:136-140+0-2 12:142-143+0-2 13:14+0-1 13:52-53 13:31+0-1 13:32-36',
+    JWL => '14:13 14:14 12:15 14:16 14:22 14:31 14:161 14:160 14:200 14:41-44 12:30-31+0-2 12:141+0-2 12:136-140+0-2 12:142-143+0-2 13:14+0-1 13:52-53 13:31+0-1 13:32-36',
     SOC => '12:60-65+0-5 12:70-74 12:112-129+0-5',
     POT => '14:0-3+0-1 14:4-6 14:35-40 14:8 14:70-71 14:94 14:133 14:7+0-1 4:15+0-3 4:7+0-3 14:46-50 14:85-87 13:43-45 13:62-63 13:81-82 13:93-95 13:104-105 13:69-70 13:54-58 13:15+0-4 14:9-10 14:78-82 14:72-77 14:97-98 14:140',
     TIC => '14:19+1-7 13:46-48 13:61 13:66 13:121 13:125 13:18+1-8 13:51+1-6 13:29 14:28-29+1-7 14:101-109 14:23-24+0-1 14:25-26 14:65-68',
@@ -224,6 +225,24 @@ JSON
 }
 print $sql "commit;\n";
 close $sql;
+push @client, <<"JSON";
+    {
+      "name": {
+        "en": "Ancient sets",
+        "zh-CN": "远古套装"
+      },
+      "kind": "npc",
+      "model": "MODEL_DUEL_NPC_TITUS",
+      "numbers": [
+        {
+          "number": 799,
+          "maps": [
+            0
+          ]
+        }
+      ]
+    }
+JSON
 
 if ($clientFile) {
     open my $in, '<:raw:utf8', $clientFile or die "$clientFile: $!";

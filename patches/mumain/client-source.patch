@@ -444,10 +444,18 @@ index 92fb0577bf7e5d8ab2cf7d0d06464b42fcd5d7e1..1a340a8183d6c27b5de3b05a856ba61d
      else
      {
 diff --git a/src/source/Core/Globals/_enum.h b/src/source/Core/Globals/_enum.h
-index c7955a14dcd72d62e5df52fc491b4c6be8d78f4f..4dfebe1dfeb3842b4816f58dc0881e17d892c122 100644
+index c7955a14dcd72d62e5df52fc491b4c6be8d78f4f..0e73b7709677558831a4a48b7043569e268ee421 100644
 --- a/src/source/Core/Globals/_enum.h
 +++ b/src/source/Core/Globals/_enum.h
-@@ -3787,6 +3787,7 @@ enum COMMAND_TYPE
+@@ -2945,6 +2945,7 @@ enum
+     ITEM_KALT_STONE = ITEM_POTION + 154,
+     ITEM_TANTALOS_ARMOR = ITEM_POTION + 155,
+     ITEM_BURNT_MURDERERS_CLUB = ITEM_POTION + 156,
++    ITEM_JEWEL_OF_ANCIENTS = ITEM_POTION + 200, // not in the original game
+     ITEM_SCROLL_OF_POISON = ITEM_ETC + 0,
+     ITEM_SCROLL_OF_METEORITE = ITEM_ETC + 1,
+     ITEM_SCROLL_OF_LIGHTING = ITEM_ETC + 2,
+@@ -3787,6 +3788,7 @@ enum COMMAND_TYPE
      COMMAND_ADD_FRIEND,
      COMMAND_FOLLOW,
      COMMAND_BATTLE,
@@ -862,15 +870,119 @@ index 6d643030ffdc3f7a2486996af062d651afd2e4ca..76e9a9e2b506b8454cf673b9b2141d94
      default:
          return 0;
      }
+diff --git a/src/source/GameLogic/Items/CSItemOption.cpp b/src/source/GameLogic/Items/CSItemOption.cpp
+index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..2c62d44a8bf5b691f2028b0df9743d418cf8bb19 100644
+--- a/src/source/GameLogic/Items/CSItemOption.cpp
++++ b/src/source/GameLogic/Items/CSItemOption.cpp
+@@ -279,6 +279,12 @@ std::uint8_t CSItemOption::IsChangeSetItem(const int Type, const int SubType)
+     return itemSType.byOption[SubType] == EMPTY_OPTION ? 0 : static_cast<std::uint8_t>(SubType + 1);
+ }
+ 
++bool CSItemOption::CanBelongToSet(int type) const
++{
++    const auto& sets = m_ItemSetType[type].byOption;
++    return std::any_of(sets.begin(), sets.end(), [](std::uint8_t set) { return set != EMPTY_OPTION && set != 0; });
++}
++
+ std::uint16_t CSItemOption::GetMixItemLevel(const int Type) const
+ {
+     if (Type < 0) return 0;
+@@ -313,6 +319,16 @@ bool CSItemOption::GetSetItemName(wchar_t* strName, const int iType, const int s
+ }
+ 
+ 
++std::wstring CSItemOption::GetSetTitle(const wchar_t* setName)
++{
++    std::wstring title = setName;
++    if (!title.ends_with(I18N::Game::Set))
++    {
++        title.append(L" ").append(I18N::Game::Set);
++    }
++    return title;
++}
++
+ void CSItemOption::checkItemType(SET_SEARCH_RESULT* optionList, const int iType, const int ancientDiscriminator) const
+ {
+     if (ancientDiscriminator <= 0)
+@@ -861,7 +877,7 @@ bool CSItemOption::BuildSetOptionTooltipModel(UI::Inventory::Tooltip::Model& out
+         const auto& set = m_SetSearchResult[i];
+ 
+         // print set name:
+-        mu_swprintf(TextList[TextNum], L"%ls %ls", set.SetName, I18N::Game::Set);
++        mu_swprintf(TextList[TextNum], L"%ls", GetSetTitle(set.SetName).c_str());
+         TextListColor[TextNum] = TEXT_COLOR_YELLOW;
+         TextBold[TextNum] = true;
+         TextNum++;
+@@ -1031,15 +1047,21 @@ int CSItemOption::RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bI
+     mu_swprintf(TextList[TNum], L"\n"); TNum++;
+ 
+ 
+-    for (int i = 0; i < m_SetSearchResultCount; i++)
++    // By its number, because several sets can have the same name in a translation.
++    const auto wornSets = std::span(m_SetSearchResult).first(m_SetSearchResultCount);
++    const auto wornSet = std::ranges::find(wornSets, m_bySelectedItemOption, &SET_SEARCH_RESULT_OPT::SetNumber);
++    if (wornSet != wornSets.end())
+     {
+-        const auto& set = m_SetSearchResult[i];
+-        if (wcscmp(set.SetName, setOption.strSetName) == 0)
+-        {
+-            // Set Found.
+-            TNum = RenderSetOptionList(set, TNum, bIsEquippedItem, true);
+-            break;
+-        }
++        TNum = RenderSetOptionList(*wornSet, TNum, bIsEquippedItem, true);
++    }
++    else
++    {
++        // The player doesn't wear the set, so all of its options are shown as inactive.
++        SET_SEARCH_RESULT_OPT set{};
++        set.CompleteSetItemCount = setOption.bySetItemCount;
++        AddSetOptions(set, setOption, gCharacterManager.GetBaseClass(Hero->Class),
++                      gCharacterManager.IsSecondClass(Hero->Class));
++        TNum = RenderSetOptionList(set, TNum, false, true);
+     }
+ 
+     mu_swprintf(TextList[TNum], L"\n"); TNum++;
+diff --git a/src/source/GameLogic/Items/CSItemOption.h b/src/source/GameLogic/Items/CSItemOption.h
+index c8ec680caf2a63b118915876f025cb6257f7412c..94bba46b692d560ede7a2de6a6ec1afac5f0a755 100644
+--- a/src/source/GameLogic/Items/CSItemOption.h
++++ b/src/source/GameLogic/Items/CSItemOption.h
+@@ -144,8 +144,12 @@ public:
+     bool OpenItemSetScript();
+ 
+     std::uint8_t    IsChangeSetItem(const int Type, const int SubType = -1);
++    // Whether an item of this type can belong to an ancient set.
++    bool            CanBelongToSet(int type) const;
+     std::uint16_t    GetMixItemLevel(const int Type) const;
+     bool	GetSetItemName(wchar_t* strName, const int iType, const int setType) const;
++    // The name with the word for a set after it, unless a translated name already ends with this word.
++    static std::wstring GetSetTitle(const wchar_t* setName);
+ 
+     // The active set options' value of an AT_SET_OPTION_* effect, added up over the worn sets.
+     int GetSetOptionValue(int Special) const;
+diff --git a/src/source/GameLogic/Items/CSItemOptionHelperText.cpp b/src/source/GameLogic/Items/CSItemOptionHelperText.cpp
+index d61710432bb3695b43822cedf36a603f22acf6bd..0d1c2f012844006fe5879ba87638b38c26dd89bc 100644
+--- a/src/source/GameLogic/Items/CSItemOptionHelperText.cpp
++++ b/src/source/GameLogic/Items/CSItemOptionHelperText.cpp
+@@ -28,7 +28,7 @@ int CSItemOption::BuildSetOptionTextList(const ITEM_SET_OPTION& setOption)
+ 
+     mu_swprintf(TextList[TextNum], L"\n");
+     TextNum++;
+-    mu_swprintf(TextList[TextNum], L"%ls %ls %ls", setOption.strSetName, I18N::Game::Set, I18N::Game::ItemOptionInfo);
++    mu_swprintf(TextList[TextNum], L"%ls %ls", GetSetTitle(setOption.strSetName).c_str(), I18N::Game::ItemOptionInfo);
+     TextListColor[TextNum] = TEXT_COLOR_YELLOW;
+     TextNum++;
+ 
 diff --git a/src/source/GameLogic/Items/JewelTargets.cpp b/src/source/GameLogic/Items/JewelTargets.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..269a92673129d3d0fb3e1b33e2492103e0c1cf49
+index 0000000000000000000000000000000000000000..c692877d99eb2e4c3c1c320644ca8867aa7e96ef
 --- /dev/null
 +++ b/src/source/GameLogic/Items/JewelTargets.cpp
-@@ -0,0 +1,21 @@
+@@ -0,0 +1,28 @@
 +#include "stdafx.h"
 +#include "GameLogic/Items/JewelTargets.h"
 +
++#include "GameLogic/Items/CSItemOption.h"
 +#include "GameLogic/Items/ItemOptions.h"
 +#include "Network/Server/SocketSystem.h"
 +
@@ -885,16 +997,22 @@ index 0000000000000000000000000000000000000000..269a92673129d3d0fb3e1b33e2492103
 +           HasExcellentOptions(item.Type, AnyExcellentFlag);
 +}
 +
++bool GameLogic::Items::CanBecomeAncient(const ITEM& item)
++{
++    return item.ExcellentFlags == 0 && item.AncientDiscriminator == 0 && !g_SocketItemMgr.IsSocketItem(&item) &&
++           g_csItemOption.CanBelongToSet(item.Type);
++}
++
 +bool GameLogic::Items::CanRerollExcellentOptions(const ITEM& item)
 +{
 +    return HasExcellentOptions(item);
 +}
 diff --git a/src/source/GameLogic/Items/JewelTargets.h b/src/source/GameLogic/Items/JewelTargets.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..a6e85c63ff6d8b330f1a67e96d970411552bc90a
+index 0000000000000000000000000000000000000000..a5ff7ca10a30bb46899c8050077a08e7a9e1b609
 --- /dev/null
 +++ b/src/source/GameLogic/Items/JewelTargets.h
-@@ -0,0 +1,17 @@
+@@ -0,0 +1,21 @@
 +#pragma once
 +
 +typedef struct tagITEM ITEM;
@@ -908,6 +1026,10 @@ index 0000000000000000000000000000000000000000..a6e85c63ff6d8b330f1a67e96d970411
 +    // Whether the Jewel of Elevation makes the item excellent: an item which can have excellent
 +    // options, but has none, and is neither ancient nor has sockets. The server decides the same.
 +    bool CanBecomeExcellent(const ITEM& item);
++
++    // Whether the Jewel of Ancients makes the item a part of an ancient set: an item which can belong to one,
++    // but does not, and is neither excellent nor has sockets. The server decides the same.
++    bool CanBecomeAncient(const ITEM& item);
 +
 +    // Whether the Jewel of Extension replaces the excellent options of the item: only one which has some.
 +    bool CanRerollExcellentOptions(const ITEM& item);
@@ -1514,7 +1636,7 @@ index 47276987084664fa0e700b9b5e94920e8d14af7f..9e3e3b10eb51e942b91919f65d1048c9
  
  bool IsCastleSiegeOnlySkill(int skillType)
 diff --git a/src/source/UI/Inventory/InventoryActionController.cpp b/src/source/UI/Inventory/InventoryActionController.cpp
-index f64e283c99561ccdc02a76586841c4d25debff35..26c539aff70b79fa8e16b1045a51a7e12f788e37 100644
+index f64e283c99561ccdc02a76586841c4d25debff35..8069b08f099962dc2954c8b3f550d63b3de4b0ff 100644
 --- a/src/source/UI/Inventory/InventoryActionController.cpp
 +++ b/src/source/UI/Inventory/InventoryActionController.cpp
 @@ -20,6 +20,7 @@
@@ -1538,7 +1660,16 @@ index f64e283c99561ccdc02a76586841c4d25debff35..26c539aff70b79fa8e16b1045a51a7e1
  constexpr int FenrirFullDurability = 255;
  
  bool IsJewelType(const ITEM* pJewel)
-@@ -106,12 +105,20 @@ bool JewelAppliesTo(const ITEM* pJewel, const ITEM* pItem)
+@@ -44,7 +43,7 @@ bool IsJewelType(const ITEM* pJewel)
+     return pJewel->Type == ITEM_JEWEL_OF_BLESS || pJewel->Type == ITEM_JEWEL_OF_SOUL ||
+            pJewel->Type == ITEM_JEWEL_OF_LIFE || pJewel->Type == ITEM_JEWEL_OF_HARMONY ||
+            GameLogic::Items::IsRefineStone(pJewel) || pJewel->Type == LuckyItemDurabilityPotion ||
+-           pJewel->Type == LuckyItemRefinePotion;
++           pJewel->Type == LuckyItemRefinePotion || pJewel->Type == ITEM_JEWEL_OF_ANCIENTS;
+ }
+ 
+ // A Jewel of Bless on a worn Horn of Fenrir asks to repair it.
+@@ -106,12 +105,24 @@ bool JewelAppliesTo(const ITEM* pJewel, const ITEM* pItem)
      {
          return LuckyItemPotionAppliesTo(pJewel, pItem);
      }
@@ -1549,6 +1680,10 @@ index f64e283c99561ccdc02a76586841c4d25debff35..26c539aff70b79fa8e16b1045a51a7e1
 +    if (pJewel->Type == LuckyItemDurabilityPotion)
 +    {
 +        return GameLogic::Items::CanRerollExcellentOptions(*pItem);
++    }
++    if (pJewel->Type == ITEM_JEWEL_OF_ANCIENTS)
++    {
++        return GameLogic::Items::CanBecomeAncient(*pItem);
 +    }
      if (!IsJewelTarget(pItem))
      {
@@ -1562,7 +1697,7 @@ index f64e283c99561ccdc02a76586841c4d25debff35..26c539aff70b79fa8e16b1045a51a7e1
          return false;
      }
 diff --git a/src/source/UI/Inventory/InventoryCtrl.cpp b/src/source/UI/Inventory/InventoryCtrl.cpp
-index aa1388f17382236c0ff9ce79f15bb71b06b8be7c..9562523d391a348a74252003a1e80d388a3468a1 100644
+index aa1388f17382236c0ff9ce79f15bb71b06b8be7c..1b062d763e9f8bbb2a2262191b739babb246dee1 100644
 --- a/src/source/UI/Inventory/InventoryCtrl.cpp
 +++ b/src/source/UI/Inventory/InventoryCtrl.cpp
 @@ -15,6 +15,7 @@
@@ -1573,7 +1708,7 @@ index aa1388f17382236c0ff9ce79f15bb71b06b8be7c..9562523d391a348a74252003a1e80d38
  #include "UI/RmlBridge/RmlTooltip.h"
  #include "UI/Tooltip/LegacyTextListTooltip.h"
  
-@@ -1094,6 +1095,14 @@ bool mu::ui::window::CInventoryCtrl::DropActsOn(ITEM* pPickItem, ITEM* pTargetIt
+@@ -1094,6 +1095,18 @@ bool mu::ui::window::CInventoryCtrl::DropActsOn(ITEM* pPickItem, ITEM* pTargetIt
          if (pTargetItem->Jewel_Of_Harmony_Option != 0)
              bSuccess = true;
      }
@@ -1585,10 +1720,14 @@ index aa1388f17382236c0ff9ce79f15bb71b06b8be7c..9562523d391a348a74252003a1e80d38
 +    {
 +        bSuccess = GameLogic::Items::CanRerollExcellentOptions(*pTargetItem);
 +    }
++    else if (pPickItem->Type == ITEM_JEWEL_OF_ANCIENTS)
++    {
++        bSuccess = GameLogic::Items::CanBecomeAncient(*pTargetItem);
++    }
  
      if (pPickItem->Type == ITEM_JEWEL_OF_BLESS && iType == ITEM_HORN_OF_FENRIR && iDurability != 255)
          bSuccess = true;
-@@ -1791,12 +1800,12 @@ bool mu::ui::window::CInventoryCtrl::CanUpgradeItem(ITEM* pSourceItem, ITEM* pTa
+@@ -1791,12 +1804,12 @@ bool mu::ui::window::CInventoryCtrl::CanUpgradeItem(ITEM* pSourceItem, ITEM* pTa
          (pTargetItem->Type >= ITEM_WING && pTargetItem->Type <= ITEM_WINGS_OF_DARKNESS) ||
          (pTargetItem->Type >= ITEM_WING_OF_STORM && pTargetItem->Type <= ITEM_WING_OF_DIMENSION))
      {
