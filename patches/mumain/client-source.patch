@@ -12,10 +12,10 @@ index a21390059a44bb76b20e0fcdbe576e706ac01ab1..1dba11a836543112a777fb5c71087098
  | `ground.scale` | Size of the model on the ground. Without it the item keeps the size all dropped items have. | none |
  
 diff --git a/src/Localization/Game.de.resx b/src/Localization/Game.de.resx
-index be5c29ba7952135409583c04cd63e80871f92581..d2fe80f44dcbdf9e2aec853612648e1717d606bd 100644
+index be5c29ba7952135409583c04cd63e80871f92581..78694dd89859c49e621913dd82f405f5e11346e7 100644
 --- a/src/Localization/Game.de.resx
 +++ b/src/Localization/Game.de.resx
-@@ -9263,4 +9263,16 @@ Vollbild stellt den Monitor auf die gewählte Auflösung um.</value>
+@@ -9263,4 +9263,25 @@ Vollbild stellt den Monitor auf die gewählte Auflösung um.</value>
    <data name="Warp resets %d" xml:space="preserve">
      <value>R %d</value>
    </data>
@@ -31,12 +31,21 @@ index be5c29ba7952135409583c04cd63e80871f92581..d2fe80f44dcbdf9e2aec853612648e17
 +  <data name="EquipmentLevelD" xml:space="preserve">
 +    <value>Ausrüstung, Level %d</value>
 +  </data>
++  <data name="MaximumLevelReached" xml:space="preserve">
++    <value>Du hast die höchste Stufe schon erreicht.</value>
++  </data>
++  <data name="MaximumMasterLevelReached" xml:space="preserve">
++    <value>Du hast die höchste Meisterstufe schon erreicht.</value>
++  </data>
++  <data name="MasterExperienceNeedsStrongerMonsters" xml:space="preserve">
++    <value>Für Meistererfahrung musst du stärkere Monster töten.</value>
++  </data>
  </root>
 diff --git a/src/Localization/Game.en.resx b/src/Localization/Game.en.resx
-index 729c6d8662e6280d093407b77d2fcc8df021b2ee..6b32e681eb51b07d21ae150aca88f09ea49c3dfb 100644
+index 729c6d8662e6280d093407b77d2fcc8df021b2ee..c17f57e3e8cd9de57a04fe6d15b7f09fe88f8641 100644
 --- a/src/Localization/Game.en.resx
 +++ b/src/Localization/Game.en.resx
-@@ -9690,4 +9690,16 @@ Fullscreen changes the monitor to the chosen resolution.</value>
+@@ -9690,4 +9690,25 @@ Fullscreen changes the monitor to the chosen resolution.</value>
    <data name="Warp resets %d" xml:space="preserve">
      <value>R %d</value>
    </data>
@@ -52,12 +61,21 @@ index 729c6d8662e6280d093407b77d2fcc8df021b2ee..6b32e681eb51b07d21ae150aca88f09e
 +  <data name="EquipmentLevelD" xml:space="preserve">
 +    <value>Equipment, level %d</value>
 +  </data>
++  <data name="MaximumLevelReached" xml:space="preserve">
++    <value>You already reached the maximum level.</value>
++  </data>
++  <data name="MaximumMasterLevelReached" xml:space="preserve">
++    <value>You already reached the maximum master level.</value>
++  </data>
++  <data name="MasterExperienceNeedsStrongerMonsters" xml:space="preserve">
++    <value>You need to kill stronger monsters to gain master experience.</value>
++  </data>
  </root>
 diff --git a/src/Localization/Game.pl.resx b/src/Localization/Game.pl.resx
-index 66307087257f213b5642450173c91a728629a8b3..50582c541e955715f5fad5d9b972c0e8616ddf5a 100644
+index 66307087257f213b5642450173c91a728629a8b3..d6fe7583219f789275c620ad1d84018bf5789205 100644
 --- a/src/Localization/Game.pl.resx
 +++ b/src/Localization/Game.pl.resx
-@@ -9572,4 +9572,16 @@ Pełny ekran przełącza monitor na wybraną rozdzielczość.</value>
+@@ -9572,4 +9572,25 @@ Pełny ekran przełącza monitor na wybraną rozdzielczość.</value>
    <data name="Warp resets %d" xml:space="preserve">
      <value>R %d</value>
    </data>
@@ -72,6 +90,15 @@ index 66307087257f213b5642450173c91a728629a8b3..50582c541e955715f5fad5d9b972c0e8
 +  </data>
 +  <data name="EquipmentLevelD" xml:space="preserve">
 +    <value>Ekwipunek, poziom %d</value>
++  </data>
++  <data name="MaximumLevelReached" xml:space="preserve">
++    <value>Osiągnięto już maksymalny poziom.</value>
++  </data>
++  <data name="MaximumMasterLevelReached" xml:space="preserve">
++    <value>Osiągnięto już maksymalny poziom mistrzowski.</value>
++  </data>
++  <data name="MasterExperienceNeedsStrongerMonsters" xml:space="preserve">
++    <value>Aby zdobyć doświadczenie mistrzowskie, trzeba zabijać silniejsze potwory.</value>
 +  </data>
  </root>
 diff --git a/src/bin/Data/Interface/RmlUi/command_window.rml b/src/bin/Data/Interface/RmlUi/command_window.rml
@@ -1582,7 +1609,7 @@ index 9fd857cbb4411595e5a24abcacd20c180d78e89c..7fc74757db5eae743fef87d5f6f145ef
                      {
                          SelectedNpc = SelectCharacter(KIND_NPC);
 diff --git a/src/source/Network/Server/WSclient.cpp b/src/source/Network/Server/WSclient.cpp
-index 9c7618e1dd36d1697e982d699151ef21f02f154e..91b6cd3cf8dbb263d12e3912030b1def4a5458cc 100644
+index 9c7618e1dd36d1697e982d699151ef21f02f154e..476d86bf9ad6c48749e5f0220430a79da126c0c9 100644
 --- a/src/source/Network/Server/WSclient.cpp
 +++ b/src/source/Network/Server/WSclient.cpp
 @@ -14,6 +14,7 @@
@@ -1639,7 +1666,28 @@ index 9c7618e1dd36d1697e982d699151ef21f02f154e..91b6cd3cf8dbb263d12e3912030b1def
  void ReceiveTradeInventoryExtended(std::span<const BYTE> ReceiveBuffer)
  {
      auto Data = safe_cast<PHEADER_DEFAULT_SUBCODE_WORD>(ReceiveBuffer);
-@@ -13671,6 +13711,9 @@ static void ProcessPacket(const BYTE* ReceiveBuffer, int32_t Size)
+@@ -6048,17 +6088,13 @@ BOOL ReceiveDieExpLarge(const BYTE* ReceiveBuffer, BOOL bEncrypted)
+     switch (experienceType)
+     {
+     case eExperienceType_MaxLevelReached:
+-        // TODO: show message "You already reached maximum Level."
+-        UI::Chat::PostSystem(L"You already reached maximum Level.", mu::ui::window::TYPE_SYSTEM_MESSAGE);
++        UI::Chat::PostSystem(I18N::Game::MaximumLevelReached, mu::ui::window::TYPE_SYSTEM_MESSAGE);
+         return TRUE;
+     case eExperienceType_MaxMasterLevelReached:
+-        // TODO: show message "You already reached maximum master Level."
+-        UI::Chat::PostSystem(L"You already reached maximum master Level.", mu::ui::window::TYPE_SYSTEM_MESSAGE);
++        UI::Chat::PostSystem(I18N::Game::MaximumMasterLevelReached, mu::ui::window::TYPE_SYSTEM_MESSAGE);
+         return TRUE;
+     case eExperienceType_MonsterLevelTooLowForMasterExperience:
+-        // TODO: You need to kill stronger monsters to gain master experience.
+-        UI::Chat::PostSystem(L"You need to kill stronger monsters to gain master experience.",
+-                                 mu::ui::window::TYPE_SYSTEM_MESSAGE);
++        UI::Chat::PostSystem(I18N::Game::MasterExperienceNeedsStrongerMonsters, mu::ui::window::TYPE_SYSTEM_MESSAGE);
+         return TRUE;
+     }
+ 
+@@ -13671,6 +13707,9 @@ static void ProcessPacket(const BYTE* ReceiveBuffer, int32_t Size)
          case 0x10: // receive inventory
              ReceiveInventoryExtended(received_span);
              break;

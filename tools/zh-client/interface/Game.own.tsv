@@ -439,6 +439,9 @@ and you can join the guild.	盟主同意后即可加入战盟
 UnknownExcellentOptions	卓越属性：？？？（买下后随机得到 3～6 条）
 LookAtEquipment	查看装备
 EquipmentLevelD	装备 · 等级 %d
+MaximumLevelReached	你已经达到最高等级。
+MaximumMasterLevelReached	你已经达到最高大师等级。
+MasterExperienceNeedsStrongerMonsters	打更强的怪物才能获得大师经验。
 SetPiecesDWornD	一共 %d 件，已穿 %d 件
 WarningContinuedAttemptsAtHackingWill	警告！！！继续尝试使用外挂，账号（%s）将被永久封停！！
 FindHack file is damaged. Please reinstall MU client.	FindHack 文件已损坏，请重新安装 MU 客户端。
