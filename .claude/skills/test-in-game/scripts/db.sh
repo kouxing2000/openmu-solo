@@ -11,7 +11,8 @@ command -v psql > /dev/null || PATH="$(ls -d '/c/Program Files/PostgreSQL/'*/bin
 login=(-h localhost -U "$DB_ADMIN_USER" -w -d openmu)
 case $1 in
   query)
-    PGOPTIONS='-c default_transaction_read_only=on' psql "${login[@]}" -v ON_ERROR_STOP=1 -P pager=off -c "$2" ;;
+    # Through the input, because Windows turns Chinese letters on a command line into question marks.
+    PGOPTIONS='-c default_transaction_read_only=on' psql "${login[@]}" -v ON_ERROR_STOP=1 -P pager=off -f - <<< "$2" ;;
   backup)
     [[ $2 =~ ^[a-z0-9-]+$ ]] || { echo 'Give the backup a reason of small letters, digits and -, e.g. before-ai-friends'; exit 2; }
     mkdir -p server/backups
