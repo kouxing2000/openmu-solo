@@ -23,7 +23,7 @@
 | `start-brain.cmd`、`tools/brain` | AI 队友的示例大脑：游戏通过 MCP 找它，它再去问玩家自己的大模型 |
 | `tools/shops` | 生成勇者大陆的 27 个商人和他们的货，改客户端的物品数据（摩斯、“远古套装”和拆宝石的塞尔维斯在设置里） |
 | `tools/zh-client` | 客户端汉化的词表和编译脚本 |
-| `.claude/skills` | 三份照着做的步骤：`before-commit` 提交前的检查，`test-in-game` 进游戏实测（里面还有带队实战和比价格的脚本），`invite-friend` 邀请朋友联机。Claude Code 会自己用，别的助手直接读里面的 `SKILL.md` |
+| `.claude/skills` | 三份照着做的步骤：`before-commit` 提交前的检查，`test-in-game` 进游戏实测（里面还有用脚本开客户端、带队实战和比价格的办法），`invite-friend` 邀请朋友联机。Claude Code 会自己用，别的助手直接读里面的 `SKILL.md` |
 
 两个 `base.txt` 是补丁对应的原版提交，补丁只保证能打在这个版本上。
 

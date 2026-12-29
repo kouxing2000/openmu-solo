@@ -7,7 +7,8 @@ description: 在真的奇迹 MU 客户端里实测这个仓库的改动：启动
 
 测试通过只说明代码没坏。队友站在安全区不动、贴得太近、复活点太近，这些都是进了游戏才发现的。
 
-游戏窗口不认后台点击，实测时要占用整个屏幕，用户这段时间不能用电脑。所以先把能不看画面就查的都查完，进游戏只看非看不可的，一次看完。
+先把能不看画面就查的都查完，进游戏只看非看不可的，一次看完。要看画面时，先用脚本开客户端（第 3 步），它不占用屏幕。
+玩家用的那个客户端不认后台点击，测它就要占用整个屏幕，用户这段时间不能用电脑。
 
 ## 1. 先想好看什么
 
@@ -42,6 +43,7 @@ description: 在真的奇迹 MU 客户端里实测这个仓库的改动：启动
 - 活动没打完之前不要发 `/team off`：队友不再是同伴，会在赤色要塞里互相打，那一场迟迟不结束。
 
 剩下的才进游戏看：动作、走位、窗口、文字有没有超出边框、等得久不久。
+要录像、截图给别人看，也用第 3 步的办法。
 
 ## 2. 准备
 
@@ -68,7 +70,27 @@ powershell -NoProfile -ExecutionPolicy Bypass -File launch.ps1 -Open game
 
 长期开着的程序放在应用的终端标签里运行，这样看得到输出，也关得掉。
 
-## 3. 借用屏幕
+## 3. 用脚本开客户端
+
+```bash
+cmd //c .claude\\skills\\test-in-game\\scripts\\build-scripted-client.cmd      # 第一次约 15 分钟，放在后台
+node .claude/skills/test-in-game/scripts/client/client.js open              # 放在后台，一直开着
+node .claude/skills/test-in-game/scripts/client/client.js ask '{"cmd":"login","account":"账号","password":"密码"}' '{"cmd":"select-char","slot":1}' \
+  '{"cmd":"say","text":"/team 4"}' '{"cmd":"sleep","ms":8000}' '{"cmd":"picture","out":"team.jpg"}'
+node .claude/skills/test-in-game/scripts/client/client.js ask '{"cmd":"stop"}'
+```
+
+它是同一份源码编译的，多了一个听命令的口子，设置也是自己的，不动玩家的客户端和设置。命令写在 `MuMainSrc/docs/control-socket.md`：
+聊天、走路、打怪、按键、点窗口里的格子和商人、看背包和商店、截图。`record` 只录这个窗口，要有 ffmpeg。
+
+- 会多出一个游戏窗口。不需要点它，但不能最小化，也不能被完全挡住，先跟用户说一声。
+- `select-char` 的位置从 1 数起，数据库里的 `CharacterSlot` 从 0 数起。
+- 按 Esc 之前先用 `ui` 看有没有开着的窗口。没有窗口时 Esc 打开菜单，接下来的点击可能点到“切换角色”。
+- 改了客户端，要重新编译这一份，再重新 `open`。
+- 角色名最多 10 个字节，中文 3 个字。超过了，这个账号的角色列表就打不开。
+- 玩家的 `Main.exe` 没有这个口子。要确认的正是玩家拿到的那个文件时，才用下面的办法。
+
+### 只能借用屏幕时
 
 先告诉用户要借用屏幕、大约几分钟、看什么。然后申请 `Main.exe` 的使用权（游戏要先开着，名字才找得到）和全屏控制，等用户同意。
 用户可能不在电脑前，等的时候去做别的。没有控制屏幕的工具，就把第 1 步那几条写给用户，请他们照着看。
