@@ -58,11 +58,11 @@ change('Group14_Potion.json', sub {
         s/("description": .*?"zh-CN": ")[^"]*/$1装备追加属性提高一级，最高砸到追 28/s;
     });
     for my $jewel (
-        [161, 5_000_000, 'Jewel of Excellence', 'Juwel der Exzellenz', '卓越宝石',
+        [161, 2_500_000, 'Jewel of Excellence', 'Juwel der Exzellenz', '卓越宝石',
             'Makes a normal item excellent, with 1 to 3 random excellent options',
             'Macht einen normalen Gegenstand exzellent, mit 1 bis 3 zufälligen exzellenten Optionen',
             '砸在普通装备上，变成卓越，随机得到 1 到 3 条属性'],
-        [160, 2_000_000, 'Jewel of Renewal', 'Juwel der Erneuerung', '刷新卓越属性',
+        [160, 1_000_000, 'Jewel of Renewal', 'Juwel der Erneuerung', '刷新卓越属性',
             'Replaces the excellent options of an item by 1 to 3 other random ones',
             'Ersetzt die exzellenten Optionen eines Gegenstands durch 1 bis 3 andere zufällige',
             '砸在卓越装备上，卓越属性重新随机，得到 1 到 3 条'],
@@ -101,9 +101,9 @@ change('Group14_Potion.json', sub {
 ITEM
         });
     }
-    change_price(13, 1_000_000);
-    change_price(14, 1_500_000);
-    change_price(16, 2_000_000);
+    change_price(13, 500_000);
+    change_price(14, 750_000);
+    change_price(16, 1_000_000);
     change_price(22, 5_000_000);
     change_price(31, 10_000_000);
 });
