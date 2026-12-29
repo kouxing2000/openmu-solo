@@ -99,6 +99,8 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 - **经验：** 255 级以后原版多要的经验去掉了，做法是打怪多给经验（`HighLevelExperiencePlugIn.cs`，`2026-12-27-high-level-experience.sql`）。
   不要改经验公式：客户端按原版公式自己算经验条，改了会显示错，现有角色的等级也对不上。
 - **掉落：** 只掉卓越装备、宝石、药水和金币，其余都在商店卖。要停掉一样掉落，先确认商店有卖。
+  卓越掉落是从所有 `DropsFromMonsters` 的物品里抽，不管它能不能卓越，所以魔法书曾经混在里面。
+  `2026-12-28-only-excellent-gear-drops.sql` 把不能卓越的都关掉了；新加的物品不能卓越，就不要打开 `DropsFromMonsters`。药水和宝石有自己的掉落组，不受影响。
 - **捡装备：** 电脑玩家只捡自己能穿、又比身上好的卓越装备。比的是用祝福宝石升级以后谁好（`BotEquipmentHandler.cs` 的 `GetScore` 和 `TryPlanSwap`），
   因为掉的都是 +0，直接比就几乎都不要。玩家的职业能用的，队友先让 5 秒（`ItemPickupHandler.IsLeftToPlayer`）。
 - **阵营：** 正义联盟是玩家这边，邪恶联盟是对手。同队、同战盟、同联盟互相打不到。
