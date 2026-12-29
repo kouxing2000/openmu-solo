@@ -2583,7 +2583,7 @@ index 64199995d17bb7df284e24dd6ca1857a186bc836..aea910ae8ccf2852f8ec2cc904c202e1
          => _orderCache.GetOrAdd(
              plugIn.GetType(),
 diff --git a/src/PlugIns/PlugInManager.cs b/src/PlugIns/PlugInManager.cs
-index 00cda008d2be42e381efc56a45f1e12fc49c5348..1cf447acab842a104ae7db257da5664d150f5f5a 100644
+index 00cda008d2be42e381efc56a45f1e12fc49c5348..c8ba9cccc318092625ae6d8549a39a50583b8875 100644
 --- a/src/PlugIns/PlugInManager.cs
 +++ b/src/PlugIns/PlugInManager.cs
 @@ -211,6 +211,20 @@ public class PlugInManager
@@ -2607,6 +2607,15 @@ index 00cda008d2be42e381efc56a45f1e12fc49c5348..1cf447acab842a104ae7db257da5664d
      /// <summary>
      /// Deactivates the plugin of type <typeparamref name="TPlugIn"/>.
      /// </summary>
+@@ -657,7 +671,7 @@ public class PlugInManager
+                     }
+                     catch (ReflectionTypeLoadException ex)
+                     {
+-                        return ex.Types.WhereNotNull().Select(CreateRegistration);
++                        return ex.Types.WhereNotNull().Where(type => type.GetCustomAttribute<PlugInAttribute>() != null).Select(CreateRegistration);
+                     }
+                     catch (Exception)
+                     {
 diff --git a/src/Startup/MUnique.OpenMU.Startup.csproj b/src/Startup/MUnique.OpenMU.Startup.csproj
 index 0b2a4adbdec6bb0364f90905875a953b6e07f7bb..62a921a01b0878b7d507e7e996f5e01d5bbb0330 100644
 --- a/src/Startup/MUnique.OpenMU.Startup.csproj

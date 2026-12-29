@@ -909,6 +909,53 @@ index 11f43ef21b6442d5cc3f629f8ec28f4719a19a69..9bc3d1c1d11182f4b5040a63e1d86e24
      private static void AssertNoPendingModelChanges(DbContext context)
      {
          Assert.That(
+diff --git a/tests/MUnique.OpenMU.PlugIns.Tests/PlugInManagerTest.cs b/tests/MUnique.OpenMU.PlugIns.Tests/PlugInManagerTest.cs
+index 2437feac4a0f4dd76cf64329bdce6006ce7531bd..e34d24fe12c04f490d8afa680a16e859e5c1f83d 100644
+--- a/tests/MUnique.OpenMU.PlugIns.Tests/PlugInManagerTest.cs
++++ b/tests/MUnique.OpenMU.PlugIns.Tests/PlugInManagerTest.cs
+@@ -6,6 +6,9 @@ namespace MUnique.OpenMU.PlugIns.Tests;
+ 
+ using System.ComponentModel.Design;
+ using System.IO;
++using System.Reflection;
++using System.Reflection.Emit;
++using System.Runtime.InteropServices;
+ using Microsoft.CodeAnalysis.CSharp;
+ using Microsoft.Extensions.Logging;
+ using Microsoft.Extensions.Logging.Abstractions;
+@@ -295,6 +298,32 @@ public class PlugInManagerTest
+         Assert.That(examplePlugInPoint, Is.InstanceOf<IExamplePlugIn>());
+     }
+ 
++    /// <summary>
++    /// Tests that the discovery only finds plugins in an assembly whose types can't be loaded completely.
++    /// The assembly of the mocks is in this state while another test creates a mock.
++    /// </summary>
++    [Test]
++    public void AutoDiscoveryIgnoresOtherTypesOfIncompleteAssembly()
++    {
++        var assembly = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("IncompleteAssembly"), AssemblyBuilderAccess.RunAndCollect);
++        var module = assembly.DefineDynamicModule("IncompleteAssembly");
++        var typeBuilder = module.DefineType("INotAPlugIn", TypeAttributes.Public | TypeAttributes.Interface | TypeAttributes.Abstract, null, [typeof(IExamplePlugIn)]);
++        typeBuilder.SetCustomAttribute(new CustomAttributeBuilder(typeof(GuidAttribute).GetConstructor([typeof(string)])!, ["5D0A2F3E-7E0B-4C53-9B0B-6C3E9A0C7B11"]));
++        var notAPlugIn = typeBuilder.CreateType();
++        var unfinished = module.DefineType("Unfinished", TypeAttributes.Public);
++        try
++        {
++            var manager = new PlugInManager(null, new NullLoggerFactory(), this.CreateServiceProvider(), null);
++            manager.DiscoverAndRegisterPlugIns();
++
++            Assert.That(manager.GetKnownPlugInsOf<IExamplePlugIn>(), Does.Not.Contain(notAPlugIn).And.Contain(typeof(ExamplePlugIn)));
++        }
++        finally
++        {
++            unfinished.CreateType();
++        }
++    }
++
+     /// <summary>
+     /// Tests if registering a plug in without a unique identifier throws an error.
+     /// </summary>
 diff --git a/tests/MUnique.OpenMU.Tests/AllyLeadershipTest.cs b/tests/MUnique.OpenMU.Tests/AllyLeadershipTest.cs
 new file mode 100644
 index 0000000000000000000000000000000000000000..de105dded61e63399802073217f8f9822e81f655
@@ -6332,10 +6379,10 @@ index 0000000000000000000000000000000000000000..bf99f56669c013dca7a76ab237816db2
 +}
 diff --git a/tests/MUnique.OpenMU.Tests/BotSkillChoiceTest.cs b/tests/MUnique.OpenMU.Tests/BotSkillChoiceTest.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..0ad8f38cda32336befb8741f685d8d2ccff4a006
+index 0000000000000000000000000000000000000000..89a5851895feab038c71a701ee15583496e6cd4a
 --- /dev/null
 +++ b/tests/MUnique.OpenMU.Tests/BotSkillChoiceTest.cs
-@@ -0,0 +1,113 @@
+@@ -0,0 +1,115 @@
 +// <copyright file="BotSkillChoiceTest.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -6389,6 +6436,9 @@ index 0000000000000000000000000000000000000000..0ad8f38cda32336befb8741f685d8d2c
 +        async ValueTask<bool> UsesAbilityAsync(float share)
 +        {
 +            var before = knight.Attributes![Stats.CurrentAbility] = knight.Attributes[Stats.MaximumAbility] * share;
++
++            // The knight is made at random. Without energy, its mana wouldn't suffice for all the casts.
++            knight.Attributes[Stats.CurrentMana] = knight.Attributes[Stats.MaximumMana];
 +            knight.LastAttackUtc = DateTime.UtcNow.AddMilliseconds(-500);
 +            var lastAttack = knight.LastAttackUtc;
 +            await handler.PerformAttackAsync().ConfigureAwait(false);
@@ -6419,7 +6469,6 @@ index 0000000000000000000000000000000000000000..0ad8f38cda32336befb8741f685d8d2c
 +        await knight.WarpToAsync(new ExitGate { Map = map.Definition, X1 = position.X, X2 = position.X, Y1 = position.Y, Y2 = position.Y }).ConfigureAwait(false);
 +        knight.HuntingOrigin = position;
 +        knight.IsTeamMember = true;
-+        knight.Attributes![Stats.CurrentMana] = knight.Attributes[Stats.MaximumMana];
 +        foreach (var offset in new[] { -1, 0, 1 })
 +        {
 +            await AddMonsterAsync(scenario, map, new Point((byte)(position.X + 1), (byte)(position.Y + offset))).ConfigureAwait(false);
