@@ -51,7 +51,7 @@ dotnet build src/Startup/MUnique.OpenMU.Startup.csproj -c Release -p:ci=true
 
 **客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，不能起中文角色名，灵魂宝石只能砸到 +9，卓越宝石和“刷新卓越属性”用不了，整组宝石和收购价显示成原版的数字。要这些就用 `tools/zh-client/build-client.cmd` 重新编译。
 
-**检查：** 打完补丁后 `git diff --cached --stat` 应该是 355 个文件。
+**检查：** 打完补丁后 `git diff --cached --stat` 应该是 367 个文件。
 
 ```bash
 dotnet build tests/MUnique.OpenMU.Tests -p:ci=true
@@ -76,11 +76,11 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 | `/look [名字]` | 查看别人身上的装备 |
 | `/evolve` | 等级到了直接转职，不做任务，不要物品 |
 
-原有的 `/war` 也能向电脑战盟宣战，`/language` 能选中文。GM 命令没有改，设置里多打开了 `/setmasterlevel` 和 `/setmasterleveluppoints` 两条。
+原有的 `/war` 也能向电脑战盟宣战，`/language` 能选中文，`/add`、`/get`、`/set` 能写中文的属性名（`StatNames.cs`）。GM 命令没有改，设置里多打开了 `/setmasterlevel` 和 `/setmasterleveluppoints` 两条。
 
 ## 容易弄错的规则
 
-- **电脑玩家不作弊：** 技能、加血和药水都要付和真人一样的代价。已知的例外：队友买东西缺钱时补足，跟着玩家换地图不花钱，箭自动补，药水喝光又没钱时白送。
+- **电脑玩家不作弊：** 技能、加血和药水都要付和真人一样的代价。出手的间隔等于客户端里那个动作的长度（`AttackPace.cs`），新技能有自己的动作就加进那张表。已知的例外：队友买东西缺钱时补足，跟着玩家换地图不花钱，箭自动补，药水喝光又没钱时白送。
 - **转职：** 电脑玩家不做任务，到 200 级和 400 级自动转职。真人玩家做任务，或者用 `/evolve`，任务物品只在商店卖。
   `2026-12-27-quest-items-only-in-the-shop.sql` 和 `make-shops.pl` 要一起用，否则任务做不完。
 - **宝石：** 灵魂宝石一级一级升到 +15，生命宝石升到追 28，卓越宝石（原来没用的 14 组 161 号）把普通装备变成卓越，
@@ -91,7 +91,11 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 - **经验：** 255 级以后原版多要的经验去掉了，做法是打怪多给经验（`HighLevelExperiencePlugIn.cs`，`2026-12-27-high-level-experience.sql`）。
   不要改经验公式：客户端按原版公式自己算经验条，改了会显示错，现有角色的等级也对不上。
 - **掉落：** 只掉卓越装备、宝石、药水和金币，其余都在商店卖。要停掉一样掉落，先确认商店有卖。
+- **捡装备：** 电脑玩家只捡自己能穿、又比身上好的卓越装备。比的是用祝福宝石升级以后谁好（`BotEquipmentHandler.cs` 的 `GetScore` 和 `TryPlanSwap`），
+  因为掉的都是 +0，直接比就几乎都不要。玩家的职业能用的，队友先让 5 秒（`ItemPickupHandler.IsLeftToPlayer`）。
 - **阵营：** 正义联盟是玩家这边，邪恶联盟是对手。同队、同战盟、同联盟互相打不到。
+- **打断：** 客户端在角色被推开和做受击动作时不接受操作，再推一次就重新计时，掌心雷每一下都推人，电脑玩家当时每 0.5 秒放一次，
+  所以曾经让玩家一直动不了。现在一个玩家 3 秒内最多被打断一次（`InterruptionGuard.cs`）。新的推人技能要走 `MoveRandomlyAsync`，不要直接移动玩家。
 - **活动时间：** 血色城堡和恶魔广场的定时开放默认关掉（`2026-12-28-no-timed-blood-castle-devil-square.sql`），随时能进。关掉时 `/startbc` 和 `/startds` 用不了。
 - **人数：** 野外打架和守城时，两边人数相等。
 - **谁在线：** 电脑玩家只在玩家所在的地图出现（`BotPopulation.cs`，设置里的 `PopulationOnDemand`），平时只有 8 位盟主在线：

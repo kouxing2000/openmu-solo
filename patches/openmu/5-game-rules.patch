@@ -10,6 +10,50 @@ index 848f97313f1d9c7e16d872d4374691f7c40399fd..d5fff6c2debeedb42d43ae536224a81a
      <PackageVersion Include="Moq" Version="4.20.72" />
      <PackageVersion Include="Nito.AsyncEx" Version="5.1.2" />
      <PackageVersion Include="Nito.AsyncEx.Coordination" Version="5.1.2" />
+diff --git a/src/GameLogic/AttackableExtensions.cs b/src/GameLogic/AttackableExtensions.cs
+index 8d8d5a6df66d45276c211f1e19eb87cadcec68bd..4a1bc69ca159d43da33b47d3afbfadcd2e45088a 100644
+--- a/src/GameLogic/AttackableExtensions.cs
++++ b/src/GameLogic/AttackableExtensions.cs
+@@ -732,7 +732,10 @@ public static class AttackableExtensions
+                && playerWar.Team != otherWar.Team;
+     }
+ 
+-    /// <summary>Moves the target randomly.</summary>
++    /// <summary>
++    /// Moves the target randomly. A player is only moved when its last interruption was long enough ago,
++    /// see <see cref="InterruptionGuard"/>.
++    /// </summary>
+     /// <param name="target">The target.</param>
+     public static async ValueTask MoveRandomlyAsync(this IAttackable target)
+     {
+@@ -743,7 +746,8 @@ public static class AttackableExtensions
+             var newY = target.Position.Y + Rand.NextInt(-1, 2);
+             var isNewXAllowed = newX is >= byte.MinValue and <= byte.MaxValue;
+             var isNewYAllowed = newY is >= byte.MinValue and <= byte.MaxValue;
+-            if (isNewXAllowed && isNewYAllowed && terrain.AIgrid[newX, newY] == 1)
++            if (isNewXAllowed && isNewYAllowed && terrain.AIgrid[newX, newY] == 1
++                && (target is not Player player || player.TryInterrupt()))
+             {
+                 await movable.MoveAsync(new Point((byte)newX, (byte)newY)).ConfigureAwait(false);
+             }
+@@ -1321,7 +1325,7 @@ public static class AttackableExtensions
+     /// <returns><c>true</c> if the hit should shock the defender; <c>false</c> otherwise.</returns>
+     private static bool GetsHitShocked(this IAttackable defender, float damage)
+     {
+-        if (defender is not Player
++        if (defender is not Player player
+             || defender.Attributes[Stats.IsUniriaEquipped] > 0
+             || defender.Attributes[Stats.IsDinorantEquipped] > 0
+             || defender.Attributes[Stats.IsHorseEquipped] > 0)
+@@ -1330,6 +1334,7 @@ public static class AttackableExtensions
+         }
+ 
+         return damage >= defender.Attributes[Stats.HitShockDamageThreshold]
+-            && Rand.NextRandomBool(defender.Attributes[Stats.HitShockChance]);
++            && Rand.NextRandomBool(defender.Attributes[Stats.HitShockChance])
++            && player.TryInterrupt();
+     }
+ }
 diff --git a/src/GameLogic/CharacterInitialization.cs b/src/GameLogic/CharacterInitialization.cs
 index 510584d5b019d24706088eba481e60f50e0fe04e..45473b994c5f4921a4311a1826cb9f3dbb3ef1ff 100644
 --- a/src/GameLogic/CharacterInitialization.cs
@@ -54,6 +98,22 @@ index 510584d5b019d24706088eba481e60f50e0fe04e..45473b994c5f4921a4311a1826cb9f3d
          {
              return false;
          }
+diff --git a/src/GameLogic/DroppedItem.cs b/src/GameLogic/DroppedItem.cs
+index 6f91391c7315ccec37880d3301e1382385eddd49..1596f35043742f082be3dad44e64ad3b0f49ece0 100644
+--- a/src/GameLogic/DroppedItem.cs
++++ b/src/GameLogic/DroppedItem.cs
+@@ -102,6 +102,11 @@ public sealed class DroppedItem : AsyncDisposable, ILocateable
+     /// </summary>
+     public Func<DroppedItem, ValueTask>? Expired { get; init; }
+ 
++    /// <summary>
++    /// Gets the time (UTC) when the item was dropped.
++    /// </summary>
++    public DateTime DroppedAt => this._dropTimestamp;
++
+     /// <summary>
+     /// Gets a value indicating whether the owner-pickup priority period is still active.
+     /// </summary>
 diff --git a/src/GameLogic/FeaturePlugInContainer.cs b/src/GameLogic/FeaturePlugInContainer.cs
 index e74d0440312367b561fd1fb231bab7f7cd4f8464..9872649a34ac2291e324c2fec70b28cf4386190c 100644
 --- a/src/GameLogic/FeaturePlugInContainer.cs
@@ -157,6 +217,62 @@ index 155e0acb1d272487859a69dd4d2a42a9fe34d954..64eaa2fe74107e8252c46fc499ee0811
  
      /// <summary>
      /// Gets the winners of the guild war. It's <c>null</c> when the war ended without winners, see <see cref="Cancel"/>.
+diff --git a/src/GameLogic/InterruptionGuard.cs b/src/GameLogic/InterruptionGuard.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..474356cc0f3bcc525b1d8a8213d2b06cdbcf3d85
+--- /dev/null
++++ b/src/GameLogic/InterruptionGuard.cs
+@@ -0,0 +1,50 @@
++// <copyright file="InterruptionGuard.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic;
++
++using System.Threading;
++
++/// <summary>
++/// Limits how often the hits of others may interrupt a player.
++/// </summary>
++/// <remarks>
++/// The game client doesn't accept any input while its character gets pushed or shows the pain animation, which
++/// takes more than half a second. A new push starts this time over. Without a limit, an attacker which pushes
++/// with every hit, e.g. with the lightning skill, takes away the control over the character completely.
++/// </remarks>
++internal sealed class InterruptionGuard
++{
++    /// <summary>
++    /// The minimum time between two interruptions.
++    /// </summary>
++    internal static readonly TimeSpan MinimumInterval = TimeSpan.FromSeconds(3);
++
++    private readonly TimeProvider _timeProvider;
++
++    private long _nextInterruption = long.MinValue;
++
++    /// <summary>
++    /// Initializes a new instance of the <see cref="InterruptionGuard"/> class.
++    /// </summary>
++    /// <param name="timeProvider">The time provider.</param>
++    public InterruptionGuard(TimeProvider? timeProvider = null)
++    {
++        this._timeProvider = timeProvider ?? TimeProvider.System;
++    }
++
++    /// <summary>
++    /// Tries to interrupt the player. When it succeeds, the next interruption is only possible after the
++    /// <see cref="MinimumInterval"/>. Several attackers may call it at the same time, just one of them succeeds.
++    /// </summary>
++    /// <returns><c>true</c>, if the player may be interrupted now; otherwise, <c>false</c>.</returns>
++    public bool TryInterrupt()
++    {
++        var now = this._timeProvider.GetTimestamp();
++        var next = Volatile.Read(ref this._nextInterruption);
++        var interval = (long)(MinimumInterval.TotalSeconds * this._timeProvider.TimestampFrequency);
++        return now >= next
++            && Interlocked.CompareExchange(ref this._nextInterruption, now + interval, next) == next;
++    }
++}
 diff --git a/src/GameLogic/ItemConstants.cs b/src/GameLogic/ItemConstants.cs
 index 56835f078a804f68f5dc9be194ae4c9f68d94613..5a4ced7e5bc3cb14eea47a77ff54b1537b4f301e 100644
 --- a/src/GameLogic/ItemConstants.cs
@@ -478,10 +594,18 @@ index b582c279569756f763e5231adb0a724d0f193dbf..f676655d3a42c8fa41f9dc97649ebd88
  }
 \ No newline at end of file
 diff --git a/src/GameLogic/Player.cs b/src/GameLogic/Player.cs
-index 300cabbc12cb530f79a2f92875eace743d7a1fcd..6fab3f2d384f78070b3abfc5136697416f88ff4c 100644
+index 300cabbc12cb530f79a2f92875eace743d7a1fcd..3af6577adf29e4eebafa1b690c32d73e90ec6270 100644
 --- a/src/GameLogic/Player.cs
 +++ b/src/GameLogic/Player.cs
-@@ -328,8 +328,8 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
+@@ -65,6 +65,7 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
+     private readonly PlayerStorages _storages;
+ 
+     private readonly PlayerCombat _combat;
++    private readonly InterruptionGuard _interruptionGuard = new();
+ 
+     private readonly PlayerItemDurability _itemDurability;
+ 
+@@ -328,8 +329,8 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
                  {
                      this._accountLoggingScope = this.Logger.BeginScope("Account: {Name}", this._account.LoginName);
                      this.IsVaultLocked = !string.IsNullOrWhiteSpace(this._account.VaultPassword);
@@ -492,7 +616,7 @@ index 300cabbc12cb530f79a2f92875eace743d7a1fcd..6fab3f2d384f78070b3abfc513669741
                                                || cu.ThreeLetterISOLanguageName == account.LanguageIsoCode)
                          ?? CultureInfo.CurrentCulture;
                      this.LogInvalidVaultItems();
-@@ -678,6 +678,11 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
+@@ -678,6 +679,11 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
      /// </summary>
      internal PartyInvitation? PendingPartyInvitation { get; private set; }
  
@@ -504,6 +628,19 @@ index 300cabbc12cb530f79a2f92875eace743d7a1fcd..6fab3f2d384f78070b3abfc513669741
      /// <summary>
      /// Gets a value indicating whether a death, respawn, or forced placement already owns this life
      /// and is closing or blocking new interactions. A player without vitals is blocked too, because
+@@ -1518,6 +1524,12 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
+     /// <param name="amount">The health which the player pays.</param>
+     internal ValueTask ApplyHealthTollAsync(float amount) => this._combat.ApplyHealthTollAsync(amount);
+ 
++    /// <summary>
++    /// Tries to interrupt this player by a push or a hit shock.
++    /// </summary>
++    /// <returns><c>true</c>, if the player may be interrupted now; otherwise, <c>false</c>.</returns>
++    internal bool TryInterrupt() => this._interruptionGuard.TryInterrupt();
++
+     /// <summary>
+     /// Restores the specified current value by the amount, publishing the change. A no-op when the
+     /// vitals are no longer available.
 diff --git a/src/GameLogic/PlayerActions/Craftings/RefineStoneCrafting.cs b/src/GameLogic/PlayerActions/Craftings/RefineStoneCrafting.cs
 index 1c0b6c84c4a392e5a5d606c511d9f25ac5b07a94..d28f0d9a84123ef82edb55f080333397b95e7dcb 100644
 --- a/src/GameLogic/PlayerActions/Craftings/RefineStoneCrafting.cs

@@ -1725,10 +1725,46 @@ index 0000000000000000000000000000000000000000..dca040c40df0d06ab436991848223df2
 +/// <param name="Position">The position on the map.</param>
 +internal sealed record BotEntrance(GameMapDefinition Map, Point Position);
 diff --git a/src/GameLogic/Bots/BotEquipmentHandler.cs b/src/GameLogic/Bots/BotEquipmentHandler.cs
-index d96d52c262b14f064a83cb4c055b28ba56f5a181..9e9e3ed6190f5094557b7740ed11b5da3386bc6f 100644
+index d96d52c262b14f064a83cb4c055b28ba56f5a181..ece1a7dc18c252c8dfcfbd43110f521249a5df54 100644
 --- a/src/GameLogic/Bots/BotEquipmentHandler.cs
 +++ b/src/GameLogic/Bots/BotEquipmentHandler.cs
-@@ -27,6 +27,15 @@ internal static class BotEquipmentHandler
+@@ -4,6 +4,7 @@
+ 
+ namespace MUnique.OpenMU.GameLogic.Bots;
+ 
++using MUnique.OpenMU.DataModel.Configuration;
+ using MUnique.OpenMU.DataModel.Configuration.Items;
+ using MUnique.OpenMU.GameLogic.Offline;
+ using MUnique.OpenMU.GameLogic.PlayerActions.Items;
+@@ -21,12 +22,43 @@ internal static class BotEquipmentHandler
+     /// <summary>A candidate must beat the equipped piece by at least this score margin to be worth swapping.</summary>
+     private const int UpgradeScoreMargin = 1;
+ 
++    /// <summary>What each item level is worth.</summary>
++    private const int LevelWorth = 3;
++
++    /// <summary>
++    /// What an excellent item is worth beside its options. The game counts it as an item which drops this many levels
++    /// later, too (see <see cref="GameConfiguration.ExcellentDropLevelBonus"/>): its bonus to the base values is about
++    /// as good as the upgrade of a normal item to +7 or +8.
++    /// </summary>
++    private const int ExcellentWorth = 25;
++
++    /// <summary>What an ancient item is worth more (see <see cref="GameConfiguration.AncientDropLevelBonus"/>).</summary>
++    private const int AncientWorth = 30;
++
++    /// <summary>What each excellent option of a weapon, shield or armor is worth.</summary>
++    private const int ExcellentOptionWorth = 5;
++
++    /// <summary>What each excellent option of a ring or pendant is worth. They hardly have anything else.</summary>
++    private const int ExcellentJewelryOptionWorth = 12;
++
+     /// <summary>The highest item group which is a weapon (0 sword, 1 axe, 2 mace, 3 spear, 4 bow, 5 staff).</summary>
+     private const byte LastWeaponGroup = 5;
+ 
++    /// <summary>The highest item group of the weapons, shields and armors.</summary>
++    private const byte LastGearGroup = 11;
++
      /// <summary>The item group of the shields.</summary>
      private const byte ShieldGroup = 6;
  
@@ -1744,7 +1780,7 @@ index d96d52c262b14f064a83cb4c055b28ba56f5a181..9e9e3ed6190f5094557b7740ed11b5da
      private static readonly MoveItemAction MoveAction = new();
  
      /// <summary>
-@@ -40,6 +49,132 @@ internal static class BotEquipmentHandler
+@@ -40,9 +72,152 @@ internal static class BotEquipmentHandler
          return TryPlanSwap(player, item) is not null;
      }
  
@@ -1756,6 +1792,14 @@ index d96d52c262b14f064a83cb4c055b28ba56f5a181..9e9e3ed6190f5094557b7740ed11b5da
 +    /// <returns>The difference of the scores, or 0 if the bot would not wear the item.</returns>
 +    public static int GetGain(Player player, Item item)
 +        => TryPlanSwap(player, item) is { } plan ? GetScore(item) - plan.Removed.Sum(GetScore) : 0;
++
++    /// <summary>
++    /// Determines whether the item is an excellent or ancient weapon, shield or armor.
++    /// </summary>
++    /// <param name="item">The item.</param>
++    /// <returns><c>true</c>, if it's one of them.</returns>
++    public static bool IsTreasure(Item item)
++        => item.Definition?.Group <= LastGearGroup && (item.IsExcellent() || item.IsAncient());
 +
 +    /// <summary>
 +    /// Puts on an item of the backpack, if it's an upgrade.
@@ -1808,7 +1852,7 @@ index d96d52c262b14f064a83cb4c055b28ba56f5a181..9e9e3ed6190f5094557b7740ed11b5da
 +
 +    /// <summary>
 +    /// A rough, monotonic quality score of an equippable item: the definition's drop level tracks the
-+    /// gear tier, the item level its upgrades, and excellent/ancient options add their extra worth.
++    /// gear tier, the item level its upgrades, and an excellent or ancient item has its extra worth.
 +    /// </summary>
 +    /// <param name="item">The item.</param>
 +    /// <returns>The score.</returns>
@@ -1819,11 +1863,19 @@ index d96d52c262b14f064a83cb4c055b28ba56f5a181..9e9e3ed6190f5094557b7740ed11b5da
 +            return 0;
 +        }
 +
-+        var score = definition.DropLevel + (item.Level * 3);
-+        score += 12 * item.ItemOptions.Count(o => o.ItemOption?.OptionType == ItemOptionTypes.Excellent);
++        var score = definition.DropLevel + (item.Level * LevelWorth);
++        var isGear = definition.Group <= LastGearGroup;
++        var excellentOptions = item.ItemOptions.Count(o => o.ItemOption?.OptionType == ItemOptionTypes.Excellent);
++        if (excellentOptions > 0)
++        {
++            score += isGear
++                ? ExcellentWorth + (excellentOptions * ExcellentOptionWorth)
++                : excellentOptions * ExcellentJewelryOptionWorth;
++        }
++
 +        if (item.IsAncient())
 +        {
-+            score += 15;
++            score += AncientWorth;
 +        }
 +
 +        return score;
@@ -1876,8 +1928,28 @@ index d96d52c262b14f064a83cb4c055b28ba56f5a181..9e9e3ed6190f5094557b7740ed11b5da
 +
      /// <summary>
      /// Scans the bot's backpack for equippable upgrades and puts the best one on; the replaced piece
-     /// stays in the backpack, where the next shopping trip sells it.
-@@ -152,15 +287,13 @@ internal static class BotEquipmentHandler
+-    /// stays in the backpack, where the next shopping trip sells it.
++    /// stays in the backpack, where the next shopping trip sells it. A treasure gets the Jewels of Bless of the bot
++    /// at once, because it drops without any upgrade.
+     /// </summary>
+     /// <param name="player">The bot player whose backpack is scanned.</param>
+     public static async ValueTask TryEquipUpgradesAsync(OfflinePlayer player)
+@@ -64,8 +239,14 @@ internal static class BotEquipmentHandler
+                 continue;
+             }
+ 
++            var levels = plan.Removed.Count > 0 ? GetExpectedLevels(player, item, plan.Removed.Max(removed => removed.Level)) : 0;
+             if (await TryApplySwapAsync(player, inventory, item, plan).ConfigureAwait(false))
+             {
++                if (levels > 0)
++                {
++                    await BotJewelHandler.TryUpgradeGearAsync(player, levels).ConfigureAwait(false);
++                }
++
+                 // One swap per pass keeps the work per tick small; the next pass picks up the rest.
+                 return;
+             }
+@@ -152,15 +333,12 @@ internal static class BotEquipmentHandler
      private static EquipSwap? TryPlanSwap(Player player, Item item)
      {
          if (item.Definition is not { } definition
@@ -1891,11 +1963,10 @@ index d96d52c262b14f064a83cb4c055b28ba56f5a181..9e9e3ed6190f5094557b7740ed11b5da
          }
  
 -        var candidateScore = Score(item);
-+        var candidateScore = GetScore(item);
          EquipSwap? best = null;
          var bestReplacedScore = 0;
          foreach (var slot in GetTargetSlots(definition))
-@@ -172,6 +305,18 @@ internal static class BotEquipmentHandler
+@@ -172,6 +350,18 @@ internal static class BotEquipmentHandler
                  continue;
              }
  
@@ -1914,19 +1985,30 @@ index d96d52c262b14f064a83cb4c055b28ba56f5a181..9e9e3ed6190f5094557b7740ed11b5da
              var removed = new List<Item>(2);
              if (equipped is not null)
              {
-@@ -191,7 +336,7 @@ internal static class BotEquipmentHandler
+@@ -191,7 +381,10 @@ internal static class BotEquipmentHandler
                  removed.Add(blocking);
              }
  
 -            var replacedScore = removed.Sum(Score);
-+            var replacedScore = removed.Sum(GetScore);
++            // What counts is how good both are after the bot used its jewels. Otherwise, it would leave each
++            // excellent item on the ground, because its normal gear is upgraded already.
++            var candidateScore = GetScore(item) + (removed.Count > 0 ? LevelWorth * GetExpectedLevels(player, item, removed.Max(worn => worn.Level)) : 0);
++            var replacedScore = removed.Sum(worn => GetScore(worn) + (LevelWorth * GetExpectedLevels(player, worn, item.Level)));
              if (removed.Count > 0 && replacedScore + UpgradeScoreMargin > candidateScore)
              {
                  continue;
-@@ -209,6 +354,41 @@ internal static class BotEquipmentHandler
+@@ -209,6 +402,49 @@ internal static class BotEquipmentHandler
          return best;
      }
  
++    /// <summary>
++    /// Gets by how many levels the bot can upgrade a treasure, until it has the level of the item which it's compared to.
++    /// </summary>
++    private static int GetExpectedLevels(Player player, Item item, byte otherLevel)
++        => IsTreasure(item) && item.Level < otherLevel
++            ? BotJewelHandler.GetReachableLevels(player, item, otherLevel)
++            : 0;
++
 +    /// <summary>
 +    /// Gets what has to come off so that the bot can wear the item: the item in the slot, and the one in the other
 +    /// hand when both can't be held at the same time. A bow and a crossbow need different ammunition, and a hand for it.
@@ -1965,7 +2047,7 @@ index d96d52c262b14f064a83cb4c055b28ba56f5a181..9e9e3ed6190f5094557b7740ed11b5da
      /// <summary>
      /// The slots the bot considers for this piece: a weapon only goes into the main hand and a shield
      /// only into the off-hand - a bot filling its off-hand with a second (junk) weapon it happens to be
-@@ -253,27 +433,6 @@ internal static class BotEquipmentHandler
+@@ -253,27 +489,6 @@ internal static class BotEquipmentHandler
          return BotProgression.IsPreferredWeaponGroup(characterClass, player.SelectedCharacter!.Name, (byte)definition.Group);
      }
  
@@ -5703,7 +5785,7 @@ index 0000000000000000000000000000000000000000..7cb63cb1b3f54777093150024921ba2d
 +    }
 +}
 diff --git a/src/GameLogic/Bots/BotJewelHandler.cs b/src/GameLogic/Bots/BotJewelHandler.cs
-index 374101abf125aef19763ede659855313aa1ae9ca..34acbbb4129bcdeb5d0e038a35c9d537e6509bc6 100644
+index 374101abf125aef19763ede659855313aa1ae9ca..78771e1f9241d061404df7e621ee5c0b71724d5d 100644
 --- a/src/GameLogic/Bots/BotJewelHandler.cs
 +++ b/src/GameLogic/Bots/BotJewelHandler.cs
 @@ -105,13 +105,14 @@ internal static class BotJewelHandler
@@ -5736,6 +5818,37 @@ index 374101abf125aef19763ede659855313aa1ae9ca..34acbbb4129bcdeb5d0e038a35c9d537
          {
              if (!await ApplyJewelAsync(player, plan.Jewel, plan.Target).ConfigureAwait(false))
              {
+@@ -336,6 +337,30 @@ internal static class BotJewelHandler
+     internal static int CountInStock(Player player, ItemIdentifier identifier)
+         => player.Inventory?.Items.Count(i => IsJewel(i, identifier)) ?? 0;
+ 
++    /// <summary>
++    /// Gets by how many levels the bot could upgrade the item with the Jewels of Bless which it carries, and still wear it.
++    /// </summary>
++    /// <param name="player">The bot player.</param>
++    /// <param name="item">The item.</param>
++    /// <param name="maximumLevel">The level up to which the item should be upgraded.</param>
++    /// <returns>The number of levels.</returns>
++    internal static int GetReachableLevels(Player player, Item item, byte maximumLevel)
++    {
++        var jewels = CountInStock(player, ItemConstants.JewelOfBless);
++        var levels = 0;
++        while (levels < jewels
++               && item.Level < maximumLevel
++               && item.Level <= BlessMaxTargetLevel
++               && item.CanLevelBeUpgraded()
++               && StaysWearable(player, item))
++        {
++            item = BotGearPlanner.UpgradedCopy(item);
++            levels++;
++        }
++
++        return levels;
++    }
++
+     /// <summary>
+     /// Whether the item carries the luck option.
+     /// </summary>
 diff --git a/src/GameLogic/Bots/BotJewelryHandler.cs b/src/GameLogic/Bots/BotJewelryHandler.cs
 new file mode 100644
 index 0000000000000000000000000000000000000000..666d23a4f13925c496fd3ffcdc426e2e62a6e3c3
@@ -17184,8 +17297,177 @@ index 0000000000000000000000000000000000000000..003217c4392489d6e08c61750b87ec6f
 +            culture.NativeName);
 +    }
 +}
+diff --git a/src/GameLogic/Offline/AttackPace.cs b/src/GameLogic/Offline/AttackPace.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..663fd72d26204440d4996c08f87d5ba8945cb8f4
+--- /dev/null
++++ b/src/GameLogic/Offline/AttackPace.cs
+@@ -0,0 +1,163 @@
++// <copyright file="AttackPace.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Offline;
++
++using MUnique.OpenMU.DataModel.Configuration;
++using MUnique.OpenMU.GameLogic.Attributes;
++using MUnique.OpenMU.GameLogic.Bots;
++
++/// <summary>
++/// Lets a bot attack as fast as a player with the same character could. The game client only starts the next attack
++/// when the animation of the last one is over, so a slow skill like Hellfire takes more than a second.
++/// </summary>
++internal sealed class AttackPace
++{
++    /// <summary>The number of frames per second for which the speeds of the animations are made.</summary>
++    private const double FramesPerSecond = 25;
++
++    /// <summary>What a point of speed adds to most of the animations.</summary>
++    private const double NormalScale = 0.004;
++
++    /// <summary>What a point of speed adds to the animations of most spells, and of the Rage Fighter.</summary>
++    private const double SlowScale = 0.002;
++
++    /// <summary>The item group of the bows and crossbows.</summary>
++    private const byte BowGroup = 4;
++
++    /// <summary>The time between two actions of a bot. It can't attack more often.</summary>
++    private static readonly TimeSpan TimeBetweenActions = TimeSpan.FromMilliseconds(500);
++
++    /// <summary>The attack with a weapon, and the skills which look like it.</summary>
++    private static readonly Animation WeaponAnimation = new(7, 0.25, NormalScale);
++
++    private static readonly Animation BowAnimation = new(7, 0.30, NormalScale);
++
++    private static readonly Animation FistAnimation = new(7, 0.60, NormalScale);
++
++    /// <summary>The animation of the spells which don't have their own one.</summary>
++    private static readonly Animation SpellAnimation = new(6, 0.29, SlowScale, true);
++
++    private static readonly Animation SpellAnimationOfWomen = new(6, 0.25, NormalScale, true);
++
++    /// <summary>
++    /// The skills with an own animation, by their number. The frames come from the player model of the client, the
++    /// speeds from its function SetAttackSpeed.
++    /// </summary>
++    private static readonly Dictionary<short, Animation> SkillAnimations = new()
++    {
++        [10] = new(18, 0.50, SlowScale, true), // Hellfire
++        [12] = new(13, 0.40, SlowScale, true), // Aqua Beam
++        [14] = new(13, 0.60, SlowScale, true), // Inferno
++        [19] = new(8, 0.30, NormalScale), // Falling Slash
++        [20] = new(7, 0.30, NormalScale), // Lunge
++        [21] = new(7, 0.27, NormalScale), // Uppercut
++        [22] = new(7, 0.30, NormalScale), // Cyclone
++        [23] = new(7, 0.24, NormalScale), // Slash
++        [40] = new(10, 0.30, 0), // Nova, with the shortest time to charge it
++        [41] = new(13, 0.24, NormalScale), // Twisting Slash
++        [42] = new(11, 0.38, 0), // Rageful Blow
++        [47] = new(9, 0.30, NormalScale), // Impale
++        [55] = new(13, 0.24, NormalScale), // Fire Slash
++        [65] = new(13, 0.40, SlowScale, true), // Electric Spike
++        [215] = new(5, 0.25, SlowScale, true), // Chain Lightning
++        [214] = new(6, 0.25, SlowScale, true), // Drain Life
++        [230] = new(11, 0.35, SlowScale, true), // Lightning Shock
++        [232] = new(11, 0.30, 0), // Strike of Destruction
++        [236] = new(14, 0.69, SlowScale, true), // Flame Strike
++        [237] = new(13, 0.55, NormalScale, true), // Gigantic Storm
++        [260] = new(10, 0.40, SlowScale), // Killing Blow
++        [261] = new(10, 0.40, SlowScale), // Beast Uppercut
++        [262] = new(13, 0.40, SlowScale), // Chain Drive
++        [263] = new(12, 0.30, SlowScale), // Dark Side
++        [264] = new(3, 0.30, SlowScale), // Dragon Roar
++        [265] = new(7, 0.40, SlowScale), // Dragon Slasher
++        [270] = new(3, 0.40, SlowScale), // Phoenix Shot
++    };
++
++    private TimeSpan _pause;
++
++    /// <summary>
++    /// Gets the time which an attack of a player takes.
++    /// </summary>
++    /// <param name="player">The player.</param>
++    /// <param name="skill">The skill, or <see langword="null"/> for an attack without one.</param>
++    /// <returns>The time until the next attack can start.</returns>
++    public static TimeSpan GetDuration(Player player, Skill? skill)
++    {
++        var animation = GetAnimation(player, skill);
++        var speed = player.Attributes?[animation.IsSpell ? Stats.MagicSpeed : Stats.AttackSpeed] ?? 0;
++        return TimeSpan.FromSeconds(animation.Frames / ((animation.Speed + (speed * animation.Scale)) * FramesPerSecond));
++    }
++
++    /// <summary>
++    /// Gets the time which passes on average between two attacks of a bot with the skill.
++    /// </summary>
++    /// <param name="player">The bot player.</param>
++    /// <param name="skill">The skill.</param>
++    /// <returns>The time between two attacks.</returns>
++    public static TimeSpan GetInterval(Player player, Skill skill)
++    {
++        var duration = GetDuration(player, skill);
++        return duration > TimeBetweenActions ? duration : TimeBetweenActions;
++    }
++
++    /// <summary>
++    /// Determines whether the last attack is over.
++    /// </summary>
++    /// <param name="lastAttack">The time of the last attack.</param>
++    /// <param name="now">The current time.</param>
++    /// <returns><c>true</c>, if the bot can attack again.</returns>
++    public bool IsReady(DateTime lastAttack, DateTime now) => now >= lastAttack + this._pause;
++
++    /// <summary>
++    /// Notes an attack. A bot acts only every half second, so it usually attacks a bit later than a player would.
++    /// This time isn't lost: the next attack may come earlier.
++    /// </summary>
++    /// <param name="lastAttack">The time of the attack before this one.</param>
++    /// <param name="now">The current time.</param>
++    /// <param name="duration">The duration of this attack.</param>
++    public void Attack(DateTime lastAttack, DateTime now, TimeSpan duration)
++    {
++        var delay = now - (lastAttack + this._pause);
++        this._pause = delay > TimeSpan.Zero && delay < TimeBetweenActions ? duration - delay : duration;
++    }
++
++    private static Animation GetAnimation(Player player, Skill? skill)
++    {
++        if (skill is not null)
++        {
++            if (SkillAnimations.TryGetValue(skill.GetBaseSkill().Number, out var animation))
++            {
++                return animation;
++            }
++
++            if (skill.DamageType is DamageType.Wizardry or DamageType.Curse)
++            {
++                var isWoman = player.SelectedCharacter?.CharacterClass?.Number
++                    is BotClassNumbers.FairyElfNumber or BotClassNumbers.MuseElfNumber or BotClassNumbers.HighElfNumber
++                    or BotClassNumbers.SummonerNumber or BotClassNumbers.BloodySummonerNumber or BotClassNumbers.DimensionMasterNumber;
++                return isWoman ? SpellAnimationOfWomen : SpellAnimation;
++            }
++        }
++
++        var left = player.Inventory?.GetItem(InventoryConstants.LeftHandSlot)?.Definition;
++        var right = player.Inventory?.GetItem(InventoryConstants.RightHandSlot)?.Definition;
++        if (left?.Group == BowGroup || right?.Group == BowGroup)
++        {
++            return BowAnimation;
++        }
++
++        return left is null && right is not { Group: < BowGroup } ? FistAnimation : WeaponAnimation;
++    }
++
++    /// <summary>
++    /// An animation of an attack.
++    /// </summary>
++    /// <param name="Frames">The number of its frames.</param>
++    /// <param name="Speed">How many of them are shown each time when the client draws, if the character has no speed.</param>
++    /// <param name="Scale">What each point of speed adds to it.</param>
++    /// <param name="IsSpell">Whether the magic speed counts, and not the attack speed.</param>
++    private readonly record struct Animation(int Frames, double Speed, double Scale, bool IsSpell = false);
++}
 diff --git a/src/GameLogic/Offline/CombatHandler.cs b/src/GameLogic/Offline/CombatHandler.cs
-index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..63003f13ce831c941620170eeaed33fa36f2b307 100644
+index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..0d60d78b4ec85202ad05096b7e20b4309ab21e34 100644
 --- a/src/GameLogic/Offline/CombatHandler.cs
 +++ b/src/GameLogic/Offline/CombatHandler.cs
 @@ -8,6 +8,7 @@ using System.Collections.Concurrent;
@@ -17254,7 +17536,15 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..63003f13ce831c941620170eeaed33fa
      private static readonly TargetedSkillDefaultPlugin DefaultPlugin = new();
  
      /// <summary>
-@@ -135,6 +170,8 @@ public sealed class CombatHandler
+@@ -124,6 +159,7 @@ public sealed class CombatHandler
+     private readonly IMuHelperSettings? _config;
+     private readonly MovementHandler _movementHandler;
+     private readonly ConditionalSkillSlot[] _conditionalSkillSlots;
++    private readonly AttackPace _attackPace = new();
+ 
+     private IAttackable? _currentTarget;
+     private int _nearbyMonsterCount;
+@@ -135,6 +171,8 @@ public sealed class CombatHandler
      private DateTime _unreachableTargetUntilUtc = DateTime.MinValue;
      private SkillEntry? _tickBestSkill;
      private bool _tickBestSkillComputed;
@@ -17263,7 +17553,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..63003f13ce831c941620170eeaed33fa
  
      private DateTime _engageAtUtc = DateTime.MinValue;
  
-@@ -171,7 +208,7 @@ public sealed class CombatHandler
+@@ -171,7 +209,7 @@ public sealed class CombatHandler
      /// <summary>
      /// Gets the hunting range in tiles.
      /// </summary>
@@ -17272,7 +17562,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..63003f13ce831c941620170eeaed33fa
  
      /// <summary>
      /// Gets the position to hunt around. Dynamic so bots can roam between hunting grounds.
-@@ -282,7 +319,8 @@ public sealed class CombatHandler
+@@ -282,7 +320,8 @@ public sealed class CombatHandler
          // a player's own offline session must hunt exactly as fast as it always did.
          if (this.IsBot)
          {
@@ -17282,7 +17572,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..63003f13ce831c941620170eeaed33fa
              {
                  this._engageAtUtc = DateTime.UtcNow.AddMilliseconds(Rand.NextInt(250, 900));
              }
-@@ -294,7 +332,9 @@ public sealed class CombatHandler
+@@ -294,7 +333,9 @@ public sealed class CombatHandler
              }
          }
  
@@ -17293,7 +17583,27 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..63003f13ce831c941620170eeaed33fa
          if (!this.IsTargetInAttackRange(this._currentTarget, attackRange))
          {
              if (await this._movementHandler.MoveCloserToTargetAsync(this._currentTarget, attackRange).ConfigureAwait(false))
-@@ -359,6 +399,73 @@ public sealed class CombatHandler
+@@ -316,6 +357,10 @@ public sealed class CombatHandler
+         }
+ 
+         this._approachFailures = 0;
++        if (this.IsLastAttackRunning())
++        {
++            return;
++        }
+ 
+         if (this._config?.UseCombo == true)
+         {
+@@ -332,7 +377,7 @@ public sealed class CombatHandler
+     /// </summary>
+     public async ValueTask PerformDrainLifeRecoveryAsync()
+     {
+-        if (this._config is null || this._player.Attributes is null || !this._config.UseDrainLife)
++        if (this._config is null || this._player.Attributes is null || !this._config.UseDrainLife || this.IsLastAttackRunning())
+         {
+             return;
+         }
+@@ -359,6 +404,73 @@ public sealed class CombatHandler
          }
      }
  
@@ -17367,7 +17677,31 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..63003f13ce831c941620170eeaed33fa
      private static (int Level, float AverageDamage, float Defense, float Health, float AttackRate) GetMonsterCombatStats(MonsterDefinition monster)
      {
          return MonsterStatsCache.GetOrAdd(
-@@ -512,6 +619,19 @@ public sealed class CombatHandler
+@@ -480,7 +592,9 @@ public sealed class CombatHandler
+         }
+ 
+         this._player.Rotation = this._player.GetDirectionTo(target);
+-        this._player.LastAttackUtc = DateTime.UtcNow;
++        var now = DateTime.UtcNow;
++        this._attackPace.Attack(this._player.LastAttackUtc, now, AttackPace.GetDuration(this._player, skillEntry?.Skill));
++        this._player.LastAttackUtc = now;
+ 
+         if (skillEntry?.Skill is not { } skill)
+         {
+@@ -498,6 +612,12 @@ public sealed class CombatHandler
+         }
+     }
+ 
++    /// <summary>
++    /// Determines whether the bot still has to wait, because a player couldn't attack again that fast either.
++    /// The offline session of a player keeps its pace.
++    /// </summary>
++    private bool IsLastAttackRunning() => this.IsBot && !this._attackPace.IsReady(this._player.LastAttackUtc, DateTime.UtcNow);
++
+     private void RefreshTarget()
+     {
+         // A bot picking a target in a safezone only wastes ticks and animates a no-op attack.
+@@ -512,6 +632,19 @@ public sealed class CombatHandler
          this._tickBestSkill = null;
          this._tickBestSkillComputed = false;
  
@@ -17387,7 +17721,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..63003f13ce831c941620170eeaed33fa
          // Self-defense has priority over farming: a player who recently attacked this bot becomes the
          // target, as long as they are still viable and anywhere near. Without this the bot placidly
          // keeps hitting monsters while a player kills it. The aggressor memory only sets the PRIORITY,
-@@ -519,9 +639,8 @@ public sealed class CombatHandler
+@@ -519,9 +652,8 @@ public sealed class CombatHandler
          // outlives the game's self-defense window, and striking outside of it would turn the bot into
          // an outlaw (see BotPvpRules.IsLegalPvpTarget).
          if (this._config?.UseSelfDefense == true
@@ -17399,7 +17733,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..63003f13ce831c941620170eeaed33fa
          {
              this._currentTarget = aggressor;
              return;
-@@ -533,6 +652,15 @@ public sealed class CombatHandler
+@@ -533,6 +665,15 @@ public sealed class CombatHandler
          }
  
          var targets = this.GetAttackableTargetsInHuntingRange().ToList();
@@ -17415,7 +17749,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..63003f13ce831c941620170eeaed33fa
          if (this._currentTarget is null)
          {
              // The competitor lookup is a second area-of-interest query, so it only runs when a new target
-@@ -540,7 +668,7 @@ public sealed class CombatHandler
+@@ -540,7 +681,7 @@ public sealed class CombatHandler
              // monsters are still part of the pack an area skill hits.
              var pool = this.IsBot ? this.PreferUnclaimedTargets(targets) : targets;
              var candidates = pool
@@ -17424,7 +17758,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..63003f13ce831c941620170eeaed33fa
                  .OrderBy(m => m.GetDistanceTo(this._player))
                  .Take(this.IsBot ? 2 : 1)
                  .ToList();
-@@ -557,6 +685,57 @@ public sealed class CombatHandler
+@@ -557,6 +698,57 @@ public sealed class CombatHandler
          this._targetsAroundCurrent = CountPackAround(this._currentTarget, targets);
      }
  
@@ -17482,7 +17816,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..63003f13ce831c941620170eeaed33fa
      /// <summary>
      /// Prefers monsters no other bot outside the party is already hunting. If every monster in range is
      /// contested, the ground is saturated - sharing it beats standing around, so the original list is
-@@ -622,6 +801,24 @@ public sealed class CombatHandler
+@@ -622,6 +814,24 @@ public sealed class CombatHandler
              });
      }
  
@@ -17507,7 +17841,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..63003f13ce831c941620170eeaed33fa
      private bool IsEventRivalAttackable(Player target)
      {
          return !ReferenceEquals(target, this._player)
-@@ -685,7 +882,7 @@ public sealed class CombatHandler
+@@ -685,7 +895,7 @@ public sealed class CombatHandler
              return true;
          }
  
@@ -17516,7 +17850,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..63003f13ce831c941620170eeaed33fa
      }
  
      private async ValueTask ExecutePhysicalAttackAsync(IAttackable target)
-@@ -701,6 +898,12 @@ public sealed class CombatHandler
+@@ -701,6 +911,12 @@ public sealed class CombatHandler
      {
          var skill = skillEntry.Skill!;
  
@@ -17529,7 +17863,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..63003f13ce831c941620170eeaed33fa
          if (isCombo)
          {
              await this._player.ForEachWorldObserverAsync<IShowSkillAnimationPlugIn>(
-@@ -724,13 +927,20 @@ public sealed class CombatHandler
+@@ -724,13 +940,20 @@ public sealed class CombatHandler
              await monster.AttackByAsync(this._player, skillEntry, isCombo).ConfigureAwait(false);
          }
  
@@ -17552,7 +17886,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..63003f13ce831c941620170eeaed33fa
          IEnumerable<Player> playerTargets;
          if (this._player.CurrentMiniGame is { AllowPlayerKilling: true })
          {
-@@ -740,6 +950,14 @@ public sealed class CombatHandler
+@@ -740,6 +963,14 @@ public sealed class CombatHandler
                      .Where(p => !ReferenceEquals(p, this._player))
                  ?? [];
          }
@@ -17567,7 +17901,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..63003f13ce831c941620170eeaed33fa
          else
          {
              playerTargets = target is Player playerTarget ? [playerTarget] : [];
-@@ -827,6 +1045,7 @@ public sealed class CombatHandler
+@@ -827,6 +1058,7 @@ public sealed class CombatHandler
              return null;
          }
  
@@ -17575,7 +17909,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..63003f13ce831c941620170eeaed33fa
          var ridesFenrir = this.RidesFenrir();
          var isBot = this.IsBot;
          var candidates = new List<(SkillEntry Entry, float Score)>();
-@@ -849,6 +1068,7 @@ public sealed class CombatHandler
+@@ -849,6 +1081,7 @@ public sealed class CombatHandler
                  // skill picked here would simply not go off - the basic attack only steps in when NO
                  // skill was selected, not when the selected one fails.
                  || !BotProgression.MeetsRequirements(skill, attribute => this._player.Attributes?[attribute])
@@ -17583,7 +17917,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..63003f13ce831c941620170eeaed33fa
                  || !this._player.HasEnoughResources(entry))
              {
                  continue;
-@@ -860,6 +1080,7 @@ public sealed class CombatHandler
+@@ -860,6 +1093,7 @@ public sealed class CombatHandler
          if (candidates.Count == 0)
          {
              this._tickBestSkill = null;
@@ -17591,7 +17925,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..63003f13ce831c941620170eeaed33fa
              return null;
          }
  
-@@ -869,7 +1090,7 @@ public sealed class CombatHandler
+@@ -869,7 +1103,7 @@ public sealed class CombatHandler
          // whether the character is level 20 or 400. This is what stopped every wizard from fighting at
          // arm's length with Hellfire.
          var bestScore = candidates.Max(c => c.Score);
@@ -17600,11 +17934,12 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..63003f13ce831c941620170eeaed33fa
              .Where(c => c.Score >= bestScore * EquivalentSkillScoreShare)
              .OrderByDescending(c => c.Entry.Skill!.Range)
              .ThenByDescending(c => c.Entry.Skill!.MasterDefinition is not null)
-@@ -878,6 +1099,31 @@ public sealed class CombatHandler
-             .Entry;
+@@ -879,8 +1113,34 @@ public sealed class CombatHandler
      }
  
-+    /// <summary>
+     /// <summary>
+-    /// Estimates what one cast of the skill is worth right now: the damage of a single hit, times the
+-    /// number of hits the skill performs, times the number of monsters an area skill would catch.
 +    /// Starts to save the ability points when they don't suffice for the skill which the bot used until now,
 +    /// and stops it when there are enough for a couple of casts again. The bot casts its strong skills as
 +    /// often as without saving, because the points come back at the same rate - just in a row.
@@ -17629,9 +17964,23 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..63003f13ce831c941620170eeaed33fa
 +            .Sum(requirement => this._player.GetRequiredValue(requirement, skillEntry)) ?? 0;
 +    }
 +
++    /// <summary>
++    /// Estimates what the skill is worth right now: the damage of a single hit, times the number of hits
++    /// the skill performs, times the number of monsters an area skill would catch. For a bot, it's the
++    /// worth of a second, because a strong skill may be so slow that a weaker one does more damage.
+     /// <see cref="Skill.AttackDamage"/> alone does not say it - it is a flat bonus added to the
+     /// character's base damage, so a skill can carry none at all and still be the strongest thing the
+     /// class owns, which is exactly the case for a Rage Fighter's four-hit skills.
+@@ -906,7 +1166,8 @@ public sealed class CombatHandler
+             ? Math.Clamp(this._targetsAroundCurrent, 1, MaxScoredAreaTargets)
+             : 1;
+ 
+-        return perHit * hits * targets;
++        var damage = perHit * hits * targets;
++        return this.IsBot ? damage / (float)AttackPace.GetInterval(this._player, skill).TotalSeconds : damage;
+     }
+ 
      /// <summary>
-     /// Estimates what one cast of the skill is worth right now: the damage of a single hit, times the
-     /// number of hits the skill performs, times the number of monsters an area skill would catch.
 diff --git a/src/GameLogic/Offline/HealingHandler.cs b/src/GameLogic/Offline/HealingHandler.cs
 index 89f941273683350a08f68683024883a128904ebb..6648c85ac8ec584345f09127ae704febb895122e 100644
 --- a/src/GameLogic/Offline/HealingHandler.cs
@@ -17689,7 +18038,7 @@ index 89f941273683350a08f68683024883a128904ebb..6648c85ac8ec584345f09127ae704feb
      {
          if (target.Attributes is not { } attributes)
 diff --git a/src/GameLogic/Offline/ItemPickupHandler.cs b/src/GameLogic/Offline/ItemPickupHandler.cs
-index a33c4002154ca3b53e268d62779fa8d5d038d414..b4dbaf0f8b9905f3705342f1e3a34d251bf992de 100644
+index a33c4002154ca3b53e268d62779fa8d5d038d414..3dab61ca1f98feb10cc93d6cbff1a8d95b13d1e3 100644
 --- a/src/GameLogic/Offline/ItemPickupHandler.cs
 +++ b/src/GameLogic/Offline/ItemPickupHandler.cs
 @@ -5,6 +5,7 @@
@@ -17700,26 +18049,87 @@ index a33c4002154ca3b53e268d62779fa8d5d038d414..b4dbaf0f8b9905f3705342f1e3a34d25
  using MUnique.OpenMU.GameLogic.MuHelper;
  using MUnique.OpenMU.GameLogic.PlayerActions.Items;
  
-@@ -74,7 +75,8 @@ public sealed class ItemPickupHandler
+@@ -25,6 +26,11 @@ public sealed class ItemPickupHandler
+     /// </summary>
+     private static readonly TimeSpan IgnoreDuration = TimeSpan.FromSeconds(30);
+ 
++    /// <summary>
++    /// How long the team of a player leaves an excellent or ancient item alone, if it's made for the class of the player.
++    /// </summary>
++    private static readonly TimeSpan PrecedenceOfPlayer = TimeSpan.FromSeconds(5);
++
+     private static readonly PickupItemAction PickupAction = new();
+ 
+     private static readonly HashSet<ItemIdentifier> Jewels =
+@@ -74,7 +80,11 @@ public sealed class ItemPickupHandler
      /// first, like the MU Helper of the client does. A drop which stays on the ground after a request
      /// (e.g. no inventory space, not an owner yet) or which can't be reached is ignored for a while.
      /// </remarks>
 -    public async ValueTask PickupItemsAsync()
-+    /// <param name="mayWalk">Whether the player may walk to a drop which is out of reach.</param>
++    /// <param name="mayWalk">
++    /// Whether the player may walk to every wanted drop which is out of reach. Otherwise, it only walks to excellent and
++    /// ancient items: they are rare, and a player would interrupt a fight for them, too.
++    /// </param>
 +    public async ValueTask PickupItemsAsync(bool mayWalk = true)
      {
          if (this._config is null || this._player.CurrentMap is not { } map)
          {
-@@ -116,7 +118,7 @@ public sealed class ItemPickupHandler
-             }
+@@ -87,7 +97,10 @@ public sealed class ItemPickupHandler
          }
  
--        if (nearestOutOfReach is not null)
-+        if (mayWalk && nearestOutOfReach is not null)
+         byte range = (byte)Math.Max(this._config.ObtainRange, MinPickupRange);
+-        var drops = map.GetDropsInRange(this._player.Position, range);
++
++        // The monsters which the team of a player fights from a distance drop their items there.
++        var treasureRange = Math.Max(range, this._player.MinimumHuntingRange);
++        var drops = map.GetDropsInRange(this._player.Position, treasureRange);
+         var now = DateTime.UtcNow;
+         this.ForgetExpiredIgnores(now);
+ 
+@@ -95,7 +108,10 @@ public sealed class ItemPickupHandler
+         var nearestDistance = double.MaxValue;
+         foreach (var drop in drops)
          {
-             await this.WalkToDropAsync(nearestOutOfReach, now).ConfigureAwait(false);
+-            if (this._ignoredDrops.ContainsKey(drop.Id) || !this.ShouldPickUpDrop(drop))
++            var isTreasure = drop is DroppedItem { Item: { } item } && Bots.BotEquipmentHandler.IsTreasure(item);
++            if ((!isTreasure && !this._player.IsInRange(drop.Position, range))
++                || this._ignoredDrops.ContainsKey(drop.Id)
++                || !this.ShouldPickUpDrop(drop))
+             {
+                 continue;
+             }
+@@ -109,7 +125,7 @@ public sealed class ItemPickupHandler
+                     this._ignoredDrops[drop.Id] = now + IgnoreDuration;
+                 }
+             }
+-            else if (distance < nearestDistance)
++            else if ((mayWalk || isTreasure) && distance < nearestDistance)
+             {
+                 nearestOutOfReach = drop;
+                 nearestDistance = distance;
+@@ -122,6 +138,21 @@ public sealed class ItemPickupHandler
          }
-@@ -134,6 +136,12 @@ public sealed class ItemPickupHandler
+     }
+ 
++    /// <summary>
++    /// Determines whether the bot leaves the drop to the player whose team it belongs to. The player gets the first
++    /// chance for an excellent or ancient item of its class, even if it doesn't have the points to wear it yet.
++    /// </summary>
++    /// <param name="bot">The bot.</param>
++    /// <param name="drop">The drop.</param>
++    /// <param name="now">The current time (UTC).</param>
++    /// <returns><c>true</c>, if the bot shouldn't take it yet.</returns>
++    internal static bool IsLeftToPlayer(OfflinePlayer bot, DroppedItem drop, DateTime now)
++        => bot.IsTeamMember
++           && now < drop.DroppedAt + PrecedenceOfPlayer
++           && Bots.BotEquipmentHandler.IsTreasure(drop.Item)
++           && bot.Party?.PartyList.OfType<Player>().Any(player => player is { Account.IsBot: false, SelectedCharacter.CharacterClass: { } characterClass }
++                                                                  && drop.Item.Definition!.QualifiedCharacters.Contains(characterClass)) == true;
++
+     private static bool IsJewel(Item item)
+     {
+         if (item.Definition is not { } definition)
+@@ -134,6 +165,12 @@ public sealed class ItemPickupHandler
  
      private bool ShouldPickUpDrop(IIdentifiable drop)
      {
@@ -17732,6 +18142,15 @@ index a33c4002154ca3b53e268d62779fa8d5d038d414..b4dbaf0f8b9905f3705342f1e3a34d25
          if (drop is DroppedMoney money && !this.CanTakeMoney(money))
          {
              return false;
+@@ -156,7 +193,7 @@ public sealed class ItemPickupHandler
+ 
+         if (drop is DroppedItem droppedItem)
+         {
+-            return this.ShouldPickUp(droppedItem.Item);
++            return !IsLeftToPlayer(this._player, droppedItem, DateTime.UtcNow) && this.ShouldPickUp(droppedItem.Item);
+         }
+ 
+         return false;
 diff --git a/src/GameLogic/Offline/MovementHandler.cs b/src/GameLogic/Offline/MovementHandler.cs
 index 9f15e4950209a869f0ed358f4b022016e93cdea6..2f5fd83fa07b3a2c269eb9375bc1b89cc7b6b5c8 100644
 --- a/src/GameLogic/Offline/MovementHandler.cs

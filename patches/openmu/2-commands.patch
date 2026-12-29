@@ -606,6 +606,45 @@ index 7f969643b86174baa7a1af51b61c78500aca53af..7d6134cb695e100d759d9a39bc9c816b
          if (requestedCulture is null)
          {
              await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.RequestedLanguageNotFound), arguments.IsoLanguageCode).ConfigureAwait(false);
+diff --git a/src/GameLogic/PlugIns/ChatCommands/ChatCommandPlugInBase.cs b/src/GameLogic/PlugIns/ChatCommands/ChatCommandPlugInBase.cs
+index 2c67aca9aeb0a2a8c02696d33fb589a15bb80f42..8dff80eaa96c7385407904d3ba942673c4129dfb 100644
+--- a/src/GameLogic/PlugIns/ChatCommands/ChatCommandPlugInBase.cs
++++ b/src/GameLogic/PlugIns/ChatCommands/ChatCommandPlugInBase.cs
+@@ -5,7 +5,6 @@
+ namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
+ 
+ using MUnique.OpenMU.AttributeSystem;
+-using MUnique.OpenMU.GameLogic.Attributes;
+ using MUnique.OpenMU.Pathfinding;
+ 
+ /// <summary>
+@@ -200,7 +199,7 @@ public abstract class ChatCommandPlugInBase<T> : IChatCommandPlugIn
+     /// Tries to get the stat attribute of the player.
+     /// </summary>
+     /// <param name="player">The player.</param>
+-    /// <param name="statType">Type of the stat.</param>
++    /// <param name="statType">The abbreviation or name of the stat, see <see cref="StatNames"/>.</param>
+     /// <returns>The found stat attribute, or <see langword="null"/>.</returns>
+     protected async ValueTask<AttributeDefinition?> TryGetAttributeAsync(Player player, string? statType)
+     {
+@@ -209,16 +208,7 @@ public abstract class ChatCommandPlugInBase<T> : IChatCommandPlugIn
+             return null;
+         }
+ 
+-        var attribute = statType switch
+-        {
+-            "str" => Stats.BaseStrength,
+-            "agi" => Stats.BaseAgility,
+-            "vit" => Stats.BaseVitality,
+-            "ene" => Stats.BaseEnergy,
+-            "cmd" => Stats.BaseLeadership,
+-            _ => null,
+-        };
+-        if (attribute is null)
++        if (StatNames.Find(statType) is not { } attribute)
+         {
+             await player.ShowLocalizedBlueMessageAsync(PlayerMessage.UnknownAttribute, statType).ConfigureAwait(false);
+             return null;
 diff --git a/src/GameLogic/PlugIns/ChatCommands/DevilSquareChatCommandPlugIn.cs b/src/GameLogic/PlugIns/ChatCommands/DevilSquareChatCommandPlugIn.cs
 new file mode 100644
 index 0000000000000000000000000000000000000000..6886a890297a9e2bf70dedf2c36e3c17e9ea8deb
@@ -1470,6 +1509,90 @@ index 0000000000000000000000000000000000000000..3244088d7d32a08e0405856de8cddf86
 +        {
 +            await player.ShowLocalizedBlueMessageAsync(message).ConfigureAwait(false);
 +        }
++    }
++}
+diff --git a/src/GameLogic/PlugIns/ChatCommands/StartMiniGameEventChatCommandPlugInBase.cs b/src/GameLogic/PlugIns/ChatCommands/StartMiniGameEventChatCommandPlugInBase.cs
+index beb13f719996a554b09c3683141d19b5472925b6..64ddf65803c4ca0abc1010af380002b5b5a41b7c 100644
+--- a/src/GameLogic/PlugIns/ChatCommands/StartMiniGameEventChatCommandPlugInBase.cs
++++ b/src/GameLogic/PlugIns/ChatCommands/StartMiniGameEventChatCommandPlugInBase.cs
+@@ -30,14 +30,9 @@ public abstract class StartMiniGameEventChatCommandPlugInBase : IChatCommandPlug
+     public async ValueTask HandleCommandAsync(Player player, string command)
+     {
+         var gameStarter = player.GameContext.PlugInManager.GetStrategy<MiniGameType, IPeriodicMiniGameStartPlugIn>(this.MiniGameType);
+-        if (gameStarter is null)
+-        {
+-            return;
+-        }
+-
+         var eventName = player.GameContext.Configuration.MiniGameDefinitions.FirstOrDefault(d => d.Type == this.MiniGameType)?.Name
+             ?? this.MiniGameType.ToString();
+-        if (IsDisabledOnServer(player.GameContext, gameStarter))
++        if (gameStarter is null || IsDisabledOnServer(player.GameContext, gameStarter))
+         {
+             player.Logger.LogInformation("Game master {player} tried to force-start {event} on a game server where it is disabled.", player, eventName);
+             await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.MiniGameForceStartUnavailableFormat), eventName).ConfigureAwait(false);
+diff --git a/src/GameLogic/PlugIns/ChatCommands/StatNames.cs b/src/GameLogic/PlugIns/ChatCommands/StatNames.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..e1cdca9f9ebdadd4556d5b01c0dedd84cd8abb6f
+--- /dev/null
++++ b/src/GameLogic/PlugIns/ChatCommands/StatNames.cs
+@@ -0,0 +1,58 @@
++﻿// <copyright file="StatNames.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
++
++using System.Collections.Frozen;
++using MUnique.OpenMU.AttributeSystem;
++using MUnique.OpenMU.GameLogic.Attributes;
++using MUnique.OpenMU.Interfaces;
++
++/// <summary>
++/// The names under which the stats are known in chat commands: the abbreviations, e.g. "str", and the
++/// names in all available languages. The language of the player doesn't matter, because none of the names
++/// has a different meaning in another language.
++/// </summary>
++internal static class StatNames
++{
++    private static readonly FrozenDictionary<string, AttributeDefinition> Attributes = CreateAttributes();
++
++    /// <summary>
++    /// Finds the stat attribute by its abbreviation or name.
++    /// </summary>
++    /// <param name="name">The abbreviation or name of the stat.</param>
++    /// <returns>The stat attribute, or <see langword="null"/>, if the name is unknown.</returns>
++    public static AttributeDefinition? Find(string? name)
++    {
++        return name is null ? null : Attributes.GetValueOrDefault(name);
++    }
++
++    private static FrozenDictionary<string, AttributeDefinition> CreateAttributes()
++    {
++        (string Abbreviation, string ResourceKey, AttributeDefinition Attribute)[] stats =
++        [
++            ("str", nameof(PlayerMessage.StatName_Strength), Stats.BaseStrength),
++            ("agi", nameof(PlayerMessage.StatName_Agility), Stats.BaseAgility),
++            ("vit", nameof(PlayerMessage.StatName_Vitality), Stats.BaseVitality),
++            ("ene", nameof(PlayerMessage.StatName_Energy), Stats.BaseEnergy),
++            ("cmd", nameof(PlayerMessage.StatName_Leadership), Stats.BaseLeadership),
++        ];
++
++        var result = new Dictionary<string, AttributeDefinition>(StringComparer.OrdinalIgnoreCase);
++        foreach (var (abbreviation, resourceKey, attribute) in stats)
++        {
++            result.Add(abbreviation, attribute);
++            foreach (var culture in CultureHelper.GetAvailableCultures<PlayerMessage>())
++            {
++                // Languages can share a name, or have none of their own.
++                if (PlayerMessage.ResourceManager.GetString(resourceKey, culture) is { } name)
++                {
++                    result.TryAdd(name, attribute);
++                }
++            }
++        }
++
++        return result.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 +    }
 +}
 diff --git a/src/GameLogic/PlugIns/ChatCommands/TeamChatCommandPlugIn.cs b/src/GameLogic/PlugIns/ChatCommands/TeamChatCommandPlugIn.cs

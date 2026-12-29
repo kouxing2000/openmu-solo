@@ -28,10 +28,10 @@ index f5af86ef3bf7b4350925d2e0818289df577d02d8..563d46e338a88b1d7ee0595e2cab68d4
      {
          public static readonly IReadOnlyList<CultureInfo> Cultures =
 diff --git a/src/GameLogic/Properties/PlayerMessage.Designer.cs b/src/GameLogic/Properties/PlayerMessage.Designer.cs
-index 46bb6e776d8fa5fef6c6ee233f27dd959ce83145..adde1daba130ae1a8a5fa5bb06b1cf9f7524de14 100644
+index 46bb6e776d8fa5fef6c6ee233f27dd959ce83145..b646050013cdc3846552e56da218664ba9e3545b 100644
 --- a/src/GameLogic/Properties/PlayerMessage.Designer.cs
 +++ b/src/GameLogic/Properties/PlayerMessage.Designer.cs
-@@ -3780,5 +3780,1031 @@ namespace MUnique.OpenMU.GameLogic.Properties {
+@@ -3780,5 +3780,1076 @@ namespace MUnique.OpenMU.GameLogic.Properties {
                  return ResourceManager.GetString("TestRunInvalidDelayFormat", resourceCulture);
              }
          }
@@ -1061,10 +1061,55 @@ index 46bb6e776d8fa5fef6c6ee233f27dd959ce83145..adde1daba130ae1a8a5fa5bb06b1cf9f
 +                return ResourceManager.GetString("AdoptOldFriendStatusFormat", resourceCulture);
 +            }
 +        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to strength.
++        /// </summary>
++        public static string StatName_Strength {
++            get {
++                return ResourceManager.GetString("StatName_Strength", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to agility.
++        /// </summary>
++        public static string StatName_Agility {
++            get {
++                return ResourceManager.GetString("StatName_Agility", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to vitality.
++        /// </summary>
++        public static string StatName_Vitality {
++            get {
++                return ResourceManager.GetString("StatName_Vitality", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to energy.
++        /// </summary>
++        public static string StatName_Energy {
++            get {
++                return ResourceManager.GetString("StatName_Energy", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to command.
++        /// </summary>
++        public static string StatName_Leadership {
++            get {
++                return ResourceManager.GetString("StatName_Leadership", resourceCulture);
++            }
++        }
      }
  }
 diff --git a/src/GameLogic/Properties/PlayerMessage.es.resx b/src/GameLogic/Properties/PlayerMessage.es.resx
-index d3fe9d83971d5c2f812469a09c5993cd675537b9..bf1bc1211b206e41790e66839fadb311eb482230 100644
+index d3fe9d83971d5c2f812469a09c5993cd675537b9..526717b864636ab79f480cf496ce4aac930423bc 100644
 --- a/src/GameLogic/Properties/PlayerMessage.es.resx
 +++ b/src/GameLogic/Properties/PlayerMessage.es.resx
 @@ -1327,6 +1327,228 @@ Extensiones de inventario: {18}</value>
@@ -1296,7 +1341,7 @@ index d3fe9d83971d5c2f812469a09c5993cd675537b9..bf1bc1211b206e41790e66839fadb311
    <data name="NotEnoughMoneyToWarp" xml:space="preserve">
      <value>Necesitas {0} zen para usar este warp.</value>
    </data>
-@@ -1378,10 +1600,130 @@ Extensiones de inventario: {18}</value>
+@@ -1378,10 +1600,145 @@ Extensiones de inventario: {18}</value>
    <data name="CastleSiegeMarkRegistrationOpen" xml:space="preserve">
      <value>El registro de marcas para Castle Siege está abierto.</value>
    </data>
@@ -1426,9 +1471,24 @@ index d3fe9d83971d5c2f812469a09c5993cd675537b9..bf1bc1211b206e41790e66839fadb311
 +  <data name="AdoptOldFriendStatusFormat" xml:space="preserve">
 +    <value>{0} es tu viejo amigo {1}.</value>
 +  </data>
++  <data name="StatName_Strength" xml:space="preserve">
++    <value>fuerza</value>
++  </data>
++  <data name="StatName_Agility" xml:space="preserve">
++    <value>agilidad</value>
++  </data>
++  <data name="StatName_Vitality" xml:space="preserve">
++    <value>vitalidad</value>
++  </data>
++  <data name="StatName_Energy" xml:space="preserve">
++    <value>energía</value>
++  </data>
++  <data name="StatName_Leadership" xml:space="preserve">
++    <value>mando</value>
++  </data>
  </root>
 diff --git a/src/GameLogic/Properties/PlayerMessage.pt.resx b/src/GameLogic/Properties/PlayerMessage.pt.resx
-index 8a8857bad0e9a3092deba54bda7e948b840150c7..64b8b65f979787cd22e4fd2977a4b7de171c2ebf 100644
+index 8a8857bad0e9a3092deba54bda7e948b840150c7..bfdf11a4cad97e8b374fe03212ae497f9bfc77d9 100644
 --- a/src/GameLogic/Properties/PlayerMessage.pt.resx
 +++ b/src/GameLogic/Properties/PlayerMessage.pt.resx
 @@ -1327,6 +1327,228 @@ Extensões de inventário: {18}</value>
@@ -1660,7 +1720,7 @@ index 8a8857bad0e9a3092deba54bda7e948b840150c7..64b8b65f979787cd22e4fd2977a4b7de
    <data name="NotEnoughMoneyToWarp" xml:space="preserve">
      <value>Você precisa de {0} zen para usar este warp.</value>
    </data>
-@@ -1378,10 +1600,130 @@ Extensões de inventário: {18}</value>
+@@ -1378,10 +1600,145 @@ Extensões de inventário: {18}</value>
    <data name="CastleSiegeMarkRegistrationOpen" xml:space="preserve">
      <value>O registro de marcas para o Castle Siege está aberto.</value>
    </data>
@@ -1790,9 +1850,24 @@ index 8a8857bad0e9a3092deba54bda7e948b840150c7..64b8b65f979787cd22e4fd2977a4b7de
 +  <data name="AdoptOldFriendStatusFormat" xml:space="preserve">
 +    <value>{0} é seu velho amigo {1}.</value>
 +  </data>
++  <data name="StatName_Strength" xml:space="preserve">
++    <value>força</value>
++  </data>
++  <data name="StatName_Agility" xml:space="preserve">
++    <value>agilidade</value>
++  </data>
++  <data name="StatName_Vitality" xml:space="preserve">
++    <value>vitalidade</value>
++  </data>
++  <data name="StatName_Energy" xml:space="preserve">
++    <value>energia</value>
++  </data>
++  <data name="StatName_Leadership" xml:space="preserve">
++    <value>comando</value>
++  </data>
  </root>
 diff --git a/src/GameLogic/Properties/PlayerMessage.resx b/src/GameLogic/Properties/PlayerMessage.resx
-index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..b1ad2721c55f4965ff6c8b7a3d3a195828bc9581 100644
+index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..247e6bbd5440d9a2f6d4e9b448fffb06dd1e77d5 100644
 --- a/src/GameLogic/Properties/PlayerMessage.resx
 +++ b/src/GameLogic/Properties/PlayerMessage.resx
 @@ -1327,6 +1327,228 @@ Inventory Extensions: {18}</value>
@@ -2024,7 +2099,7 @@ index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..b1ad2721c55f4965ff6c8b7a3d3a1958
    <data name="NotEnoughMoneyToWarp" xml:space="preserve">
      <value>You need {0} zen in order to warp.</value>
    </data>
-@@ -1378,10 +1600,130 @@ Inventory Extensions: {18}</value>
+@@ -1378,10 +1600,145 @@ Inventory Extensions: {18}</value>
    <data name="CastleSiegeMarkRegistrationOpen" xml:space="preserve">
      <value>Castle Siege mark registration is open.</value>
    </data>
@@ -2154,9 +2229,24 @@ index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..b1ad2721c55f4965ff6c8b7a3d3a1958
 +  <data name="AdoptOldFriendStatusFormat" xml:space="preserve">
 +    <value>{0} is your old friend {1}.</value>
 +  </data>
++  <data name="StatName_Strength" xml:space="preserve">
++    <value>strength</value>
++  </data>
++  <data name="StatName_Agility" xml:space="preserve">
++    <value>agility</value>
++  </data>
++  <data name="StatName_Vitality" xml:space="preserve">
++    <value>vitality</value>
++  </data>
++  <data name="StatName_Energy" xml:space="preserve">
++    <value>energy</value>
++  </data>
++  <data name="StatName_Leadership" xml:space="preserve">
++    <value>command</value>
++  </data>
  </root>
 diff --git a/src/GameLogic/Properties/PlayerMessage.zh-CN.resx b/src/GameLogic/Properties/PlayerMessage.zh-CN.resx
-index b4d30db1738b4205f691a4b42a83f7671e5fc752..209b00cdeeacf3b8a94f9b12c2cc9bfd26a51838 100644
+index b4d30db1738b4205f691a4b42a83f7671e5fc752..4be80a9822ef8cbdaeee568ad0b0c768378406a2 100644
 --- a/src/GameLogic/Properties/PlayerMessage.zh-CN.resx
 +++ b/src/GameLogic/Properties/PlayerMessage.zh-CN.resx
 @@ -99,6 +99,1300 @@
@@ -3460,7 +3550,7 @@ index b4d30db1738b4205f691a4b42a83f7671e5fc752..209b00cdeeacf3b8a94f9b12c2cc9bfd
    <data name="NotEnoughMoneyToWarp" xml:space="preserve">
      <value>传送需要 {0} 金币。</value>
    </data>
-@@ -139,21 +1433,150 @@
+@@ -139,21 +1433,165 @@
      <value>你的等级至少需要达到 {0} 级</value>
    </data>
    <data name="AlreadyInGuild" xml:space="preserve">
@@ -3611,6 +3701,21 @@ index b4d30db1738b4205f691a4b42a83f7671e5fc752..209b00cdeeacf3b8a94f9b12c2cc9bfd
 +  </data>
 +  <data name="AdoptOldFriendStatusFormat" xml:space="preserve">
 +    <value>{0} 是你的老朋友 {1}。</value>
++  </data>
++  <data name="StatName_Strength" xml:space="preserve">
++    <value>力量</value>
++  </data>
++  <data name="StatName_Agility" xml:space="preserve">
++    <value>敏捷</value>
++  </data>
++  <data name="StatName_Vitality" xml:space="preserve">
++    <value>体力</value>
++  </data>
++  <data name="StatName_Energy" xml:space="preserve">
++    <value>智力</value>
++  </data>
++  <data name="StatName_Leadership" xml:space="preserve">
++    <value>统率</value>
 +  </data>
  </root>
 diff --git a/src/GameLogic/Properties/PlugInResources.Designer.cs b/src/GameLogic/Properties/PlugInResources.Designer.cs

@@ -1191,6 +1191,95 @@ index 516b871db70a7a7d0c4ed8218e984e753867cccb..994817b34a4bed5c10215f33456c7b75
              attacker,
              skill).ToList();
  
+diff --git a/tests/MUnique.OpenMU.Tests/AttackPaceTest.cs b/tests/MUnique.OpenMU.Tests/AttackPaceTest.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..0867119def4e2fa98d5e16c868ba086af7f4a4aa
+--- /dev/null
++++ b/tests/MUnique.OpenMU.Tests/AttackPaceTest.cs
+@@ -0,0 +1,83 @@
++// <copyright file="AttackPaceTest.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Tests;
++
++using MUnique.OpenMU.GameLogic.Attributes;
++using MUnique.OpenMU.GameLogic.Bots;
++using MUnique.OpenMU.GameLogic.Offline;
++using MUnique.OpenMU.Tests.QuestScenarios;
++
++/// <summary>
++/// Tests that a bot doesn't attack faster than a player could, see <see cref="AttackPace"/>.
++/// </summary>
++[TestFixture]
++internal class AttackPaceTest
++{
++    private static readonly DateTime Start = new(2026, 12, 28, 12, 0, 0, DateTimeKind.Utc);
++
++    /// <summary>
++    /// Tests how often a bot attacks, when it acts every half second.
++    /// </summary>
++    /// <param name="duration">The duration of the attack in milliseconds.</param>
++    /// <param name="expectedAttacks">The expected number of attacks within a minute.</param>
++    [TestCase(1333, 45)]
++    [TestCase(750, 80)]
++    [TestCase(500, 120)]
++    [TestCase(300, 120)]
++    public void BotAttacksAsOftenAsPlayer(int duration, int expectedAttacks)
++    {
++        var pace = new AttackPace();
++        var lastAttack = DateTime.MinValue;
++        var attacks = 0;
++        for (var now = Start; now < Start.AddMinutes(1); now = now.AddMilliseconds(500))
++        {
++            if (pace.IsReady(lastAttack, now))
++            {
++                pace.Attack(lastAttack, now, TimeSpan.FromMilliseconds(duration));
++                lastAttack = now;
++                attacks++;
++            }
++        }
++
++        Assert.That(attacks, Is.EqualTo(expectedAttacks).Within(1));
++    }
++
++    /// <summary>
++    /// Tests that a bot which rested can't attack several times at once afterwards.
++    /// </summary>
++    [Test]
++    public void RestIsNotSaved()
++    {
++        var pace = new AttackPace();
++        pace.Attack(DateTime.MinValue, Start, TimeSpan.FromSeconds(1));
++        var afterRest = Start.AddMinutes(1);
++        Assert.That(pace.IsReady(Start, afterRest), Is.True);
++
++        pace.Attack(Start, afterRest, TimeSpan.FromSeconds(1));
++        Assert.That(pace.IsReady(afterRest, afterRest.AddMilliseconds(999)), Is.False);
++        Assert.That(pace.IsReady(afterRest, afterRest.AddSeconds(1)), Is.True);
++    }
++
++    /// <summary>
++    /// Tests that the duration depends on the skill and on the speed of the character, like in the game client.
++    /// </summary>
++    [Test]
++    public async ValueTask DurationDependsOnSkillAndSpeedAsync()
++    {
++        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkWizardNumber, 50).ConfigureAwait(false);
++        var player = scenario.Player;
++        var hellfire = scenario.Configuration.Skills.Single(skill => skill.Number == 10);
++        var twister = scenario.Configuration.Skills.Single(skill => skill.Number == 8);
++        var speed = player.Attributes![Stats.MagicSpeed];
++
++        var slow = AttackPace.GetDuration(player, hellfire);
++        Assert.That(slow.TotalMilliseconds, Is.EqualTo(18 / ((0.5 + (speed * 0.002)) * 25) * 1000).Within(1));
++        Assert.That(slow.TotalSeconds, Is.GreaterThan(1.2), "Hellfire is a slow skill.");
++        Assert.That(AttackPace.GetDuration(player, twister), Is.LessThan(slow));
++
++        player.Attributes.AddElement(new AttributeSystem.SimpleElement(100, AttributeSystem.AggregateType.AddRaw), Stats.MagicSpeed);
++        Assert.That(AttackPace.GetDuration(player, hellfire), Is.LessThan(slow), "A faster character casts faster.");
++    }
++}
 diff --git a/tests/MUnique.OpenMU.Tests/BotChatTest.cs b/tests/MUnique.OpenMU.Tests/BotChatTest.cs
 index 576b6516d68f90e91835269e668a8b9be44560ef..e6a2fd7b006839c6f91505d8600f6e96a95f4a0b 100644
 --- a/tests/MUnique.OpenMU.Tests/BotChatTest.cs
@@ -6379,10 +6468,10 @@ index 0000000000000000000000000000000000000000..bf99f56669c013dca7a76ab237816db2
 +}
 diff --git a/tests/MUnique.OpenMU.Tests/BotSkillChoiceTest.cs b/tests/MUnique.OpenMU.Tests/BotSkillChoiceTest.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..89a5851895feab038c71a701ee15583496e6cd4a
+index 0000000000000000000000000000000000000000..b480bf68c0e95093ffa25228a94ca8cd2aeb3c47
 --- /dev/null
 +++ b/tests/MUnique.OpenMU.Tests/BotSkillChoiceTest.cs
-@@ -0,0 +1,115 @@
+@@ -0,0 +1,141 @@
 +// <copyright file="BotSkillChoiceTest.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -6439,7 +6528,7 @@ index 0000000000000000000000000000000000000000..89a5851895feab038c71a701ee155834
 +
 +            // The knight is made at random. Without energy, its mana wouldn't suffice for all the casts.
 +            knight.Attributes[Stats.CurrentMana] = knight.Attributes[Stats.MaximumMana];
-+            knight.LastAttackUtc = DateTime.UtcNow.AddMilliseconds(-500);
++            knight.LastAttackUtc = DateTime.UtcNow.AddMilliseconds(-2500);
 +            var lastAttack = knight.LastAttackUtc;
 +            await handler.PerformAttackAsync().ConfigureAwait(false);
 +            Assert.That(knight.LastAttackUtc, Is.GreaterThan(lastAttack), "It should attack in any case.");
@@ -6448,7 +6537,33 @@ index 0000000000000000000000000000000000000000..89a5851895feab038c71a701ee155834
 +    }
 +
 +    /// <summary>
-+    /// Creates a knight of a player's team between three monsters, so that its area skill is the strongest one.
++    /// Tests that a bot doesn't attack again before a player could.
++    /// </summary>
++    [Test]
++    public async ValueTask BotWaitsUntilItsLastAttackIsOverAsync()
++    {
++        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 60).ConfigureAwait(false);
++        var knight = await CreateKnightAmongMonstersAsync(scenario).ConfigureAwait(false);
++        var settings = new BotMuHelperSettings();
++        var handler = new CombatHandler(knight, settings, new MovementHandler(knight, settings));
++        knight.LastAttackUtc = DateTime.UtcNow.AddMilliseconds(-2500);
++        var before = knight.LastAttackUtc;
++        await handler.PerformAttackAsync().ConfigureAwait(false);
++        var firstAttack = knight.LastAttackUtc;
++        Assert.That(firstAttack, Is.GreaterThan(before));
++
++        await handler.PerformAttackAsync().ConfigureAwait(false);
++        Assert.That(knight.LastAttackUtc, Is.EqualTo(firstAttack), "The first attack is still going on.");
++
++        knight.LastAttackUtc = DateTime.UtcNow.AddMilliseconds(-2500);
++        var waitedSince = knight.LastAttackUtc;
++        await handler.PerformAttackAsync().ConfigureAwait(false);
++        Assert.That(knight.LastAttackUtc, Is.GreaterThan(waitedSince));
++    }
++
++    /// <summary>
++    /// Creates a knight of a player's team in front of five monsters, so that its area skill is the strongest one,
++    /// although it's slow.
 +    /// </summary>
 +    private static async ValueTask<BotPlayer> CreateKnightAmongMonstersAsync(QuestScenario scenario)
 +    {
@@ -6469,9 +6584,9 @@ index 0000000000000000000000000000000000000000..89a5851895feab038c71a701ee155834
 +        await knight.WarpToAsync(new ExitGate { Map = map.Definition, X1 = position.X, X2 = position.X, Y1 = position.Y, Y2 = position.Y }).ConfigureAwait(false);
 +        knight.HuntingOrigin = position;
 +        knight.IsTeamMember = true;
-+        foreach (var offset in new[] { -1, 0, 1 })
++        foreach (var (x, y) in new[] { (1, -1), (1, 0), (1, 1), (2, 0), (2, 1) })
 +        {
-+            await AddMonsterAsync(scenario, map, new Point((byte)(position.X + 1), (byte)(position.Y + offset))).ConfigureAwait(false);
++            await AddMonsterAsync(scenario, map, new Point((byte)(position.X + x), (byte)(position.Y + y))).ConfigureAwait(false);
 +        }
 +
 +        return knight;
@@ -8763,6 +8878,199 @@ index 0000000000000000000000000000000000000000..5f35e9e1cb716c29bb9b8b8f45dd2e91
 +        }
 +    }
 +}
+diff --git a/tests/MUnique.OpenMU.Tests/BotTreasureTest.cs b/tests/MUnique.OpenMU.Tests/BotTreasureTest.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..9a539510129f2345afbc1199382f02d9bc006eb2
+--- /dev/null
++++ b/tests/MUnique.OpenMU.Tests/BotTreasureTest.cs
+@@ -0,0 +1,187 @@
++// <copyright file="BotTreasureTest.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Tests;
++
++using Microsoft.Extensions.Logging.Abstractions;
++using MUnique.OpenMU.DataModel;
++using MUnique.OpenMU.DataModel.Configuration.Items;
++using MUnique.OpenMU.DataModel.Entities;
++using MUnique.OpenMU.GameLogic;
++using MUnique.OpenMU.GameLogic.Bots;
++using MUnique.OpenMU.GameLogic.Offline;
++using MUnique.OpenMU.Pathfinding;
++using MUnique.OpenMU.Tests.QuestScenarios;
++
++/// <summary>
++/// Tests what bots do with the excellent weapons and armors which they find, with the items of season 6.
++/// </summary>
++[TestFixture]
++internal class BotTreasureTest
++{
++    /// <summary>
++    /// Tests that bots want a good part of the excellent items which they find: their gear comes from the merchants and
++    /// is upgraded, while an excellent item drops without any upgrade.
++    /// </summary>
++    [Test]
++    public async ValueTask ManyExcellentDropsAreWantedAsync()
++    {
++        const int dropLevelRange = 12;
++        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 1).ConfigureAwait(false);
++        var configuration = scenario.Configuration;
++        var suitable = 0;
++        var wanted = 0;
++        var wantedWithJewels = 0;
++        foreach (var bot in await CreateBotsAsync(scenario, 150).ConfigureAwait(false))
++        {
++            var highestDropLevel = bot.Level + 5 - configuration.ExcellentItemDropLevelDelta;
++            var drops = configuration.Items
++                .Where(definition => IsGear(definition)
++                                     && definition.DropLevel <= highestDropLevel
++                                     && definition.DropLevel > highestDropLevel - dropLevelRange)
++                .Select(CreateExcellentItem)
++                .Where(item => BotEquipmentHandler.CanWear(bot, item))
++                .ToList();
++            suitable += drops.Count;
++            wanted += drops.Count(item => BotEquipmentHandler.IsUpgradeFor(bot, item));
++            await AddBlessAsync(bot, 6).ConfigureAwait(false);
++            wantedWithJewels += drops.Count(item => BotEquipmentHandler.IsUpgradeFor(bot, item));
++        }
++
++        TestContext.Out.WriteLine($"{wanted} of {suitable} are wanted, {wantedWithJewels} with jewels to upgrade them");
++        Assert.That(suitable, Is.GreaterThan(100));
++        Assert.That(wanted, Is.GreaterThan(suitable / 3));
++        Assert.That(wantedWithJewels, Is.GreaterThan(suitable / 2));
++    }
++
++    /// <summary>
++    /// Tests that the team of a player walks to an excellent armor during a fight, puts it on instead of its upgraded
++    /// normal one, upgrades it with its jewels, and keeps it, even when it goes shopping.
++    /// </summary>
++    [Test]
++    public async ValueTask TeamFetchesAndWearsExcellentArmorAsync()
++    {
++        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 1).ConfigureAwait(false);
++        var bots = await CreateBotsAsync(scenario, 100).ConfigureAwait(false);
++        foreach (var candidate in bots)
++        {
++            await AddBlessAsync(candidate, 6).ConfigureAwait(false);
++        }
++
++        // The bots are made at random. This one has the points for the excellent armor, even when it's upgraded.
++        var (bot, worn) = bots
++            .Select(bot => (Bot: bot, Worn: bot.Inventory!.GetItem(InventoryConstants.ArmorSlot)))
++            .First(entry => entry.Worn is { Level: >= 3 } armor
++                            && armor.Definition!.PossibleItemOptions.Any(IsExcellentOption)
++                            && BotEquipmentHandler.IsUpgradeFor(entry.Bot, CreateExcellentItem(armor.Definition))
++                            && BotJewelHandler.GetReachableLevels(entry.Bot, CreateExcellentItem(armor.Definition), armor.Level) > 0);
++        bot.IsTeamMember = true;
++        var map = bot.CurrentMap!;
++        var position = Enumerable.Range(30, 200)
++            .SelectMany(x => Enumerable.Range(30, 200).Select(y => new Point((byte)x, (byte)y)))
++            .First(point => Enumerable.Range(-1, 10).All(dx => Enumerable.Range(-1, 3).All(dy => map.Terrain.WalkMap[point.X + dx, point.Y + dy])));
++        await bot.MoveAsync(position).ConfigureAwait(false);
++        var settings = new BotMuHelperSettings();
++        var handler = new ItemPickupHandler(bot, settings, new MovementHandler(bot, settings));
++        var dropPosition = new Point((byte)(position.X + BotMuHelperSettings.TeamHuntingRange), position.Y);
++
++        var normalItem = new TemporaryItem { Definition = worn!.Definition, Durability = 10 };
++        await map.AddAsync(new DroppedItem(normalItem, dropPosition, map, null, [bot])).ConfigureAwait(false);
++        await handler.PickupItemsAsync(false).ConfigureAwait(false);
++        Assert.That(bot.IsWalking, Is.False, "A normal item isn't worth it.");
++
++        var treasure = CreateExcellentItem(worn.Definition!);
++        var drop = new DroppedItem(treasure, dropPosition, map, null, [bot]);
++        await map.AddAsync(drop).ConfigureAwait(false);
++        await handler.PickupItemsAsync(false).ConfigureAwait(false);
++        Assert.That(bot.IsWalking, Is.True);
++
++        await bot.MoveAsync(dropPosition).ConfigureAwait(false);
++        await handler.PickupItemsAsync(false).ConfigureAwait(false);
++        Assert.That(map.GetDrop(drop.Id), Is.Null);
++        var reachableLevel = BotJewelHandler.GetReachableLevels(bot, treasure, worn.Level);
++        await BotEquipmentHandler.TryEquipUpgradesAsync(bot).ConfigureAwait(false);
++        var newArmor = bot.Inventory!.GetItem(InventoryConstants.ArmorSlot);
++        Assert.That(newArmor?.IsExcellent(), Is.True);
++        Assert.That(newArmor!.Level, Is.InRange(1, reachableLevel), "A weaker piece may have got some of the jewels.");
++
++        await BotEquipmentHandler.TryEquipUpgradesAsync(bot).ConfigureAwait(false);
++        await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
++        Assert.That(bot.Inventory.GetItem(InventoryConstants.ArmorSlot), Is.SameAs(newArmor), "It doesn't go back to the normal one.");
++    }
++
++    /// <summary>
++    /// Tests that the player gets the first chance to take an excellent item of its class. The team takes
++    /// everything else at once.
++    /// </summary>
++    [Test]
++    public async ValueTask PlayerGetsFirstChanceAsync()
++    {
++        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 50).ConfigureAwait(false);
++        var bot = (await CreateBotsAsync(scenario, 60).ConfigureAwait(false))[0];
++        var player = scenario.Player;
++        var party = new Party(new PartyManager(5, new NullLogger<Party>()), 5, new NullLogger<Party>());
++        await party.AddAsync(player).ConfigureAwait(false);
++        await party.AddAsync(bot).ConfigureAwait(false);
++        bot.IsTeamMember = true;
++        var gear = scenario.Configuration.Items.Where(IsGear).Select(CreateExcellentItem).ToList();
++        var suitable = Drop(gear.First(IsForPlayer));
++        var unsuitable = Drop(gear.First(item => !IsForPlayer(item)));
++
++        Assert.That(ItemPickupHandler.IsLeftToPlayer(bot, suitable, suitable.DroppedAt), Is.True);
++        Assert.That(ItemPickupHandler.IsLeftToPlayer(bot, suitable, suitable.DroppedAt.AddSeconds(5)), Is.False);
++        Assert.That(ItemPickupHandler.IsLeftToPlayer(bot, unsuitable, unsuitable.DroppedAt), Is.False);
++        bot.IsTeamMember = false;
++        Assert.That(ItemPickupHandler.IsLeftToPlayer(bot, suitable, suitable.DroppedAt), Is.False);
++
++        bool IsForPlayer(Item item) => item.Definition!.QualifiedCharacters.Contains(player.SelectedCharacter!.CharacterClass!);
++        DroppedItem Drop(Item item) => new(item, bot.Position, bot.CurrentMap!, null, [player, bot]);
++    }
++
++    private static bool IsGear(ItemDefinition definition)
++        => definition is { DropsFromMonsters: true, Group: < 12, MaximumSockets: 0, IsAmmunition: false }
++           && definition.PossibleItemOptions.Any(IsExcellentOption);
++
++    private static bool IsExcellentOption(ItemOptionDefinition definition)
++        => definition.PossibleOptions.Any(option => option.OptionType == ItemOptionTypes.Excellent);
++
++    private static Item CreateExcellentItem(ItemDefinition definition)
++    {
++        var item = new TemporaryItem { Definition = definition, Durability = definition.Durability };
++        item.ItemOptions.Add(new ItemOptionLink
++        {
++            ItemOption = definition.PossibleItemOptions.First(IsExcellentOption).PossibleOptions.First(option => option.OptionType == ItemOptionTypes.Excellent),
++        });
++        return item;
++    }
++
++    private static async ValueTask AddBlessAsync(OfflinePlayer bot, int count)
++    {
++        var identifier = ItemConstants.JewelOfBless;
++        for (var i = 0; i < count; i++)
++        {
++            var jewel = bot.PersistenceContext.CreateNew<Item>();
++            jewel.Definition = bot.GameContext.Configuration.Items.Single(item => item.Group == identifier.Group && item.Number == identifier.Number);
++            jewel.Durability = 1;
++            Assert.That(await bot.Inventory!.AddItemAsync(jewel).ConfigureAwait(false), Is.True);
++        }
++    }
++
++    /// <summary>
++    /// Creates bots which wear the gear of the merchants.
++    /// </summary>
++    private static async ValueTask<List<BotPlayer>> CreateBotsAsync(QuestScenario scenario, int maximumLevel)
++    {
++        var generator = await BotCompanionTest.CreateGeneratorAsync(scenario).ConfigureAwait(false);
++        var characters = await generator.EnsureCompanionsAsync(maximumLevel).ConfigureAwait(false);
++        var bots = await BotCompanionTest.SpawnAsync(scenario.GameContext, characters).ConfigureAwait(false);
++        foreach (var bot in bots)
++        {
++            await bot.DrainPendingBotActionsAsync().ConfigureAwait(false);
++            await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
++        }
++
++        return bots.OrderBy(bot => bot.Level).ToList();
++    }
++}
 diff --git a/tests/MUnique.OpenMU.Tests/CastleSiegeCrownRemoteViewTests.cs b/tests/MUnique.OpenMU.Tests/CastleSiegeCrownRemoteViewTests.cs
 index edf3feb8047aa470a7ee15a3d48b8a8917124354..a61faa89d6317b93a6c79c7fd1d279936966806e 100644
 --- a/tests/MUnique.OpenMU.Tests/CastleSiegeCrownRemoteViewTests.cs
@@ -9403,6 +9711,161 @@ index a7b0ecce6555dc790f3ddaceae7f2c3758a4a09d..80cac268a0f8fc64c22f29117357238a
      /// <summary>
      /// Tests that an item with a duration expires after this duration, counted from the creation of the character,
      /// and that an item without duration doesn't expire.
+diff --git a/tests/MUnique.OpenMU.Tests/InterruptionGuardTest.cs b/tests/MUnique.OpenMU.Tests/InterruptionGuardTest.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..d06b8348b53c3497f47c37278aba966afed14b66
+--- /dev/null
++++ b/tests/MUnique.OpenMU.Tests/InterruptionGuardTest.cs
+@@ -0,0 +1,149 @@
++// <copyright file="InterruptionGuardTest.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Tests;
++
++using System.Threading;
++using System.Threading.Tasks;
++using MUnique.OpenMU.AttributeSystem;
++using MUnique.OpenMU.GameLogic;
++using MUnique.OpenMU.GameLogic.Attributes;
++
++/// <summary>
++/// Tests for the <see cref="InterruptionGuard"/> and its use for the pushes and hit shocks of a player.
++/// </summary>
++[TestFixture]
++public class InterruptionGuardTest
++{
++    /// <summary>
++    /// After an interruption, the next one is only possible after the minimum interval.
++    /// </summary>
++    [Test]
++    public void InterruptsOnlyOncePerInterval()
++    {
++        var clock = new ManualClock();
++        var guard = new InterruptionGuard(clock);
++
++        Assert.That(guard.TryInterrupt(), Is.True);
++        Assert.That(guard.TryInterrupt(), Is.False);
++
++        clock.Advance(InterruptionGuard.MinimumInterval - TimeSpan.FromMilliseconds(1));
++        Assert.That(guard.TryInterrupt(), Is.False);
++
++        clock.Advance(TimeSpan.FromMilliseconds(1));
++        Assert.That(guard.TryInterrupt(), Is.True);
++        Assert.That(guard.TryInterrupt(), Is.False);
++    }
++
++    /// <summary>
++    /// A refused interruption doesn't extend the protection. Otherwise, a fast attacker could never interrupt again.
++    /// </summary>
++    [Test]
++    public void RefusedInterruptionDoesNotExtendTheInterval()
++    {
++        var clock = new ManualClock();
++        var guard = new InterruptionGuard(clock);
++        var interruptions = 0;
++
++        // An attacker which hits twice per second for a minute.
++        for (var hit = 0; hit < 120; hit++)
++        {
++            interruptions += guard.TryInterrupt() ? 1 : 0;
++            clock.Advance(TimeSpan.FromMilliseconds(500));
++        }
++
++        Assert.That(interruptions, Is.EqualTo(20));
++    }
++
++    /// <summary>
++    /// When several attackers hit at the same time, just one of them interrupts the player.
++    /// </summary>
++    [Test]
++    public void JustOneOfSeveralAttackersInterrupts()
++    {
++        var guard = new InterruptionGuard(new ManualClock());
++        var interruptions = 0;
++
++        Parallel.For(0, 100, _ =>
++        {
++            if (guard.TryInterrupt())
++            {
++                Interlocked.Increment(ref interruptions);
++            }
++        });
++
++        Assert.That(interruptions, Is.EqualTo(1));
++    }
++
++    /// <summary>
++    /// A player which was hit-shocked is neither shocked nor pushed again by the next hits.
++    /// </summary>
++    [Test]
++    public async Task ShockedPlayerIsNotInterruptedAgainAsync()
++    {
++        var attacker = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
++        var defender = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
++        defender.Position = new(100, 100);
++        defender.Attributes!.AddElement(new SimpleElement(1, AggregateType.AddRaw), Stats.HitShockChance);
++        var position = defender.Position;
++
++        Assert.That(defender.GetHitInfo(100, DamageAttributes.Undefined, attacker).TriggersHitShock, Is.True);
++        for (var hit = 0; hit < 50; hit++)
++        {
++            Assert.That(defender.GetHitInfo(100, DamageAttributes.Undefined, attacker).TriggersHitShock, Is.False);
++            await defender.MoveRandomlyAsync().ConfigureAwait(false);
++        }
++
++        Assert.That(defender.Position, Is.EqualTo(position));
++    }
++
++    /// <summary>
++    /// A push counts as an interruption, too: the hits after it don't shock the player.
++    /// </summary>
++    [Test]
++    public async Task PushedPlayerIsNotShockedAsync()
++    {
++        var attacker = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
++        var defender = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
++        defender.Position = new(100, 100);
++        defender.Attributes!.AddElement(new SimpleElement(1, AggregateType.AddRaw), Stats.HitShockChance);
++
++        await defender.MoveRandomlyAsync().ConfigureAwait(false);
++
++        Assert.That(defender.GetHitInfo(100, DamageAttributes.Undefined, attacker).TriggersHitShock, Is.False);
++    }
++
++    /// <summary>
++    /// A hit which doesn't shock leaves the next interruption possible.
++    /// </summary>
++    [Test]
++    public async Task HitWithoutShockDoesNotCountAsInterruptionAsync()
++    {
++        var attacker = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
++        var defender = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
++
++        Assert.That(defender.GetHitInfo(100, DamageAttributes.Undefined, attacker).TriggersHitShock, Is.False);
++        Assert.That(defender.TryInterrupt(), Is.True);
++    }
++
++    /// <summary>
++    /// A clock which only advances when it's told to.
++    /// </summary>
++    private sealed class ManualClock : TimeProvider
++    {
++        private long _timestamp;
++
++        /// <inheritdoc />
++        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
++
++        /// <inheritdoc />
++        public override long GetTimestamp() => this._timestamp;
++
++        /// <summary>
++        /// Advances the clock.
++        /// </summary>
++        /// <param name="time">The time by which the clock advances.</param>
++        public void Advance(TimeSpan time) => this._timestamp += time.Ticks;
++    }
++}
 diff --git a/tests/MUnique.OpenMU.Tests/ItemConsumptionTest.cs b/tests/MUnique.OpenMU.Tests/ItemConsumptionTest.cs
 index 888bafedc1913a121c0ef730e2c8ebeead008fe8..66f7e33ef76b499f2f6505ae7b63a6f1a51f057b 100644
 --- a/tests/MUnique.OpenMU.Tests/ItemConsumptionTest.cs
@@ -9917,6 +10380,43 @@ index 0000000000000000000000000000000000000000..fb15dbd4920ec7a6dd897318c9bae2e8
 +        where T : class, IViewPlugIn
 +        => Mock.Get(player.ViewPlugIns.GetPlugIn<T>()!);
 +}
+diff --git a/tests/MUnique.OpenMU.Tests/MiniGameForceStartCommandTests.cs b/tests/MUnique.OpenMU.Tests/MiniGameForceStartCommandTests.cs
+index 63e406b18c30697435d09021741f896c38d39ae5..1c17a1cb130fa771b0669cb8e15521ba97623441 100644
+--- a/tests/MUnique.OpenMU.Tests/MiniGameForceStartCommandTests.cs
++++ b/tests/MUnique.OpenMU.Tests/MiniGameForceStartCommandTests.cs
+@@ -12,6 +12,8 @@ using MUnique.OpenMU.GameLogic;
+ using MUnique.OpenMU.GameLogic.MiniGames;
+ using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
+ using MUnique.OpenMU.GameLogic.PlugIns.PeriodicTasks;
++using MUnique.OpenMU.GameLogic.Properties;
++using MUnique.OpenMU.GameLogic.Views;
+ using MUnique.OpenMU.GameServer;
+ using MUnique.OpenMU.Interfaces;
+ using MUnique.OpenMU.Persistence;
+@@ -66,6 +68,23 @@ public class MiniGameForceStartCommandTests
+         strategyMock.Verify(s => s.ForceStart(), Times.Once);
+     }
+ 
++    /// <summary>
++    /// When the start plug-in of the event is switched off, the game master is told that it can't be started.
++    /// </summary>
++    [Test]
++    public async Task ForceStartWithoutStartPlugInIsRefusedAsync()
++    {
++        var (player, strategyMock, context) = await this.CreatePlayerOnServerAsync(isEnabled: true).ConfigureAwait(false);
++        context.PlugInManager.DeactivatePlugIn(strategyMock.Object.GetType());
++        Assert.That(context.PlugInManager.GetStrategy<MiniGameType, IPeriodicMiniGameStartPlugIn>(MiniGameType.BloodCastle), Is.Null);
++
++        await new StartBloodCastleEventChatCommandPlugIn().HandleCommandAsync(player, "/startbc").ConfigureAwait(false);
++
++        strategyMock.Verify(s => s.ForceStart(), Times.Never);
++        var expected = player.GetLocalizedMessage(nameof(PlayerMessage.MiniGameForceStartUnavailableFormat), nameof(MiniGameType.BloodCastle));
++        Mock.Get(player.ViewPlugIns.GetPlugIn<IShowMessagePlugIn>()!).Verify(view => view.ShowMessageAsync(expected, MessageType.BlueNormal), Times.Once);
++    }
++
+     /// <summary>
+     /// The scope decision is disabled for excluded servers.
+     /// </summary>
 diff --git a/tests/MUnique.OpenMU.Tests/MiniGameTestRunTests.cs b/tests/MUnique.OpenMU.Tests/MiniGameTestRunTests.cs
 index fa68594c717e70daf7ef997d6286e4560540b443..f2b5dcf46c3a4cd03cb4b8591b945d926c8fb8a4 100644
 --- a/tests/MUnique.OpenMU.Tests/MiniGameTestRunTests.cs
@@ -11181,6 +11681,89 @@ index 0000000000000000000000000000000000000000..3456b1e47120ce5c09431298a895c40d
 +
 +    private static void VerifyMessage(Player player, string message)
 +        => Mock.Get(player.ViewPlugIns.GetPlugIn<IShowMessagePlugIn>()!).Verify(view => view.ShowMessageAsync(It.Is<string>(text => text.Contains(message)), It.IsAny<MessageType>()), Times.AtLeastOnce);
++}
+diff --git a/tests/MUnique.OpenMU.Tests/StatNamesTest.cs b/tests/MUnique.OpenMU.Tests/StatNamesTest.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..659cdabe73fa49321ba1493dacd95361d28d4ddd
+--- /dev/null
++++ b/tests/MUnique.OpenMU.Tests/StatNamesTest.cs
+@@ -0,0 +1,77 @@
++﻿// <copyright file="StatNamesTest.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Tests;
++
++using MUnique.OpenMU.AttributeSystem;
++using MUnique.OpenMU.GameLogic.Attributes;
++using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
++
++/// <summary>
++/// Tests for the <see cref="StatNames"/>, and for the commands which use them.
++/// </summary>
++[TestFixture]
++internal class StatNamesTest
++{
++    private static readonly TestCaseData[] KnownNames =
++    [
++        new(Stats.BaseStrength, new[] { "str", "STR", "strength", "力量", "fuerza", "força" }),
++        new(Stats.BaseAgility, new[] { "agi", "Agility", "敏捷", "agilidad", "agilidade" }),
++        new(Stats.BaseVitality, new[] { "vit", "vitality", "体力", "vitalidad", "vitalidade" }),
++        new(Stats.BaseEnergy, new[] { "ene", "energy", "智力", "energía", "energia" }),
++        new(Stats.BaseLeadership, new[] { "cmd", "command", "统率", "mando", "comando" }),
++    ];
++
++    /// <summary>
++    /// Verifies that the stats are found by their abbreviations and by their names in all languages.
++    /// </summary>
++    /// <param name="attribute">The expected stat attribute.</param>
++    /// <param name="names">The names of the stat.</param>
++    [TestCaseSource(nameof(KnownNames))]
++    public void StatIsFoundByItsNames(AttributeDefinition attribute, string[] names)
++    {
++        Assert.Multiple(() =>
++        {
++            foreach (var name in names)
++            {
++                Assert.That(StatNames.Find(name), Is.EqualTo(attribute), name);
++            }
++        });
++    }
++
++    /// <summary>
++    /// Verifies that other texts are no stats.
++    /// </summary>
++    /// <param name="name">The unknown name.</param>
++    [TestCase(null)]
++    [TestCase("")]
++    [TestCase("力")]
++    [TestCase("防御")]
++    [TestCase("100")]
++    public void UnknownNameIsNotFound(string? name)
++    {
++        Assert.That(StatNames.Find(name), Is.Null);
++    }
++
++    /// <summary>
++    /// Verifies that the points are spent on the stat of the command, no matter in which language it is named.
++    /// </summary>
++    /// <param name="command">The command.</param>
++    [TestCase("/add vit 10")]
++    [TestCase("/add 体力 10")]
++    [TestCase("/add vitalidad 10")]
++    public async ValueTask AddCommandSpendsPointsAsync(string command)
++    {
++        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
++        player.SelectedCharacter!.LevelUpPoints = 15;
++        var vitality = player.Attributes![Stats.BaseVitality];
++        var strength = player.Attributes[Stats.BaseStrength];
++
++        await new AddStatChatCommandPlugIn().HandleCommandAsync(player, command).ConfigureAwait(false);
++
++        Assert.That(player.Attributes[Stats.BaseVitality], Is.EqualTo(vitality + 10));
++        Assert.That(player.Attributes[Stats.BaseStrength], Is.EqualTo(strength));
++        Assert.That(player.SelectedCharacter.LevelUpPoints, Is.EqualTo(5));
++    }
 +}
 diff --git a/tests/MUnique.OpenMU.Web.Tests/Localization/TranslationCoverageTests.cs b/tests/MUnique.OpenMU.Web.Tests/Localization/TranslationCoverageTests.cs
 index 9a341c3d5edd34a9e82e037b96f8d110de21a011..9801a39efb28f2a2d053d91b3e8b998ac91e53f1 100644
