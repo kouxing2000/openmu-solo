@@ -7,6 +7,7 @@
 # shows question marks until then.
 #
 #   perl make-shops.pl items.txt shops.sql [Monsters.json]
+#   perl make-shops.pl Monsters.json     only changes the client, for a computer without the server
 #
 # items.txt comes from items.sql. The SQL file replaces the merchants of an earlier run, so both can be repeated.
 # With the third argument, the merchants get their name and figure in the client, too, and the client knows Moss in Lorencia
@@ -15,7 +16,7 @@
 use strict; use warnings; use utf8;
 binmode STDOUT, ':utf8';
 
-my ($itemsFile, $sqlFile, $clientFile) = @ARGV;
+my ($itemsFile, $sqlFile, $clientFile) = @ARGV == 1 ? (undef, undef, @ARGV) : @ARGV;
 my ($Columns, $Rows, $FirstNumber) = (8, 15, 800);
 
 # The place: the open ground north and south of the start square, inside the safezone.
@@ -85,7 +86,7 @@ my @grid = (
 my %levels = (1 => [''], 2 => ['低级','高级'], 3 => ['低级','中级','高级']);
 
 my %units;
-open my $f, '<:utf8', $itemsFile or die "$itemsFile: $!";
+open my $f, '<:utf8', $itemsFile // \'' or die "$itemsFile: $!";
 while (<$f>) {
     s{\s+\z}{};
     my ($id, $group, $number, $name, $width, $height, $dropLevel, $level, $classes, $ammunition, $sockets, $skill, $durability, $maximumLevel, $luck, $option) = split /\|/;
@@ -112,7 +113,7 @@ while (<$f>) {
     $unit->{level} = $sortLevel if $sortLevel > $unit->{level};
     push @{$unit->{items}}, { id => $id, group => $group, number => $number, name => $name, width => $width, height => $height, sockets => $sockets, skill => $skill, durability => $durability, level => 0, luck => $luck, option => $option };
 }
-for my $name (sort grep { !$good{$_}[0]{found} } keys %good) { print "unknown item: $name\n" }
+for my $name ($itemsFile ? sort grep { !$good{$_}[0]{found} } keys %good : ()) { print "unknown item: $name\n" }
 
 sub player_figure {
     my ($class, $set, @weapons) = @_;
@@ -160,7 +161,7 @@ sub split_units {
 }
 
 my %filled;
-for my $key (sort keys %shops) {
+for my $key ($itemsFile ? sort keys %shops : ()) {
     my @units = sort { $a->{level} <=> $b->{level} || $a->{items}[0]{group} <=> $b->{items}[0]{group} || $a->{items}[0]{number} <=> $b->{items}[0]{number} } values %{$units{$key}};
     for (@units) { $_->{items} = [sort { $a->{group} <=> $b->{group} } @{$_->{items}}] }
     my @left;
@@ -169,7 +170,7 @@ for my $key (sort keys %shops) {
     print "  no place for: ", join(', ', map { my $u = $_; map { $_->{name} } @{$u->{items}} } @left), "\n" if @left;
 }
 
-open my $sql, '>:utf8', $sqlFile or die "$sqlFile: $!";
+open my $sql, '>:utf8', $sqlFile // \my $unused or die "$sqlFile: $!";
 my $merchants = "(select \"Id\" from config.\"MonsterDefinition\" where \"Number\" between $FirstNumber and " . ($FirstNumber + 99) . ")";
 print $sql <<"SQL";
 \\set ON_ERROR_STOP on
@@ -189,7 +190,7 @@ for my $entry (@grid) {
     print $sql qq{insert into data."ItemStorage" ("Id","Money") values ('$store',0);\n};
     print $sql qq{insert into config."MonsterDefinition" select (jsonb_populate_record(m, jsonb_build_object('Id','$merchant','MerchantStoreId','$store','Number',$number,'Designation','$english||zh-CN=$name'))).* from config."MonsterDefinition" m where m."Number"=251;\n};
     print $sql qq{insert into config."MonsterSpawnArea" select (jsonb_populate_record(s, jsonb_build_object('Id','$spawn','MonsterDefinitionId','$merchant','X1',$x,'X2',$x,'Y1',$y,'Y2',$y,'Direction',$Direction))).* from config."MonsterSpawnArea" s join config."MonsterDefinition" d on d."Id"=s."MonsterDefinitionId" join config."GameMapDefinition" g on g."Id"=s."GameMapId" where d."Number"=251 and g."Number"=$Map;\n};
-    my @placed = @{$filled{$key}[$part]};
+    my @placed = @{$filled{$key}[$part] || []};
     my $item_id = sub { sprintf '%08x-%04x-%04x-0000-000000000000', 0x1100, $number, $_[0]{slot} };
     print $sql qq{insert into data."Item" ("Id","ItemStorageId","DefinitionId","ItemSlot","Durability","Level","HasSkill","SocketCount","PetExperience") values\n}
         . join(",\n", map { my $i = $_->{item}; "('" . $item_id->($_) . "','$store','$i->{id}',$_->{slot},$i->{durability},$i->{level}," . ($i->{skill} eq 't' ? 'true' : 'false') . ",$i->{sockets},0)" } @placed) . ";\n";

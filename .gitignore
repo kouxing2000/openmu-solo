@@ -34,3 +34,6 @@
 /tools/brain/brain.json
 /tools/brain/friends/
 ai-friend-*.json
+
+# Invitations for friends, written by friends.ps1: they name the address of this computer and an account.
+/邀请-*.md

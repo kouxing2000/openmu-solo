@@ -18,11 +18,12 @@
 | `patches/openmu/6-tests-and-docs.patch` | 上面这些的测试和说明 |
 | `patches/mumain/client-source.patch` | 客户端：查看装备的窗口、敌方名字变红、中文角色名、聊天栏图标、宝石上限、中文断行 |
 | `server/settings/*.sql` | 数据库设置：倍率、掉落、电脑玩家数量、台词和名字。每个文件开头写了用途 |
-| `friends.ps1` | 让别的电脑能加入游戏，或者关掉。默认关着，`start-server.cmd` 用 `LISTEN_IP` 只监听本机 |
+| `friends.ps1` | 让别的电脑能加入游戏，或者关掉。默认关着，`start-server.cmd` 用 `LISTEN_IP` 只监听本机。`invite` 用 `docs/邀请模板.md` 写一份给朋友的 AI 助手的邀请 |
+| `setup-client.ps1`、`tools/setup-common.ps1` | 只装客户端，邀请里用的就是它；和 `setup.ps1` 共用下载、校验和扫描 |
 | `start-brain.cmd`、`tools/brain` | AI 队友的示例大脑：游戏通过 MCP 找它，它再去问玩家自己的大模型 |
 | `tools/shops` | 生成勇者大陆的 27 个商人和他们的货，改客户端的物品数据（另外两个，摩斯和“远古套装”，在设置里） |
 | `tools/zh-client` | 客户端汉化的词表和编译脚本 |
-| `.claude/skills` | 两份照着做的步骤：`before-commit` 提交前的检查，`test-in-game` 进游戏实测。Claude Code 会自己用，别的助手直接读里面的 `SKILL.md` |
+| `.claude/skills` | 三份照着做的步骤：`before-commit` 提交前的检查，`test-in-game` 进游戏实测，`invite-friend` 邀请朋友联机。Claude Code 会自己用，别的助手直接读里面的 `SKILL.md` |
 
 两个 `base.txt` 是补丁对应的原版提交，补丁只保证能打在这个版本上。
 
@@ -123,7 +124,7 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 - 两个 fork 的 `main` 和补丁内容一样（`OpenMU`、`MuMainSrc` 里的远程 `fork`）。推送前先问用户，用 `git -c push.negotiate=true push fork main`，否则会重传整个项目。
 - 什么时候升级到新的原版，写在 [README](README.md) 的「什么时候跟着官方升级」。升级的步骤：
   1. 在 `OpenMU` 和 `MuMainSrc` 的 `main` 里合并官方的新代码，解决冲突，跑测试。客户端取正式版的那个提交。
-  2. 更新两个 `base.txt`、`setup.ps1` 里客户端的下载地址和校验值，以及 README 里的版本表，重新生成补丁。
+  2. 更新两个 `base.txt`、`tools/setup-common.ps1` 里客户端的下载地址和校验值，以及 README 里的版本表，重新生成补丁。
   3. 从头装一遍，进游戏试登录、商店、宝石、`/team`、`/look` 和攻城。
   4. 在安装说明里写清楚已经装好的玩家怎么换上新版。`setup.ps1` 只在建新数据库时改客户端的商店和物品数据，
      所以老玩家换了客户端以后，`make-shops.pl` 和 `client-items.pl` 要再运行一次。
@@ -136,6 +137,6 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 
 ## 不能放进仓库
 
-- 密码、大模型的密钥、`tools/brain/brain.json`、老朋友档案（`tools/brain/friends`）和 `server/db.env`、数据库备份、导出的 AI 好友、个人信息。
+- 密码、大模型的密钥、`tools/brain/brain.json`、老朋友档案（`tools/brain/friends`）和 `server/db.env`、数据库备份、导出的 AI 好友、写好的邀请（`邀请-*.md`，里面有地址和账号名）、个人信息。
 - 游戏素材和编译好的客户端（`docs/images` 里给 README 用的截图除外）：素材归 Webzen，MuMain 没有写许可证。
 - 别人没有写许可证的译文。界面中文是我们自己从英文翻的，在 `tools/zh-client/interface/*.own.tsv`，补译时也不要照抄别处。
