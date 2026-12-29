@@ -181,10 +181,10 @@ index c3893b5d7a97cbcc13baf4998e00db0312250ed0..3db995e82997cabab89b271c812196cd
      {
          var excellentOptions = item.Definition!.PossibleItemOptions.FirstOrDefault(
 diff --git a/src/GameLogic/DroppedItem.cs b/src/GameLogic/DroppedItem.cs
-index 6f91391c7315ccec37880d3301e1382385eddd49..1596f35043742f082be3dad44e64ad3b0f49ece0 100644
+index 6f91391c7315ccec37880d3301e1382385eddd49..936c8a63f1bcb0110b539bba08be05df90e133c6 100644
 --- a/src/GameLogic/DroppedItem.cs
 +++ b/src/GameLogic/DroppedItem.cs
-@@ -102,6 +102,11 @@ public sealed class DroppedItem : AsyncDisposable, ILocateable
+@@ -102,6 +102,16 @@ public sealed class DroppedItem : AsyncDisposable, ILocateable
      /// </summary>
      public Func<DroppedItem, ValueTask>? Expired { get; init; }
  
@@ -193,15 +193,84 @@ index 6f91391c7315ccec37880d3301e1382385eddd49..1596f35043742f082be3dad44e64ad3b
 +    /// </summary>
 +    public DateTime DroppedAt => this._dropTimestamp;
 +
++    /// <summary>
++    /// Gets the players to whom the item belongs, e.g. the party which killed the monster. It's empty, if it belongs to nobody.
++    /// </summary>
++    internal IEnumerable<Player> Owners => this._owners?.OfType<Player>() ?? [];
++
      /// <summary>
      /// Gets a value indicating whether the owner-pickup priority period is still active.
      /// </summary>
+diff --git a/src/GameLogic/DroppedMoney.cs b/src/GameLogic/DroppedMoney.cs
+index 3b2314adb49b84dfed2fb8329ad3f5fd47d39192..2ebb418125e5bdc94fb38b150abf74aa635b8f17 100644
+--- a/src/GameLogic/DroppedMoney.cs
++++ b/src/GameLogic/DroppedMoney.cs
+@@ -103,6 +103,18 @@ public sealed class DroppedMoney : AsyncDisposable, ILocateable
+         return true;
+     }
+ 
++    /// <summary>
++    /// Gets the part of the money which the player would receive if they picked it up now. In a party, that's only their share.
++    /// </summary>
++    /// <param name="player">The player.</param>
++    /// <returns>The part of the money, before the <see cref="Attributes.Stats.MoneyAmountRate"/> of the player is applied.</returns>
++    public uint GetAmountFor(Player player)
++    {
++        return player.Party is { } party
++            ? this.GetPartyShares(player, party).FirstOrDefault(share => share.Player == player).Amount
++            : this.Amount;
++    }
++
+     /// <inheritdoc/>
+     public override string ToString()
+     {
+@@ -148,6 +160,25 @@ public sealed class DroppedMoney : AsyncDisposable, ILocateable
+             return true;
+         }
+ 
++        var received = false;
++        foreach (var share in this.GetPartyShares(player, party))
++        {
++            received |= MoneyDistribution.TryPay(share.Player, share.Amount);
++        }
++
++        if (!received)
++        {
++            player.Logger.LogDebug("No party member could take the money, Player {0}, Money {1}", player, this);
++        }
++
++        return received;
++    }
++
++    /// <summary>
++    /// Gets the shares of the party members, when the player picks the money up.
++    /// </summary>
++    private IReadOnlyList<MoneyShare> GetPartyShares(Player player, Party party)
++    {
+         // Money has no owner - it can always be picked up, by strangers too. The recorded shares
+         // only apply when the party which picks it up is the one which earned it; then the money
+         // follows the experience. For anyone else there is no experience to follow, so it is split
+@@ -163,13 +194,7 @@ public sealed class DroppedMoney : AsyncDisposable, ILocateable
+             ? this._shares
+             : MoneyDistribution.CreateEqualShares(this.Amount, party.PartyList.OfType<Player>().ToList());
+ 
+-        var received = MoneyDistribution.TryPayShares(shares, IsEligible);
+-        if (!received)
+-        {
+-            player.Logger.LogDebug("No party member could take the money, Player {0}, Money {1}", player, this);
+-        }
+-
+-        return received;
++        return MoneyDistribution.RedistributeShares(shares, IsEligible);
+     }
+ 
+     [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "VSTHRD100:Avoid async void methods", Justification = "Catching all Exceptions.")]
 diff --git a/src/GameLogic/Drops/RandomAncientSet.cs b/src/GameLogic/Drops/RandomAncientSet.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..1a7d5582786890a8851f1643b5c7e0652fa87f97
+index 0000000000000000000000000000000000000000..83e303c8043336db8df390f91f647f907ace5001
 --- /dev/null
 +++ b/src/GameLogic/Drops/RandomAncientSet.cs
-@@ -0,0 +1,45 @@
+@@ -0,0 +1,54 @@
 +// <copyright file="RandomAncientSet.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -221,12 +290,21 @@ index 0000000000000000000000000000000000000000..1a7d5582786890a8851f1643b5c7e065
 +    /// <param name="item">The item, which needs to have its definition set.</param>
 +    /// <param name="randomizer">The randomizer.</param>
 +    /// <param name="createOptionLink">The function which creates the link to the bonus option. It has to be specified for an item of a persistence context.</param>
++    /// <param name="characterClasses">The character classes for which the set should be. Without them, every set of the item is possible.</param>
 +    /// <returns><c>true</c>, if the item is ancient now; <c>false</c>, if no ancient set contains such an item.</returns>
-+    public static bool TryAssign(Item item, IRandomizer randomizer, Func<ItemOptionLink>? createOptionLink = null)
++    public static bool TryAssign(Item item, IRandomizer randomizer, Func<ItemOptionLink>? createOptionLink = null, ICollection<CharacterClass>? characterClasses = null)
 +    {
-+        var ancientSet = item.Definition?.PossibleItemSetGroups
-+            .Where(DropRules.HasAncientOption)
-+            .SelectRandom(randomizer);
++        var ancientSets = item.Definition?.PossibleItemSetGroups.Where(DropRules.HasAncientOption) ?? [];
++        if (characterClasses is { Count: > 0 })
++        {
++            // Everyone can wear the rings and pendants, but not the armor of the same set. Some classes can wear no complete
++            // set, because there are no helms or gloves for them, so the sets with the fewest missing parts are taken.
++            ancientSets = ancientSets
++                .GroupBy(set => set.Items.Count(part => part.ItemDefinition?.QualifiedCharacters.Any(characterClasses.Contains) is not true))
++                .MinBy(sets => sets.Key) ?? ancientSets;
++        }
++
++        var ancientSet = ancientSets.SelectRandom(randomizer);
 +        if (ancientSet is null)
 +        {
 +            return false;
@@ -862,6 +940,83 @@ index 7ab74dd8b0ddd6718ae6cf6497d46616c0f4100a..fddc848a9a5d4fc003d54fc9c8978e0e
      /// <summary>
      /// Tries to enter the mini game. It fails if it's full or if it's not in an open state.
      /// </summary>
+diff --git a/src/GameLogic/MoneyDistribution.cs b/src/GameLogic/MoneyDistribution.cs
+index f1b35b52ec8b74d0cf2df9456da00f5059d02da1..0b1deb6e7611a274c56f3c33c34cc3b733884586 100644
+--- a/src/GameLogic/MoneyDistribution.cs
++++ b/src/GameLogic/MoneyDistribution.cs
+@@ -82,6 +82,24 @@ internal static class MoneyDistribution
+     /// <param name="isEligible">Determines whether a player may still receive their share.</param>
+     /// <returns><c>True</c>, if at least one player received money; Otherwise, <c>false</c>.</returns>
+     public static bool TryPayShares(IReadOnlyList<MoneyShare> shares, Func<Player, bool> isEligible)
++    {
++        var received = false;
++        foreach (var share in RedistributeShares(shares, isEligible))
++        {
++            received |= TryPay(share.Player, share.Amount);
++        }
++
++        return received;
++    }
++
++    /// <summary>
++    /// Gets the shares which are paid to the players which are still eligible. The shares of players which are not
++    /// eligible anymore are added to the ones of the remaining players.
++    /// </summary>
++    /// <param name="shares">The shares.</param>
++    /// <param name="isEligible">Determines whether a player may still receive their share.</param>
++    /// <returns>The shares of the eligible players.</returns>
++    public static IReadOnlyList<MoneyShare> RedistributeShares(IReadOnlyList<MoneyShare> shares, Func<Player, bool> isEligible)
+     {
+         var eligible = new List<MoneyShare>(shares.Count);
+         uint forfeited = 0;
+@@ -97,30 +115,13 @@ internal static class MoneyDistribution
+             }
+         }
+ 
+-        if (eligible.Count == 0)
++        if (eligible.Count == 0 || forfeited == 0)
+         {
+-            return false;
++            return eligible;
+         }
+ 
+-        var extra = new uint[eligible.Count];
+-        if (forfeited > 0)
+-        {
+-            var weights = new long[eligible.Count];
+-            for (int i = 0; i < eligible.Count; i++)
+-            {
+-                weights[i] = eligible[i].Amount;
+-            }
+-
+-            extra = SplitByWeight(forfeited, weights);
+-        }
+-
+-        var received = false;
+-        for (int i = 0; i < eligible.Count; i++)
+-        {
+-            received |= TryPay(eligible[i].Player, eligible[i].Amount + extra[i]);
+-        }
+-
+-        return received;
++        var extra = SplitByWeight(forfeited, eligible.Select(share => (long)share.Amount).ToArray());
++        return eligible.Select((share, i) => share with { Amount = share.Amount + extra[i] }).ToList();
+     }
+ 
+     /// <summary>
+@@ -177,10 +178,10 @@ internal static class MoneyDistribution
+ 
+     /// <summary>
+     /// Gets the amount to show to the player for money on the ground, with their <see cref="Stats.MoneyAmountRate"/>
+-    /// applied. It's what the player receives when picking it up alone, as long as it fits into the inventory.
++    /// applied. It's what the player receives when picking it up, as long as it fits into the inventory.
+     /// </summary>
+     /// <param name="player">The player which sees the money.</param>
+-    /// <param name="amount">The amount, before the money rate of the player is applied.</param>
++    /// <param name="amount">The amount which is for this player, before the money rate of the player is applied.</param>
+     /// <returns>The amount to show.</returns>
+     public static uint GetVisibleAmount(Player player, uint amount)
+     {
 diff --git a/src/GameLogic/NPC/Monster.cs b/src/GameLogic/NPC/Monster.cs
 index 2c22e75218aacb84d4ac385623a573bb401fcb65..6d81a2e7b49100a5c42a23b9cba1035ea0e1e24f 100644
 --- a/src/GameLogic/NPC/Monster.cs
@@ -987,6 +1142,25 @@ index b582c279569756f763e5231adb0a724d0f193dbf..f676655d3a42c8fa41f9dc97649ebd88
      }
  }
 \ No newline at end of file
+diff --git a/src/GameLogic/ObserverToWorldViewAdapter.cs b/src/GameLogic/ObserverToWorldViewAdapter.cs
+index 33eb73c0cf2b45691f56fc72cb0e8e1ab635cd28..ff469123fe413f9e8f5e5427716b36ef534297f2 100644
+--- a/src/GameLogic/ObserverToWorldViewAdapter.cs
++++ b/src/GameLogic/ObserverToWorldViewAdapter.cs
+@@ -269,12 +269,12 @@ public sealed class ObserverToWorldViewAdapter : AsyncDisposable, IBucketMapObse
+     }
+ 
+     /// <summary>
+-    /// Gets the amount to show for the dropped money. It depends on the observer, because every player has its own money rate.
++    /// Gets the amount to show for the dropped money. It depends on the observer, because every player has its own money rate, and gets only its share in a party.
+     /// </summary>
+     private uint GetVisibleAmount(DroppedMoney money)
+     {
+         return this._adaptee is Player player
+-            ? MoneyDistribution.GetVisibleAmount(player, money.Amount)
++            ? MoneyDistribution.GetVisibleAmount(player, money.GetAmountFor(player))
+             : money.Amount;
+     }
+ 
 diff --git a/src/GameLogic/Player.cs b/src/GameLogic/Player.cs
 index 300cabbc12cb530f79a2f92875eace743d7a1fcd..3af6577adf29e4eebafa1b690c32d73e90ec6270 100644
 --- a/src/GameLogic/Player.cs
@@ -1411,7 +1585,7 @@ index 728e4f9e342baf7ccb6acf10cb4e4cb1699961ed..8ceadb45f81582ecd7143906e66a9a90
 \ No newline at end of file
 diff --git a/src/GameLogic/PlayerActions/ItemConsumeActions/ExcellenceJewelConsumeHandlerPlugIn.cs b/src/GameLogic/PlayerActions/ItemConsumeActions/ExcellenceJewelConsumeHandlerPlugIn.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..fefde844e6d67a8e01474bd93cbe4db07a1c8b50
+index 0000000000000000000000000000000000000000..600940aaf137c45e761daca07276daccf0ba5d04
 --- /dev/null
 +++ b/src/GameLogic/PlayerActions/ItemConsumeActions/ExcellenceJewelConsumeHandlerPlugIn.cs
 @@ -0,0 +1,52 @@
@@ -1428,7 +1602,7 @@ index 0000000000000000000000000000000000000000..fefde844e6d67a8e01474bd93cbe4db0
 +using MUnique.OpenMU.PlugIns;
 +
 +/// <summary>
-+/// Consume handler for the Jewel of Elevation, which makes a normal item excellent: it gets one to three random excellent options.
++/// Consume handler for the Jewel of Elevation, which makes a normal item excellent: it gets one to three random excellent options, and a ring or a pendant three to six.
 +/// In the original game this jewel only works on the lucky items, for which there is no handler.
 +/// </summary>
 +[Guid("D4B86E13-5F07-4A2C-9C31-E27A60F9B58D")]
@@ -1448,7 +1622,7 @@ index 0000000000000000000000000000000000000000..fefde844e6d67a8e01474bd93cbe4db0
 +            return false;
 +        }
 +
-+        var options = RandomExcellentOptions.Select(RandomExcellentOptions.GetPossibleOptions(item));
++        var options = RandomExcellentOptions.Select(item);
 +        if (options.Count == 0)
 +        {
 +            return false;
@@ -1469,7 +1643,7 @@ index 0000000000000000000000000000000000000000..fefde844e6d67a8e01474bd93cbe4db0
 +}
 diff --git a/src/GameLogic/PlayerActions/ItemConsumeActions/ExcellentOptionsRerollConsumeHandlerPlugIn.cs b/src/GameLogic/PlayerActions/ItemConsumeActions/ExcellentOptionsRerollConsumeHandlerPlugIn.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..73426e10cbb6a3c7747a9ce9c86fc30e726cddbf
+index 0000000000000000000000000000000000000000..05d3e5250b9b4a74fb695cd0c3dc8bf2c7484abb
 --- /dev/null
 +++ b/src/GameLogic/PlayerActions/ItemConsumeActions/ExcellentOptionsRerollConsumeHandlerPlugIn.cs
 @@ -0,0 +1,86 @@
@@ -1487,7 +1661,7 @@ index 0000000000000000000000000000000000000000..73426e10cbb6a3c7747a9ce9c86fc30e
 +using MUnique.OpenMU.PlugIns;
 +
 +/// <summary>
-+/// Consume handler for the Jewel of Extension, which replaces the excellent options of an excellent item by one to three random ones.
++/// Consume handler for the Jewel of Extension, which replaces the excellent options of an excellent item by one to three random ones, and those of a ring or a pendant by three to six.
 +/// In the original game this jewel only repairs the lucky items, for which there is no handler.
 +/// </summary>
 +[Guid("7B1F0C62-93D4-4E8A-A6B5-0D2C58E4F719")]
@@ -1526,10 +1700,10 @@ index 0000000000000000000000000000000000000000..73426e10cbb6a3c7747a9ce9c86fc30e
 +        }
 +
 +        // The jewel should never be wasted by getting the same options again.
-+        var newOptions = RandomExcellentOptions.Select(possibleOptions);
-+        while (possibleOptions.Count > 1 && newOptions.ToHashSet().SetEquals(links.Select(link => link.ItemOption!)))
++        var newOptions = RandomExcellentOptions.Select(item);
++        while (possibleOptions.Count > RandomExcellentOptions.GetMinimumCount(item) && newOptions.ToHashSet().SetEquals(links.Select(link => link.ItemOption!)))
 +        {
-+            newOptions = RandomExcellentOptions.Select(possibleOptions);
++            newOptions = RandomExcellentOptions.Select(item);
 +        }
 +
 +        foreach (var link in links.Skip(newOptions.Count))
@@ -1663,10 +1837,10 @@ index 38c48e0784dd92951472d1e107f5acc7e6a67650..18bdfd965eb50bab1eda8c4e3cf7a56a
                  SelectMany(o => o.PossibleOptions).
 diff --git a/src/GameLogic/PlayerActions/ItemConsumeActions/RandomExcellentOptions.cs b/src/GameLogic/PlayerActions/ItemConsumeActions/RandomExcellentOptions.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..ca302272be74a68f76e39a7182c5d48f34ee4a79
+index 0000000000000000000000000000000000000000..3c2bcc12ae1d7c7ae01b475001a0ee366b035923
 --- /dev/null
 +++ b/src/GameLogic/PlayerActions/ItemConsumeActions/RandomExcellentOptions.cs
-@@ -0,0 +1,67 @@
+@@ -0,0 +1,96 @@
 +// -----------------------------------------------------------------------
 +// <copyright file="RandomExcellentOptions.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
@@ -1683,11 +1857,17 @@ index 0000000000000000000000000000000000000000..ca302272be74a68f76e39a7182c5d48f
 +internal static class RandomExcellentOptions
 +{
 +    private const int MaximumOptionCount = 3;
++    private const int MinimumOptionCountOfJewelry = 3;
 +
 +    /// <summary>
 +    /// The chances of one, two and three options, in percent.
 +    /// </summary>
 +    private static readonly int[] OptionCountChances = [50, 35, 15];
++
++    /// <summary>
++    /// The chances of three, four, five and six options of rings and pendants, in percent.
++    /// </summary>
++    private static readonly int[] OptionCountChancesOfJewelry = [40, 30, 20, 10];
 +
 +    /// <summary>
 +    /// Gets the excellent options which the item can have.
@@ -1703,14 +1883,22 @@ index 0000000000000000000000000000000000000000..ca302272be74a68f76e39a7182c5d48f
 +    }
 +
 +    /// <summary>
-+    /// Selects one to three different options. More of them are less probable.
++    /// Gets the minimum number of options which <see cref="Select"/> selects for the item, if it can have so many.
 +    /// </summary>
-+    /// <param name="possibleOptions">The possible options.</param>
++    /// <param name="item">The item.</param>
++    /// <returns>The minimum number of options.</returns>
++    public static int GetMinimumCount(Item item) => IsJewelry(item.Definition!) ? MinimumOptionCountOfJewelry : 1;
++
++    /// <summary>
++    /// Selects one to three different options for the item, or three to six for a ring or a pendant. More of them are less probable.
++    /// </summary>
++    /// <param name="item">The item.</param>
 +    /// <returns>The selected options.</returns>
-+    public static IList<IncreasableItemOption> Select(IEnumerable<IncreasableItemOption> possibleOptions)
++    public static IList<IncreasableItemOption> Select(Item item)
 +    {
-+        var remainingOptions = possibleOptions.ToList();
-+        var count = SelectCount(1, MaximumOptionCount, Rand.GetRandomizer());
++        var remainingOptions = GetPossibleOptions(item);
++        var randomizer = Rand.GetRandomizer();
++        var count = IsJewelry(item.Definition!) ? SelectCountOfJewelry(randomizer) : SelectCount(1, MaximumOptionCount, randomizer);
 +        var result = new List<IncreasableItemOption>(count);
 +        while (result.Count < count && remainingOptions.SelectRandom() is { } option)
 +        {
@@ -1732,6 +1920,21 @@ index 0000000000000000000000000000000000000000..ca302272be74a68f76e39a7182c5d48f
 +    {
 +        var counts = Enumerable.Range(minimum, Math.Max(0, maximum - minimum) + 1).ToList();
 +        return counts.SelectWeightedRandom(counts.Select(count => OptionCountChances[Math.Clamp(count, 1, OptionCountChances.Length) - 1]), randomizer);
++    }
++
++    /// <summary>
++    /// Selects the number of options of a ring or a pendant.
++    /// </summary>
++    /// <param name="randomizer">The randomizer.</param>
++    /// <returns>The number of options.</returns>
++    public static int SelectCountOfJewelry(IRandomizer randomizer)
++    {
++        return Enumerable.Range(MinimumOptionCountOfJewelry, OptionCountChancesOfJewelry.Length).SelectWeightedRandom(OptionCountChancesOfJewelry, randomizer);
++    }
++
++    private static bool IsJewelry(ItemDefinition definition)
++    {
++        return definition.ItemSlot?.ItemSlots.Any(slot => slot >= InventoryConstants.PendantSlot && slot <= InventoryConstants.Ring2Slot) ?? false;
 +    }
 +}
 diff --git a/src/GameLogic/PlayerActions/ItemConsumeActions/RefineStoneUpgradeConsumeHandlerPlugIn.cs b/src/GameLogic/PlayerActions/ItemConsumeActions/RefineStoneUpgradeConsumeHandlerPlugIn.cs
@@ -2524,9 +2727,18 @@ index cd0d86ed572d085823d7ed6378361046035f8ca6..66daeea4e9ccd5c53059e44fe343eb8a
  
          // The items with a slot come first, so that the others don't take their place.
 diff --git a/src/GameLogic/PlugIns/MossMerchant/MossMerchantPlugIn.cs b/src/GameLogic/PlugIns/MossMerchant/MossMerchantPlugIn.cs
-index 1115776670bdc4acae10f4e03acc18a33830b3e1..c5a5dfebe6c4b60b9148f137d3b1d7d11be9d985 100644
+index 1115776670bdc4acae10f4e03acc18a33830b3e1..f6b5c283ae5536e1cbdeed5245d8e9381c325048 100644
 --- a/src/GameLogic/PlugIns/MossMerchant/MossMerchantPlugIn.cs
 +++ b/src/GameLogic/PlugIns/MossMerchant/MossMerchantPlugIn.cs
+@@ -81,7 +81,7 @@ public class MossMerchantPlugIn : PeriodicTaskBasePlugIn<MossMerchantConfigurati
+             return;
+         }
+ 
+-        if (this._generator.GenerateReward(player.GameContext.Configuration, rewardGroup, configuration.Defaults) is not { } generated)
++        if (this._generator.GenerateReward(player.GameContext.Configuration, rewardGroup, configuration.Defaults, shopItem.QualifiedCharacters) is not { } generated)
+         {
+             player.Logger.LogWarning("The moss merchant has no reward for the shop item {shopItem}; check the reward group of the plug-in configuration.", shopItem);
+             eventArgs.Cancel = true;
 @@ -90,7 +90,7 @@ public class MossMerchantPlugIn : PeriodicTaskBasePlugIn<MossMerchantConfigurati
          }
  
@@ -2537,7 +2749,7 @@ index 1115776670bdc4acae10f4e03acc18a33830b3e1..c5a5dfebe6c4b60b9148f137d3b1d7d1
          {
              this._rewardsToAnnounce.Add(eventArgs, generated.SelectedReward);
 diff --git a/src/GameLogic/PlugIns/MossMerchant/MossRewardEnhancer.cs b/src/GameLogic/PlugIns/MossMerchant/MossRewardEnhancer.cs
-index 58f1222891e676dee1784aed7506ea3cba3289c5..32a0ef03a59a458a1a21da7a08a7ad92fb98fdc1 100644
+index 58f1222891e676dee1784aed7506ea3cba3289c5..e7e16d03c49019117f0340036f317ff0faca6768 100644
 --- a/src/GameLogic/PlugIns/MossMerchant/MossRewardEnhancer.cs
 +++ b/src/GameLogic/PlugIns/MossMerchant/MossRewardEnhancer.cs
 @@ -5,13 +5,15 @@
@@ -2559,12 +2771,17 @@ index 58f1222891e676dee1784aed7506ea3cba3289c5..32a0ef03a59a458a1a21da7a08a7ad92
  /// </remarks>
  /// <param name="randomizer">The randomizer.</param>
  internal sealed class MossRewardEnhancer(IRandomizer randomizer)
-@@ -26,15 +28,16 @@ internal sealed class MossRewardEnhancer(IRandomizer randomizer)
-     public void Enhance(Item item, MossRewardProfile profile)
+@@ -23,18 +25,20 @@ internal sealed class MossRewardEnhancer(IRandomizer randomizer)
+     /// </summary>
+     /// <param name="item">The item, which needs to have its definition set.</param>
+     /// <param name="profile">The values of the reward which was selected for the item.</param>
+-    public void Enhance(Item item, MossRewardProfile profile)
++    /// <param name="characterClasses">The character classes for which an ancient set should be, if it's not for any.</param>
++    public void Enhance(Item item, MossRewardProfile profile, ICollection<CharacterClass>? characterClasses = null)
      {
          var definition = item.Definition!;
 -        var hasExcellentOptions = this.TryAddExcellentOptions(item, definition, profile);
-+        var isAncient = this.Roll(profile.AncientChancePercentage) && RandomAncientSet.TryAssign(item, randomizer);
++        var isAncient = this.Roll(profile.AncientChancePercentage) && RandomAncientSet.TryAssign(item, randomizer, characterClasses: characterClasses);
 +        var hasExcellentOptions = !isAncient && this.TryAddExcellentOptions(item, definition, profile);
  
          item.Level = hasExcellentOptions ? ExcellentItemLevel : this.RollLevel(profile, definition);
@@ -2579,7 +2796,7 @@ index 58f1222891e676dee1784aed7506ea3cba3289c5..32a0ef03a59a458a1a21da7a08a7ad92
          item.Durability = item.GetMaximumDurabilityOfOnePiece();
      }
  
-@@ -66,7 +69,7 @@ internal sealed class MossRewardEnhancer(IRandomizer randomizer)
+@@ -66,7 +70,7 @@ internal sealed class MossRewardEnhancer(IRandomizer randomizer)
              return false;
          }
  
@@ -2588,6 +2805,30 @@ index 58f1222891e676dee1784aed7506ea3cba3289c5..32a0ef03a59a458a1a21da7a08a7ad92
          count = Math.Min(count, Math.Min(optionDefinition.MaximumOptionsPerItem, possibleOptions.Count));
          for (var i = 0; i < count; i++)
          {
+diff --git a/src/GameLogic/PlugIns/MossMerchant/MossRewardGenerator.cs b/src/GameLogic/PlugIns/MossMerchant/MossRewardGenerator.cs
+index 855928e063595c14087b22de826f6d27a9790347..045dde309e36cf08702af2f95c97bab66ed9937d 100644
+--- a/src/GameLogic/PlugIns/MossMerchant/MossRewardGenerator.cs
++++ b/src/GameLogic/PlugIns/MossMerchant/MossRewardGenerator.cs
+@@ -25,8 +25,9 @@ public sealed class MossRewardGenerator(IRandomizer randomizer)
+     /// <param name="configuration">The game configuration which contains the item definitions.</param>
+     /// <param name="group">The reward group.</param>
+     /// <param name="defaults">The default values of the rewards.</param>
++    /// <param name="characterClasses">The character classes for which the bought item is, if it's not for any. An ancient set is one of theirs then.</param>
+     /// <returns>The generated item and its selected reward entry, or <c>null</c> if no reward could be resolved.</returns>
+-    public (Item Item, MossRewardItem SelectedReward)? GenerateReward(GameConfiguration configuration, MossRewardGroup group, MossRewardProfile defaults)
++    public (Item Item, MossRewardItem SelectedReward)? GenerateReward(GameConfiguration configuration, MossRewardGroup group, MossRewardProfile defaults, ICollection<CharacterClass>? characterClasses = null)
+     {
+         var activeItems = BuildActiveRewardItemLookup(configuration);
+         var candidates = new List<(MossRewardItem Reward, int Weight, ItemDefinition Definition)>();
+@@ -56,7 +57,7 @@ public sealed class MossRewardGenerator(IRandomizer randomizer)
+             Durability = selectedDefinition.Durability,
+         };
+ 
+-        this._enhancer.Enhance(item, selected.Reward.Resolve(defaults));
++        this._enhancer.Enhance(item, selected.Reward.Resolve(defaults), characterClasses);
+         return (item, selected.Reward);
+     }
+ 
 diff --git a/src/GameLogic/PlugIns/MossMerchant/MossRewardGroup.cs b/src/GameLogic/PlugIns/MossMerchant/MossRewardGroup.cs
 index 0e1f16cb9e0bf36c09f305d7ee6871f1c30a2c9a..e3cfbb74ebfbe036ae90715333e9f1835c6051e6 100644
 --- a/src/GameLogic/PlugIns/MossMerchant/MossRewardGroup.cs
@@ -3026,7 +3267,7 @@ index 0158990758da2129237c7557f7056b9f98e7d6ab..3e50a82b0f625c919a2b6ac3429777cf
 \ No newline at end of file
 diff --git a/src/GameLogic/PlugIns/UnknownExcellentOptionsPlugIn.cs b/src/GameLogic/PlugIns/UnknownExcellentOptionsPlugIn.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..b401bcb4828fe1fef26cd8852fdf6b07cb9499eb
+index 0000000000000000000000000000000000000000..02f84ef7abda45640cbb4beb8276950927e66ef9
 --- /dev/null
 +++ b/src/GameLogic/PlugIns/UnknownExcellentOptionsPlugIn.cs
 @@ -0,0 +1,52 @@
@@ -3074,7 +3315,7 @@ index 0000000000000000000000000000000000000000..b401bcb4828fe1fef26cd8852fdf6b07
 +            item.ItemOptions.Remove(link);
 +        }
 +
-+        foreach (var option in RandomExcellentOptions.Select(RandomExcellentOptions.GetPossibleOptions(item)))
++        foreach (var option in RandomExcellentOptions.Select(item))
 +        {
 +            item.ItemOptions.Add(new ItemOptionLink { ItemOption = option });
 +        }

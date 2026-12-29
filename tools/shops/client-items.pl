@@ -1,10 +1,15 @@
 #!/usr/bin/perl
 # Changes the item data of the client, so that it shows what these files in server/settings have set:
 # 2026-12-27-upgrades.sql, 2026-12-27-jewel-prices.sql, 2026-12-28-cheaper-jewels.sql,
-# 2026-12-28-unknown-excellent-items.sql, 2026-12-28-unknown-set-items.sql and 2026-12-29-sell-worn-shop-goods.sql. That is the values of the additional
-# option up to level 7 (+28), the texts of the Jewel of Soul and the Jewel of Life, the two jewels for excellent options,
-# the new jewel for the ancient sets, the prices of the jewels, and what Moss and the merchant of the ancient sets sell:
-# the unknown weapons, and 66 new items for the unknown armor.
+# 2026-12-28-unknown-excellent-items.sql, 2026-12-28-unknown-set-items.sql, 2026-12-29-sell-worn-shop-goods.sql and
+# 2026-12-29-unknown-set-jewelry.sql. That is the values of the additional option up to level 7 (+28), the texts of the
+# Jewel of Soul and the Jewel of Life, the two jewels for excellent options, the new jewel for the ancient sets, the
+# prices of the jewels, and what Moss and the merchant of the ancient sets sell: the unknown weapons, 66 new items for
+# the unknown armor and 13 for the unknown jewelry. The jewelry, pets and small wings which only the cash shop had can be
+# sold like everything else.
+# The original client also has another price than the server for the seeds and spheres of the sockets, the scrolls of the
+# fighter and the last set of the summoner. The server decides what is paid, so they get what it takes. To compare all
+# prices: .claude/skills/test-in-game/scripts/prices/compare.sh
 #
 #   perl client-items.pl <client>/Data/Items
 #
@@ -50,6 +55,20 @@ sub change_price {
         s{(\n      "height": \d+,)}{$1\n      "buyPrice": $price,} or die "item $number has no height";
     });
 }
+# Sets a number of the item, which stands after its size.
+sub change_field {
+    my ($number, $field, $value) = @_;
+    change_item($number, sub {
+        s{\n      "$field": \d+,}{};
+        s{(\n      "height": \d+)(,?)}{$1,\n      "$field": $value$2} or die "item $number has no height";
+    });
+}
+# Without a price of its own, the client calculates it from the level, like the server does.
+sub calculate_price {
+    my ($number, $level) = @_;
+    change_item($number, sub { s{\n      "buyPrice": \d+,}{} });
+    change_field($number, 'level', $level);
+}
 change('Group14_Potion.json', sub {
     change_item(14, sub {
         s/("description": .*?"en": ")[^"]*/$1Raises the level of an item by 1, up to +15/s;
@@ -65,13 +84,13 @@ change('Group14_Potion.json', sub {
             'Macht einen normalen Gegenstand zum Teil eines antiken Sets. Nicht für exzellente Gegenstände',
             '砸在普通装备上，变成远古套装的一件；卓越装备不能用'],
         [161, 2_500_000, 'Jewel of Excellence', 'Juwel der Exzellenz', '卓越宝石',
-            'Makes a normal item excellent, with 1 to 3 random excellent options',
-            'Macht einen normalen Gegenstand exzellent, mit 1 bis 3 zufälligen exzellenten Optionen',
-            '砸在普通装备上，变成卓越，随机得到 1 到 3 条属性'],
+            'Makes a normal item excellent, with 1 to 3 random options, or 3 to 6 on rings and pendants',
+            'Macht einen normalen Gegenstand exzellent, mit 1 bis 3 zufälligen Optionen, bei Schmuck 3 bis 6',
+            '砸在普通装备上，变成卓越，随机得到 1 到 3 条属性，戒指和项链 3 到 6 条'],
         [160, 1_000_000, 'Jewel of Renewal', 'Juwel der Erneuerung', '刷新卓越属性',
-            'Replaces the excellent options of an item by 1 to 3 other random ones',
-            'Ersetzt die exzellenten Optionen eines Gegenstands durch 1 bis 3 andere zufällige',
-            '砸在卓越装备上，卓越属性重新随机，得到 1 到 3 条'],
+            'Replaces the excellent options of an item by 1 to 3 random ones, or 3 to 6 on rings and pendants',
+            'Ersetzt die exzellenten Optionen durch 1 bis 3 zufällige, bei Schmuck durch 3 bis 6',
+            '砸在卓越装备上，卓越属性重新随机，得到 1 到 3 条，戒指和项链 3 到 6 条'],
     ) {
         my ($number, $price, @text) = @$jewel;
         my $body = sprintf <<'ITEM', @text, $price;
@@ -111,12 +130,30 @@ ITEM
     change_price(16, 1_000_000);
     change_price(22, 5_000_000);
     change_price(31, 10_000_000);
+    for my $number (41 .. 44) { change_price($number, 18_600) }
 });
 # Lets the merchants take the item back.
 sub allow_selling {
     for my $number (@_) { change_item($number, sub { s{\n      "sellable": false,}{} }) }
 }
-change('Group12_Wing.json', sub { change_price(15, 500_000); allow_selling(130 .. 135) });
+
+# The server knows no price for the seeds and spheres of the sockets, it calculates them from the level.
+change('Group12_Wing.json', sub {
+    change_price(15, 500_000);
+    allow_selling(130 .. 135);
+    for my $number (60 .. 65) { calculate_price($number, 150) }
+    calculate_price(70, 102); calculate_price(71, 122); calculate_price(72, 132);
+    for my $number (100 .. 129) { calculate_price($number, int(($number - 100) / 6)) }
+});
+# The scrolls of the rage fighter, and Power Wave.
+my %scrolls = (10 => 1_100, 30 => 175_000, 31 => 345_000, 32 => 265_000, 33 => 345_000, 34 => 345_000, 35 => 265_000, 36 => 60_000);
+change('Group15_Etc.json', sub { for my $number (sort keys %scrolls) { change_price($number, $scrolls{$number}) } });
+# Eternal Wing, the last set of the summoner. The server has other levels, on which the price depends, and another durability.
+my %eternal = ('07_Helm' => [110, 80], '08_Armor' => [113, 84], '09_Pants' => [102, 82], '10_Gloves' => [82, 80], '11_Boots' => [90, 85]);
+for my $part (sort keys %eternal) {
+    my ($level, $durability) = @{$eternal{$part}};
+    change("Group$part.json", sub { change_field(44, 'level', $level); change_field(44, 'durability', $durability) });
+}
 change('Group13_Helper.json', sub { allow_selling(20, 64, 65, 76, 80, 106, 107, 109 .. 115, 122, 123) });
 # It looks like the Jewel of Creation, in another color.
 change('Models/Group14_Potion.json', sub { write_item(200, <<'MODEL') });
@@ -179,10 +216,11 @@ my @classes = (
     ['Male61', 'Fighter', 'Kämpfer', '格斗家', 'rageFighter'],
 );
 # The unknown armor of Moss, and the one of the merchant of the ancient sets with the numbers from 235.
+my $setStyle = qq~"socketSeed",\n      "renderStyleValues": {"color": [0.3, 1, 0.6]}~;
+my @setLuck = ('Always a part of an ancient set, never excellent. Which set: that is luck', 'Immer ein Teil eines antiken Sets, nie exzellent. Welches Set: das ist Glück');
 my @kinds = (
     [200, 1_000_000, 'Unknown', 'Unbekannte', '问号', '"goldenChrome"', $excellent],
-    [235, 2_000_000, 'Ancient', 'Antike', '套装', qq~"socketSeed",\n      "renderStyleValues": {"color": [0.3, 1, 0.6]}~,
-        ['Always a part of an ancient set, never excellent. Which set: that is luck', 'Immer ein Teil eines antiken Sets, nie exzellent. Welches Set: das ist Glück', '必定是远古套装的一件，不带卓越属性；是哪一套看运气']],
+    [235, 2_000_000, 'Ancient', 'Antike', '套装', $setStyle, [@setLuck, '必定是远古套装的一件，不带卓越属性；是哪一套看运气']],
 );
 my (@items, @models);
 for my $kind (@kinds) { for my $c (0 .. $#classes) {
@@ -233,6 +271,42 @@ ITEM
       "renderStyle": %s
 MODEL
     }
+} }
+# The unknown jewelry of the ancient sets: number 270 + 2 * class + part. No set of the summoner has a pendant.
+for my $c (0 .. $#classes) { for my $p (0, 1) {
+    my (undef, $en, $de, $zh, $class) = @{$classes[$c]};
+    next if $class eq 'summoner' && $p == 1;
+    my ($file, $rotation, $partEn, $partDe, $partZh) = @{([ 'Ring02', '', 'ring', 'r Ring', '戒指' ], [ 'Necklace01', qq~,\n        "rotation": [360, 0, 0]~, 'pendant', 'r Anhänger', '项链' ])[$p]};
+    my $number = 270 + 2 * $c + $p;
+    push @items, [$number, sprintf(<<'ITEM', "Ancient $en \u$partEn", "Antike$partDe ($de)", "${zh}套装$partZh") . description(["Random $partEn of a set for this class", "Aus einem zufälligen Set für die Klasse", "随机一件$partZh，它的套装${zh}能穿"], [@setLuck, '必定是远古套装的一件，不带卓越属性；是哪一套看运气']) . sprintf(<<'ITEM', $class)];
+      "name": {
+        "en": "%s",
+        "de": "%s",
+        "zh-CN": "%s"
+      },
+      "tags": [
+        "gambleItem"
+      ],
+ITEM
+      "tooltipLayout": "noClassOrDurabilityLines",
+      "width": 1,
+      "height": 1,
+      "slot": "pet",
+      "durability": 255,
+      "buyPrice": 2000000,
+      "repairable": false,
+      "classRequirements": {
+        "%s": 1
+      }
+ITEM
+    push @models, [$number, sprintf <<'MODEL', $file, $rotation, $setStyle];
+      "file": "Data/Item/%s.bmd",
+      "textureFolders": ["Item"],
+      "inventory": {
+        "anchor": [0.5, 0.7]%s
+      },
+      "renderStyle": %s
+MODEL
 } }
 change('Group13_Helper.json', sub { for my $entry (@items) { write_item(@$entry) } });
 # The body height tells the client that a model is an armor. The changed client is needed to draw it at the right place.

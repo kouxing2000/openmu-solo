@@ -124,7 +124,7 @@ index a91e45ecb6c4e6c418e87c6f81676ebdab5630e3..c2ae7f36786e084cdaf483d170cb86cb
  | `ASPNETCORE_URLS` | Defines the address of the admin panel, e.g. `http://+:80` |
  | `DB_HOST` | Host name/address of the postgres database |
 diff --git a/docs-website/docs/server-features/bots.md b/docs-website/docs/server-features/bots.md
-index 0c0fd900d394325ee385dd5e71a8f0514e26868c..42c1efa6c2eb5748b15c302d1494a6c60788558d 100644
+index 0c0fd900d394325ee385dd5e71a8f0514e26868c..5c6b6425e3d5e42436b494263bbd54ade102072f 100644
 --- a/docs-website/docs/server-features/bots.md
 +++ b/docs-website/docs/server-features/bots.md
 @@ -98,6 +98,16 @@ The *Bots* feature plugin, in the "Feature Plugins" section of the
@@ -190,10 +190,20 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..42c1efa6c2eb5748b15c302d1494a6c6
  which would take more than half of all its points beyond what the build invests
  anyway, or more points than it has. That is why a supporter Elf invests the
  agility of an armor set, and why a top set out of reach (a Titan Armor at level
-@@ -256,6 +271,11 @@ weapon. If the engine refuses the equip after all, the old gear goes straight
+@@ -256,6 +271,21 @@ weapon. If the engine refuses the equip after all, the old gear goes straight
  back on. The replaced piece stays in the backpack and is sold on the next trip
  to town, rather than being dropped where the next bot would pick it up again.
  
++The teammates of a player judge an excellent or ancient item without its level, because they can
++upgrade it. When it only becomes better than the worn one that way, they carry it to town first.
++
++A player gets the first chance: when it killed the monster, alone or with its party, the bots
++leave every jewel, and every excellent or ancient item for its class, on the ground for 20
++seconds. When several bots of a party would wear an excellent or ancient item, the one whom it
++suits best has another 10 seconds before the others take it. Gear which several classes share
++goes to the Dark Wizard, Dark Knight, Fairy Elf or Summoner before the Magic Gladiator, Dark
++Lord or Rage Fighter, who have their own; after that, it goes to the one with the weaker gear.
++
 +With the setting `Excellent jewelry`, every bot gets an excellent pendant and two excellent
 +rings as soon as its level allows it. Which ones, and which options they have, follows from
 +its name. What it wore there is destroyed, unless it was excellent or ancient. By default,
@@ -202,7 +212,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..42c1efa6c2eb5748b15c302d1494a6c6
  A merchant trip is the only moment a bot can turn loot into anything, so it goes
  whenever it has something to gain there: the backpack is filling with junk, the
  potions are running low, a jewel is waiting to be used, or a surplus is waiting
-@@ -268,6 +288,26 @@ town instead. While the shop dialog visibly occupies it, the bot sells its junk,
+@@ -268,6 +298,26 @@ town instead. While the shop dialog visibly occupies it, the bot sells its junk,
  repairs its gear — which is what earns the NPC's discount — and buys potions and,
  where a shop offers them, jewels.
  
@@ -229,7 +239,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..42c1efa6c2eb5748b15c302d1494a6c6
  Only Jewels of Bless, Soul, Life and Chaos are collected, and only up to the
  configured stock — Chaos only by a bot which wears a lucky piece it can still
  mix: a bot does not trade and uses no other crafting, so any other kind would be
-@@ -418,7 +458,335 @@ one.
+@@ -418,7 +468,342 @@ one.
  
  Over the day, the presence rotation logs bots in and out: fewest in the early
  morning, most in the evening, and never more than one at a time, so the
@@ -329,6 +339,13 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..42c1efa6c2eb5748b15c302d1494a6c6
 +there is no such merchant nearby, they get everything where they stand. So that they can
 +keep pace with the player, the members of a team and the companions get the Zen they are
 +missing, and their new gear is upgraded up to +6, as far as they can wear it.
++
++With the plugin `Guaranteed success`, a jewel can't ruin anything, so they go on from there:
++they spend the money which they earned themselves on Jewels of Soul and Life, if a merchant sells
++them. They finish the weapon first, and then piece after piece, but no piece gets a level for
++which they don't have the stats. Gear which they will replace soon isn't worth much: below level
++200, they stop at +7 with an option level of 3, below level 400 at +9 with 4, and from then on at
+++15 with 7. In each visit, they keep at least a half of their money for the next gear.
 +
 +The team ends when the player leaves the party. After a lost connection, the bots
 +keep their places for ten minutes.
@@ -566,7 +583,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..42c1efa6c2eb5748b15c302d1494a6c6
  
  ### Talking
  
-@@ -442,12 +810,13 @@ only talks about what it could actually do:
+@@ -442,12 +827,13 @@ only talks about what it could actually do:
  | A player the bot was in a party with before enters the game or invites it again | normal / party chat ("good to see you again"), `{player}` | the bot - it remembers its party companions until the server restarts, and a companion nearby greets first |
  | The bot accepted a player's party invitation | party chat, `{player}` | the bot |
  | An event the bot went through with a player's party ended | party chat, `{event}` | one bot per party |
@@ -581,7 +598,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..42c1efa6c2eb5748b15c302d1494a6c6
  | A player asked the bot for a trade or challenged it to a duel | whisper, 70 % chance, `{player}` — the bot turns it down in any case (no trade window, no duels) | the bot |
  | A player whispered to the bot | whisper back, after a few seconds — answering the whisper's keywords (see below) | the bot |
  
-@@ -502,6 +871,13 @@ line - the first bot's riposte. A player who writes in the normal chat within
+@@ -502,6 +888,13 @@ line - the first bot's riposte. A player who writes in the normal chat within
  bots: a whisper reply when the message matches a keyword, otherwise "right?",
  "haha, exactly" and the like.
  
@@ -595,7 +612,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..42c1efa6c2eb5748b15c302d1494a6c6
  A whisper reply can carry `Keywords`, a comma-separated list of words or
  phrases it answers (`how are you, how r u`). The bot picks among the replies
  whose keyword matches the whisper — whole words, ignoring case and punctuation,
-@@ -581,6 +957,36 @@ post chances are 30 % by default, so not every opened event or invasion gets a
+@@ -581,6 +974,36 @@ post chances are 30 % by default, so not every opened event or invasion gets a
  post. Bots post only while the `/post` command is enabled on the server, and
  their messages look exactly like a player's post.
  
@@ -632,7 +649,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..42c1efa6c2eb5748b15c302d1494a6c6
  ### Keeping itself alive
  
  The engine's attribute system is not thread-safe, and a lost race can corrupt a
-@@ -628,6 +1034,10 @@ hash dominates); starting an existing one of 1100 bots takes some 15 seconds.
+@@ -628,6 +1051,10 @@ hash dominates); starting an existing one of 1100 bots takes some 15 seconds.
    it before a restart.** Deliberate: moving a bot between two running servers
    would animate one account from two persistence contexts, which corrupts the
    character.
@@ -1193,16 +1210,17 @@ index 516b871db70a7a7d0c4ed8218e984e753867cccb..994817b34a4bed5c10215f33456c7b75
  
 diff --git a/tests/MUnique.OpenMU.Tests/AttackPaceTest.cs b/tests/MUnique.OpenMU.Tests/AttackPaceTest.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..0867119def4e2fa98d5e16c868ba086af7f4a4aa
+index 0000000000000000000000000000000000000000..4ce8583e5b19ea6c2f0cc8a2e0e9abbba64b350a
 --- /dev/null
 +++ b/tests/MUnique.OpenMU.Tests/AttackPaceTest.cs
-@@ -0,0 +1,83 @@
+@@ -0,0 +1,102 @@
 +// <copyright file="AttackPaceTest.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
 +
 +namespace MUnique.OpenMU.Tests;
 +
++using MUnique.OpenMU.DataModel.Configuration;
 +using MUnique.OpenMU.GameLogic.Attributes;
 +using MUnique.OpenMU.GameLogic.Bots;
 +using MUnique.OpenMU.GameLogic.Offline;
@@ -1257,6 +1275,24 @@ index 0000000000000000000000000000000000000000..0867119def4e2fa98d5e16c868ba086a
 +        pace.Attack(Start, afterRest, TimeSpan.FromSeconds(1));
 +        Assert.That(pace.IsReady(afterRest, afterRest.AddMilliseconds(999)), Is.False);
 +        Assert.That(pace.IsReady(afterRest, afterRest.AddSeconds(1)), Is.True);
++    }
++
++    /// <summary>
++    /// Tests that a skill of a summoner's book can be used every four seconds only, but other skills in the meantime.
++    /// </summary>
++    [Test]
++    public void SkillCoolsDown()
++    {
++        var requiem = new Skill { Number = 224 };
++        var drainLife = new Skill { Number = 214 };
++        var pace = new AttackPace();
++        Assert.That(pace.IsCoolingDown(requiem, Start), Is.False);
++
++        pace.StartCooldown(requiem, Start);
++        pace.StartCooldown(drainLife, Start);
++        Assert.That(pace.IsCoolingDown(requiem, Start.AddSeconds(3.9)), Is.True);
++        Assert.That(pace.IsCoolingDown(requiem, Start.AddSeconds(4)), Is.False);
++        Assert.That(pace.IsCoolingDown(drainLife, Start), Is.False);
 +    }
 +
 +    /// <summary>
@@ -4377,10 +4413,10 @@ index 917088532e30d591aa988acfa6228404d8c12920..1e0dbdd0b51d97ba53663d800219e768
          var context = new Mock<IPlayerContext>();
 diff --git a/tests/MUnique.OpenMU.Tests/BotOutfitterTest.cs b/tests/MUnique.OpenMU.Tests/BotOutfitterTest.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..559b01ee8cac7adb6d997fab0d7c38b15b3c75a2
+index 0000000000000000000000000000000000000000..738525a7cf69cdaba9b94e4d0c8b9b3dff22c15a
 --- /dev/null
 +++ b/tests/MUnique.OpenMU.Tests/BotOutfitterTest.cs
-@@ -0,0 +1,187 @@
+@@ -0,0 +1,285 @@
 +// <copyright file="BotOutfitterTest.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -4390,11 +4426,13 @@ index 0000000000000000000000000000000000000000..559b01ee8cac7adb6d997fab0d7c38b1
 +using System.Threading;
 +using MUnique.OpenMU.DataModel;
 +using MUnique.OpenMU.DataModel.Configuration;
++using MUnique.OpenMU.DataModel.Configuration.Items;
 +using MUnique.OpenMU.DataModel.Entities;
 +using MUnique.OpenMU.GameLogic;
 +using MUnique.OpenMU.GameLogic.Attributes;
 +using MUnique.OpenMU.GameLogic.Bots;
 +using MUnique.OpenMU.GameLogic.Offline;
++using MUnique.OpenMU.GameLogic.PlayerActions.ItemConsumeActions;
 +using MUnique.OpenMU.Tests.QuestScenarios;
 +
 +/// <summary>
@@ -4490,6 +4528,89 @@ index 0000000000000000000000000000000000000000..559b01ee8cac7adb6d997fab0d7c38b1
 +    }
 +
 +    /// <summary>
++    /// Tests that companions upgrade their gear as far as it's worth it for their level, and as they can still wear it, that
++    /// they save at least a half of their money, and that they only do it when jewels can't fail.
++    /// </summary>
++    [Test]
++    public async ValueTask CompanionsPerfectTheirGearAsync()
++    {
++        const int money = 1_000_000_000;
++        const int highestLevel = 15;
++        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 1).ConfigureAwait(false);
++        AddJewelsToMerchant(scenario);
++        var plugInManager = scenario.GameContext.PlugInManager;
++        var soul = plugInManager.GetStrategy<ItemIdentifier, IItemConsumeHandlerPlugIn>(ItemConstants.JewelOfSoul);
++        ((SoulJewelConsumeHandlerPlugIn)soul!).Configuration = new UpgradeItemLevelConfiguration { MaximumLevel = highestLevel - 1, SuccessRatePercentage = 50 };
++        var bots = await CreateCompanionsAsync(scenario, 400).ConfigureAwait(false);
++        foreach (var bot in bots)
++        {
++            await bot.DrainPendingBotActionsAsync().ConfigureAwait(false);
++            bot.Money = money;
++            await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
++            Assert.That(BotOutfitter.CanPerfectGear(bot), Is.False, "It could lose its gear.");
++        }
++
++        plugInManager.RegisterPlugIn<IFeaturePlugIn, GuaranteedSuccessFeaturePlugIn>();
++        plugInManager.ActivatePlugIn<GuaranteedSuccessFeaturePlugIn>();
++        var poorBot = bots.First(BotOutfitter.CanPerfectGear);
++        poorBot.Money = 2_000_000;
++        Assert.That(BotOutfitter.CanPerfectGear(poorBot), Is.False, "It only spends what it earned.");
++
++        foreach (var bot in bots)
++        {
++            var before = GetGear(bot);
++            var goal = BotJewelHandler.GetGoal(bot.Level);
++            for (var visit = 0; visit < 10 && (visit == 0 || BotOutfitter.CanPerfectGear(bot)); visit++)
++            {
++                bot.Money = money;
++                await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
++                Assert.That(bot.Money, Is.GreaterThanOrEqualTo(money / 2));
++            }
++
++            var gear = GetGear(bot);
++            TestContext.Out.WriteLine($"{bot.Level} {bot.SelectedCharacter!.CharacterClass!.Name}: {string.Join(", ", gear.Select(item => $"{item.Definition!.Name} +{item.Level} option {GetOptionLevel(item)}"))}");
++            Assert.That(gear, Is.EquivalentTo(before), "It wears everything again.");
++            Assert.That(gear, Has.All.Matches<Item>(item => item.Level <= goal.ItemLevel && GetOptionLevel(item) <= goal.OptionLevel));
++            Assert.That(BotOutfitter.CanPerfectGear(bot), Is.False);
++
++            await AddFoundJewelsAsync(bot).ConfigureAwait(false);
++            await BotJewelHandler.TryUpgradeGearAsync(bot).ConfigureAwait(false);
++            Assert.That(gear, Has.All.Matches<Item>(item => item.Level <= goal.ItemLevel && GetOptionLevel(item) <= goal.OptionLevel), "It doesn't go further with the jewels which it finds.");
++        }
++
++        var finished = bots.SelectMany(bot => GetGear(bot).Where(item => item.Level >= 6).Select(item => item.Level == BotJewelHandler.GetGoal(bot.Level).ItemLevel)).ToList();
++        TestContext.Out.WriteLine($"{finished.Count(isFinished => isFinished)} of {finished.Count} pieces reached the goal");
++        Assert.That(finished.Count(isFinished => isFinished), Is.GreaterThan(finished.Count / 2));
++
++        int GetOptionLevel(Item item) => item.ItemOptions.FirstOrDefault(link => link.ItemOption?.OptionType == ItemOptionTypes.Option)?.Level ?? 0;
++
++        async ValueTask AddFoundJewelsAsync(Player bot)
++        {
++            foreach (var kind in new[] { ItemConstants.JewelOfSoul, ItemConstants.JewelOfSoul, ItemConstants.JewelOfLife, ItemConstants.JewelOfLife })
++            {
++                var jewel = bot.PersistenceContext.CreateNew<Item>();
++                jewel.Definition = bot.GameContext.Configuration.Items.First(definition => definition.Group == kind.Group && definition.Number == kind.Number);
++                jewel.Durability = 1;
++                await bot.Inventory!.AddItemAsync(jewel).ConfigureAwait(false);
++            }
++        }
++    }
++
++    /// <summary>
++    /// Tests that the gear of a low level isn't upgraded as far as the one which a character keeps.
++    /// </summary>
++    /// <param name="level">The level of the bot.</param>
++    /// <param name="itemLevel">The expected item level.</param>
++    /// <param name="optionLevel">The expected level of the option.</param>
++    [TestCase(1, 7, 3)]
++    [TestCase(199, 7, 3)]
++    [TestCase(200, 9, 4)]
++    [TestCase(399, 9, 4)]
++    [TestCase(400, 15, 7)]
++    public void UpgradesDependOnLevel(int level, int itemLevel, int optionLevel)
++        => Assert.That(BotJewelHandler.GetGoal(level), Is.EqualTo(((byte)itemLevel, optionLevel)));
++
++    /// <summary>
 +    /// Tests that a member of a team walks to a merchant when its leader is in town, gets its gear there, and does
 +    /// it only once per visit - unless somebody talks it into something else.
 +    /// </summary>
@@ -4548,6 +4669,19 @@ index 0000000000000000000000000000000000000000..559b01ee8cac7adb6d997fab0d7c38b1
 +
 +        async ValueTask FollowAsync()
 +            => Assert.That(await navigator.TryFollowTeamLeaderAsync(map, true, false, CancellationToken.None).ConfigureAwait(false), Is.True);
++    }
++
++    /// <summary>
++    /// Lets a merchant sell jewels. None of the default configuration does.
++    /// </summary>
++    /// <param name="scenario">The scenario.</param>
++    internal static void AddJewelsToMerchant(QuestScenario scenario)
++    {
++        var store = scenario.Configuration.Monsters.First(monster => monster is { ObjectKind: NpcObjectKind.PassiveNpc, MerchantStore.Items.Count: > 0 }).MerchantStore!;
++        foreach (var jewel in new[] { ItemConstants.JewelOfBless, ItemConstants.JewelOfSoul, ItemConstants.JewelOfLife })
++        {
++            store.Items.Add(new Persistence.BasicModel.Item { Definition = scenario.Configuration.Items.Single(item => item.Group == jewel.Group && item.Number == jewel.Number), Durability = 1, ItemSlot = (byte)(200 + jewel.Number!.Value) });
++        }
 +    }
 +
 +    private static List<Item> GetGear(Player bot)
@@ -6468,10 +6602,10 @@ index 0000000000000000000000000000000000000000..bf99f56669c013dca7a76ab237816db2
 +}
 diff --git a/tests/MUnique.OpenMU.Tests/BotSkillChoiceTest.cs b/tests/MUnique.OpenMU.Tests/BotSkillChoiceTest.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..b480bf68c0e95093ffa25228a94ca8cd2aeb3c47
+index 0000000000000000000000000000000000000000..539bae3d4486049e843f3aec05591338e1669177
 --- /dev/null
 +++ b/tests/MUnique.OpenMU.Tests/BotSkillChoiceTest.cs
-@@ -0,0 +1,141 @@
+@@ -0,0 +1,178 @@
 +// <copyright file="BotSkillChoiceTest.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -6496,6 +6630,8 @@ index 0000000000000000000000000000000000000000..b480bf68c0e95093ffa25228a94ca8cd
 +internal class BotSkillChoiceTest
 +{
 +    private const short TwistingSlashSkill = 41;
++
++    private const short PhoenixShotSkill = 270;
 +
 +    /// <summary>
 +    /// The number of the test monster. <see cref="CombatHandler"/> caches the combat stats of a monster by its
@@ -6562,34 +6698,69 @@ index 0000000000000000000000000000000000000000..b480bf68c0e95093ffa25228a94ca8cd
 +    }
 +
 +    /// <summary>
-+    /// Creates a knight of a player's team in front of five monsters, so that its area skill is the strongest one,
-+    /// although it's slow.
++    /// Tests that a bot uses another skill until it can use its strongest one again, like in the game client.
 +    /// </summary>
-+    private static async ValueTask<BotPlayer> CreateKnightAmongMonstersAsync(QuestScenario scenario)
++    [Test]
++    public async ValueTask BotUsesOtherSkillDuringCooldownAsync()
++    {
++        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 60).ConfigureAwait(false);
++        var fighter = await CreateBotAmongMonstersAsync(scenario, PhoenixShotSkill, bot => bot.Level, BotClassNumbers.RageFighterNumber, BotClassNumbers.FistMasterNumber).ConfigureAwait(false);
++        var settings = new BotMuHelperSettings();
++        var handler = new CombatHandler(fighter, settings, new MovementHandler(fighter, settings));
++        var phoenixShotMana = scenario.Configuration.Skills.Single(skill => skill.Number == PhoenixShotSkill)
++            .ConsumeRequirements.Single(requirement => requirement.Attribute == Stats.CurrentMana).MinimumValue;
++
++        var usedMana = new List<float>();
++        for (var i = 0; i < 4; i++)
++        {
++            var before = fighter.Attributes![Stats.CurrentMana] = fighter.Attributes[Stats.MaximumMana];
++            fighter.Attributes[Stats.CurrentAbility] = fighter.Attributes[Stats.MaximumAbility];
++            fighter.LastAttackUtc = DateTime.UtcNow.AddMilliseconds(-2500);
++            var lastAttack = fighter.LastAttackUtc;
++            await handler.PerformAttackAsync().ConfigureAwait(false);
++            Assert.That(fighter.LastAttackUtc, Is.GreaterThan(lastAttack), "It should attack in any case.");
++            usedMana.Add(before - fighter.Attributes[Stats.CurrentMana]);
++        }
++
++        TestContext.Out.WriteLine($"Phoenix Shot needs {phoenixShotMana} mana. Used: {string.Join(", ", usedMana)}");
++        Assert.That(usedMana[0], Is.EqualTo(phoenixShotMana).Within(1), "It starts with its strong skill.");
++        Assert.That(usedMana.Skip(1), Has.None.EqualTo(usedMana[0]));
++    }
++
++    /// <summary>
++    /// Creates a knight of a player's team in front of five monsters, so that its area skill is the strongest one,
++    /// although it's slow. The bots are made at random; the one with the most ability points can use it several times.
++    /// </summary>
++    private static ValueTask<BotPlayer> CreateKnightAmongMonstersAsync(QuestScenario scenario)
++        => CreateBotAmongMonstersAsync(scenario, TwistingSlashSkill, bot => bot.Attributes![Stats.MaximumAbility], BotClassNumbers.DarkKnightNumber);
++
++    private static async ValueTask<BotPlayer> CreateBotAmongMonstersAsync(QuestScenario scenario, short skillNumber, Func<BotPlayer, float> getSuitability, params byte[] classNumbers)
 +    {
 +        var generator = await BotCompanionTest.CreateGeneratorAsync(scenario).ConfigureAwait(false);
 +        var characters = await generator.EnsureCompanionsAsync(400).ConfigureAwait(false);
 +        var bots = await BotCompanionTest.SpawnAsync(scenario.GameContext, characters).ConfigureAwait(false);
-+        var twistingSlash = scenario.Configuration.Skills.Single(skill => skill.Number == TwistingSlashSkill);
-+        var knight = bots.First(bot => bot.SelectedCharacter!.CharacterClass!.Number == BotClassNumbers.DarkKnightNumber
-+                                       && BotProgression.MeetsRequirements(twistingSlash, attribute => bot.Attributes![attribute]));
-+        await knight.DrainPendingBotActionsAsync().ConfigureAwait(false);
-+        await knight.SkillList!.AddLearnedSkillAsync(twistingSlash).ConfigureAwait(false);
++        var skill = scenario.Configuration.Skills.Single(skill => skill.Number == skillNumber);
++        var bot = bots
++            .Where(bot => classNumbers.Contains(bot.SelectedCharacter!.CharacterClass!.Number)
++                          && BotProgression.MeetsRequirements(skill, attribute => bot.Attributes![attribute]))
++            .MaxBy(getSuitability)!;
++        await bot.DrainPendingBotActionsAsync().ConfigureAwait(false);
++        await bot.SkillList!.AddLearnedSkillAsync(skill).ConfigureAwait(false);
 +
 +        var map = (await scenario.GameContext.GetMapAsync(0).ConfigureAwait(false))!;
 +        var position = Enumerable.Range(30, 200)
 +            .SelectMany(column => Enumerable.Range(30, 200).Select(row => new Point((byte)column, (byte)row)))
 +            .First(point => Enumerable.Range(-3, 7).All(dx => Enumerable.Range(-3, 7).All(dy =>
 +                map.Terrain.WalkMap[point.X + dx, point.Y + dy] && !map.Terrain.SafezoneMap[point.X + dx, point.Y + dy])));
-+        await knight.WarpToAsync(new ExitGate { Map = map.Definition, X1 = position.X, X2 = position.X, Y1 = position.Y, Y2 = position.Y }).ConfigureAwait(false);
-+        knight.HuntingOrigin = position;
-+        knight.IsTeamMember = true;
++        await bot.WarpToAsync(new ExitGate { Map = map.Definition, X1 = position.X, X2 = position.X, Y1 = position.Y, Y2 = position.Y }).ConfigureAwait(false);
++        bot.HuntingOrigin = position;
++        bot.IsTeamMember = true;
 +        foreach (var (x, y) in new[] { (1, -1), (1, 0), (1, 1), (2, 0), (2, 1) })
 +        {
 +            await AddMonsterAsync(scenario, map, new Point((byte)(position.X + x), (byte)(position.Y + y))).ConfigureAwait(false);
 +        }
 +
-+        return knight;
++        return bot;
 +    }
 +
 +    private static async ValueTask AddMonsterAsync(QuestScenario scenario, GameMap map, Point position)
@@ -8880,10 +9051,10 @@ index 0000000000000000000000000000000000000000..5f35e9e1cb716c29bb9b8b8f45dd2e91
 +}
 diff --git a/tests/MUnique.OpenMU.Tests/BotTreasureTest.cs b/tests/MUnique.OpenMU.Tests/BotTreasureTest.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..9a539510129f2345afbc1199382f02d9bc006eb2
+index 0000000000000000000000000000000000000000..66b7f2f87f6ef008beab52e3e04cc2e10e84be2f
 --- /dev/null
 +++ b/tests/MUnique.OpenMU.Tests/BotTreasureTest.cs
-@@ -0,0 +1,187 @@
+@@ -0,0 +1,278 @@
 +// <copyright file="BotTreasureTest.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -8892,6 +9063,7 @@ index 0000000000000000000000000000000000000000..9a539510129f2345afbc1199382f02d9
 +
 +using Microsoft.Extensions.Logging.Abstractions;
 +using MUnique.OpenMU.DataModel;
++using MUnique.OpenMU.DataModel.Configuration;
 +using MUnique.OpenMU.DataModel.Configuration.Items;
 +using MUnique.OpenMU.DataModel.Entities;
 +using MUnique.OpenMU.GameLogic;
@@ -8998,8 +9170,8 @@ index 0000000000000000000000000000000000000000..9a539510129f2345afbc1199382f02d9
 +    }
 +
 +    /// <summary>
-+    /// Tests that the player gets the first chance to take an excellent item of its class. The team takes
-+    /// everything else at once.
++    /// Tests that the player gets the first chance to take a jewel, or an excellent item of its class, no matter whether
++    /// a bot belongs to its team. The bots take everything else at once.
 +    /// </summary>
 +    [Test]
 +    public async ValueTask PlayerGetsFirstChanceAsync()
@@ -9010,19 +9182,109 @@ index 0000000000000000000000000000000000000000..9a539510129f2345afbc1199382f02d9
 +        var party = new Party(new PartyManager(5, new NullLogger<Party>()), 5, new NullLogger<Party>());
 +        await party.AddAsync(player).ConfigureAwait(false);
 +        await party.AddAsync(bot).ConfigureAwait(false);
-+        bot.IsTeamMember = true;
 +        var gear = scenario.Configuration.Items.Where(IsGear).Select(CreateExcellentItem).ToList();
 +        var suitable = Drop(gear.First(IsForPlayer));
 +        var unsuitable = Drop(gear.First(item => !IsForPlayer(item)));
++        var jewel = Drop(CreateBless());
 +
-+        Assert.That(ItemPickupHandler.IsLeftToPlayer(bot, suitable, suitable.DroppedAt), Is.True);
-+        Assert.That(ItemPickupHandler.IsLeftToPlayer(bot, suitable, suitable.DroppedAt.AddSeconds(5)), Is.False);
-+        Assert.That(ItemPickupHandler.IsLeftToPlayer(bot, unsuitable, unsuitable.DroppedAt), Is.False);
-+        bot.IsTeamMember = false;
-+        Assert.That(ItemPickupHandler.IsLeftToPlayer(bot, suitable, suitable.DroppedAt), Is.False);
++        foreach (var isTeamMember in new[] { true, false })
++        {
++            bot.IsTeamMember = isTeamMember;
++            Assert.That(ItemPickupHandler.IsLeftToPlayer(bot, suitable, suitable.DroppedAt.AddSeconds(19)), Is.True);
++            Assert.That(ItemPickupHandler.IsLeftToPlayer(bot, suitable, suitable.DroppedAt.AddSeconds(20)), Is.False);
++            Assert.That(ItemPickupHandler.IsLeftToPlayer(bot, unsuitable, unsuitable.DroppedAt), Is.False);
++            Assert.That(ItemPickupHandler.IsLeftToPlayer(bot, jewel, jewel.DroppedAt.AddSeconds(19)), Is.True);
++            Assert.That(ItemPickupHandler.IsLeftToPlayer(bot, jewel, jewel.DroppedAt.AddSeconds(20)), Is.False);
++        }
 +
++        var ownJewel = new DroppedItem(CreateBless(), bot.Position, bot.CurrentMap!, null, [bot]);
++        await bot.CurrentMap!.AddAsync(jewel).ConfigureAwait(false);
++        await bot.CurrentMap.AddAsync(ownJewel).ConfigureAwait(false);
++        await new ItemPickupHandler(bot, new BotMuHelperSettings()).PickupItemsAsync().ConfigureAwait(false);
++        Assert.That(bot.CurrentMap.GetDrop(jewel.Id), Is.SameAs(jewel));
++        Assert.That(bot.CurrentMap.GetDrop(ownJewel.Id), Is.Null, "Bots which hunt without a player take their jewels at once.");
++
++        Item CreateBless() => new TemporaryItem { Definition = scenario.Configuration.Items.First(item => item is { Group: 14, Number: 13 }), Durability = 1 };
 +        bool IsForPlayer(Item item) => item.Definition!.QualifiedCharacters.Contains(player.SelectedCharacter!.CharacterClass!);
 +        DroppedItem Drop(Item item) => new(item, bot.Position, bot.CurrentMap!, null, [player, bot]);
++    }
++
++    /// <summary>
++    /// Tests that a teammate takes an excellent item which is better than its own one except for the upgrades, carries it to
++    /// town, and wears it when it's upgraded. Other bots leave it, because they would be weaker with it.
++    /// </summary>
++    [Test]
++    public async ValueTask TeammateUpgradesTreasureBeforeWearingItAsync()
++    {
++        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 1).ConfigureAwait(false);
++        var plugInManager = scenario.GameContext.PlugInManager;
++        plugInManager.RegisterPlugIn<IFeaturePlugIn, GuaranteedSuccessFeaturePlugIn>();
++        plugInManager.ActivatePlugIn<GuaranteedSuccessFeaturePlugIn>();
++        BotOutfitterTest.AddJewelsToMerchant(scenario);
++        var (bot, worn) = (await CreateBotsAsync(scenario, 400).ConfigureAwait(false))
++            .Select(bot => (Bot: bot, Worn: bot.Inventory!.GetItem(InventoryConstants.ArmorSlot)))
++            .First(entry => entry.Worn is { Level: 6 } armor
++                            && armor.Definition!.PossibleItemOptions.Any(IsExcellentOption)
++                            && BotJewelHandler.GetHighestCopy(entry.Bot, CreateExcellentItem(armor.Definition)).Level >= 7);
++        worn!.Level = 15;
++
++        // With enough jewels in its backpack, it could upgrade the treasure right away.
++        foreach (var jewel in bot.Inventory!.Items.Where(item => item.Definition is { Group: 14, Number: 13 }).ToList())
++        {
++            await bot.Inventory.RemoveItemAsync(jewel).ConfigureAwait(false);
++        }
++
++        var treasure = bot.PersistenceContext.CreateNew<Item>();
++        treasure.AssignValues(CreateExcellentItem(worn.Definition!));
++        Assert.That(BotEquipmentHandler.IsUpgradeFor(bot, treasure), Is.False);
++        Assert.That(BotEquipmentHandler.IsWanted(bot, treasure), Is.True);
++        Assert.That(BotEquipmentHandler.CarriesBetter(bot, treasure), Is.False);
++        bot.Account!.LoginName = "bot0001";
++        Assert.That(BotEquipmentHandler.IsWanted(bot, treasure), Is.False);
++        bot.IsTeamMember = true;
++
++        Assert.That(await bot.Inventory.AddItemAsync(treasure).ConfigureAwait(false), Is.True);
++        Assert.That(BotEquipmentHandler.CarriesBetter(bot, CreateExcellentItem(worn.Definition!)), Is.True, "It only needs one.");
++        await BotEquipmentHandler.TryEquipUpgradesAsync(bot).ConfigureAwait(false);
++        Assert.That(bot.Inventory.GetItem(InventoryConstants.ArmorSlot), Is.SameAs(worn), "It isn't upgraded yet.");
++        Assert.That(BotOutfitter.CanPerfectGear(bot), Is.True);
++
++        bot.Money = 1_000_000_000;
++        await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
++        Assert.That(bot.Inventory.GetItem(InventoryConstants.ArmorSlot), Is.SameAs(treasure));
++        Assert.That(bot.Inventory.Items, Does.Not.Contain(worn));
++        TestContext.Out.WriteLine($"{bot.Level} {worn} -> {treasure}");
++    }
++
++    /// <summary>
++    /// Tests that a bot leaves an excellent item to the teammate whom it suits better for a while: to the class to which
++    /// the gear belongs, and otherwise to the one with the weaker gear. There is always one who takes it at once.
++    /// </summary>
++    [Test]
++    public async ValueTask BestSuitedTeammateGetsFirstChanceAsync()
++    {
++        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 50).ConfigureAwait(false);
++        var bots = await CreateBotsAsync(scenario, 400).ConfigureAwait(false);
++        var gear = scenario.Configuration.Items.Where(IsGear).Select(CreateExcellentItem).ToList();
++        var pairs = bots
++            .SelectMany(bot => bots.Select(other => (Bot: bot, Other: other)))
++            .Where(pair => IsStartingClass(pair.Bot) && !IsStartingClass(pair.Other))
++            .Select(pair => (pair.Bot, pair.Other, Item: gear.FirstOrDefault(item => BotEquipmentHandler.IsUpgradeFor(pair.Bot, item) && BotEquipmentHandler.IsUpgradeFor(pair.Other, item))))
++            .Where(entry => entry.Item is not null);
++        var (knight, gladiator, item) = pairs.First();
++        TestContext.Out.WriteLine($"{item!.Definition!.Name}: {knight.SelectedCharacter!.CharacterClass!.Name} before {gladiator.SelectedCharacter!.CharacterClass!.Name}");
++        var drop = new DroppedItem(item, knight.Position, knight.CurrentMap!, null, [knight, gladiator]);
++        Assert.That(ItemPickupHandler.IsLeftToTeammate(gladiator, drop, drop.DroppedAt), Is.False, "They aren't in the same party yet.");
++
++        var party = new Party(new PartyManager(5, new NullLogger<Party>()), 5, new NullLogger<Party>());
++        await party.AddAsync(knight).ConfigureAwait(false);
++        await party.AddAsync(gladiator).ConfigureAwait(false);
++        await gladiator.WarpToAsync(new ExitGate { Map = knight.CurrentMap!.Definition, X1 = knight.Position.X, X2 = knight.Position.X, Y1 = knight.Position.Y, Y2 = knight.Position.Y }).ConfigureAwait(false);
++        Assert.That(ItemPickupHandler.IsLeftToTeammate(gladiator, drop, drop.DroppedAt.AddSeconds(9)), Is.True);
++        Assert.That(ItemPickupHandler.IsLeftToTeammate(gladiator, drop, drop.DroppedAt.AddSeconds(10)), Is.False);
++        Assert.That(ItemPickupHandler.IsLeftToTeammate(knight, drop, drop.DroppedAt), Is.False);
++
++        bool IsStartingClass(OfflinePlayer bot) => bot.SelectedCharacter!.CharacterClass!.LevelRequirementByCreation == 0;
 +    }
 +
 +    private static bool IsGear(ItemDefinition definition)
@@ -9867,10 +10129,10 @@ index 0000000000000000000000000000000000000000..d06b8348b53c3497f47c37278aba966a
 +    }
 +}
 diff --git a/tests/MUnique.OpenMU.Tests/ItemConsumptionTest.cs b/tests/MUnique.OpenMU.Tests/ItemConsumptionTest.cs
-index 888bafedc1913a121c0ef730e2c8ebeead008fe8..97a879f701ace5e9b8f351efe1fa8d42f2a4c6ae 100644
+index 888bafedc1913a121c0ef730e2c8ebeead008fe8..31f28517955fd58fd8b63fdaf1c400f83c2ef220 100644
 --- a/tests/MUnique.OpenMU.Tests/ItemConsumptionTest.cs
 +++ b/tests/MUnique.OpenMU.Tests/ItemConsumptionTest.cs
-@@ -147,6 +147,242 @@ public class ItemConsumptionTest
+@@ -147,6 +147,271 @@ public class ItemConsumptionTest
          Assert.That(upgradeableItem.Level, Is.EqualTo(expectedItemLevel));
      }
  
@@ -9963,6 +10225,35 @@ index 888bafedc1913a121c0ef730e2c8ebeead008fe8..97a879f701ace5e9b8f351efe1fa8d42
 +        Assert.That(await consumeHandler.ConsumeItemAsync(player, secondJewel, item, FruitUsage.Undefined).ConfigureAwait(false), Is.False);
 +        Assert.That(item.ItemOptions, Has.Count.EqualTo(optionCount));
 +        Assert.That(secondJewel.Durability, Is.EqualTo(1));
++    }
++
++    /// <summary>
++    /// Tests that the jewels for excellent options give a ring three to six of them, or all if it can't have more.
++    /// </summary>
++    /// <param name="possibleOptions">The number of options which the ring can have.</param>
++    /// <param name="expectedCounts">The expected numbers of options.</param>
++    [TestCase(6, new[] { 3, 4, 5, 6 })]
++    [TestCase(3, new[] { 3 })]
++    [TestCase(2, new[] { 2 })]
++    public async ValueTask JewelsGiveRingsMoreExcellentOptionsAsync(int possibleOptions, int[] expectedCounts)
++    {
++        var player = await this.GetPlayerAsync().ConfigureAwait(false);
++        var item = this.GetItemWithPossibleOption();
++        AddExcellentOptions(item, possibleOptions);
++        item.Definition!.ItemSlot = new Persistence.BasicModel.ItemSlotType();
++        item.Definition.ItemSlot.ItemSlots.Add(InventoryConstants.Ring1Slot);
++        await player.Inventory!.AddItemAsync((byte)(ItemSlot + 1), item).ConfigureAwait(false);
++        Assert.That(await new ExcellenceJewelConsumeHandlerPlugIn().ConsumeItemAsync(player, this.GetItem(), item, FruitUsage.Undefined).ConfigureAwait(false), Is.True);
++        var optionCounts = new HashSet<int> { item.ItemOptions.Count };
++
++        for (var i = 0; i < 200; i++)
++        {
++            Assert.That(await new ExcellentOptionsRerollConsumeHandlerPlugIn().ConsumeItemAsync(player, this.GetItem(), item, FruitUsage.Undefined).ConfigureAwait(false), Is.True);
++            Assert.That(item.ItemOptions.Select(link => link.ItemOption), Is.Unique);
++            optionCounts.Add(item.ItemOptions.Count);
++        }
++
++        Assert.That(optionCounts, Is.EquivalentTo(expectedCounts));
 +    }
 +
 +    /// <summary>
@@ -10113,7 +10404,7 @@ index 888bafedc1913a121c0ef730e2c8ebeead008fe8..97a879f701ace5e9b8f351efe1fa8d42
      /// <summary>
      /// Test if the jewel of life consumption increases the item option level by 1 until the maximum level is reached.
      /// </summary>
-@@ -756,6 +992,37 @@ public class ItemConsumptionTest
+@@ -756,6 +1021,37 @@ public class ItemConsumptionTest
          };
      }
  
@@ -10151,7 +10442,7 @@ index 888bafedc1913a121c0ef730e2c8ebeead008fe8..97a879f701ace5e9b8f351efe1fa8d42
      private Item GetItem()
      {
          return new()
-@@ -786,6 +1053,7 @@ public class ItemConsumptionTest
+@@ -786,6 +1082,7 @@ public class ItemConsumptionTest
          var definition = new Mock<ItemDefinition>();
          definition.SetupAllProperties();
          definition.Setup(d => d.PossibleItemOptions).Returns(new List<ItemOptionDefinition>());
@@ -11278,7 +11569,7 @@ index bbe33d368fe3473dca4327b2ef081f76af3771d8..98e3419f56e5510e35c685f920f5ed4e
          Assert.That(copy.RewardGroups.Select(group => group.Rewards.Count), Is.EqualTo(configuration.RewardGroups.Select(group => group.Rewards.Count)));
          Assert.That(copy.RewardGroups.SelectMany(group => group.Rewards).Sum(reward => reward.OverrideCount), Is.EqualTo(configuration.RewardGroups.SelectMany(group => group.Rewards).Sum(reward => reward.OverrideCount)));
 diff --git a/tests/MUnique.OpenMU.Tests/MossRewardGeneratorTest.cs b/tests/MUnique.OpenMU.Tests/MossRewardGeneratorTest.cs
-index 291ba5785a69a30cdb0e690db02ffe6900f83b3e..e3f5ee825fcb1112d945820130fd62a7f950c17a 100644
+index 291ba5785a69a30cdb0e690db02ffe6900f83b3e..77709142a6e80fcc5b90fa1a78c16e7ccb0ac452 100644
 --- a/tests/MUnique.OpenMU.Tests/MossRewardGeneratorTest.cs
 +++ b/tests/MUnique.OpenMU.Tests/MossRewardGeneratorTest.cs
 @@ -38,6 +38,7 @@ public class MossRewardGeneratorTest
@@ -11302,10 +11593,42 @@ index 291ba5785a69a30cdb0e690db02ffe6900f83b3e..e3f5ee825fcb1112d945820130fd62a7
      {
          var definition = CreateFullDefinition(1);
          var reward = CreateReward(1);
-@@ -317,6 +318,57 @@ public class MossRewardGeneratorTest
+@@ -317,6 +318,89 @@ public class MossRewardGeneratorTest
          Assert.That(item.ItemSetGroups, Is.Empty);
      }
  
++    /// <summary>
++    /// Tests that a ring or a pendant which was bought for a class belongs to a set whose armor this class can wear, when it
++    /// belongs to two sets.
++    /// </summary>
++    /// <param name="itemNumber">The number of the ring or pendant.</param>
++    /// <param name="characterClass">The number of the class.</param>
++    /// <param name="expectedSet">The name of the expected set.</param>
++    [TestCase(9, 7, "Kantata")]
++    [TestCase(9, 17, "Agnis")]
++    [TestCase(21, 3, "Anubis")]
++    [TestCase(21, 13, "Muren")]
++    [TestCase(22, 7, "Vicious")]
++    [TestCase(22, 11, "Ceto")]
++    [TestCase(24, 3, "Apollo")]
++    [TestCase(24, 23, "Chrono")]
++    [TestCase(25, 13, "Apollo")]
++    [TestCase(25, 17, "Broy")]
++    public void AncientJewelryBelongsToSetOfClass(short itemNumber, int characterClass, string expectedSet)
++    {
++        var configuration = this._seasonSixConfiguration!;
++        var generator = new MossRewardGenerator(Rand.GetRandomizer());
++        var reward = new MossRewardItem { ItemGroup = 13, ItemNumber = itemNumber, AncientChancePercentage = 100 };
++        var characterClasses = configuration.CharacterClasses.Where(c => c.Number == characterClass).ToList();
++
++        for (var i = 0; i < 20; i++)
++        {
++            var item = generator.GenerateReward(configuration, CreateGroup(reward), ZeroProfile, characterClasses)!.Value.Item;
++
++            Assert.That(item.ItemSetGroups.Single().ItemSetGroup!.Name.ToString(), Does.StartWith(expectedSet));
++        }
++    }
++
 +    /// <summary>
 +    /// Tests that a reward with an ancient chance of 100 percent belongs to one of its ancient sets, has its skill and is
 +    /// never excellent, for every item of the season 6 data which can be ancient.
@@ -12363,10 +12686,10 @@ index 0000000000000000000000000000000000000000..659cdabe73fa49321ba1493dacd95361
 +}
 diff --git a/tests/MUnique.OpenMU.Tests/UnknownExcellentOptionsPlugInTest.cs b/tests/MUnique.OpenMU.Tests/UnknownExcellentOptionsPlugInTest.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..f8812f68dca2bfc195d2d4d34207a8231cd34238
+index 0000000000000000000000000000000000000000..4fcd512bd3f7034f7e3b9ddbd8dbdb068ac2fb0e
 --- /dev/null
 +++ b/tests/MUnique.OpenMU.Tests/UnknownExcellentOptionsPlugInTest.cs
-@@ -0,0 +1,187 @@
+@@ -0,0 +1,213 @@
 +// <copyright file="UnknownExcellentOptionsPlugInTest.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -12395,14 +12718,20 @@ index 0000000000000000000000000000000000000000..f8812f68dca2bfc195d2d4d34207a823
 +    private const int PlayerMoney = 1_000_000;
 +
 +    /// <summary>
-+    /// Tests that a bought excellent item has one to three different random options instead of the one of the store,
-+    /// keeps everything else and costs what the store item costs.
++    /// Tests that a bought excellent item has one to three different random options instead of the one of the store, and
++    /// a ring or a pendant three to six. It keeps everything else and costs what the store item costs.
 +    /// </summary>
++    /// <param name="slot">The slot in which the item is worn.</param>
++    /// <param name="expectedCounts">The expected numbers of options.</param>
 +    /// <returns>The task.</returns>
-+    [Test]
-+    public async ValueTask ExcellentItemGetsRandomOptionsAsync()
++    [TestCase(3, new[] { 1, 2, 3 })]
++    [TestCase(9, new[] { 3, 4, 5, 6 })]
++    [TestCase(11, new[] { 3, 4, 5, 6 })]
++    public async ValueTask ExcellentItemGetsRandomOptionsAsync(int slot, int[] expectedCounts)
 +    {
 +        var definition = CreateDefinition();
++        definition.ItemSlot = new BasicModel.ItemSlotType();
++        definition.ItemSlot.ItemSlots.Add(slot);
 +        var excellentOptions = definition.PossibleItemOptions.First().PossibleOptions.ToList();
 +        var luck = definition.PossibleItemOptions.Last().PossibleOptions.Single();
 +        var storeItem = CreateStoreItem(definition, excellentOptions[0], luck);
@@ -12414,7 +12743,6 @@ index 0000000000000000000000000000000000000000..f8812f68dca2bfc195d2d4d34207a823
 +
 +            var options = bought.ItemOptions.Where(link => link.ItemOption!.OptionType == ItemOptionTypes.Excellent).Select(link => link.ItemOption!).ToList();
 +            Assert.That(options, Is.Unique);
-+            Assert.That(options, Has.Count.InRange(1, 3));
 +            Assert.That(options, Is.SubsetOf(excellentOptions));
 +            Assert.That(bought.ItemOptions.Count(link => link.ItemOption == luck), Is.EqualTo(1));
 +            Assert.That(bought.ItemOptions, Has.Count.EqualTo(options.Count + 1));
@@ -12424,7 +12752,7 @@ index 0000000000000000000000000000000000000000..f8812f68dca2bfc195d2d4d34207a823
 +        }
 +
 +        Assert.That(foundOptions, Is.EquivalentTo(excellentOptions));
-+        Assert.That(foundCounts, Is.EquivalentTo(new[] { 1, 2, 3 }));
++        Assert.That(foundCounts, Is.EquivalentTo(expectedCounts));
 +        Assert.That(storeItem.ItemOptions.Select(link => link.ItemOption), Is.EqualTo(new[] { excellentOptions[0], luck }));
 +    }
 +
@@ -12483,6 +12811,27 @@ index 0000000000000000000000000000000000000000..f8812f68dca2bfc195d2d4d34207a823
 +        randomizer.Setup(r => r.NextInt(0, It.Is<int>(max => max > roll))).Returns(roll);
 +
 +        Assert.That(RandomExcellentOptions.SelectCount(minimum, maximum, randomizer.Object), Is.EqualTo(expectedCount));
++    }
++
++    /// <summary>
++    /// Tests that 40 % of the rings and pendants get three options, 30 % four, 20 % five and 10 % six.
++    /// </summary>
++    /// <param name="roll">The roll of the randomizer.</param>
++    /// <param name="expectedCount">The expected number of options.</param>
++    [TestCase(0, 3)]
++    [TestCase(39, 3)]
++    [TestCase(40, 4)]
++    [TestCase(69, 4)]
++    [TestCase(70, 5)]
++    [TestCase(89, 5)]
++    [TestCase(90, 6)]
++    [TestCase(99, 6)]
++    public void JewelryHasMoreOptions(int roll, int expectedCount)
++    {
++        var randomizer = new Mock<IRandomizer>();
++        randomizer.Setup(r => r.NextInt(0, It.Is<int>(max => max > roll))).Returns(roll);
++
++        Assert.That(RandomExcellentOptions.SelectCountOfJewelry(randomizer.Object), Is.EqualTo(expectedCount));
 +    }
 +
 +    private static async ValueTask<(Player Player, Item BoughtItem)> BuyAsync(Item storeItem)
@@ -12554,6 +12903,52 @@ index 0000000000000000000000000000000000000000..f8812f68dca2bfc195d2d4d34207a823
 +        return item.Object;
 +    }
 +}
+diff --git a/tests/MUnique.OpenMU.Tests/VisibleMoneyAmountTest.cs b/tests/MUnique.OpenMU.Tests/VisibleMoneyAmountTest.cs
+index 44ad9f4f8a508c1faf8684dda235eee335db03e6..a1940a7fed7a68550a0f6de2bb3d4adf2b55158c 100755
+--- a/tests/MUnique.OpenMU.Tests/VisibleMoneyAmountTest.cs
++++ b/tests/MUnique.OpenMU.Tests/VisibleMoneyAmountTest.cs
+@@ -4,6 +4,7 @@
+ 
+ namespace MUnique.OpenMU.Tests;
+ 
++using Microsoft.Extensions.Logging.Abstractions;
+ using Moq;
+ using MUnique.OpenMU.AttributeSystem;
+ using MUnique.OpenMU.GameLogic;
+@@ -58,6 +59,33 @@ public class VisibleMoneyAmountTest
+         Assert.That(money.Amount, Is.EqualTo(1000u));
+     }
+ 
++    /// <summary>
++    /// Tests that a party member sees its own share of the money, and that this is what the pick up pays, no matter who does it.
++    /// </summary>
++    /// <param name="hasShares">If set to <c>true</c>, the party earned the money, which is split by the experience then.</param>
++    [Test]
++    public async Task PartyMemberSeesItsShareAsync([Values] bool hasShares)
++    {
++        var first = await CreatePlayerAsync(1f).ConfigureAwait(false);
++        var second = await CreatePlayerAsync(1.5f, first.GameContext).ConfigureAwait(false);
++        var absent = await CreatePlayerAsync(1f, first.GameContext).ConfigureAwait(false);
++        first.GameContext.Configuration.MaximumInventoryMoney = int.MaxValue;
++        first.Money = 0;
++        second.Money = 0;
++        var party = new Party(new PartyManager(5, NullLogger<Party>.Instance), 5, NullLogger<Party>.Instance);
++        await party.AddAsync(first).ConfigureAwait(false);
++        await party.AddAsync(second).ConfigureAwait(false);
++        var money = new DroppedMoney(1001, DropPosition, first.CurrentMap!, hasShares ? [new MoneyShare(first, 600), new MoneyShare(second, 201), new MoneyShare(absent, 200)] : null);
++
++        var visibleForFirst = await GetShownAmountAsync(first, money, true).ConfigureAwait(false);
++        var visibleForSecond = await GetShownAmountAsync(second, money, false).ConfigureAwait(false);
++        await money.TryPickUpByAsync(second).ConfigureAwait(false);
++
++        Assert.That(visibleForFirst, Is.EqualTo((uint)first.Money));
++        Assert.That(visibleForSecond, Is.EqualTo((uint)second.Money));
++        Assert.That(visibleForFirst, hasShares ? Is.GreaterThan(700u) : Is.InRange(500u, 501u));
++    }
++
+     private static async ValueTask<Player> CreatePlayerAsync(float moneyRate, IGameContext? gameContext = null)
+     {
+         var player = gameContext is null
 diff --git a/tests/MUnique.OpenMU.Web.Tests/Localization/TranslationCoverageTests.cs b/tests/MUnique.OpenMU.Web.Tests/Localization/TranslationCoverageTests.cs
 index 9a341c3d5edd34a9e82e037b96f8d110de21a011..9801a39efb28f2a2d053d91b3e8b998ac91e53f1 100644
 --- a/tests/MUnique.OpenMU.Web.Tests/Localization/TranslationCoverageTests.cs

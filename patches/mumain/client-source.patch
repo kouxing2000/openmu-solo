@@ -12,54 +12,63 @@ index a21390059a44bb76b20e0fcdbe576e706ac01ab1..1dba11a836543112a777fb5c71087098
  | `ground.scale` | Size of the model on the ground. Without it the item keeps the size all dropped items have. | none |
  
 diff --git a/src/Localization/Game.de.resx b/src/Localization/Game.de.resx
-index be5c29ba7952135409583c04cd63e80871f92581..7ed93ac8f065aa859d68d795af90057caeccb907 100644
+index be5c29ba7952135409583c04cd63e80871f92581..d2fe80f44dcbdf9e2aec853612648e1717d606bd 100644
 --- a/src/Localization/Game.de.resx
 +++ b/src/Localization/Game.de.resx
-@@ -9263,4 +9263,13 @@ Vollbild stellt den Monitor auf die gewählte Auflösung um.</value>
+@@ -9263,4 +9263,16 @@ Vollbild stellt den Monitor auf die gewählte Auflösung um.</value>
    <data name="Warp resets %d" xml:space="preserve">
      <value>R %d</value>
    </data>
 +  <data name="UnknownExcellentOptions" xml:space="preserve">
-+    <value>Exzellente Optionen: ??? (1 bis 3 zufällige beim Kauf)</value>
++    <value>Exzellente Optionen: ??? (3 bis 6 zufällige beim Kauf)</value>
 +  </data>
 +  <data name="LookAtEquipment" xml:space="preserve">
 +    <value>Ausrüstung</value>
++  </data>
++  <data name="SetPiecesDWornD" xml:space="preserve">
++    <value>Teile: %d, angelegt: %d</value>
 +  </data>
 +  <data name="EquipmentLevelD" xml:space="preserve">
 +    <value>Ausrüstung, Level %d</value>
 +  </data>
  </root>
 diff --git a/src/Localization/Game.en.resx b/src/Localization/Game.en.resx
-index 729c6d8662e6280d093407b77d2fcc8df021b2ee..ed983ce723099dc4ebf9edb85a90d21f610daa77 100644
+index 729c6d8662e6280d093407b77d2fcc8df021b2ee..6b32e681eb51b07d21ae150aca88f09ea49c3dfb 100644
 --- a/src/Localization/Game.en.resx
 +++ b/src/Localization/Game.en.resx
-@@ -9690,4 +9690,13 @@ Fullscreen changes the monitor to the chosen resolution.</value>
+@@ -9690,4 +9690,16 @@ Fullscreen changes the monitor to the chosen resolution.</value>
    <data name="Warp resets %d" xml:space="preserve">
      <value>R %d</value>
    </data>
 +  <data name="UnknownExcellentOptions" xml:space="preserve">
-+    <value>Excellent options: ??? (1 to 3 random ones when you buy it)</value>
++    <value>Excellent options: ??? (3 to 6 random ones when you buy it)</value>
 +  </data>
 +  <data name="LookAtEquipment" xml:space="preserve">
 +    <value>Equipment</value>
++  </data>
++  <data name="SetPiecesDWornD" xml:space="preserve">
++    <value>Pieces: %d, worn: %d</value>
 +  </data>
 +  <data name="EquipmentLevelD" xml:space="preserve">
 +    <value>Equipment, level %d</value>
 +  </data>
  </root>
 diff --git a/src/Localization/Game.pl.resx b/src/Localization/Game.pl.resx
-index 66307087257f213b5642450173c91a728629a8b3..a0e8d376419f9b12f468ecaee75bcb2a8a86b4ad 100644
+index 66307087257f213b5642450173c91a728629a8b3..50582c541e955715f5fad5d9b972c0e8616ddf5a 100644
 --- a/src/Localization/Game.pl.resx
 +++ b/src/Localization/Game.pl.resx
-@@ -9572,4 +9572,13 @@ Pełny ekran przełącza monitor na wybraną rozdzielczość.</value>
+@@ -9572,4 +9572,16 @@ Pełny ekran przełącza monitor na wybraną rozdzielczość.</value>
    <data name="Warp resets %d" xml:space="preserve">
      <value>R %d</value>
    </data>
 +  <data name="UnknownExcellentOptions" xml:space="preserve">
-+    <value>Opcje doskonałe: ??? (od 1 do 3 losowych przy zakupie)</value>
++    <value>Opcje doskonałe: ??? (od 3 do 6 losowych przy zakupie)</value>
 +  </data>
 +  <data name="LookAtEquipment" xml:space="preserve">
 +    <value>Ekwipunek</value>
++  </data>
++  <data name="SetPiecesDWornD" xml:space="preserve">
++    <value>Części: %d, założone: %d</value>
 +  </data>
 +  <data name="EquipmentLevelD" xml:space="preserve">
 +    <value>Ekwipunek, poziom %d</value>
@@ -628,14 +637,27 @@ index 04124ebdfe5e478a160fe54ed92c18d656a67802..3cbb115bbb7f8f570519dd09eb3bb65f
   * @param text         Source string. Line breaks in it start a new line.
   * @param maxWidth     The width a line may take.
 diff --git a/src/source/Engine/Object/ZzzInfomation.cpp b/src/source/Engine/Object/ZzzInfomation.cpp
-index 6ff08f3ecadc755e19b40ec47b378081dd25a74e..bd63cba1183463ecc6134ebdb1e1e8f9cfb6d3b9 100644
+index 6ff08f3ecadc755e19b40ec47b378081dd25a74e..e0f47433e5498e9a746bb16ef830fec4542416c0 100644
 --- a/src/source/Engine/Object/ZzzInfomation.cpp
 +++ b/src/source/Engine/Object/ZzzInfomation.cpp
-@@ -422,7 +422,10 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+@@ -422,7 +422,23 @@ int64_t ItemValue(const ITEM* ip, int goldType)
              break;
          }
      }
 -    int Level2 = p->Level + Level * 3;
++    // The steps and the precision are the ones of the server. Levels above the fourth don't raise the price.
++    const auto addOptionPrice = [&Gold](int optionLevel)
++    {
++        if (optionLevel == 1)
++        {
++            Gold += static_cast<int64_t>(Gold * 0.6);
++        }
++        else if (optionLevel > 1)
++        {
++            Gold += static_cast<int64_t>(Gold * 0.7 * (1 << (std::min<int>(optionLevel, 4) - 1)));
++        }
++    };
++
 +    // A merchant pays only for the first six levels, and neither for the base price nor for the additional option of wings, as on the server.
 +    const bool isSold = goldType == 1;
 +    const int pricedLevel = isSold ? std::min<int>(Level, 6) : Level;
@@ -643,7 +665,44 @@ index 6ff08f3ecadc755e19b40ec47b378081dd25a74e..bd63cba1183463ecc6134ebdb1e1e8f9
      if (Excellent)
          Level2 += 25;
  
-@@ -805,7 +808,7 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+@@ -620,7 +636,7 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+     }
+     else if (ip->Type == ITEM_DEVILS_INVITATION)
+     {
+-        int iValue[8] = { 120000, 60000, 84000, 120000, 180000, 240000, 300000, 180000 };
++        int iValue[8] = { 120000, 60000, 84000, 120000, 180000, 240000, 300000, 360000 };
+         Gold = iValue[std::min<int>(std::max<int>(0, Level), 7)];
+     }
+     else if (ip->Type == ITEM_OLD_SCROLL || ip->Type == ITEM_ILLUSION_SORCERER_COVENANT || ip->Type == ITEM_SCROLL_OF_BLOOD)
+@@ -641,7 +657,7 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+         || GameLogic::Items::IsThirdClassQuestItem(ip)
+         )
+     {
+-        Gold = 9000;
++        Gold = Level2 * Level2 * (Level2 + 40) / 8 + 100;
+     }
+     else if (ip->Type == ITEM_ALE && Level == 1)
+     {
+@@ -760,13 +776,17 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+                 Gold = Gold / 3;
+                 Gold = Gold / 10 * 10;
+             }
++            else if (Gold >= 1000)
++            {
++                Gold = Gold / 100 * 100;
++            }
+             return (int64_t)Gold;
+         }
+     }
+     else if (ip->Type == ITEM_WIZARDS_RING)
+     {
+         if (Level == 0)
+-            Gold = 3000;
++            Gold = 30000;
+         else if (Level == 1)
+             Gold = 0;
+     }
+@@ -805,7 +825,7 @@ int64_t ItemValue(const ITEM* ip, int goldType)
      }
      else
      {
@@ -652,7 +711,7 @@ index 6ff08f3ecadc755e19b40ec47b378081dd25a74e..bd63cba1183463ecc6134ebdb1e1e8f9
          {
          case 5:Level2 += 4; break;
          case 6:Level2 += 10; break;
-@@ -819,10 +822,11 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+@@ -819,10 +839,11 @@ int64_t ItemValue(const ITEM* ip, int goldType)
          case 14:Level2 += 305; break;
          case 15:Level2 += 365; break;
          }
@@ -667,47 +726,74 @@ index 6ff08f3ecadc755e19b40ec47b378081dd25a74e..bd63cba1183463ecc6134ebdb1e1e8f9
          }
          else
          {
-@@ -869,6 +873,11 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+@@ -862,6 +883,7 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+             case AT_SKILL_BEAST_UPPERCUT:
+             case AT_SKILL_BEAST_UPPERCUT_STR:
+             case AT_SKILL_BEAST_UPPERCUT_MASTERY:
++            case AT_SKILL_PHOENIX_SHOT:
+                 Gold += (long long)((double)Gold * 1.5f);
+                 break;
+             case AT_IMPROVE_DAMAGE:
+@@ -869,44 +891,16 @@ int64_t ItemValue(const ITEM* ip, int goldType)
              case AT_IMPROVE_CURSE:
              case AT_IMPROVE_DEFENSE:
              case AT_LIFE_REGENERATION:
-+                if (isSold && isWing)
-+                {
-+                    break;
-+                }
-+
-                 if ((Type == 12 && ip->Type <= ITEM_WINGS_OF_DARKNESS)
- 
-                     || (ip->Type >= ITEM_WING_OF_STORM && ip->Type <= ITEM_WING_OF_DIMENSION)
-@@ -880,7 +889,8 @@ int64_t ItemValue(const ITEM* ip, int goldType)
-                     {
-                         iOption *= 4;
-                     }
+-                if ((Type == 12 && ip->Type <= ITEM_WINGS_OF_DARKNESS)
+-
+-                    || (ip->Type >= ITEM_WING_OF_STORM && ip->Type <= ITEM_WING_OF_DIMENSION)
+-                    || (ip->Type >= ITEM_CAPE_OF_FIGHTER && ip->Type <= ITEM_CAPE_OF_OVERRULE)
+-                    )    //  날개.
+-                {
+-                    int iOption = ip->SpecialValue[i];
+-                    if (AT_LIFE_REGENERATION == ip->Special[i])
+-                    {
+-                        iOption *= 4;
+-                    }
 -                    switch (iOption)
-+                    // Levels above the fourth don't raise the price, as on the server.
-+                    switch (std::min<int>(iOption, 16))
-                     {
-                     case 4:Gold += (int64_t)((double)Gold * 6 / 10); break;
-                     case 8:Gold += (int64_t)((double)Gold * 14 / 10); break;
-@@ -890,7 +900,7 @@ int64_t ItemValue(const ITEM* ip, int goldType)
-                 }
-                 else
+-                    {
+-                    case 4:Gold += (int64_t)((double)Gold * 6 / 10); break;
+-                    case 8:Gold += (int64_t)((double)Gold * 14 / 10); break;
+-                    case 12:Gold += (int64_t)((double)Gold * 28 / 10); break;
+-                    case 16:Gold += (int64_t)((double)Gold * 56 / 10); break;
+-                    }
+-                }
+-                else
++                if (isSold && isWing)
                  {
 -                    switch (ip->SpecialValue[i])
-+                    switch (std::min<int>(ip->SpecialValue[i], 16))
-                     {
-                     case 4:Gold += (int64_t)((double)Gold * 6 / 10); break;
-                     case 8:Gold += (int64_t)((double)Gold * 14 / 10); break;
-@@ -900,7 +910,7 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+-                    {
+-                    case 4:Gold += (int64_t)((double)Gold * 6 / 10); break;
+-                    case 8:Gold += (int64_t)((double)Gold * 14 / 10); break;
+-                    case 12:Gold += (int64_t)((double)Gold * 28 / 10); break;
+-                    case 16:Gold += (int64_t)((double)Gold * 56 / 10); break;
+-                    }
++                    break;
                  }
++
++                // The health recovery of wings is a percentage which rises by one per level, everything else rises by four.
++                addOptionPrice(isWing && ip->Special[i] == AT_LIFE_REGENERATION ? ip->SpecialValue[i] : ip->SpecialValue[i] / 4);
                  break;
              case AT_IMPROVE_BLOCKING:
 -                switch (ip->SpecialValue[i])
-+                switch (std::min<int>(ip->SpecialValue[i], 20))
-                 {
-                 case 5:Gold += (int64_t)((double)Gold * 6 / 10); break;
-                 case 10:Gold += (int64_t)((double)Gold * 14 / 10); break;
-@@ -963,22 +973,24 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+-                {
+-                case 5:Gold += (int64_t)((double)Gold * 6 / 10); break;
+-                case 10:Gold += (int64_t)((double)Gold * 14 / 10); break;
+-                case 15:Gold += (int64_t)((double)Gold * 28 / 10); break;
+-                case 20:Gold += (int64_t)((double)Gold * 56 / 10); break;
+-                }
++                addOptionPrice(ip->SpecialValue[i] / 5);
+                 break;
+             case AT_LUCK:
+                 Gold += (int64_t)((double)Gold * 25 / 100);
+@@ -942,7 +936,6 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+                 break;
+             }
+         }
+-        Gold += g_SocketItemMgr.CalcSocketBonusItemValue(ip, Gold);
+     }
+     Gold = std::min<int64_t>(Gold, 3000000000LL);
+ 
+@@ -963,22 +956,24 @@ int64_t ItemValue(const ITEM* ip, int goldType)
          Gold = Gold / 3;
      }
  
@@ -739,7 +825,7 @@ index 6ff08f3ecadc755e19b40ec47b378081dd25a74e..bd63cba1183463ecc6134ebdb1e1e8f9
      }
  
      if (GameLogic::Items::IsGambleItem(ip))
-@@ -1015,11 +1027,11 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+@@ -1015,11 +1010,11 @@ int64_t ItemValue(const ITEM* ip, int goldType)
      case ITEM_RUBY_NECKLACE:
      case ITEM_EMERALD_NECKLACE:
      case ITEM_SAPPHIRE_NECKLACE:
@@ -753,7 +839,7 @@ index 6ff08f3ecadc755e19b40ec47b378081dd25a74e..bd63cba1183463ecc6134ebdb1e1e8f9
          break;
      case ITEM_SMALL_CAPE_OF_LORD:
      case ITEM_SMALL_WING_OF_CURSE:
-@@ -1027,7 +1039,7 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+@@ -1027,13 +1022,13 @@ int64_t ItemValue(const ITEM* ip, int goldType)
      case ITEM_SMALL_WINGS_OF_HEAVEN:
      case ITEM_SMALL_WINGS_OF_SATAN:
      case ITEM_LITTLE_WARRIORS_CLOAK:
@@ -762,24 +848,100 @@ index 6ff08f3ecadc755e19b40ec47b378081dd25a74e..bd63cba1183463ecc6134ebdb1e1e8f9
          break;
      }
  
+-    if (ip->Type == ITEM_TRANSFORMATION_RING || ip->Type == ITEM_WIZARDS_RING || ip->Type == ITEM_ARMOR_OF_GUARDSMAN)
++    if (ip->Type == ITEM_ARMOR_OF_GUARDSMAN)
+         goto EXIT_CALCULATE;
+-    if (GameLogic::Items::IsAmmunition(ip) || ip->Type >= ITEM_POTION)
++    if (ip->Type >= ITEM_POTION)
+         goto EXIT_CALCULATE;
+     if (ip->Type >= ITEM_ORB_OF_TWISTING_SLASH && ip->Type <= ITEM_ORB_OF_DEATH_STAB)
+         goto EXIT_CALCULATE;
+@@ -1096,13 +1091,14 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+         goto EXIT_CALCULATE;
+     }
+ 
+-    if (goldType == 1 && !(ip->Type >= ITEM_SPLINTER_OF_ARMOR && ip->Type <= ITEM_HORN_OF_FENRIR))
++    // As on the server, only an item which can wear out is worth less when it's worn.
++    if (goldType == 1 && (p->Durability > 1 || p->MagicDur > 1) && !(ip->Type >= ITEM_SPLINTER_OF_ARMOR && ip->Type <= ITEM_BROKEN_HORN))
+     {
+         //        wchar_t Text[100];
+                 //int repairGold = ConvertRepairGold(Gold,ip->Durability, p->Durability, ip->Type, Text);
+         DWORD maxDurability = CalcMaxDurability(ip, p, Level);
+         float persent = 1.f - ((float)ip->Durability / (float)maxDurability);
+-        auto repairGold = (DWORD)(Gold * 0.6f * persent);
++        auto repairGold = static_cast<int64_t>(Gold * 0.6 * persent);
+ 
+         if (ip->Type == ITEM_SPIRIT)
+             repairGold = 0;
 diff --git a/src/source/Engine/Object/ZzzInventory.cpp b/src/source/Engine/Object/ZzzInventory.cpp
-index 5fd84c07f3a396e39f2448e7a4393c1e5670fdde..4bcae4651f51011a508addec9bd1dea44d5c9f0b 100644
+index 5fd84c07f3a396e39f2448e7a4393c1e5670fdde..3bd685fd60cdf8854521a1a4d598de418f88d199 100644
 --- a/src/source/Engine/Object/ZzzInventory.cpp
 +++ b/src/source/Engine/Object/ZzzInventory.cpp
-@@ -1092,6 +1092,12 @@ WORD CalcMaxDurability(const ITEM* ip, ITEM_ATTRIBUTE* p, int Level)
-     return  maxDurability;
- }
+@@ -881,35 +881,30 @@ int64_t CalcRepairCost(int64_t ItemValue, int Durability, int MaxDurability, sho
+     float percent = 1.f - static_cast<float>(Durability) / MaxDurability;
+     if (percent > 0.f)
+     {
+-        // Repair cost calculation
+-        double fRoot = sqrt(static_cast<double>(repairGold));
+-        double fRootRoot = sqrt(fRoot);
+-        repairGold = static_cast<int64_t>(3.5 * fRoot * fRootRoot * percent) + 1;
++        // The steps and the precision are the ones of the server, which takes the money.
++        const float root = static_cast<float>(sqrt(static_cast<double>(repairGold)));
++        const float rootOfRoot = static_cast<float>(sqrt(static_cast<double>(root)));
++        float repairCost = (3.0f * root * rootOfRoot * percent) + 1.0f;
  
+         // Adjust for 0 durability
+         if (Durability <= 0)
+         {
+-            if (GameLogic::Items::IsDarkLordPetType(Type))
+-            {
+-                repairGold *= 2;
+-            }
+-            else
+-            {
+-                repairGold = static_cast<int64_t>(repairGold * 1.4);
+-            }
++            repairCost *= GameLogic::Items::IsDarkLordPetType(Type) ? 2.0f : 1.4f;
++        }
++
++        if (SelfRepair)
++        {
++            // +150% adjustment for self-repair (vs doing it in shop)
++            repairCost *= 2.5f;
+         }
++
++        repairGold = static_cast<int64_t>(repairCost);
+     }
+     else
+     {
+         repairGold = 0; // No cost if no durability loss
+     }
+ 
+-    if (SelfRepair)
+-    {
+-        // +150% adjustment for self-repair (vs doing it in shop)
+-        repairGold = static_cast<int64_t>(repairGold * 2.5);
+-    }
+-
+     // Round cost to the nearest 100 or 10
+     if (repairGold >= 1000)
+     {
+@@ -1089,7 +1084,13 @@ WORD CalcMaxDurability(const ITEM* ip, ITEM_ATTRIBUTE* p, int Level)
+         maxDurability = 255;
+     }
+ 
+-    return  maxDurability;
++    return std::min<WORD>(maxDurability, 255);
++}
++
 +static bool IsExcellentOptionSlot(const ITEM& item, int slot)
 +{
 +    const std::optional<GameLogic::Items::SlotOption> slotOption = GameLogic::Items::FindSlotOption(item, slot);
 +    return slotOption && slotOption->definition->type == Data::Items::ItemOptionType::Excellent;
-+}
-+
+ }
+ 
  std::optional<int> WriteDefinitionOptionLines(const ITEM& item, int slot, int textNum, int rowLimit)
- {
-     const std::optional<GameLogic::Items::SlotOption> slotOption = GameLogic::Items::FindSlotOption(item, slot);
-@@ -2204,8 +2210,24 @@ static ItemTooltipBuild BuildItemTooltipText(const ITEM* ip, bool Sell, int Inve
+@@ -2204,8 +2205,24 @@ static ItemTooltipBuild BuildItemTooltipText(const ITEM* ip, bool Sell, int Inve
      TextNum = g_csItemOption.RenderDefaultOptionText(ip, TextNum);
  
      int iMana;
@@ -871,7 +1033,7 @@ index 6d643030ffdc3f7a2486996af062d651afd2e4ca..76e9a9e2b506b8454cf673b9b2141d94
          return 0;
      }
 diff --git a/src/source/GameLogic/Items/CSItemOption.cpp b/src/source/GameLogic/Items/CSItemOption.cpp
-index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..2c62d44a8bf5b691f2028b0df9743d418cf8bb19 100644
+index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..deaee2fdd876f8f69857553b4f7a468c193c4afa 100644
 --- a/src/source/GameLogic/Items/CSItemOption.cpp
 +++ b/src/source/GameLogic/Items/CSItemOption.cpp
 @@ -279,6 +279,12 @@ std::uint8_t CSItemOption::IsChangeSetItem(const int Type, const int SubType)
@@ -913,10 +1075,98 @@ index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..2c62d44a8bf5b691f2028b0df9743d41
          TextListColor[TextNum] = TEXT_COLOR_YELLOW;
          TextBold[TextNum] = true;
          TextNum++;
-@@ -1031,15 +1047,21 @@ int CSItemOption::RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bI
+@@ -999,6 +1015,83 @@ void CSItemOption::CheckRenderOptionHelper(const wchar_t* FilterName)
+     m_byRenderOptionList = static_cast<std::uint8_t>(setIndex + 1);
+ }
+ 
++bool CSItemOption::IsPieceWorn(int type, std::uint8_t setNumber) const
++{
++    for (int slot = 0; slot < MAX_EQUIPMENT_INDEX; ++slot)
++    {
++        const ITEM* item = CharacterMachine->GetEffectiveEquipment(slot);
++        const int setTypeIndex = item->AncientDiscriminator - 1;
++        if (item->Type == type && item->Durability > 0 && setTypeIndex >= 0 && setTypeIndex < MAX_ITEM_SETS_PER_ITEM &&
++            m_ItemSetType[type].byOption[setTypeIndex] == setNumber)
++        {
++            return true;
++        }
++    }
++    return false;
++}
++
++std::vector<SET_PIECE> CSItemOption::GetSetPieces(std::uint8_t setNumber) const
++{
++    std::vector<SET_PIECE> pieces;
++    for (int type = 0; type < MAX_ITEM; ++type)
++    {
++        const auto& sets = m_ItemSetType[type].byOption;
++        if (std::ranges::find(sets, setNumber) != sets.end())
++        {
++            pieces.push_back({GetItemNameText(type, 0), IsPieceWorn(type, setNumber)});
++        }
++    }
++    return pieces;
++}
++
++int CSItemOption::RenderSetPieces(std::span<const SET_PIECE> pieces, int textNum)
++{
++    // Several names share a row, because the description of a set is long already.
++    constexpr int PiecesPerRow = 3;
++
++    const auto wornCount = std::ranges::count(pieces, true, &SET_PIECE::IsWorn);
++    mu_swprintf(TextList[textNum], I18N::Game::SetPiecesDWornD, static_cast<int>(pieces.size()),
++                static_cast<int>(wornCount));
++    TextListColor[textNum] = TEXT_COLOR_WHITE;
++    TextBold[textNum] = false;
++    textNum++;
++
++    for (const bool isWorn : {true, false})
++    {
++        std::wstring row;
++        int piecesInRow = 0;
++        const auto finishRow = [&]
++        {
++            if (piecesInRow == 0)
++            {
++                return;
++            }
++            mu_swprintf(TextList[textNum], L"%ls", row.c_str());
++            TextListColor[textNum] = isWorn ? TEXT_COLOR_GREEN : TEXT_COLOR_GRAY;
++            TextBold[textNum] = false;
++            textNum++;
++            row.clear();
++            piecesInRow = 0;
++        };
++
++        for (const SET_PIECE& piece : pieces)
++        {
++            if (piece.IsWorn != isWorn)
++            {
++                continue;
++            }
++            row.append(piecesInRow == 0 ? L"" : L", ").append(piece.Name);
++            if (++piecesInRow == PiecesPerRow)
++            {
++                finishRow();
++            }
++        }
++        finishRow();
++    }
++
++    return textNum;
++}
++
+ int CSItemOption::RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bIsEquippedItem)
+ {
+     if (ip->AncientDiscriminator == 0)
+@@ -1028,18 +1121,24 @@ int CSItemOption::RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bI
+     TNum++;
+ 
+     mu_swprintf(TextList[TNum], L"\n"); TNum++;
++    TNum = RenderSetPieces(GetSetPieces(m_bySelectedItemOption), TNum);
      mu_swprintf(TextList[TNum], L"\n"); TNum++;
  
- 
+-
 -    for (int i = 0; i < m_SetSearchResultCount; i++)
 +    // By its number, because several sets can have the same name in a translation.
 +    const auto wornSets = std::span(m_SetSearchResult).first(m_SetSearchResultCount);
@@ -944,10 +1194,43 @@ index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..2c62d44a8bf5b691f2028b0df9743d41
  
      mu_swprintf(TextList[TNum], L"\n"); TNum++;
 diff --git a/src/source/GameLogic/Items/CSItemOption.h b/src/source/GameLogic/Items/CSItemOption.h
-index c8ec680caf2a63b118915876f025cb6257f7412c..94bba46b692d560ede7a2de6a6ec1afac5f0a755 100644
+index c8ec680caf2a63b118915876f025cb6257f7412c..51ebd960104b71a9a588cb9599d8f5d693f3a415 100644
 --- a/src/source/GameLogic/Items/CSItemOption.h
 +++ b/src/source/GameLogic/Items/CSItemOption.h
-@@ -144,8 +144,12 @@ public:
+@@ -8,6 +8,8 @@
+ #include <cstdint>
+ #include <map>
+ #include <span>
++#include <string>
++#include <vector>
+ 
+ struct tagITEM;
+ typedef struct tagITEM ITEM;
+@@ -91,6 +93,13 @@ struct SET_SEARCH_RESULT_OPT
+     SET_OPTION SetOption[MAX_OPTIONS_PER_ITEM_SET];
+ };
+ 
++// An item which belongs to a set, for the description of the set.
++struct SET_PIECE
++{
++    std::wstring Name;
++    bool IsWorn;
++};
++
+ class CSItemOption : public Singleton<CSItemOption>
+ {
+ private:
+@@ -129,6 +138,9 @@ private:
+ 
+     int AggregateOptionValue(int optionNumber) const;
+ 
++    bool IsPieceWorn(int type, std::uint8_t setNumber) const;
++    std::vector<SET_PIECE> GetSetPieces(std::uint8_t setNumber) const;
++
+ 
+ public:
+     CSItemOption(void) { init(); };
+@@ -144,8 +156,12 @@ public:
      bool OpenItemSetScript();
  
      std::uint8_t    IsChangeSetItem(const int Type, const int SubType = -1);
@@ -960,6 +1243,16 @@ index c8ec680caf2a63b118915876f025cb6257f7412c..94bba46b692d560ede7a2de6a6ec1afa
  
      // The active set options' value of an AT_SET_OPTION_* effect, added up over the worn sets.
      int GetSetOptionValue(int Special) const;
+@@ -186,6 +202,9 @@ public:
+     // CMyInventory::SyncRmlModel() is the only caller.
+     bool    BuildSetOptionTooltipModel(UI::Inventory::Tooltip::Model& outModel);
+ 
++    // Writes how many pieces a set has and which ones, the worn ones first, from row `textNum` on; the next free row.
++    static int RenderSetPieces(std::span<const SET_PIECE> pieces, int textNum);
++
+     int     RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bIsEquippedItem = false);
+ 
+     void    ClearOptionHelper(void) { m_byRenderOptionList = 0; }
 diff --git a/src/source/GameLogic/Items/CSItemOptionHelperText.cpp b/src/source/GameLogic/Items/CSItemOptionHelperText.cpp
 index d61710432bb3695b43822cedf36a603f22acf6bd..0d1c2f012844006fe5879ba87638b38c26dd89bc 100644
 --- a/src/source/GameLogic/Items/CSItemOptionHelperText.cpp
@@ -1954,6 +2247,34 @@ index adfca2ca770480d2d70142b17177518f0604a672..0ca02b1f8206ad06ad317fd1350e42e6
          break;
      case RECEIVE_CREATE_CHARACTER_FAIL:
          g_CharMakeWin.Show(true);
+diff --git a/tests/gamelogic/test_ancient_set_options.cpp b/tests/gamelogic/test_ancient_set_options.cpp
+index e59777fca7af74ae443bb44c441e72163b50b29b..e81fef34aec9f14003972cab043405ee35c679ec 100644
+--- a/tests/gamelogic/test_ancient_set_options.cpp
++++ b/tests/gamelogic/test_ancient_set_options.cpp
+@@ -144,6 +144,23 @@ TEST_CASE("Set options 24 to 28 have no description, the others keep theirs [gam
+     CHECK(CSItemOption::GetSetOptionFormat(0xFF) == nullptr);
+ }
+ 
++TEST_CASE("A set's description names all of its pieces, the worn ones first [gamelogic][items][sets]")
++{
++    EnglishTextsScope english;
++    const std::vector<SET_PIECE> pieces{{L"Helm", false}, {L"Armor", true}, {L"Pants", false}, {L"Gloves", false},
++                                        {L"Boots", false}, {L"Ring", true}};
++    ClearTooltipRows();
++
++    REQUIRE(CSItemOption::RenderSetPieces(pieces, 1) == 5);
++
++    CHECK(std::wstring(TextList[1]) == L"Pieces: 6, worn: 2");
++    CHECK(std::wstring(TextList[2]) == L"Armor, Ring");
++    CHECK(TextListColor[2] == TEXT_COLOR_GREEN);
++    CHECK(std::wstring(TextList[3]) == L"Helm, Pants, Gloves");
++    CHECK(TextListColor[3] == TEXT_COLOR_GRAY);
++    CHECK(std::wstring(TextList[4]) == L"Boots");
++}
++
+ TEST_CASE("The /SetName table shows each set option with its own value [gamelogic][items][sets]")
+ {
+     EnglishTextsScope english;
 diff --git a/tests/text/test_text_line_wrap.cpp b/tests/text/test_text_line_wrap.cpp
 index f4684b1d96cc460dc7ae18a51ede5bc1185b41ed..c8e39748cfdd1410e5f7e8d0435e1378190d3bf4 100644
 --- a/tests/text/test_text_line_wrap.cpp

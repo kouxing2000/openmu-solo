@@ -21,9 +21,9 @@
 | `friends.ps1` | 让别的电脑能加入游戏，或者关掉。默认关着，`start-server.cmd` 用 `LISTEN_IP` 只监听本机。`invite` 用 `docs/邀请模板.md` 写一份给朋友的 AI 助手的邀请 |
 | `setup-client.ps1`、`tools/setup-common.ps1` | 只装客户端，邀请里用的就是它；和 `setup.ps1` 共用下载、校验和扫描 |
 | `start-brain.cmd`、`tools/brain` | AI 队友的示例大脑：游戏通过 MCP 找它，它再去问玩家自己的大模型 |
-| `tools/shops` | 生成勇者大陆的 27 个商人和他们的货，改客户端的物品数据（另外两个，摩斯和“远古套装”，在设置里） |
+| `tools/shops` | 生成勇者大陆的 27 个商人和他们的货，改客户端的物品数据（摩斯、“远古套装”和拆宝石的塞尔维斯在设置里） |
 | `tools/zh-client` | 客户端汉化的词表和编译脚本 |
-| `.claude/skills` | 三份照着做的步骤：`before-commit` 提交前的检查，`test-in-game` 进游戏实测，`invite-friend` 邀请朋友联机。Claude Code 会自己用，别的助手直接读里面的 `SKILL.md` |
+| `.claude/skills` | 三份照着做的步骤：`before-commit` 提交前的检查，`test-in-game` 进游戏实测（里面还有带队实战和比价格的脚本），`invite-friend` 邀请朋友联机。Claude Code 会自己用，别的助手直接读里面的 `SKILL.md` |
 
 两个 `base.txt` 是补丁对应的原版提交，补丁只保证能打在这个版本上。
 
@@ -52,7 +52,7 @@ dotnet build src/Startup/MUnique.OpenMU.Startup.csproj -c Release -p:ci=true
 
 **客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，不能起中文角色名，灵魂宝石只能砸到 +9，卓越宝石、套装宝石和“刷新卓越属性”用不了，商店里不显示“？？？”，问号防具画得不对，整组宝石和收购价显示成原版的数字。要这些就用 `tools/zh-client/build-client.cmd` 重新编译。
 
-**检查：** 打完补丁后 `git diff --cached --stat` 应该是 388 个文件。
+**检查：** 打完补丁后 `git diff --cached --stat` 应该是 393 个文件。
 
 ```bash
 dotnet build tests/MUnique.OpenMU.Tests -p:ci=true
@@ -81,28 +81,38 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 
 ## 容易弄错的规则
 
-- **电脑玩家不作弊：** 技能、加血和药水都要付和真人一样的代价。出手的间隔等于客户端里那个动作的长度（`AttackPace.cs`），新技能有自己的动作就加进那张表。已知的例外：队友买东西缺钱时补足，跟着玩家换地图不花钱，箭自动补，药水喝光又没钱时白送。
+- **电脑玩家不作弊：** 技能、加血和药水都要付和真人一样的代价。出手的间隔等于客户端里那个动作的长度（`AttackPace.cs`），新技能有自己的动作就加进那张表。有些技能在客户端里还要等几秒才能再用（`skill_eng.bmd` 的 `Delay`），服务端的数据里没有，也写在那个文件的 `Cooldowns` 里。已知的例外：队友买东西缺钱时补足，跟着玩家换地图不花钱，箭自动补，药水喝光又没钱时白送。
 - **转职：** 电脑玩家不做任务，到 200 级和 400 级自动转职。真人玩家做任务，或者用 `/evolve`，任务物品只在商店卖。
   `2026-12-27-quest-items-only-in-the-shop.sql` 和 `make-shops.pl` 要一起用，否则任务做不完。
 - **宝石：** 灵魂宝石一级一级升到 +15，生命宝石升到追 28，卓越宝石（原来没用的 14 组 161 号）把普通装备变成卓越，
-  “刷新卓越属性”（14 组 160 号）把卓越属性重新随机，都是 1 到 3 条。
+  “刷新卓越属性”（14 组 160 号）把卓越属性重新随机，都是 1 到 3 条，戒指和项链是 3 到 6 条（`RandomExcellentOptions.cs`，6 条是一件装备能有的全部）。
   套装宝石是新加的 14 组 200 号，把普通装备变成远古套装的一件；哪些装备能成套，服务端看数据库，客户端看自己的 `ItemSetType` 文件。
   上限在 `2026-12-27-upgrades.sql` 里。客户端自己也检查，要一起改 `client-items.pl` 和 `JewelTargets.h`。
-- **买下才揭晓：** 商店里的卓越首饰带一条固定的卓越属性，只用来定价，买下时换成随机的 1 到 3 条（`UnknownExcellentOptionsPlugIn.cs`），客户端在商店里只显示“？？？”。
+- **买下才揭晓：** 商店里的卓越首饰带一条固定的卓越属性，只用来定价，买下时换成随机的 3 到 6 条（`UnknownExcellentOptionsPlugIn.cs`），客户端在商店里只显示“？？？”。
   所以商人的货里只要是卓越的，买到的属性都会变。摩斯的货、价格和机会都在 `2026-12-28-unknown-excellent-items.sql`，不要改代码里的默认值，原版的测试会查。
   33 种问号防具（每个职业的每个部位一种）是新加的 13 组 200 到 234 号，编号是 200 + 5 × 职业 + 部位。客户端的名字、样子和价格在 `client-items.pl`，改一处要两处一起改。
 - **赌套装：** 799 号商人“远古套装”和摩斯用同一个插件，货是 13 组 235 到 269 号，编号是 235 + 5 × 职业 + 部位，奖励组也写在摩斯的设置里。
-  所以重新执行 `2026-12-28-unknown-excellent-items.sql` 以后，要再执行一次 `2026-12-28-unknown-set-items.sql`。
+  首饰是 270 到 283 号，编号是 270 + 2 × 职业 + 部位（0 戒指，1 项链，召唤术士没有项链）。有些首饰同时属于两套，服务端看问号首饰的职业，选这个职业穿得了的那套（`RandomAncientSet.cs`）。
+  重新执行 `2026-12-28-unknown-excellent-items.sql` 会清掉这些奖励组，之后要按顺序再执行 `2026-12-28-unknown-set-items.sql`、`2026-12-29-unknown-set-jewelry.sql` 和 `2026-12-29-merchants-further-apart.sql`（第一个会把商人放回原来的位置）。
   客户端和服务端按编号认同一套：原版数据里有一套（Karis）两边编号不同，这个 SQL 改过来了。套装的中文名在 `tools/zh-client/legacy.tsv` 的 `set` 行，要和服务端的一样，手册的表也用这些名字。
 - **价格：** 宝石价格在 `2026-12-27-jewel-prices.sql`、`2026-12-27-upgrades.sql` 和 `2026-12-28-cheaper-jewels.sql`（后面的覆盖前面的），客户端的在 `client-items.pl`，两边要一样，否则显示的和扣的不同。
+  别的价格客户端也是自己算：买价、卖价和修理费在 `ZzzInfomation.cpp` 的 `ItemValue` 和 `ZzzInventory.cpp` 的 `CalcRepairCost`，已经改成和 `ItemPriceCalculator.cs` 一样，算价格用的等级在 `client-items.pl`。
+  改了任何一边，或者商店多了新货，就运行 `.claude/skills/test-in-game/scripts/prices/compare.sh`，它把两边全部比一遍。
   商人收购只算到 +6，也不算翅膀的追加；这条规则服务端在 `ItemPriceCalculator.cs`，客户端在 `ZzzInfomation.cpp` 的 `ItemValue`。
+- **能不能卖：** 服务端看数据库的 `IsSellableToNpc`，客户端看自己的 `Data/Items`，两边要一起改，否则玩家卖不掉又没有提示。商店里卖原版的商城物品时要检查这一条：
+  能戴、能骑的在 `2026-12-29-sell-worn-shop-goods.sql` 和 `client-items.pl` 的 `allow_selling` 里打开了。
 - **经验：** 255 级以后原版多要的经验去掉了，做法是打怪多给经验（`HighLevelExperiencePlugIn.cs`，`2026-12-27-high-level-experience.sql`）。
   不要改经验公式：客户端按原版公式自己算经验条，改了会显示错，现有角色的等级也对不上。
+- **地上的钱：** 组队时按经验分，每个人看到的是自己那份（`DroppedMoney.GetAmountFor`）。改分钱的规则，显示的数要一起变。
 - **掉落：** 只掉卓越装备、宝石、药水和金币，其余都在商店卖。要停掉一样掉落，先确认商店有卖。
   卓越掉落是从所有 `DropsFromMonsters` 的物品里抽，不管它能不能卓越，所以魔法书曾经混在里面。
   `2026-12-28-only-excellent-gear-drops.sql` 把不能卓越的都关掉了；新加的物品不能卓越，就不要打开 `DropsFromMonsters`。药水和宝石有自己的掉落组，不受影响。
 - **捡装备：** 电脑玩家只捡自己能穿、又比身上好的卓越装备。比的是用祝福宝石升级以后谁好（`BotEquipmentHandler.cs` 的 `GetScore` 和 `TryPlanSwap`），
-  因为掉的都是 +0，直接比就几乎都不要。玩家的职业能用的，队友先让 5 秒（`ItemPickupHandler.IsLeftToPlayer`）。
+  因为掉的都是 +0，直接比就几乎都不要。玩家的队友只比底子，不算等级（`GetBaseScore`、`PlanTreasureSwap`），要点几级才更强的先背着，回城点好再穿（`BotOutfitter.WearTreasuresAsync`）。宝石和玩家的职业能用的装备，电脑玩家先让 20 秒（`ItemPickupHandler.IsLeftToPlayer`）；
+  几位队友都想要一件，先给最合适的那位 10 秒（`IsLeftToTeammate`、`BotEquipmentHandler.SuitsBetter`）：共用的装备先给法师、剑士、弓箭手和召唤术士，再给魔剑士、圣导师和格斗家，然后看谁身上的差。
+- **队友点装备：** 只有玩家的队友和固定班底会接着点（`BotJewelHandler.PerfectGearAsync`），而且要开着“必定成功”。点到多高看等级（`GetGoal`）：200 级以下 +7、追 12，400 级以下 +9、追 16，再往上 +15、追 28。
+  宝石用自己赚的钱买，系统不补，每次回城至少留一半（`BotOutfitter.GetSavings`）。
+  别的电脑玩家还是老规矩：没有幸运的到 +7，有幸运的到 +9，再往上去玛雅哥布林那里合成。
 - **阵营：** 正义联盟是玩家这边，邪恶联盟是对手。同队、同战盟、同联盟互相打不到。
 - **打断：** 客户端在角色被推开和做受击动作时不接受操作，再推一次就重新计时，掌心雷每一下都推人，电脑玩家当时每 0.5 秒放一次，
   所以曾经让玩家一直动不了。现在一个玩家 3 秒内最多被打断一次（`InterruptionGuard.cs`），赤色要塞里卫兵爆炸推人也算在内。新的推人技能要走 `MoveRandomlyAsync`，不要直接移动玩家。
