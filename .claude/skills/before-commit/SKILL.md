@@ -32,7 +32,7 @@ bash .claude/skills/before-commit/scripts/run-tests.sh bots     # 写代码时�
 
 只改和这次有关的：
 
-- 玩家看得到的功能：`README.md` 的「和原版有什么不同」和 `命令手册.html`。
+- 玩家看得到的功能：`docs/功能列表.md` 加一行，再写进 `命令手册.html`；重要的也写进 `README.md` 的「和原版有什么不同」。
 - 规则、位置或做法变了：`AGENTS.md`。
 - AI 队友的接口：`docs/接入AI队友.md` 和 `OpenMU/src/TeammateBrain/Readme.md` 两处一起改。
 - 管理后台或服务端的功能：`OpenMU/docs-website/docs`，英文。
