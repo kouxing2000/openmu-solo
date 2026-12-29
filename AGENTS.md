@@ -14,7 +14,7 @@
 | `patches/openmu/2-commands.patch` | 新的聊天命令，查看装备用的网络包，只监听一个地址的 `LISTEN_IP` |
 | `patches/openmu/3-castle-siege.patch` | 随时开攻城战，复活点和双方人数平衡 |
 | `patches/openmu/4-texts.patch` | 服务端提示：主要是英文和简体中文，玩家提示还有西班牙文和葡萄牙文 |
-| `patches/openmu/5-game-rules.patch` | 必定成功、直接转职、卓越宝石、套装宝石和刷新卓越属性、收购价、PvP 开关、不误伤自己人、初始金币、随时进活动，和几处原版错误的修复 |
+| `patches/openmu/5-game-rules.patch` | 必定成功、直接转职、卓越宝石、套装宝石和刷新卓越属性、收购价、PvP 开关、不误伤自己人、初始金币、随时进活动（赤色要塞里队伍不拆），和几处原版错误的修复 |
 | `patches/openmu/6-tests-and-docs.patch` | 上面这些的测试和说明 |
 | `patches/mumain/client-source.patch` | 客户端：查看装备的窗口、敌方名字变红、中文角色名、聊天栏图标、宝石上限、中文断行 |
 | `server/settings/*.sql` | 数据库设置：倍率、掉落、电脑玩家数量、台词和名字。每个文件开头写了用途 |
@@ -52,7 +52,7 @@ dotnet build src/Startup/MUnique.OpenMU.Startup.csproj -c Release -p:ci=true
 
 **客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，不能起中文角色名，灵魂宝石只能砸到 +9，卓越宝石、套装宝石和“刷新卓越属性”用不了，商店里不显示“？？？”，问号防具画得不对，整组宝石和收购价显示成原版的数字。要这些就用 `tools/zh-client/build-client.cmd` 重新编译。
 
-**检查：** 打完补丁后 `git diff --cached --stat` 应该是 382 个文件。
+**检查：** 打完补丁后 `git diff --cached --stat` 应该是 388 个文件。
 
 ```bash
 dotnet build tests/MUnique.OpenMU.Tests -p:ci=true
@@ -67,7 +67,7 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 |---|---|
 | `/team [1-4]`、`/team off` | 召来电脑队友，第一次召来的成为这个角色的固定班底，以后进游戏自动归队 |
 | `/adopt [名字] [老朋友]`、`/adopt off` | 把一位队友接上玩家自己的大模型，还可以让他就是玩家的某位老朋友；不写名字就查看状态 |
-| `/bc [层]`、`/ds [层]` | 随时带队进血色城堡、恶魔广场，不用门票 |
+| `/bc [层]`、`/ds [层]`、`/cc [层]` | 随时带队进血色城堡、恶魔广场、赤色要塞，不用门票 |
 | `/siege`、`/siege defend`、`/siege status`、`/siege stop` | 随时开攻城战，攻或守 |
 | `/leader` | 当前角色当正义联盟的盟主 |
 | `/guilds`、`/ally [战盟]`、`/recruit [名字]` | 查看电脑战盟、结盟、招人 |
@@ -103,9 +103,14 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
   因为掉的都是 +0，直接比就几乎都不要。玩家的职业能用的，队友先让 5 秒（`ItemPickupHandler.IsLeftToPlayer`）。
 - **阵营：** 正义联盟是玩家这边，邪恶联盟是对手。同队、同战盟、同联盟互相打不到。
 - **打断：** 客户端在角色被推开和做受击动作时不接受操作，再推一次就重新计时，掌心雷每一下都推人，电脑玩家当时每 0.5 秒放一次，
-  所以曾经让玩家一直动不了。现在一个玩家 3 秒内最多被打断一次（`InterruptionGuard.cs`）。新的推人技能要走 `MoveRandomlyAsync`，不要直接移动玩家。
-- **活动时间：** 血色城堡和恶魔广场的定时开放默认关掉（`2026-12-28-no-timed-blood-castle-devil-square.sql`），随时能进。关掉时 `/startbc` 和 `/startds` 用不了。
+  所以曾经让玩家一直动不了。现在一个玩家 3 秒内最多被打断一次（`InterruptionGuard.cs`），赤色要塞里卫兵爆炸推人也算在内。新的推人技能要走 `MoveRandomlyAsync`，不要直接移动玩家。
+- **活动时间：** 血色城堡、恶魔广场和赤色要塞的定时开放默认关掉（`2026-12-28-no-timed-blood-castle-devil-square.sql`、`2026-12-28-no-timed-chaos-castle.sql`），随时能进。关掉时 `/startbc`、`/startds` 和 `/startcc` 用不了。
+- **赤色要塞：** 原版拆掉队伍，大家互相打。用 `/cc` 进去队伍不拆，同队就是同伴（`MiniGameContext.AreAllies`）：打不到对方，可以互相加状态，卫兵打光就一起赢，奖励给玩家。
+  走原来的入口，或者 GM 的 `/testevent`，仍然是原版的规则。地板要塌，或者旁边有卫兵而一炸就会掉下去时，电脑玩家往中间走（`GetRefuge`）。
+  卫兵只看得到 7 格，玩家身边没有卫兵时，队友自己去找剩下的（`TryAdvanceWithTeamLeaderAsync`）。骑着兽角进不去，电脑队友会先收起来，出来再骑上。
 - **人数：** 野外打架和守城时，两边人数相等。
+- **怪物的位置：** 地图按 8×8 格的区域找附近的怪物，走动中的怪登记在目的地。原版里中途被冻住或推开的怪仍然登记在目的地，范围技能就打不到它，
+  现在停下或被推时改回实际的位置（`Monster.StopWalkingAsync`、`BucketAreaOfInterestManager.cs`）。新代码要停下怪物，就走这两个方法。
 - **谁在线：** 电脑玩家只在玩家所在的地图出现（`BotPopulation.cs`，设置里的 `PopulationOnDemand`），平时只有 8 位盟主在线：
   盟主全下线的话战盟会被卸载，编号就变了。新功能要用电脑玩家时，先从 `BotPopulation` 叫人，不要只在在线的人里找。
 - **AI 队友：** 大模型只管说话和五个决定（加点、武器、穿法、套装、首饰），动作仍然自动。游戏是 MCP 客户端，大脑是玩家自己运行的程序。

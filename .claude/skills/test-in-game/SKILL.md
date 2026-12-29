@@ -19,6 +19,14 @@ description: 在真的奇迹 MU 客户端里实测这个仓库的改动：启动
 | 电脑玩家在哪、有多少 | 管理后台的在线玩家和实时地图，http://localhost |
 | 存进去了没有 | `bash .claude/skills/test-in-game/scripts/db.sh query 'select …'`，只能读，不会改到存档 |
 | 数值对不对 | 单元测试 |
+| 命令、队友和活动从头到尾顺不顺 | 用脚本登入一个测试角色，见下面 |
+
+**用脚本登入角色：** 原版服务端自带一个测试接口。先 `export OPENMU_ACTOR_PORT=55999`，再从这个终端运行 `start-server.cmd`，它就在本机的这个端口听命令，一行一个 JSON：
+`{"cmd":"spawn","actor":"账号名","slot":3}` 登入，`say` 发聊天和命令，`walk`、`attack`、`skill` 动手，`state` 看位置、队伍和周围的怪，`events` 看发生过什么，`stop` 退出。
+写法见 `OpenMU/src/GameLogic/TestActors/ActorProtocolHandler.cs`。它不用密码，所以测完要重启服务端，不留着这个端口。
+
+- 服务端刚启动的一两分钟里，电脑玩家还没准备好，`/team` 会说没有人。
+- 活动没打完之前不要发 `/team off`：队友不再是同伴，会在赤色要塞里互相打，那一场迟迟不结束。
 
 剩下的才进游戏看：动作、走位、窗口、文字有没有超出边框、等得久不久。
 

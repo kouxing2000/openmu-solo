@@ -606,6 +606,47 @@ index 7f969643b86174baa7a1af51b61c78500aca53af..7d6134cb695e100d759d9a39bc9c816b
          if (requestedCulture is null)
          {
              await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.RequestedLanguageNotFound), arguments.IsoLanguageCode).ConfigureAwait(false);
+diff --git a/src/GameLogic/PlugIns/ChatCommands/ChaosCastleChatCommandPlugIn.cs b/src/GameLogic/PlugIns/ChatCommands/ChaosCastleChatCommandPlugIn.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..1b8ba0ff16c1e7c5acee750090d1f26a563d7476
+--- /dev/null
++++ b/src/GameLogic/PlugIns/ChatCommands/ChaosCastleChatCommandPlugIn.cs
+@@ -0,0 +1,35 @@
++// <copyright file="ChaosCastleChatCommandPlugIn.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
++
++using System.Runtime.InteropServices;
++using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
++using MUnique.OpenMU.PlugIns;
++
++/// <summary>
++/// A chat command plugin which brings the player and the bots of the party into a private Chaos Castle.
++/// </summary>
++/// <remarks>
++/// The original event splits the party up, so that everybody fights everybody. Here, the team stays together: its
++/// members can't hurt each other, and win when nobody else is left.
++/// </remarks>
++/// <example>
++/// <c>/cc</c> - Chaos Castle of the own level.
++/// <c>/cc 3</c> - Chaos Castle 3.
++/// </example>
++[Guid("C71FCEA4-44A7-4493-86B0-4CFA65898B2B")]
++[PlugIn]
++[Display(Name = nameof(PlugInResources.ChaosCastleChatCommandPlugIn_Name), Description = nameof(PlugInResources.ChaosCastleChatCommandPlugIn_Description), ResourceType = typeof(PlugInResources))]
++[ChatCommandHelp(Command, typeof(PrivateEventChatCommandArgs), CharacterStatus.Normal)]
++public class ChaosCastleChatCommandPlugIn : PrivateEventChatCommandPlugInBase
++{
++    private const string Command = "/cc";
++
++    /// <inheritdoc />
++    public override string Key => Command;
++
++    /// <inheritdoc />
++    protected override MiniGameType EventType => MiniGameType.ChaosCastle;
++}
 diff --git a/src/GameLogic/PlugIns/ChatCommands/ChatCommandPlugInBase.cs b/src/GameLogic/PlugIns/ChatCommands/ChatCommandPlugInBase.cs
 index 2c67aca9aeb0a2a8c02696d33fb589a15bb80f42..8dff80eaa96c7385407904d3ba942673c4129dfb 100644
 --- a/src/GameLogic/PlugIns/ChatCommands/ChatCommandPlugInBase.cs

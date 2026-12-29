@@ -54,6 +54,45 @@ index 8d8d5a6df66d45276c211f1e19eb87cadcec68bd..4a1bc69ca159d43da33b47d3afbfadcd
 +            && player.TryInterrupt();
      }
  }
+diff --git a/src/GameLogic/BucketAreaOfInterestManager.cs b/src/GameLogic/BucketAreaOfInterestManager.cs
+index e5d3a5f3802ccbd26315cea40c24f50e2a77c0d0..0133dab6cd94e07b3f1e2dd89064a3664702ef14 100644
+--- a/src/GameLogic/BucketAreaOfInterestManager.cs
++++ b/src/GameLogic/BucketAreaOfInterestManager.cs
+@@ -89,7 +89,7 @@ internal class BucketAreaOfInterestManager : IAreaOfInterestManager
+ 
+         using (await moveLock.LockAsync().ConfigureAwait(false))
+         {
+-            if (this.IsInSameBucket(obj.Position, targetOnMap))
++            if (this.IsInBucketOf(obj, targetOnMap))
+             {
+                 if (moveType != MoveType.Walk)
+                 {
+@@ -142,6 +142,25 @@ internal class BucketAreaOfInterestManager : IAreaOfInterestManager
+             : target;
+     }
+ 
++    /// <summary>
++    /// Determines whether the object is already in the bucket of the target.
++    /// </summary>
++    /// <param name="obj">The moved object.</param>
++    /// <param name="target">The target on the map.</param>
++    /// <returns><c>true</c>, if the object doesn't need to change its bucket; otherwise, <c>false</c>.</returns>
++    /// <remarks>
++    /// A walking object is already in the bucket of its walk target. When a monster gets stopped or pushed on its way, its
++    /// position doesn't tell in which bucket it is.
++    /// The position of a player is synchronized with its client all the time while it walks. It stays in the bucket of its
++    /// walk target then, because it would disappear for a moment for others, if it changed the bucket back and forth.
++    /// </remarks>
++    private bool IsInBucketOf(ILocateable obj, Point target)
++    {
++        return obj is not IBucketMapObserver && obj is IHasBucketInformation { NewBucket: { } currentBucket }
++            ? ReferenceEquals(currentBucket, this.Map[target])
++            : this.IsInSameBucket(obj.Position, target);
++    }
++
+     private bool IsInSameBucket(Point first, Point second)
+     {
+         return first.X / this.Map.BucketSideLength == second.X / this.Map.BucketSideLength
 diff --git a/src/GameLogic/CharacterInitialization.cs b/src/GameLogic/CharacterInitialization.cs
 index 510584d5b019d24706088eba481e60f50e0fe04e..45473b994c5f4921a4311a1826cb9f3dbb3ef1ff 100644
 --- a/src/GameLogic/CharacterInitialization.cs
@@ -575,8 +614,204 @@ index add967112befd311c117f7aa39f383a10ad14a72..dbee0bade72b9aa17c474cffb8c39015
 +        return price;
 +    }
  }
+diff --git a/src/GameLogic/MiniGames/ChaosCastleContext.cs b/src/GameLogic/MiniGames/ChaosCastleContext.cs
+index 18005e66b730f8aa4251ae963d38fa9f74c8e201..92563ac4f45d3fd3e92cf362501d01cc6075fe20 100644
+--- a/src/GameLogic/MiniGames/ChaosCastleContext.cs
++++ b/src/GameLogic/MiniGames/ChaosCastleContext.cs
+@@ -36,6 +36,9 @@ using Nito.Disposables.Internals;
+ ///   2) The time is up and it has the highest kill count
+ /// Rewards: A jewel and/or an ancient item.
+ ///
++/// In a private run, a player can bring a party along. Its members are allies then, and the event is won
++/// when nobody else is left.
++///
+ /// Different to the original chaos castle, we don't apply additional damage when players get moved.
+ /// </remarks>
+ public sealed class ChaosCastleContext : MiniGameContext
+@@ -45,6 +48,22 @@ public sealed class ChaosCastleContext : MiniGameContext
+     private const int MonsterKillPoints = 2;
+     private const int PlayerKillPoints = 1;
+ 
++    /// <summary>
++    /// The number of kills before the ground disappears, at which a bot goes to a safe place.
++    /// </summary>
++    private const int KillsBeforeRetreat = 15;
++
++    /// <summary>
++    /// The distance at which a guard makes the edge dangerous. It's lower than the view range of the guards, so
++    /// that a bot can lure them away from the edge.
++    /// </summary>
++    private const int GuardDistance = 5;
++
++    /// <summary>
++    /// The directions in which an explosion pushes a player away.
++    /// </summary>
++    private static readonly (int X, int Y)[] PushDirections = [(1, 1), (1, -1), (-1, 1), (-1, -1)];
++
+     private readonly IGameContext _gameContext;
+     private readonly IMapInitializer _mapInitializer;
+     private readonly ConcurrentDictionary<string, PlayerGameState> _gameStates = new();
+@@ -118,15 +137,81 @@ public sealed class ChaosCastleContext : MiniGameContext
+             return false;
+         }
+ 
+-        if (skill.SkillType == SkillType.Buff && target != attacker)
++        if (skill.SkillType == SkillType.Buff
++            && target != attacker
++            && !(target is Player targetPlayer && this.AreAllies(attacker, targetPlayer)))
+         {
+-            // It's only allowed to buff the own player.
++            // It's only allowed to buff the own player and allies.
+             return false;
+         }
+ 
+         return true;
+     }
+ 
++    /// <inheritdoc />
++    internal override bool AreAllies(Player first, Player second)
++        => this.Definition.AllowParty
++           && first.Party is { } party
++           && ReferenceEquals(party, second.Party);
++
++    /// <inheritdoc />
++    /// <remarks>
++    /// It's dangerous where the ground disappears soon. While there is a guard nearby, it's also dangerous at the edge,
++    /// because the explosion of the guard could push a player down. Next to a pit, just one unlucky direction leads into
++    /// it. There is no place without a pit nearby, so that's fine.
++    /// </remarks>
++    internal override Point? GetRefuge(Point position)
++    {
++        var fallingAreas = this.NextEventRequiredKills - this.NextEventActualKills > KillsBeforeRetreat
++            ? []
++            : this.NextTerrainChanges.Where(change => change is { SetTerrainAttribute: true, TerrainAttribute: TerrainAttributeType.NoGround }).ToList();
++        var explosions = ChaosCastleExplosionFeaturePlugIn.GetConfiguration(this._gameContext);
++        var isGuardNearby = this.Map.GetAttackablesInRange(position, GuardDistance).Any(target => target is Monster { IsAlive: true });
++        var push = isGuardNearby && explosions.ExplosionChancePercent > 0 ? explosions.GetPush(0).Max : 0;
++        var arena = this.Definition.ChangeEvents.SelectMany(changeEvent => changeEvent.TerrainChanges).ToList();
++        if (arena.Count == 0 || !IsDangerous(position))
++        {
++            return null;
++        }
++
++        // The rings around the arena disappear one after another, so the way to its middle leads to safety.
++        var middleX = (arena.Min(area => area.StartX) + arena.Max(area => area.EndX)) / 2;
++        var middleY = (arena.Min(area => area.StartY) + arena.Max(area => area.EndY)) / 2;
++        var place = position;
++        while (IsDangerous(place) && (place.X != middleX || place.Y != middleY))
++        {
++            place = new Point((byte)(place.X + Math.Sign(middleX - place.X)), (byte)(place.Y + Math.Sign(middleY - place.Y)));
++        }
++
++        return place == position ? null : place;
++
++        bool IsDangerous(Point point)
++            => !HasGround(point.X, point.Y)
++               || PushDirections.Count(direction => LeadsDown(point, direction.X, direction.Y)) > 1;
++
++        bool LeadsDown(Point point, int directionX, int directionY)
++        {
++            for (var x = Math.Min(2, push); x <= push; x++)
++            {
++                for (var y = Math.Min(2, push); y <= push; y++)
++                {
++                    if (!HasGround(point.X + (x * directionX), point.Y + (y * directionY)))
++                    {
++                        return true;
++                    }
++                }
++            }
++
++            return false;
++        }
++
++        bool HasGround(int x, int y)
++            => x is >= 0 and <= byte.MaxValue
++               && y is >= 0 and <= byte.MaxValue
++               && this.Map.Terrain.WalkMap[x, y]
++               && !fallingAreas.Any(area => x >= area.StartX && x <= area.EndX && y >= area.StartY && y <= area.EndY);
++    }
++
+     /// <inheritdoc/>
+     protected override async ValueTask OnObjectRemovedFromMapAsync((GameMap Map, ILocateable Object) args)
+     {
+@@ -205,6 +290,9 @@ public sealed class ChaosCastleContext : MiniGameContext
+             // Otherwise a dead player with more points (e.g. from monster kills) outranks the last survivor,
+             // and the survivor gets the "failed" result and the rewards of a lower rank.
+             .OrderByDescending(state => state.Player.IsAlive)
++
++            // In a private run, the party won together, so a player isn't outranked by the bots of the own team.
++            .ThenByDescending(state => this.Definition.AllowParty && state.Player.Account?.IsBot is not true)
+             .ThenByDescending(state => state.Score)
+             .ToList();
+ 
+@@ -288,7 +376,12 @@ public sealed class ChaosCastleContext : MiniGameContext
+             var playersInRange = monster.CurrentMap.GetAttackablesInRange(position, 3).OfType<Player>();
+             foreach (var player in playersInRange)
+             {
+-                await this.MovePlayerByExplosionAsync(player, position, explosionConfiguration).ConfigureAwait(false);
++                // An area skill kills several monsters at once. Their explosions together would push the player down
++                // from the middle of the arena, before it can do anything about it.
++                if (player.TryInterrupt())
++                {
++                    await this.MovePlayerByExplosionAsync(player, position, explosionConfiguration).ConfigureAwait(false);
++                }
+             }
+         }
+         catch (Exception ex)
+@@ -459,9 +552,24 @@ public sealed class ChaosCastleContext : MiniGameContext
+             return true;
+         }
+ 
++        if (this._aliveMonstersCount == 0 && this.AreAllSurvivorsAllies())
++        {
++            this.Logger.LogDebug("Game ended - only one party remaining. Event: {0}, game id {1}", this.Definition.Name, (this._gameContext as IGameServerContext)?.Id ?? 0);
++            return true;
++        }
++
+         return false;
+     }
+ 
++    private bool AreAllSurvivorsAllies()
++    {
++        var survivors = this._gameStates.Values
++            .Select(state => state.Player)
++            .Where(player => player.IsAlive && ReferenceEquals(player.CurrentMiniGame, this))
++            .ToList();
++        return survivors.Count > 0 && survivors.All(player => this.AreAllies(survivors[0], player));
++    }
++
+     private async ValueTask CheckForFallenUsersAsync()
+     {
+         // Players which are on a terrain without ground, fall down
+diff --git a/src/GameLogic/MiniGames/GameMasterTestRunDefinition.cs b/src/GameLogic/MiniGames/GameMasterTestRunDefinition.cs
+index b03672e0e8cdb891d9400bbc3aef42da9209b24f..b61fdd1a842969f6e1f4afd8ccbee4a88d05310f 100644
+--- a/src/GameLogic/MiniGames/GameMasterTestRunDefinition.cs
++++ b/src/GameLogic/MiniGames/GameMasterTestRunDefinition.cs
+@@ -22,7 +22,11 @@ public sealed class GameMasterTestRunDefinition : MiniGameDefinition
+     /// </summary>
+     /// <param name="source">The definition of the event level which is tested.</param>
+     /// <param name="enterDuration">The duration of the entering phase.</param>
+-    public GameMasterTestRunDefinition(MiniGameDefinition source, TimeSpan enterDuration)
++    /// <param name="keepsParty">
++    /// If set to <c>true</c>, the party stays together, even when the original event splits it up. That's for
++    /// a player who brings a team of bots along, see <see cref="MiniGameContext.AreAllies"/>.
++    /// </param>
++    public GameMasterTestRunDefinition(MiniGameDefinition source, TimeSpan enterDuration, bool keepsParty = false)
+     {
+         this.Source = source;
+         this.Type = source.Type;
+@@ -46,7 +50,7 @@ public sealed class GameMasterTestRunDefinition : MiniGameDefinition
+         this.TicketItemLevel = source.TicketItemLevel;
+         this.EntranceFee = 0;
+         this.ArePlayerKillersAllowedToEnter = source.ArePlayerKillersAllowedToEnter;
+-        this.AllowParty = source.AllowParty;
++        this.AllowParty = source.AllowParty || keepsParty;
+         this.Entrance = source.Entrance;
+         this.TicketItem = source.TicketItem;
+         this.FreeTicketItem = source.FreeTicketItem;
 diff --git a/src/GameLogic/MiniGames/MiniGameContext.cs b/src/GameLogic/MiniGames/MiniGameContext.cs
-index 7ab74dd8b0ddd6718ae6cf6497d46616c0f4100a..e176cde7bcb2df5185336f253d3ad2a29f56fe5a 100644
+index 7ab74dd8b0ddd6718ae6cf6497d46616c0f4100a..fddc848a9a5d4fc003d54fc9c8978e0e594bb391 100644
 --- a/src/GameLogic/MiniGames/MiniGameContext.cs
 +++ b/src/GameLogic/MiniGames/MiniGameContext.cs
 @@ -151,6 +151,12 @@ public class MiniGameContext : AsyncDisposable, IEventStateProvider
@@ -592,6 +827,66 @@ index 7ab74dd8b0ddd6718ae6cf6497d46616c0f4100a..e176cde7bcb2df5185336f253d3ad2a2
      /// <summary>
      /// Gets a value indicating whether the map entry requirements are skipped when
      /// entering, e.g. an event item which is only needed for the first entry.
+@@ -194,6 +200,11 @@ public class MiniGameContext : AsyncDisposable, IEventStateProvider
+     /// </summary>
+     protected CancellationToken GameEndedToken => this._gameEndedCts.Token;
+ 
++    /// <summary>
++    /// Gets the terrain changes of the next event, or an empty collection when there is no next event.
++    /// </summary>
++    protected IEnumerable<MiniGameTerrainChange> NextTerrainChanges => this._changeEvents.Current?.Definition.TerrainChanges ?? [];
++
+     /// <summary>
+     /// Gets the kills required by the next event which targets should be fulfilled
+     /// by the players, or 0 when there is no next event.
+@@ -217,6 +228,22 @@ public class MiniGameContext : AsyncDisposable, IEventStateProvider
+     /// </summary>
+     protected virtual int MinimumPlayerCount => this.Definition.MinimumPlayerCount > 0 ? this.Definition.MinimumPlayerCount : 1;
+ 
++    /// <summary>
++    /// Determines whether two players are on the same side in a game which allows to kill other players, so that
++    /// they can't hurt each other.
++    /// </summary>
++    /// <param name="first">The first player.</param>
++    /// <param name="second">The second player.</param>
++    /// <returns><c>true</c>, if they are on the same side; otherwise, <c>false</c>.</returns>
++    internal virtual bool AreAllies(Player first, Player second) => false;
++
++    /// <summary>
++    /// Gets the place to which somebody has to go because it's in danger of falling down.
++    /// </summary>
++    /// <param name="position">The current position.</param>
++    /// <returns>The closest safe place on the way to the middle, or <c>null</c> if the position is safe.</returns>
++    internal virtual Point? GetRefuge(Point position) => null;
++
+     /// <summary>
+     /// Tries to enter the mini game. It fails if it's full or if it's not in an open state.
+     /// </summary>
+diff --git a/src/GameLogic/NPC/Monster.cs b/src/GameLogic/NPC/Monster.cs
+index 2c22e75218aacb84d4ac385623a573bb401fcb65..6d81a2e7b49100a5c42a23b9cba1035ea0e1e24f 100644
+--- a/src/GameLogic/NPC/Monster.cs
++++ b/src/GameLogic/NPC/Monster.cs
+@@ -228,7 +228,19 @@ public sealed class Monster : AttackableNpcBase, IAttackable, IAttacker, ISuppor
+     public ValueTask<int> GetStepsAsync(Memory<WalkingStep> steps) => this._walker.GetStepsAsync(steps);
+ 
+     /// <inheritdoc />
+-    public ValueTask StopWalkingAsync() => this._walker.StopAsync();
++    /// <remarks>
++    /// The map registers a walking monster at the target of its walk already. Without the correction, no area skill
++    /// could hit a monster which was stopped on its way, e.g. because it was frozen.
++    /// </remarks>
++    public async ValueTask StopWalkingAsync()
++    {
++        var wasWalking = this.IsWalking;
++        await this._walker.StopAsync().ConfigureAwait(false);
++        if (wasWalking)
++        {
++            await this.CurrentMap.MoveAsync(this, this.Position, this._moveLock, MoveType.Instant, notifyObservers: false).ConfigureAwait(false);
++        }
++    }
+ 
+     /// <inheritdoc />
+     public override ValueTask ApplyDamageAsync(IAttacker attacker, uint damage, DamageAttributes damageAttributes = DamageAttributes.Undefined)
 diff --git a/src/GameLogic/NPC/SoccerBall.cs b/src/GameLogic/NPC/SoccerBall.cs
 index b582c279569756f763e5231adb0a724d0f193dbf..f676655d3a42c8fa41f9dc97649ebd88c8d79336 100644
 --- a/src/GameLogic/NPC/SoccerBall.cs
@@ -1544,7 +1839,7 @@ index 23cd885b9b9db8918ffd18e5d7a654e64ec09308..c052b8f3aa71f657729734563c8dc2a6
      /// </summary>
      /// <param name="player">The game master's player.</param>
 diff --git a/src/GameLogic/PlayerActions/MiniGames/StartMiniGameTestRunAction.cs b/src/GameLogic/PlayerActions/MiniGames/StartMiniGameTestRunAction.cs
-index 95082045f1e2e67690a49b0770ff60b95d9cb88c..f0f7ca85c89ecea5bded6d8dfc84a4f64fcd4bc7 100644
+index 95082045f1e2e67690a49b0770ff60b95d9cb88c..7dcc8f7dde3e431b2107a398cc1da4b206b2f273 100644
 --- a/src/GameLogic/PlayerActions/MiniGames/StartMiniGameTestRunAction.cs
 +++ b/src/GameLogic/PlayerActions/MiniGames/StartMiniGameTestRunAction.cs
 @@ -10,11 +10,12 @@ using MUnique.OpenMU.GameLogic.GuildWar;
@@ -1586,7 +1881,9 @@ index 95082045f1e2e67690a49b0770ff60b95d9cb88c..f0f7ca85c89ecea5bded6d8dfc84a4f6
 -        {
 -            return false;
 -        }
--
++    public ValueTask<bool> TryStartAsync(Player player, MiniGameType miniGameType, byte? gameLevel, TimeSpan timeUntilStart)
++        => this.StartAsync(player, miniGameType, gameLevel, timeUntilStart, null);
+ 
 -        if (player.CurrentMiniGame is not null
 -            || player.GuildWarContext is { State: GuildWarState.Started or GuildWarState.Requested })
 -        {
@@ -1618,9 +1915,7 @@ index 95082045f1e2e67690a49b0770ff60b95d9cb88c..f0f7ca85c89ecea5bded6d8dfc84a4f6
 -            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TestRunStillRunningFormat), sourceName).ConfigureAwait(false);
 -            return false;
 -        }
-+    public ValueTask<bool> TryStartAsync(Player player, MiniGameType miniGameType, byte? gameLevel, TimeSpan timeUntilStart)
-+        => this.StartAsync(player, miniGameType, gameLevel, timeUntilStart, null);
- 
+-
 -        var miniGame = await player.GameContext.MiniGames.GetOrCreateAsync(definition, player).ConfigureAwait(false);
 -        if (!IsJoinableTestRun(miniGame))
 -        {
@@ -1714,7 +2009,7 @@ index 95082045f1e2e67690a49b0770ff60b95d9cb88c..f0f7ca85c89ecea5bded6d8dfc84a4f6
 +            return false;
 +        }
 +
-+        var definition = new GameMasterTestRunDefinition(source, GetEnterDuration(timeUntilStart));
++        var definition = new GameMasterTestRunDefinition(source, GetEnterDuration(timeUntilStart), isForPlayer);
 +        var sourceName = GetName(player, source);
 +        var stillRunning = isForPlayer ? nameof(PlayerMessage.PrivateEventStillRunningFormat) : nameof(PlayerMessage.TestRunStillRunningFormat);
 +        if (player.GameContext.MiniGames.TryGetRunningMiniGame(definition, player) is { } previousGame
@@ -2481,7 +2776,7 @@ index 0000000000000000000000000000000000000000..c70058953595c2cd1e09c760a48e6017
 +}
 diff --git a/src/GameLogic/PlugIns/PvpSwitchPlugIn.cs b/src/GameLogic/PlugIns/PvpSwitchPlugIn.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..eb5092b9c084e28f574b2d1e14826bec77d80342
+index 0000000000000000000000000000000000000000..baf723714a74f875f175b274afa2f45398ec33e1
 --- /dev/null
 +++ b/src/GameLogic/PlugIns/PvpSwitchPlugIn.cs
 @@ -0,0 +1,193 @@
@@ -2624,7 +2919,7 @@ index 0000000000000000000000000000000000000000..eb5092b9c084e28f574b2d1e14826bec
 +    private static bool IsAgreedFight(Player attacker, Player defender)
 +        => attacker.IsGuildWarEnemy(defender)
 +           || attacker.IsDuelOpponent(defender)
-+           || (attacker.CurrentMiniGame is { AllowPlayerKilling: true } miniGame && ReferenceEquals(miniGame, defender.CurrentMiniGame))
++           || (attacker.CurrentMiniGame is { AllowPlayerKilling: true } miniGame && ReferenceEquals(miniGame, defender.CurrentMiniGame) && !miniGame.AreAllies(attacker, defender))
 +           || IsCastleSiegeFight(attacker, defender);
 +
 +    private static bool IsCastleSiegeFight(Player attacker, Player defender)

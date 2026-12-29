@@ -3721,7 +3721,7 @@ index b4d30db1738b4205f691a4b42a83f7671e5fc752..4b09a71ea9d3f005bf768f9c4bad7d09
 +  </data>
  </root>
 diff --git a/src/GameLogic/Properties/PlugInResources.Designer.cs b/src/GameLogic/Properties/PlugInResources.Designer.cs
-index cfea3b545f07b4e20b2a33b7bac151abec155bcc..12a2cdd8a1715a62333d5284e41e9a646a0a47f2 100644
+index cfea3b545f07b4e20b2a33b7bac151abec155bcc..5850a5f9d61108f13e67ce0e5522504f1573f63d 100644
 --- a/src/GameLogic/Properties/PlugInResources.Designer.cs
 +++ b/src/GameLogic/Properties/PlugInResources.Designer.cs
 @@ -600,6 +600,24 @@ namespace MUnique.OpenMU.GameLogic.Properties {
@@ -3861,7 +3861,7 @@ index cfea3b545f07b4e20b2a33b7bac151abec155bcc..12a2cdd8a1715a62333d5284e41e9a64
          /// <summary>Gets the localized InitialItem_CharacterClass_Name text.</summary>
          public static string InitialItem_CharacterClass_Name => ResourceManager.GetString("InitialItem_CharacterClass_Name", resourceCulture)!;
  
-@@ -9708,6 +9810,351 @@ namespace MUnique.OpenMU.GameLogic.Properties {
+@@ -9708,6 +9810,357 @@ namespace MUnique.OpenMU.GameLogic.Properties {
          /// <summary>Gets the localized InitialItem_Duration_Description text.</summary>
          public static string InitialItem_Duration_Description => ResourceManager.GetString("InitialItem_Duration_Description", resourceCulture)!;
  
@@ -4029,6 +4029,12 @@ index cfea3b545f07b4e20b2a33b7bac151abec155bcc..12a2cdd8a1715a62333d5284e41e9a64
 +
 +        /// <summary>Gets the localized DevilSquareChatCommandPlugIn_Description text.</summary>
 +        public static string DevilSquareChatCommandPlugIn_Description => ResourceManager.GetString("DevilSquareChatCommandPlugIn_Description", resourceCulture)!;
++
++        /// <summary>Gets the localized ChaosCastleChatCommandPlugIn_Name text.</summary>
++        public static string ChaosCastleChatCommandPlugIn_Name => ResourceManager.GetString("ChaosCastleChatCommandPlugIn_Name", resourceCulture)!;
++
++        /// <summary>Gets the localized ChaosCastleChatCommandPlugIn_Description text.</summary>
++        public static string ChaosCastleChatCommandPlugIn_Description => ResourceManager.GetString("ChaosCastleChatCommandPlugIn_Description", resourceCulture)!;
 +
 +        /// <summary>Gets the localized GatherChatCommandPlugIn_Name text.</summary>
 +        public static string GatherChatCommandPlugIn_Name => ResourceManager.GetString("GatherChatCommandPlugIn_Name", resourceCulture)!;
@@ -4213,7 +4219,7 @@ index cfea3b545f07b4e20b2a33b7bac151abec155bcc..12a2cdd8a1715a62333d5284e41e9a64
          /// <summary>Gets the localized ChaosCastleContextFactoryPlugIn_Name text.</summary>
          public static string ChaosCastleContextFactoryPlugIn_Name => ResourceManager.GetString("ChaosCastleContextFactoryPlugIn_Name", resourceCulture)!;
  
-@@ -9749,5 +10196,212 @@ namespace MUnique.OpenMU.GameLogic.Properties {
+@@ -9749,5 +10202,212 @@ namespace MUnique.OpenMU.GameLogic.Properties {
  
          /// <summary>Gets the localized ImperialGuardianContextFactoryPlugIn_Description text.</summary>
          public static string ImperialGuardianContextFactoryPlugIn_Description => ResourceManager.GetString("ImperialGuardianContextFactoryPlugIn_Description", resourceCulture)!;
@@ -4463,7 +4469,7 @@ index aee0f5773686b42b2585d1b9154cf8c477cc0fa6..1b2bb9d424d8e5e5ac2c870b25b19b93
      <value>Chaos-Castle-Regeln</value>
    </data>
 diff --git a/src/GameLogic/Properties/PlugInResources.resx b/src/GameLogic/Properties/PlugInResources.resx
-index ccfc3a52358decb9f236ddbb85395c1db1736708..7907fd48b29ed1dbf2e966cef2aa7ad500cf8a77 100644
+index ccfc3a52358decb9f236ddbb85395c1db1736708..c2d0f5227508e23b30d553cd5d08165719ffcd7d 100644
 --- a/src/GameLogic/Properties/PlugInResources.resx
 +++ b/src/GameLogic/Properties/PlugInResources.resx
 @@ -897,7 +897,7 @@
@@ -4557,7 +4563,7 @@ index ccfc3a52358decb9f236ddbb85395c1db1736708..7907fd48b29ed1dbf2e966cef2aa7ad5
    <data name="InitialItem_CharacterClass_Name" xml:space="preserve">
      <value>Character class</value>
    </data>
-@@ -2663,6 +2703,345 @@
+@@ -2663,6 +2703,351 @@
    <data name="InitialItem_Duration_Description" xml:space="preserve">
      <value>The time for which the item is usable, starting when the character is created. 0 means that the item doesn't expire. A time-limited item can't be traded or stored, and it stays in the inventory without effect when it expired.</value>
    </data>
@@ -4732,6 +4738,12 @@ index ccfc3a52358decb9f236ddbb85395c1db1736708..7907fd48b29ed1dbf2e966cef2aa7ad5
 +  <data name="DevilSquareChatCommandPlugIn_Description" xml:space="preserve">
 +    <value>Handles the chat command '/ds [level]'. Brings the player and the bots of the party into a private Devil Square at any time, without a ticket.</value>
 +  </data>
++  <data name="ChaosCastleChatCommandPlugIn_Name" xml:space="preserve">
++    <value>Chaos Castle chat command</value>
++  </data>
++  <data name="ChaosCastleChatCommandPlugIn_Description" xml:space="preserve">
++    <value>Handles the chat command '/cc [level]'. Brings the player and the bots of the party into a private Chaos Castle at any time, without a ticket. The party stays together.</value>
++  </data>
 +  <data name="GatherChatCommandPlugIn_Name" xml:space="preserve">
 +    <value>Gather chat command</value>
 +  </data>
@@ -4903,7 +4915,7 @@ index ccfc3a52358decb9f236ddbb85395c1db1736708..7907fd48b29ed1dbf2e966cef2aa7ad5
    <data name="ChaosCastleContextFactoryPlugIn_Name" xml:space="preserve">
      <value>Chaos Castle rules</value>
    </data>
-@@ -2705,4 +3084,229 @@
+@@ -2705,4 +3090,229 @@
    <data name="ImperialGuardianContextFactoryPlugIn_Description" xml:space="preserve">
      <value>Hosts the Imperial Guardian event with its own rules. When it's deactivated, and no other plugin replaces it, the event runs without these rules.</value>
    </data>
@@ -5134,7 +5146,7 @@ index ccfc3a52358decb9f236ddbb85395c1db1736708..7907fd48b29ed1dbf2e966cef2aa7ad5
 +  </data>
  </root>
 diff --git a/src/GameLogic/Properties/PlugInResources.zh-CN.resx b/src/GameLogic/Properties/PlugInResources.zh-CN.resx
-index 1ea7644421432dcd49303953e60a6bb58fbf4c87..769d8f87c2fafb0dbc56869984a35527ee8035b2 100644
+index 1ea7644421432dcd49303953e60a6bb58fbf4c87..7e44da255d9a6bc4d06371b99c0e56f167088bce 100644
 --- a/src/GameLogic/Properties/PlugInResources.zh-CN.resx
 +++ b/src/GameLogic/Properties/PlugInResources.zh-CN.resx
 @@ -1855,6 +1855,24 @@
@@ -5243,7 +5255,7 @@ index 1ea7644421432dcd49303953e60a6bb58fbf4c87..769d8f87c2fafb0dbc56869984a35527
    </data>
    <data name="MossMerchantConfiguration_Defaults_Caption" xml:space="preserve">
      <value>默认值</value>
-@@ -2122,6 +2152,363 @@
+@@ -2122,6 +2152,369 @@
    <data name="KalimaGateOnKundunKilledPlugInConfiguration_WarpDelay_Name" xml:space="preserve">
      <value>入口开始传送前的延迟</value>
    </data>
@@ -5423,6 +5435,12 @@ index 1ea7644421432dcd49303953e60a6bb58fbf4c87..769d8f87c2fafb0dbc56869984a35527
 +  </data>
 +  <data name="DevilSquareChatCommandPlugIn_Description" xml:space="preserve">
 +    <value>处理聊天命令“/ds [等级]”。随时把玩家和队伍里的电脑玩家带进单独的一场恶魔广场，不用门票。</value>
++  </data>
++  <data name="ChaosCastleChatCommandPlugIn_Name" xml:space="preserve">
++    <value>赤色要塞聊天命令</value>
++  </data>
++  <data name="ChaosCastleChatCommandPlugIn_Description" xml:space="preserve">
++    <value>处理聊天命令“/cc [等级]”。随时把玩家和队伍里的电脑玩家带进单独的一场赤色要塞，不用门票，队伍不会被拆开。</value>
 +  </data>
 +  <data name="GatherChatCommandPlugIn_Name" xml:space="preserve">
 +    <value>集合聊天命令</value>
@@ -5607,7 +5625,7 @@ index 1ea7644421432dcd49303953e60a6bb58fbf4c87..769d8f87c2fafb0dbc56869984a35527
    <data name="ChaosCastleContextFactoryPlugIn_Name" xml:space="preserve">
      <value>赤色要塞规则</value>
    </data>
-@@ -2164,4 +2551,229 @@
+@@ -2164,4 +2557,229 @@
    <data name="ImperialGuardianContextFactoryPlugIn_Description" xml:space="preserve">
      <value>按照帝国军要塞活动自身的规则运行该活动。如果停用且没有其他插件替代，活动将在没有这些规则的情况下运行。</value>
    </data>

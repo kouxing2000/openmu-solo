@@ -6421,10 +6421,18 @@ index 8a7cb92e442af577f90ffc4668b41e88a964ffbe..aafec3cad40886692329ce6448cd1a27
      /// Determines the price class of an item.
      /// </summary>
 diff --git a/src/GameLogic/Bots/BotMiniGameHandler.cs b/src/GameLogic/Bots/BotMiniGameHandler.cs
-index 1328cef22d8550c18d981b2297d07c8db61853db..e9700fdc225b3a5001740727ac1f65dda74287de 100644
+index 1328cef22d8550c18d981b2297d07c8db61853db..db8b0c8af195c96a0985e816afe9d75375d9ab82 100644
 --- a/src/GameLogic/Bots/BotMiniGameHandler.cs
 +++ b/src/GameLogic/Bots/BotMiniGameHandler.cs
-@@ -18,7 +18,8 @@ using MUnique.OpenMU.GameLogic.PlayerActions.MiniGames;
+@@ -8,6 +8,7 @@ using MUnique.OpenMU.DataModel.Configuration;
+ using MUnique.OpenMU.GameLogic.Attributes;
+ using MUnique.OpenMU.GameLogic.MiniGames;
+ using MUnique.OpenMU.GameLogic.Offline;
++using MUnique.OpenMU.GameLogic.PlayerActions.Items;
+ using MUnique.OpenMU.GameLogic.PlayerActions.MiniGames;
+ 
+ /// <summary>
+@@ -18,13 +19,16 @@ using MUnique.OpenMU.GameLogic.PlayerActions.MiniGames;
  /// Each bot is checked against the same entry rules a player faces (the event level bracket,
  /// the master class requirement, the player killer restriction); a bot which does not qualify
  /// says goodbye and leaves the party to go back to its own hunting life, like a player who cannot
@@ -6434,7 +6442,15 @@ index 1328cef22d8550c18d981b2297d07c8db61853db..e9700fdc225b3a5001740727ac1f65dd
  /// <see cref="BotNavigator"/>; death and the event's end need no special handling, because the
  /// engine respawns a dead bot at the map's safezone (exactly like a player, which removes it from
  /// the event) and the event itself warps the remaining participants out when it ends.
-@@ -68,7 +69,8 @@ internal static class BotMiniGameHandler
+ /// </summary>
+ internal static class BotMiniGameHandler
+ {
++    private static readonly MoveItemAction MoveAction = new();
++
+     /// <summary>
+     /// Takes the snapshot of the bots which would follow the given player into a mini game.
+     /// Must be called BEFORE the player actually enters: entering an event which disallows
+@@ -68,7 +72,8 @@ internal static class BotMiniGameHandler
      /// <summary>
      /// Determines whether the bot passes the same entry restrictions <c>EnterMiniGameAction</c>
      /// checks for a player: the event's character level bracket, the master class requirement and
@@ -6444,7 +6460,7 @@ index 1328cef22d8550c18d981b2297d07c8db61853db..e9700fdc225b3a5001740727ac1f65dd
      /// </summary>
      /// <param name="bot">The bot which wants to follow its leader in.</param>
      /// <param name="definition">The mini game definition.</param>
-@@ -85,13 +87,15 @@ internal static class BotMiniGameHandler
+@@ -85,13 +90,15 @@ internal static class BotMiniGameHandler
          var minimumLevel = isSpecialCharacter ? definition.MinimumSpecialCharacterLevel : definition.MinimumCharacterLevel;
          var maximumLevel = isSpecialCharacter ? definition.MaximumSpecialCharacterLevel : definition.MaximumCharacterLevel;
  
@@ -6462,7 +6478,7 @@ index 1328cef22d8550c18d981b2297d07c8db61853db..e9700fdc225b3a5001740727ac1f65dd
          {
              reason = $"level {level} is above the maximum of {maximumLevel}";
              return false;
-@@ -103,7 +107,7 @@ internal static class BotMiniGameHandler
+@@ -103,7 +110,7 @@ internal static class BotMiniGameHandler
              return false;
          }
  
@@ -6471,6 +6487,59 @@ index 1328cef22d8550c18d981b2297d07c8db61853db..e9700fdc225b3a5001740727ac1f65dd
          {
              reason = "it has not evolved into a master class yet";
              return false;
+@@ -119,6 +126,39 @@ internal static class BotMiniGameHandler
+         return true;
+     }
+ 
++    /// <summary>
++    /// Puts the mount back on which the bot took off for an event. Has to run in the MuHelper tick of the bot.
++    /// </summary>
++    /// <param name="bot">The bot which is back from the event.</param>
++    internal static async ValueTask MountAgainAsync(OfflinePlayer bot)
++    {
++        if (bot.StowedMount is not { } mount || bot.CurrentMiniGame is not null)
++        {
++            return;
++        }
++
++        bot.StowedMount = null;
++        if (bot.Inventory is { } inventory && inventory.GetItem(mount.ItemSlot) == mount && inventory.GetItem(InventoryConstants.PetSlot) is null)
++        {
++            await MoveAction.MoveItemAsync(bot, mount.ItemSlot, Storages.Inventory, InventoryConstants.PetSlot, Storages.Inventory).ConfigureAwait(false);
++        }
++    }
++
++    /// <summary>
++    /// Takes the mount off when the event doesn't allow it, like a player has to do before entering the Chaos Castle.
++    /// </summary>
++    private static async ValueTask StowMountAsync(OfflinePlayer bot, MiniGameContext miniGame)
++    {
++        if (bot.Inventory is { } inventory
++            && inventory.GetItem(InventoryConstants.PetSlot) is { } mount
++            && !miniGame.IsItemAllowedToEquip(mount)
++            && inventory.CheckInvSpace(mount) is { } freeSlot)
++        {
++            await MoveAction.MoveItemAsync(bot, InventoryConstants.PetSlot, Storages.Inventory, freeSlot, Storages.Inventory).ConfigureAwait(false);
++            bot.StowedMount = mount;
++        }
++    }
++
+     private static async ValueTask TryEnterAsync(OfflinePlayer bot, Player leader, MiniGameDefinition definition, MiniGameContext miniGame)
+     {
+         if (bot.PlayerState.CurrentState != PlayerState.EnteredWorld
+@@ -151,9 +191,12 @@ internal static class BotMiniGameHandler
+             return;
+         }
+ 
++        await StowMountAsync(bot, miniGame).ConfigureAwait(false);
+         var enterResult = await miniGame.TryEnterAsync(bot).ConfigureAwait(false);
+         if (enterResult != EnterResult.Success)
+         {
++            await MountAgainAsync(bot).ConfigureAwait(false);
++
+             // Full or already closed - not the bot's fault; it stays in the party and waits for
+             // the leader outside, hunting normally.
+             bot.Logger.LogDebug(
 diff --git a/src/GameLogic/Bots/BotMuHelperSettings.cs b/src/GameLogic/Bots/BotMuHelperSettings.cs
 index 499b12a848d76c0df9c111ca66518323a03d1ac8..1a37ebfeac7c2a3bab63603261f26092a4a52a69 100644
 --- a/src/GameLogic/Bots/BotMuHelperSettings.cs
@@ -7436,10 +7505,10 @@ index 0000000000000000000000000000000000000000..5427ffe908f6416c08b70dcfb1754a03
 +}
 diff --git a/src/GameLogic/Bots/BotNavigator.Team.cs b/src/GameLogic/Bots/BotNavigator.Team.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..9dc2ed93cec3381c79fb08f4cd099aa7596f1d79
+index 0000000000000000000000000000000000000000..e2c3522a99a335f13bbc22d16b5e9c4adcd54ef8
 --- /dev/null
 +++ b/src/GameLogic/Bots/BotNavigator.Team.cs
-@@ -0,0 +1,319 @@
+@@ -0,0 +1,345 @@
 +// <copyright file="BotNavigator.Team.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -7621,6 +7690,16 @@ index 0000000000000000000000000000000000000000..9dc2ed93cec3381c79fb08f4cd099aa7
 +    }
 +
 +    /// <summary>
++    /// Brings the bot to a safe place when it's in danger of falling down, like at the edge of the Chaos Castle.
++    /// </summary>
++    /// <param name="map">The map of the event.</param>
++    /// <param name="cancellationToken">The token which aborts the travel wait on shutdown.</param>
++    /// <returns><c>true</c>, if the bot is on its way to a safe place; otherwise, <c>false</c>.</returns>
++    internal async ValueTask<bool> TryRetreatFromFallingGroundAsync(GameMap map, CancellationToken cancellationToken)
++        => this._player.CurrentMiniGame?.GetRefuge(this._player.Position) is { } refuge
++           && await this.TravelTowardAsync(map, refuge, cancellationToken).ConfigureAwait(false);
++
++    /// <summary>
 +    /// Keeps a member of the team at the side of its leader in an event: it fights what is around the leader,
 +    /// and moves on as soon as the leader does, even when there are still opponents around the bot itself.
 +    /// </summary>
@@ -7639,6 +7718,20 @@ index 0000000000000000000000000000000000000000..9dc2ed93cec3381c79fb08f4cd099aa7
 +            return false;
 +        }
 +
++        if (this._player.CurrentMiniGame is { IsEventRunning: true, Definition.Type: MiniGameType.ChaosCastle }
++            && !map.GetAttackablesInRange(leader.Position, HuntingRange).Any(this.IsEventTarget)
++            && this.TryFindNearestEventTargetGround(map, out var ground))
++        {
++            // The guards only come when they see somebody. The arena is small, so the bot looks for them on its own.
++            this._player.HuntingOrigin = this._player.Position;
++            if (!this._player.IsWalking && !map.GetAttackablesInRange(this._player.Position, HuntingRange).Any(this.IsEventTarget))
++            {
++                await this.TravelTowardAsync(map, ground, cancellationToken).ConfigureAwait(false);
++            }
++
++            return true;
++        }
++
 +        this._player.HuntingOrigin = leader.Position;
 +        if (this._player.IsWalking)
 +        {
@@ -7651,7 +7744,9 @@ index 0000000000000000000000000000000000000000..9dc2ed93cec3381c79fb08f4cd099aa7
 +
 +        if (this._player.GetDistanceTo(leader.Position) > allowedDistance)
 +        {
-+            _ = await this.TravelTowardAsync(map, this.GetPlaceAroundLeader(map, leader), cancellationToken).ConfigureAwait(false)
++            var place = this.GetPlaceAroundLeader(map, leader);
++            place = this._player.CurrentMiniGame?.GetRefuge(place) ?? place;
++            _ = await this.TravelTowardAsync(map, place, cancellationToken).ConfigureAwait(false)
 +                || await this.TravelTowardAsync(map, leader.Position, cancellationToken).ConfigureAwait(false);
 +        }
 +
@@ -7971,7 +8066,7 @@ index 0000000000000000000000000000000000000000..35679e541155d48219663795396c45e0
 +    }
 +}
 diff --git a/src/GameLogic/Bots/BotNavigator.cs b/src/GameLogic/Bots/BotNavigator.cs
-index 485acd99e3434d4b5f39b5a23569e8fb13826151..db456aece9e094df6c1171cfb04d94c88e72af8e 100644
+index 485acd99e3434d4b5f39b5a23569e8fb13826151..ae6d9f66b6f1d80b6f234aca32042235a9ef452e 100644
 --- a/src/GameLogic/Bots/BotNavigator.cs
 +++ b/src/GameLogic/Bots/BotNavigator.cs
 @@ -9,6 +9,7 @@ using System.Collections.Concurrent;
@@ -8300,7 +8395,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..db456aece9e094df6c1171cfb04d94c8
      }
  
      private static ConcurrentBag<PathFinder> CreateTravelPathFinderPool()
-@@ -1584,11 +1701,19 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1584,15 +1701,28 @@ internal sealed class BotNavigator : AsyncDisposable
              return;
          }
  
@@ -8320,7 +8415,16 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..db456aece9e094df6c1171cfb04d94c8
              await this.EvaluateInsideMiniGameAsync(map, cancellationToken).ConfigureAwait(false);
              return;
          }
-@@ -1623,6 +1748,8 @@ internal sealed class BotNavigator : AsyncDisposable
+ 
++        if (this._player.StowedMount is not null)
++        {
++            this._player.PendingBotActions.Enqueue(() => BotMiniGameHandler.MountAgainAsync(this._player));
++        }
++
+         // Party bookkeeping: answer a pending invitation from a player once its human-like delay
+         // passed (see BotPartyHandler).
+         await BotPartyHandler.ProcessAsync(this._player).ConfigureAwait(false);
+@@ -1623,6 +1753,8 @@ internal sealed class BotNavigator : AsyncDisposable
              // they are earned at the classic level milestones instead (see BotWingHandler). Queued
              // for the same reason: equipping mount item power-ups.
              this._player.PendingBotActions.Enqueue(() => BotWingHandler.TryAdvanceWingsAsync(this._player));
@@ -8329,7 +8433,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..db456aece9e094df6c1171cfb04d94c8
          }
  
          // Keep the combat centre on the bot's current position, so the combat handler always engages
-@@ -1638,7 +1765,7 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1638,7 +1770,7 @@ internal sealed class BotNavigator : AsyncDisposable
          // A follower which can't pay the fare to its leader stays in the party and hunts where it
          // stands, like a bot without a party - but without warps of its own, which would spend what
          // it is saving - until it can afford the trip.
@@ -8338,7 +8442,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..db456aece9e094df6c1171cfb04d94c8
          if (isSavingForFollowFare)
          {
              leaderToFollow = null;
-@@ -1677,7 +1804,7 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1677,7 +1809,7 @@ internal sealed class BotNavigator : AsyncDisposable
          // nor suppresses the stuck watchdog.
          var monstersNearby = map.GetAttackablesInRange(this._player.Position, TravelStopRange)
              .OfType<Monster>()
@@ -8347,7 +8451,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..db456aece9e094df6c1171cfb04d94c8
  
          // The bot counts as stuck when it has been frozen on the spot: quickly when there is nothing to
          // fight (a wedged walk or blocked path), and after a much longer grace when huntable monsters are
-@@ -1685,6 +1812,38 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1685,6 +1817,38 @@ internal sealed class BotNavigator : AsyncDisposable
          // frozen well beyond that, something is wedged (e.g. a monster in range that cannot be reached).
          var stuckTimeout = monstersNearby > 0 ? StuckWithMonstersTimeout : StuckTimeout;
          var stuck = DateTime.UtcNow - this._lastMoveUtc > stuckTimeout;
@@ -8386,7 +8490,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..db456aece9e094df6c1171cfb04d94c8
          if (stuck)
          {
              // Break free: pick a fresh hunting ground and walk to it now. Issuing the walk resets the wedged
-@@ -1724,11 +1883,15 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1724,11 +1888,15 @@ internal sealed class BotNavigator : AsyncDisposable
              return;
          }
  
@@ -8403,7 +8507,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..db456aece9e094df6c1171cfb04d94c8
          {
              return;
          }
-@@ -1745,7 +1908,7 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1745,7 +1913,7 @@ internal sealed class BotNavigator : AsyncDisposable
          // A shopping trip (selling junk loot, restocking potions with Zen) runs before everything else,
          // so it completes even for party members - the follow logic below would otherwise pull them
          // back to the leader mid-trade.
@@ -8412,7 +8516,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..db456aece9e094df6c1171cfb04d94c8
          {
              return;
          }
-@@ -1753,14 +1916,14 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1753,14 +1921,14 @@ internal sealed class BotNavigator : AsyncDisposable
          // A buff trip (claiming the free defense/damage buff a dialog NPC like the Elf Soldier offers)
          // is an errand like shopping - it also completes even for party members, and does not mix with
          // the follow logic below pulling the bot back to the leader mid-visit.
@@ -8429,7 +8533,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..db456aece9e094df6c1171cfb04d94c8
          {
              return;
          }
-@@ -1770,7 +1933,7 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1770,7 +1938,7 @@ internal sealed class BotNavigator : AsyncDisposable
          // the place of its death. A leader on a revenge march still drags its followers along - the
          // posse a wronged player would bring. Once the revenge is spent or times out, the bot falls
          // back into the routine (and a follower rejoins its group).
@@ -8438,7 +8542,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..db456aece9e094df6c1171cfb04d94c8
          {
              return;
          }
-@@ -1971,7 +2134,7 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1971,7 +2139,7 @@ internal sealed class BotNavigator : AsyncDisposable
  
      /// <summary>
      /// The trade at the merchant, as it runs inside the MU Helper tick: sell the junk, restock the
@@ -8447,7 +8551,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..db456aece9e094df6c1171cfb04d94c8
      /// looted jewels on the own gear, the player-like moment for it (see <see cref="BotJewelHandler"/>).
      /// </summary>
      /// <param name="map">The current map.</param>
-@@ -1981,6 +2144,7 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1981,6 +2149,7 @@ internal sealed class BotNavigator : AsyncDisposable
      {
          if (await BotShoppingHandler.TryTradeAsync(this._player, map, merchantPosition, this._shoppingFareReserve).ConfigureAwait(false))
          {
@@ -8455,11 +8559,12 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..db456aece9e094df6c1171cfb04d94c8
              await BotJewelHandler.TryUpgradeGearAsync(this._player).ConfigureAwait(false);
          }
  
-@@ -2441,6 +2605,12 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -2441,6 +2610,13 @@ internal sealed class BotNavigator : AsyncDisposable
          // Keep the drinking supplies topped up - an event without potions ends quickly.
          this._player.PendingBotActions.Enqueue(() => this.EnsurePotionsAsync());
  
-+        if (await this.TryChargeWithTeamLeaderAsync(map, cancellationToken).ConfigureAwait(false)
++        if (await this.TryRetreatFromFallingGroundAsync(map, cancellationToken).ConfigureAwait(false)
++            || await this.TryChargeWithTeamLeaderAsync(map, cancellationToken).ConfigureAwait(false)
 +            || await this.TryAdvanceWithTeamLeaderAsync(map, cancellationToken).ConfigureAwait(false))
 +        {
 +            return;
@@ -8468,7 +8573,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..db456aece9e094df6c1171cfb04d94c8
          // Fight from wherever the bot stands; the combat handler engages the targets around it.
          this._player.HuntingOrigin = this._player.Position;
  
-@@ -2459,8 +2629,9 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -2459,8 +2635,9 @@ internal sealed class BotNavigator : AsyncDisposable
          }
  
          // ... and otherwise close in on the nearest opposition instead of idling at the entrance
@@ -8480,7 +8585,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..db456aece9e094df6c1171cfb04d94c8
              && this.TryFindNearestEventTargetGround(map, out var ground))
          {
              await this.TravelTowardAsync(map, ground, cancellationToken).ConfigureAwait(false);
-@@ -2526,7 +2697,8 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -2526,7 +2703,8 @@ internal sealed class BotNavigator : AsyncDisposable
              || ReferenceEquals(leader, this._player)
              || !leader.IsAlive
              || leader.CurrentMap is null
@@ -8490,7 +8595,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..db456aece9e094df6c1171cfb04d94c8
          {
              return null;
          }
-@@ -2633,10 +2805,12 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -2633,10 +2811,12 @@ internal sealed class BotNavigator : AsyncDisposable
          // A map can pass every check above and still pay the bot nothing: the safe monsters are a rare
          // kind among ones it must refuse, or stronger bots empty the grounds before it arrives. The bot
          // notices the way a player would - it has not landed a hit in minutes - and steps DOWN to easier
@@ -8505,7 +8610,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..db456aece9e094df6c1171cfb04d94c8
              || this.IsInWarpCooldown())
          {
              return false;
-@@ -2651,11 +2825,10 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -2651,11 +2831,10 @@ internal sealed class BotNavigator : AsyncDisposable
          ExitGate targetGate;
          GameMapDefinition? targetMap;
          int targetLevel;
@@ -8520,7 +8625,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..db456aece9e094df6c1171cfb04d94c8
          }
          else if ((mustEscape || mapIsBarren)
                   && this.TryGetHomeEscapeGate(out var homeGate, out targetMap, out targetLevel))
-@@ -2807,107 +2980,12 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -2807,107 +2986,12 @@ internal sealed class BotNavigator : AsyncDisposable
      /// </summary>
      private async ValueTask EnsurePotionsAsync()
      {
@@ -8547,7 +8652,9 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..db456aece9e094df6c1171cfb04d94c8
 -            {
 -                ammo.Durability = Math.Max((byte)1, ammoDefinition.Durability);
 -            }
--
++        await EnsurePotionStackAsync(this._player, HealPotionNumber).ConfigureAwait(false);
++        await EnsurePotionStackAsync(this._player, ManaPotionNumber).ConfigureAwait(false);
+ 
 -            return;
 -        }
 -
@@ -8610,9 +8717,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..db456aece9e094df6c1171cfb04d94c8
 -                return;
 -            }
 -        }
-+        await EnsurePotionStackAsync(this._player, HealPotionNumber).ConfigureAwait(false);
-+        await EnsurePotionStackAsync(this._player, ManaPotionNumber).ConfigureAwait(false);
- 
+-
 -        while (charges < EmergencyPotionCharges)
 -        {
 -            var item = this._player.PersistenceContext.CreateNew<Item>();
@@ -8633,7 +8738,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..db456aece9e094df6c1171cfb04d94c8
      }
  
      /// <summary>
-@@ -3196,6 +3274,11 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -3196,6 +3280,11 @@ internal sealed class BotNavigator : AsyncDisposable
              && map.GetObject(death.KillerId) is Monster { SummonedBy: null })
          {
              this.RegisterMonsterDeath(map.Definition, this._player.Position);
@@ -8645,7 +8750,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..db456aece9e094df6c1171cfb04d94c8
          }
      }
  
-@@ -3259,7 +3342,8 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -3259,7 +3348,8 @@ internal sealed class BotNavigator : AsyncDisposable
      /// EASIER than where it stands now - one step down, not a retreat to the starter map. Used when the
      /// current map pays nothing (see <see cref="BarrenMapDuration"/>): the bot keeps stepping down every
      /// barren stretch until it finds ground it can actually farm, and the regular map choice carries it
@@ -8655,7 +8760,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..db456aece9e094df6c1171cfb04d94c8
      /// </summary>
      /// <param name="warp">The warp info of the chosen map.</param>
      /// <param name="mapDefinition">The chosen map.</param>
-@@ -3280,6 +3364,7 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -3280,6 +3370,7 @@ internal sealed class BotNavigator : AsyncDisposable
              currentLevel = int.MaxValue;
          }
  
@@ -8663,7 +8768,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..db456aece9e094df6c1171cfb04d94c8
          foreach (var candidate in this._player.GameContext.Configuration.Maps)
          {
              // The whole map is an upper bound for every part of it, and cheap to judge.
-@@ -3294,7 +3379,13 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -3294,7 +3385,13 @@ internal sealed class BotNavigator : AsyncDisposable
  
              foreach (var (candidateWarp, best) in this.GetHuntingWarps(candidate, 0))
              {
@@ -8678,7 +8783,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..db456aece9e094df6c1171cfb04d94c8
                  {
                      warp = candidateWarp;
                      mapDefinition = candidate;
-@@ -3303,7 +3394,7 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -3303,7 +3400,7 @@ internal sealed class BotNavigator : AsyncDisposable
              }
          }
  
@@ -8687,7 +8792,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..db456aece9e094df6c1171cfb04d94c8
      }
  
      /// <summary>
-@@ -3408,7 +3499,9 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -3408,7 +3505,9 @@ internal sealed class BotNavigator : AsyncDisposable
          // of bots on Vulcanus while Tarkan, Karutan and Kanturu, which their level opens, see nobody. The
          // strongest map still wins most of the picks (see BestCandidateShare); the runners-up share the
          // rest, so the population spreads over the maps a player of that band would choose between.
@@ -10528,7 +10633,7 @@ index 318f1049e0bc4ff061576b4436653f9519c6265d..d3248c78a58f3827f7deb7f8f14f69d4
  
      /// <summary>
 diff --git a/src/GameLogic/Bots/BotPvpRules.cs b/src/GameLogic/Bots/BotPvpRules.cs
-index c70034bbe11e538af56925e82f837e9016a55d66..c4d16aeb37ac8f430e053c102713279c5b4cd129 100644
+index c70034bbe11e538af56925e82f837e9016a55d66..ba8f887e63719d361c8134214ce75385475f58a3 100644
 --- a/src/GameLogic/Bots/BotPvpRules.cs
 +++ b/src/GameLogic/Bots/BotPvpRules.cs
 @@ -4,6 +4,10 @@
@@ -10568,16 +10673,29 @@ index c70034bbe11e538af56925e82f837e9016a55d66..c4d16aeb37ac8f430e053c102713279c
      /// <summary>
      /// Determines whether the bot may legally attack the given player, i.e. without any risk of
      /// escalating the bot's own <see cref="HeroState"/>.
-@@ -58,6 +70,24 @@ public static class BotPvpRules
-             return true;
+@@ -48,16 +60,35 @@ public static class BotPvpRules
          }
  
-+        // Opponents of a guild war - such kills only count for the score of the war.
-+        if (BotWarRules.AreOpponents(bot, target))
+         // A running mini game with free player killing (Chaos Castle): every fellow participant
+-        // is fair game - such kills never escalate the hero state (see PlayerKillerStatePlugIn), the
++        // but an ally is fair game - such kills never escalate the hero state (see PlayerKillerStatePlugIn), the
+         // game's self-defense bookkeeping doesn't even track them. Gated on the running state, so
+         // bots don't swing at players during the countdown before the event starts.
+         if (!ReferenceEquals(bot, target)
+             && bot.CurrentMiniGame is { AllowPlayerKilling: true, IsEventRunning: true } miniGame
+-            && ReferenceEquals(target.CurrentMiniGame, miniGame))
++            && ReferenceEquals(target.CurrentMiniGame, miniGame)
++            && !miniGame.AreAllies(bot, target))
 +        {
 +            return true;
 +        }
 +
++        // Opponents of a guild war - such kills only count for the score of the war.
++        if (BotWarRules.AreOpponents(bot, target))
+         {
+             return true;
+         }
+ 
 +        // A bot forgives the members of its own party, e.g. the player of its team who hit it by mistake.
 +        if (bot.Party is { } party && ReferenceEquals(party, target.Party))
 +        {
@@ -10593,7 +10711,7 @@ index c70034bbe11e538af56925e82f837e9016a55d66..c4d16aeb37ac8f430e053c102713279c
          // Outlaws are fair game for everyone - killing them never escalates the killer's state.
          if (target.SelectedCharacter?.State >= HeroState.PlayerKiller1stStage)
          {
-@@ -79,6 +109,27 @@ public static class BotPvpRules
+@@ -79,6 +110,27 @@ public static class BotPvpRules
              return true;
          }
  
@@ -18217,7 +18335,7 @@ index 9f15e4950209a869f0ed358f4b022016e93cdea6..2f5fd83fa07b3a2c269eb9375bc1b89c
      /// Walks the player to the specified target position.
      /// </summary>
 diff --git a/src/GameLogic/Offline/OfflinePlayer.cs b/src/GameLogic/Offline/OfflinePlayer.cs
-index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..d4c5435862c2e0c62abd2b5b0205974da85d9e51 100644
+index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..026094c3cb88a8dc6fbcde3488f0421daaae7c45 100644
 --- a/src/GameLogic/Offline/OfflinePlayer.cs
 +++ b/src/GameLogic/Offline/OfflinePlayer.cs
 @@ -4,6 +4,7 @@
@@ -18240,7 +18358,7 @@ index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..d4c5435862c2e0c62abd2b5b0205974d
      /// <summary>
      /// The pending (not yet armed, <see cref="RevengeState.ExpiresAtUtc"/> is null) or armed revenge.
      /// The state object is immutable and the field is written atomically, so the death plugin and the
-@@ -181,6 +187,65 @@ public class OfflinePlayer : Player
+@@ -181,6 +187,71 @@ public class OfflinePlayer : Player
      /// </summary>
      internal Bots.BotMarketShift? MarketShift { get; set; }
  
@@ -18268,6 +18386,12 @@ index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..d4c5435862c2e0c62abd2b5b0205974d
 +    /// <see cref="Bots.BotNavigator"/>.
 +    /// </summary>
 +    internal bool IsTeamMember { get; set; }
++
++    /// <summary>
++    /// Gets or sets the mount which the bot took off to enter an event which doesn't allow it.
++    /// It mounts again when it's back, see <see cref="Bots.BotMiniGameHandler"/>.
++    /// </summary>
++    internal Item? StowedMount { get; set; }
 +
 +    /// <summary>
 +    /// Gets or sets the name of the character to whose regular team the bot belongs, or <c>null</c> if it belongs
@@ -18306,7 +18430,7 @@ index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..d4c5435862c2e0c62abd2b5b0205974d
      /// <summary>
      /// Gets or sets the earliest time at which the bot may start its next market shift.
      /// </summary>
-@@ -227,6 +292,7 @@ public class OfflinePlayer : Player
+@@ -227,6 +298,7 @@ public class OfflinePlayer : Player
                  return false;
              }
  
@@ -18314,7 +18438,7 @@ index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..d4c5435862c2e0c62abd2b5b0205974d
              this.Account = account;
  
              await this.AdvanceToCharacterSelectionStateAsync().ConfigureAwait(false);
-@@ -263,14 +329,36 @@ public class OfflinePlayer : Player
+@@ -263,14 +335,36 @@ public class OfflinePlayer : Player
      }
  
      /// <summary>
@@ -18353,7 +18477,7 @@ index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..d4c5435862c2e0c62abd2b5b0205974d
      /// <summary>
      /// Gets how often the player killed this bot recently (within the memory of the revenge logic).
      /// </summary>
-@@ -341,7 +429,7 @@ public class OfflinePlayer : Player
+@@ -341,7 +435,7 @@ public class OfflinePlayer : Player
          }
  
          this._revenge = revenge with { ExpiresAtUtc = DateTime.UtcNow + RevengeDuration };
@@ -18362,7 +18486,7 @@ index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..d4c5435862c2e0c62abd2b5b0205974d
          this.Logger.LogInformation("Bot '{Name}' returns to avenge its death against '{Killer}'.", this.Name, revenge.Killer.Name);
      }
  
-@@ -430,6 +518,16 @@ public class OfflinePlayer : Player
+@@ -430,6 +524,16 @@ public class OfflinePlayer : Player
          }
      }
  
