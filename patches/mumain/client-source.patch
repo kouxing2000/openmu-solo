@@ -500,7 +500,7 @@ index c7955a14dcd72d62e5df52fc491b4c6be8d78f4f..0e73b7709677558831a4a48b7043569e
      COMMAND_SPECIAL,
      COMMAND_END
 diff --git a/src/source/Core/Text/TextLineWrap.cpp b/src/source/Core/Text/TextLineWrap.cpp
-index 6bf319f9edf901e9a001682be48d77874889675f..7353bb3cd2e515919917fbae39d7bcf1ddec7f2e 100644
+index 6bf319f9edf901e9a001682be48d77874889675f..8ab6e4e5824e1631a7251fcb8cb9a44ade25f9ea 100644
 --- a/src/source/Core/Text/TextLineWrap.cpp
 +++ b/src/source/Core/Text/TextLineWrap.cpp
 @@ -1,16 +1,12 @@
@@ -543,7 +543,42 @@ index 6bf319f9edf901e9a001682be48d77874889675f..7353bb3cd2e515919917fbae39d7bcf1
  }
  
  int SeparateTextIntoLines(const wchar_t* lpszText, wchar_t* lpszSeparated, int iMaxLine, int iLineSize)
-@@ -126,6 +136,21 @@ std::vector<std::wstring> WrapTextToWidth(const std::wstring& text, int maxWidth
+@@ -94,6 +104,34 @@ int SeparateTextIntoLines(const wchar_t* lpszText, wchar_t* lpszSeparated, int i
+     return iMaxLine;
+ }
+ 
++size_t FindLineBreak(const std::wstring& prefix, const std::wstring& text, int maxWidth,
++                     const MeasureTextWidth& measureWidth)
++{
++    const auto fits = [&](size_t length) {
++        const std::wstring line = prefix + text.substr(0, length);
++        return measureWidth(line.c_str(), line.length()) <= maxWidth;
++    };
++
++    size_t length = text.length();
++    while (length > 0 && !fits(length))
++    {
++        length--;
++    }
++    if (length == text.length())
++    {
++        return length;
++    }
++
++    for (size_t breakAt = length; breakAt > 0; breakAt--)
++    {
++        if (text[breakAt] == L' ' || text[breakAt - 1] == L' ' || CanBreakBetween(text[breakAt - 1], text[breakAt]))
++        {
++            return breakAt;
++        }
++    }
++    return length;
++}
++
+ namespace
+ {
+ // Drops the spaces a line ends with, so that they don't count against the
+@@ -126,6 +164,21 @@ std::vector<std::wstring> WrapTextToWidth(const std::wstring& text, int maxWidth
      size_t breakAt = std::wstring::npos;
  
      const auto fits = [&](size_t length) { return measureWidth(line.c_str(), length) <= maxWidth; };
@@ -565,7 +600,7 @@ index 6bf319f9edf901e9a001682be48d77874889675f..7353bb3cd2e515919917fbae39d7bcf1
      // Called when a word ends: the line is measured once per word, not after
      // every letter (a tooltip is built every frame, and each measured piece
      // is a new text for the renderer's text cache).
-@@ -133,14 +158,30 @@ std::vector<std::wstring> WrapTextToWidth(const std::wstring& text, int maxWidth
+@@ -133,14 +186,30 @@ std::vector<std::wstring> WrapTextToWidth(const std::wstring& text, int maxWidth
      {
          // Spaces never make a line too wide: it is measured up to its last
          // word, and the spaces it ends with are dropped when it is broken.
@@ -600,7 +635,7 @@ index 6bf319f9edf901e9a001682be48d77874889675f..7353bb3cd2e515919917fbae39d7bcf1
              TrimTrailingSpaces(line);
              // Only spaces before the word (an indented line): no line of
              // their own, or an empty line would appear above the word.
-@@ -148,21 +189,9 @@ std::vector<std::wstring> WrapTextToWidth(const std::wstring& text, int maxWidth
+@@ -148,21 +217,9 @@ std::vector<std::wstring> WrapTextToWidth(const std::wstring& text, int maxWidth
              {
                  lines.push_back(line);
              }
@@ -624,7 +659,7 @@ index 6bf319f9edf901e9a001682be48d77874889675f..7353bb3cd2e515919917fbae39d7bcf1
  
      for (const wchar_t character : text)
 diff --git a/src/source/Core/Text/TextLineWrap.h b/src/source/Core/Text/TextLineWrap.h
-index 04124ebdfe5e478a160fe54ed92c18d656a67802..3cbb115bbb7f8f570519dd09eb3bb65f9879839f 100644
+index 04124ebdfe5e478a160fe54ed92c18d656a67802..90082896662c5765f5600ffeb2bdce8c775d4abe 100644
 --- a/src/source/Core/Text/TextLineWrap.h
 +++ b/src/source/Core/Text/TextLineWrap.h
 @@ -18,6 +18,24 @@
@@ -663,6 +698,28 @@ index 04124ebdfe5e478a160fe54ed92c18d656a67802..3cbb115bbb7f8f570519dd09eb3bb65f
   *
   * @param text         Source string. Line breaks in it start a new line.
   * @param maxWidth     The width a line may take.
+@@ -38,6 +56,21 @@ using MeasureTextWidth = std::function<int(const wchar_t* text, size_t length)>;
+  */
+ std::vector<std::wstring> WrapTextToWidth(const std::wstring& text, int maxWidth, const MeasureTextWidth& measureWidth);
+ 
++/**
++ * @brief Tells how much of a text fits on a line which starts with a prefix, e.g. the name of who says it.
++ *
++ * The line is broken at a space or beside a CJK character, and where it doesn't
++ * fit anymore when there is no such place.
++ *
++ * @param prefix       What stands in front of the text on the same line. May be empty.
++ * @param text         Source string, without line breaks.
++ * @param maxWidth     The width the line may take, with the prefix.
++ * @param measureWidth Measures a piece of text.
++ * @return             The number of characters of the text for this line, 0 when not even one fits.
++ */
++size_t FindLineBreak(const std::wstring& prefix, const std::wstring& text, int maxWidth,
++                     const MeasureTextWidth& measureWidth);
++
+ /**
+  * @brief Splits Text into two parts near its midpoint at a space.
+  * @param Text       Source string.
 diff --git a/src/source/Engine/Object/ZzzInfomation.cpp b/src/source/Engine/Object/ZzzInfomation.cpp
 index 6ff08f3ecadc755e19b40ec47b378081dd25a74e..e0f47433e5498e9a746bb16ef830fec4542416c0 100644
 --- a/src/source/Engine/Object/ZzzInfomation.cpp
@@ -1879,6 +1936,94 @@ index 82fcc9435670c6a2ceed014b86a31dda8993e3f0..ce3ad2058f8488ebded0663248329941
      if (model.cancelIsStockCancel != cancelIsStockCancel)
      {
          model.cancelIsStockCancel = cancelIsStockCancel;
+diff --git a/src/source/UI/HUD/ChatLogWindow.cpp b/src/source/UI/HUD/ChatLogWindow.cpp
+index 2f80015736887829134daeb44d582879278dc14c..72c63e25acf8e17017ec16acfebac18b6e52817f 100644
+--- a/src/source/UI/HUD/ChatLogWindow.cpp
++++ b/src/source/UI/HUD/ChatLogWindow.cpp
+@@ -24,6 +24,8 @@
+ #include "Render/Text/CUIRenderText.h"
+ #include <RmlUi/Core/ElementDocument.h>
+ #include <RmlUi/Core/Element.h>
++#include <RmlUi/Core/ElementUtilities.h>
++#include "Core/Text/TextLineWrap.h"
+ 
+ using namespace SEASON3B;
+ using namespace mu::ui::window;
+@@ -154,7 +156,8 @@ void mu::ui::window::CChatLogWindow::ProcessAddText(const type_string& strID, co
+     }
+ 
+     int nScrollLines = 0;
+-    if (strText.size() >= 20)
++    // Shorter ones fit on one line behind the longest name, also with wide characters.
++    if (strText.size() >= 15)
+     {
+         type_string	strText1, strText2;
+         SeparateText(strID, strText, MsgType, strText1, strText2);
+@@ -940,41 +943,34 @@ void mu::ui::window::CChatLogWindow::SeparateText(IN const type_string& strID, I
+                                                  MESSAGE_TYPE MsgType, OUT type_string& strText1,
+                                                  OUT type_string& strText2)
+ {
+-    g_pRenderText->SetFont(MsgType == TYPE_GM_MESSAGE ? g_hFontBold : g_hFont);
+-    int max_first_line_size = CLIENT_WIDTH;
+-    if (!strID.empty())
+-    {
+-        const type_string strIDPart = strID + L" : ";
+-        max_first_line_size -= g_pRenderText->MeasureText(
+-            strIDPart.c_str(), static_cast<int>(strIDPart.length())).cx;
+-    }
+-
+-    int required_size = g_pRenderText->MeasureText(strText.c_str(), static_cast<int>(strText.length())).cx;
++    const type_string strIDPart = strID.empty() ? type_string() : strID + L" : ";
+ 
+-    if (required_size <= max_first_line_size)
+-    {
+-        strText1 = strText;
+-        strText2 = L"";
+-        return;
++    // Measured with the font RmlUi draws the lines with: the native one is narrower, and lines
++    // which fit by its measure were cut off at the edge of the window.
++    int maxWidth = CLIENT_WIDTH;
++    MeasureTextWidth measure = [](const wchar_t* text, size_t length)
++    { return static_cast<int>(g_pRenderText->MeasureText(text, static_cast<int>(length)).cx); };
++    Rml::Element* lines = m_RmlView.Document() ? m_RmlView.Document()->GetElementById("lines") : nullptr;
++    if (lines != nullptr && lines->GetOffsetWidth() > 0.0f && lines->GetFontFaceHandle() != 0)
++    {
++        // The padding and the accent of a line, and the scrollbar, which comes and goes with the frame.
++        constexpr float LINE_EDGES_DP = 4.0f * 2.0f + 2.0f + 8.0f;
++        const float dpRatio = lines->GetContext()->GetDensityIndependentPixelRatio();
++        maxWidth = static_cast<int>(lines->GetOffsetWidth() - LINE_EDGES_DP * dpRatio);
++        measure = [lines](const wchar_t* text, size_t length)
++        { return Rml::ElementUtilities::GetStringWidth(lines, StringUtils::WideToNarrow(std::wstring(text, length).c_str())); };
+     }
+-
+-    BOOL bSpaceExist = (strText.find_last_of(L" ") != std::wstring::npos) ? TRUE : FALSE;
+-    int iLocToken = strText.length();
+-
+-    while ((required_size > max_first_line_size) && (iLocToken > -1))
++    else
+     {
+-        iLocToken = (bSpaceExist) ? strText.find_last_of(L" ", iLocToken - 1) : iLocToken - 1;
+-        if (iLocToken <= 0)
+-        {
+-            strText1.clear();
+-            strText2 = strText;
+-            return;
+-        }
+-        required_size = g_pRenderText->MeasureText(strText.c_str(), iLocToken).cx;
++        g_pRenderText->SetFont(MsgType == TYPE_GM_MESSAGE ? g_hFontBold : g_hFont);
+     }
++    if (MsgType == TYPE_GM_MESSAGE)
++        maxWidth -= maxWidth / 10; // These are bold, which is wider.
+ 
+-    strText1 = strText.substr(0, iLocToken);
+-    strText2 = strText.substr(iLocToken, strText.length() - iLocToken);
++    const size_t breakAt = FindLineBreak(strIDPart, strText, maxWidth, measure);
++    strText1 = strText.substr(0, breakAt);
++    const size_t next = strText.find_first_not_of(L' ', breakAt);
++    strText2 = next == type_string::npos ? type_string() : strText.substr(next);
+ }
+ 
+ bool mu::ui::window::CChatLogWindow::CheckFilterText(const type_string& strTestText)
 diff --git a/src/source/UI/HUD/CommandWindow.cpp b/src/source/UI/HUD/CommandWindow.cpp
 index 0efba5cc81b4398450bfb708efe1977af4c63053..9b06ee852dbea5490df2597bf8aaa29c6787203a 100644
 --- a/src/source/UI/HUD/CommandWindow.cpp
@@ -2324,10 +2469,10 @@ index e59777fca7af74ae443bb44c441e72163b50b29b..e81fef34aec9f14003972cab043405ee
  {
      EnglishTextsScope english;
 diff --git a/tests/text/test_text_line_wrap.cpp b/tests/text/test_text_line_wrap.cpp
-index f4684b1d96cc460dc7ae18a51ede5bc1185b41ed..c8e39748cfdd1410e5f7e8d0435e1378190d3bf4 100644
+index f4684b1d96cc460dc7ae18a51ede5bc1185b41ed..ca9eb003bc4b5e3bab2caddec1384b2de3896a9f 100644
 --- a/tests/text/test_text_line_wrap.cpp
 +++ b/tests/text/test_text_line_wrap.cpp
-@@ -321,3 +321,45 @@ TEST_CASE("wrap to width: an indented word wider than the line gets no empty lin
+@@ -321,3 +321,89 @@ TEST_CASE("wrap to width: an indented word wider than the line gets no empty lin
      CHECK(afterBreak[4].empty());
      CHECK(afterBreak[5] == L"end");
  }
@@ -2372,4 +2517,48 @@ index f4684b1d96cc460dc7ae18a51ede5bc1185b41ed..c8e39748cfdd1410e5f7e8d0435e1378
 +    CHECK_FALSE(CanBreakBetween(L'“', L'你'));
 +    CHECK_FALSE(CanBreakBetween(L'a', L'b'));
 +    CHECK_FALSE(CanBreakBetween(L'你', L' '));
++}
++
++// Wide characters take two units, like in the fonts of the game.
++static MeasureTextWidth TwoUnitsPerWideCharacter()
++{
++    return [](const wchar_t* text, size_t length) {
++        int width = 0;
++        for (size_t i = 0; i < length; i++)
++        {
++            width += IsFullWidthCharacter(text[i]) ? 2 : 1;
++        }
++        return width;
++    };
++}
++
++TEST_CASE("line break: a text which fits stays whole")
++{
++    CHECK(FindLineBreak(L"Name : ", L"hello there", 18, TwoUnitsPerWideCharacter()) == 11);
++    CHECK(FindLineBreak(L"", L"", 18, TwoUnitsPerWideCharacter()) == 0);
++}
++
++TEST_CASE("line break: the prefix counts, and words stay whole")
++{
++    CHECK(FindLineBreak(L"", L"hello there", 10, TwoUnitsPerWideCharacter()) == 6);
++    CHECK(FindLineBreak(L"Name : ", L"hello there you", 18, TwoUnitsPerWideCharacter()) == 11);
++    CHECK(FindLineBreak(L"Name : ", L"hello there you", 17, TwoUnitsPerWideCharacter()) == 6);
++}
++
++TEST_CASE("line break: chinese is broken where the line is full, even when there is an early space")
++{
++    const std::wstring text = L"\x7A33\x4F4F \x73B0\x5728\x6709\x76FE\x6709\x7FFC"; // two characters, a space and six more
++    CHECK(FindLineBreak(L"", text, 11, TwoUnitsPerWideCharacter()) == 6);
++}
++
++TEST_CASE("line break: closing punctuation stays with the text before it")
++{
++    const std::wstring text = L"\x7A33\x4F4F\x73B0\xFF0C\x5728"; // three characters, a comma and one more
++    CHECK(FindLineBreak(L"", text, 6, TwoUnitsPerWideCharacter()) == 2);
++}
++
++TEST_CASE("line break: a word wider than the line is broken inside, and nothing fits beside a too long prefix")
++{
++    CHECK(FindLineBreak(L"", L"abcdefghij", 4, TwoUnitsPerWideCharacter()) == 4);
++    CHECK(FindLineBreak(L"Name : ", L"hello", 5, TwoUnitsPerWideCharacter()) == 0);
 +}
