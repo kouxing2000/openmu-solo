@@ -19,11 +19,24 @@ description: 在真的奇迹 MU 客户端里实测这个仓库的改动：启动
 | 电脑玩家在哪、有多少 | 管理后台的在线玩家和实时地图，http://localhost |
 | 存进去了没有 | `bash .claude/skills/test-in-game/scripts/db.sh query 'select …'`，只能读，不会改到存档 |
 | 数值对不对 | 单元测试 |
+| 客户端显示的价格和服务端收的一样吗 | `scripts/prices/compare.sh`，见下面 |
+| 队友捡东西、出手快慢、升级装备 | `scripts/team-test.js` 和 `scripts/gear-changes.sh`，见下面 |
 | 命令、队友和活动从头到尾顺不顺 | 用脚本登入一个测试角色，见下面 |
 
 **用脚本登入角色：** 原版服务端自带一个测试接口。先 `export OPENMU_ACTOR_PORT=55999`，再从这个终端运行 `start-server.cmd`，它就在本机的这个端口听命令，一行一个 JSON：
 `{"cmd":"spawn","actor":"账号名","slot":3}` 登入，`say` 发聊天和命令，`walk`、`attack`、`skill` 动手，`state` 看位置、队伍和周围的怪，`events` 看发生过什么，`stop` 退出。
 写法见 `OpenMU/src/GameLogic/TestActors/ActorProtocolHandler.cs`。它不用密码，所以测完要重启服务端，不留着这个端口。
+
+**现成的脚本**，都在 `.claude/skills/test-in-game/scripts`，从仓库根目录运行：
+
+- **带队实战**，改了队友的打法、捡东西、买装备或升级以后用。要先开上面的测试接口：
+  `FIGHT=1 TOWN=20 node .claude/skills/test-in-game/scripts/team-test.js testgm 3 4 130 亚特兰蒂斯3`
+  意思是用这个账号第 4 个位置的角色带 4 个队友打 130 秒，再回城 20 秒。它报告宝石和装备掉在地上多久才被捡走、怪是谁打的，还有每个队友两次出手隔多久。
+  不同等级的账号可以同时各带一队。掉宝石靠运气，次数少就多打一会儿，不要凭一两颗下结论。
+- **队友的装备变了什么**，和某个备份比：`bash .claude/skills/test-in-game/scripts/gear-changes.sh server/backups/文件.dump 名字 名字`。
+- **比价格**，改了任何一边的价格规则、`client-items.pl`，或者商店多了新货以后用：`bash .claude/skills/test-in-game/scripts/prices/compare.sh`。
+  它用两边自己的代码，把全部商品的买价、卖价、修理费和耐久各算一遍，不到一分钟，只读不改。服务端要先编译成 Release，客户端的源码和编译工具也要在。
+  `NOT OK` 的那几行写着显示多少、实际收多少。以服务端为准，改客户端。
 
 - 服务端刚启动的一两分钟里，电脑玩家还没准备好，`/team` 会说没有人。
 - 活动没打完之前不要发 `/team off`：队友不再是同伴，会在赤色要塞里互相打，那一场迟迟不结束。
@@ -41,7 +54,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/test-in-game/
 - **游戏或服务端已经开着，而且不是你启动的，就先问用户。** 用户可能正在玩，关掉或重启都要他同意。
 - **`build` 那行是 `OLD`：** 服务端从 `bin/Release` 运行，测试编译的是另一个文件夹。先用 `tools/stop-server.ps1` 停掉服务端，否则文件被占用，再在 `OpenMU` 里编译：
   `dotnet build src/Startup/MUnique.OpenMU.Startup.csproj -c Release -p:ci=true`。要几分钟（物品编辑器有八千多张图片），放在后台。
-- **改了客户端：** `status.ps1` 看不出客户端是不是最新的。运行 `tools/zh-client/build-client.cmd`，退出游戏，先把 `MuMain` 里的 `Main.exe` 和 `MUnique.Client.Library.dll` 另存一份，
+- **改了客户端：** `status.ps1` 看不出客户端是不是最新的。运行 `tools/zh-client/build-client.cmd`（改动还没进补丁时后面加 `as-is`），退出游戏，先把 `MuMain` 里的 `Main.exe` 和 `MUnique.Client.Library.dll` 另存一份，
   再从 `MuMainSrc/out/build/windows-x64/src/Release` 把新的复制过去。不这样做，测的还是旧客户端。
 - **会动到存档的测试**（删除、改设置、换新的数据库结构），先备份：`bash .claude/skills/test-in-game/scripts/db.sh backup before-某事`，某事用英文小写。恢复用 `restore.ps1`。
 - 用自带的测试账号，见 [OpenMU 的说明](../../../OpenMU/docs-website/docs/getting-started/test-accounts.md)。不要用用户自己的角色，汇报里也不要写密码。
@@ -63,11 +76,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File launch.ps1 -Open game
 拿到以后：
 
 - **每次开游戏都先截图。** 窗口的位置每次不一样，以前记下的坐标不能用。画面全黑多半是屏幕睡着了，动一下鼠标。
-- **Claude 自己的窗口会盖住屏幕右边一块，点那里游戏收不到。** 点了没反应，就拖标题栏把游戏窗口往左移。
+- **Claude 自己的窗口会盖住屏幕右边一块，点那里游戏收不到。** 点了没反应、鼠标移开了说明还停在原来那件东西上，就拖标题栏把游戏窗口移到最左边。
 - **按键要按住 0.15 秒**（`hold_key`），一闪而过的按键游戏收不到。
 - **点按钮分三步：** 移过去，按下，停 0.2 到 0.5 秒再松开。登录界面和选角色的画面尤其要这样。
 - **“删除”就在“连接”旁边。** 点之前放大看清楚。
 - 登录后按回车没反应，是中文输入法拦住了，直接点“确定”。
+- 买卖贵重的东西会先问一句，要再点一次“确定”。卖东西是点起来再点到商店的格子里，点在格子下面不算。
 - 截图用放大（`zoom`）看小字。几步能连着做的放在一次里，少占用户的时间。
 
 ## 4. 在游戏里
@@ -79,7 +93,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File launch.ps1 -Open game
 | 想要 | 怎么做 |
 |---|---|
 | 换地图 | `/move 勇者大陆`，地图用中文名 |
-| 等级、属性点、金币、物品 | GM 账号的 `/setlevel`、`/setleveluppoints`、`/setmoney`、`/item` |
+| 物品 | GM 账号的 `/item`，造出来的东西掉在脚边，按空格捡。缺钱就造几件值钱的卖掉 |
+| 等级、属性点、金币 | `/setlevel`、`/setleveluppoints` 和 `/setmoney` 默认关着，敲了没反应。先看命令手册里标的是开还是关 |
 | 队友、活动、攻城、足球 | `/team`、`/bc`、`/ds`、`/siege`、`/soccer`，看完用 `/siege stop`、`/soccer off` 结束 |
 | 看电脑玩家穿什么 | `/look 名字` |
 

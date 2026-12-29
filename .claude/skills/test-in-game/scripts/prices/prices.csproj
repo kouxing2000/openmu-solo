@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Built by compare.sh, which passes the folder of the server as Bin. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>$(NoWarn);NU1701;MSB3277</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Reference Include="$(Bin)MUnique.OpenMU.*.dll" Exclude="$(Bin)MUnique.OpenMU.Startup.dll" />
+    <Reference Include="$(Bin)Microsoft.EntityFrameworkCore*.dll;$(Bin)Npgsql*.dll;$(Bin)Nito*.dll;$(Bin)MathParser*.dll;$(Bin)org.*.dll" />
+  </ItemGroup>
+</Project>
