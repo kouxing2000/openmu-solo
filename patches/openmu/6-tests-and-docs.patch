@@ -11801,3 +11801,81 @@ index 0000000000000000000000000000000000000000..4d08e0c9a4fcd5c3283591195c05b031
 +        cut.WaitForState(() => cut.Markup.Contains(Resources.AiFriendNotFound), LoadTimeout);
 +    }
 +}
+diff --git a/tests/MUnique.OpenMU.Web.Tests/Pages/LeaderboardsPageTests.cs b/tests/MUnique.OpenMU.Web.Tests/Pages/LeaderboardsPageTests.cs
+index fb96901e198476942e124fe213514868b2566de7..e78256aa2d1be432c22810f342e60de955ab566e 100644
+--- a/tests/MUnique.OpenMU.Web.Tests/Pages/LeaderboardsPageTests.cs
++++ b/tests/MUnique.OpenMU.Web.Tests/Pages/LeaderboardsPageTests.cs
+@@ -4,6 +4,7 @@
+ 
+ namespace MUnique.OpenMU.Web.Tests.Pages;
+ 
++using System.Collections.Concurrent;
+ using System.Globalization;
+ using System.Threading;
+ using Bunit;
+@@ -24,7 +25,7 @@ using MUnique.OpenMU.Web.Shared.Components.Toast;
+ [NonParallelizable]
+ public class LeaderboardsPageTests
+ {
+-    private readonly Queue<TaskCompletionSource<IReadOnlyList<MiniGameRankingSummary>>> _pendingLoads = new();
++    private BlockingCollection<TaskCompletionSource<IReadOnlyList<MiniGameRankingSummary>>> _pendingLoads = null!;
+ 
+     private BunitContext _context = null!;
+ 
+@@ -39,7 +40,7 @@ public class LeaderboardsPageTests
+     {
+         this._previousUiCulture = CultureInfo.CurrentUICulture;
+         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en");
+-        this._pendingLoads.Clear();
++        this._pendingLoads = new BlockingCollection<TaskCompletionSource<IReadOnlyList<MiniGameRankingSummary>>>();
+ 
+         var gameConfiguration = new Persistence.BasicModel.GameConfiguration();
+         gameConfiguration.MiniGameDefinitions.Add(new Persistence.BasicModel.MiniGameDefinition
+@@ -60,7 +61,7 @@ public class LeaderboardsPageTests
+             .Returns(() =>
+             {
+                 var load = new TaskCompletionSource<IReadOnlyList<MiniGameRankingSummary>>(TaskCreationOptions.RunContinuationsAsynchronously);
+-                this._pendingLoads.Enqueue(load);
++                this._pendingLoads.Add(load);
+                 return new ValueTask<IReadOnlyList<MiniGameRankingSummary>>(load.Task);
+             });
+         var persistenceContextProvider = new Mock<IPersistenceContextProvider>();
+@@ -80,6 +81,7 @@ public class LeaderboardsPageTests
+     public void Teardown()
+     {
+         this._context.Dispose();
++        this._pendingLoads.Dispose();
+         CultureInfo.CurrentUICulture = this._previousUiCulture;
+     }
+ 
+@@ -95,9 +97,8 @@ public class LeaderboardsPageTests
+         cut.WaitForState(() => cut.Markup.Contains("Initial", StringComparison.Ordinal));
+ 
+         cut.FindAll("select")[1].Change(nameof(Leaderboards.LeaderboardPeriod.Last30Days));
++        var previousLoad = this.WaitForNextLoad();
+         cut.FindAll("select")[1].Change(nameof(Leaderboards.LeaderboardPeriod.Last7Days));
+-        Assert.That(this._pendingLoads, Has.Count.EqualTo(2));
+-        var previousLoad = this._pendingLoads.Dequeue();
+         this.CompleteNextLoad("Current");
+         cut.WaitForState(() => cut.Markup.Contains("Current", StringComparison.Ordinal));
+ 
+@@ -143,7 +144,17 @@ public class LeaderboardsPageTests
+ 
+     private void CompleteNextLoad(string characterName)
+     {
+-        Assert.That(this._pendingLoads, Is.Not.Empty);
+-        this._pendingLoads.Dequeue().SetResult([new MiniGameRankingSummary(Guid.NewGuid(), characterName, null, 100, 50, 2)]);
++        this.WaitForNextLoad().SetResult([new MiniGameRankingSummary(Guid.NewGuid(), characterName, null, 100, 50, 2)]);
++    }
++
++    /// <summary>
++    /// Waits until the page loads a leaderboard. A change of the selection doesn't start the load right away
++    /// when the page is still busy with its previous rendering on another thread.
++    /// </summary>
++    /// <returns>The load, which is completed by the test.</returns>
++    private TaskCompletionSource<IReadOnlyList<MiniGameRankingSummary>> WaitForNextLoad()
++    {
++        Assert.That(this._pendingLoads.TryTake(out var load, TimeSpan.FromSeconds(10)), Is.True, "The page didn't start to load.");
++        return load!;
+     }
+ }
