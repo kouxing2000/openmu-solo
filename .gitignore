@@ -24,7 +24,8 @@
 /MuMainSrc/
 /tools/zh-client/interface/overlay/
 
-# Only on this computer: internal notes.
+# Only on this computer: internal notes, and what somebody allowed the own assistant to do.
+/.claude/settings.local.json
 /docs/开源清单.md
 /docs/改动对照.md
 /docs/攻城战方案.md

@@ -22,6 +22,7 @@
 | `start-brain.cmd`、`tools/brain` | AI 队友的示例大脑：游戏通过 MCP 找它，它再去问玩家自己的大模型 |
 | `tools/shops` | 生成勇者大陆的 27 个商人和他们的货，改客户端的物品数据 |
 | `tools/zh-client` | 客户端汉化的词表和编译脚本 |
+| `.claude/skills` | 两份照着做的步骤：`before-commit` 提交前的检查，`test-in-game` 进游戏实测。Claude Code 会自己用，别的助手直接读里面的 `SKILL.md` |
 
 两个 `base.txt` 是补丁对应的原版提交，补丁只保证能打在这个版本上。
 
@@ -50,7 +51,7 @@ dotnet build src/Startup/MUnique.OpenMU.Startup.csproj -c Release -p:ci=true
 
 **客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，不能起中文角色名，灵魂宝石只能砸到 +9，卓越宝石和“刷新卓越属性”用不了，整组宝石和收购价显示成原版的数字。要这些就用 `tools/zh-client/build-client.cmd` 重新编译。
 
-**检查：** 打完补丁后 `git diff --cached --stat` 应该是 353 个文件。
+**检查：** 打完补丁后 `git diff --cached --stat` 应该是 354 个文件。
 
 ```bash
 dotnet build tests/MUnique.OpenMU.Tests -p:ci=true
@@ -103,6 +104,7 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 
 ## 改代码时
 
+- 提交或推送前照 [before-commit](.claude/skills/before-commit/SKILL.md) 做，玩家看得到的改动先照 [test-in-game](.claude/skills/test-in-game/SKILL.md) 进游戏看一遍。
 - 原版的 `OpenMU` 和 `MuMainSrc` 里各有一份自己的 `AGENTS.md`，写代码的规矩以它们为准。
 - 在 `OpenMU` 或 `MuMainSrc` 里改，新文件先 `git add`，再运行 `tools/make-patches.ps1` 重新生成补丁。不要手改补丁。
 - 加了玩家看得到的功能，就写进 README 的「和原版有什么不同」和 [命令手册](命令手册.html)；要改过的客户端才有的标 ★。
