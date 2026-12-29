@@ -52,7 +52,7 @@ dotnet build src/Startup/MUnique.OpenMU.Startup.csproj -c Release -p:ci=true
 
 **客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，不能起中文角色名，灵魂宝石只能砸到 +9，卓越宝石、套装宝石和“刷新卓越属性”用不了，商店里不显示“？？？”，问号防具画得不对，整组宝石和收购价显示成原版的数字。要这些就用 `tools/zh-client/build-client.cmd` 重新编译。
 
-**检查：** 打完补丁后 `git diff --cached --stat` 应该是 393 个文件。
+**检查：** 打完补丁后 `git diff --cached --stat` 应该是 394 个文件。
 
 ```bash
 dotnet build tests/MUnique.OpenMU.Tests -p:ci=true
@@ -113,6 +113,8 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 - **队友点装备：** 只有玩家的队友和固定班底会接着点（`BotJewelHandler.PerfectGearAsync`），而且要开着“必定成功”。点到多高看等级（`GetGoal`）：200 级以下 +7、追 12，400 级以下 +9、追 16，再往上 +15、追 28。
   宝石用自己赚的钱买，系统不补，每次回城至少留一半（`BotOutfitter.GetSavings`）。
   别的电脑玩家还是老规矩：没有幸运的到 +7，有幸运的到 +9，再往上去玛雅哥布林那里合成。
+- **队友买宠物：** 也只有玩家的队友和固定班底（`BotPetHandler.cs`）。按宠物的属性分：打怪的要加伤害的，加血的弓箭手要减伤害的，再按名字各挑各的，商店里新加的宠物会自动算进去。
+  不买坐骑：有些技能骑着放不了，有些活动也不让骑。宠物不修，剩不到四分之一就换新的。
 - **阵营：** 正义联盟是玩家这边，邪恶联盟是对手。同队、同战盟、同联盟互相打不到。
 - **打断：** 客户端在角色被推开和做受击动作时不接受操作，再推一次就重新计时，掌心雷每一下都推人，电脑玩家当时每 0.5 秒放一次，
   所以曾经让玩家一直动不了。现在一个玩家 3 秒内最多被打断一次（`InterruptionGuard.cs`），赤色要塞里卫兵爆炸推人也算在内。新的推人技能要走 `MoveRandomlyAsync`，不要直接移动玩家。

@@ -9234,10 +9234,10 @@ index 0000000000000000000000000000000000000000..6ceeb430425b54486645ebc6f3de30fa
 +}
 diff --git a/src/GameLogic/Bots/BotOutfitter.cs b/src/GameLogic/Bots/BotOutfitter.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..cd666ea52576ae4c97e7dc29e62bf2fbe98c7311
+index 0000000000000000000000000000000000000000..5b712012a392862b0dbf4e1c1a834194eb7f64b0
 --- /dev/null
 +++ b/src/GameLogic/Bots/BotOutfitter.cs
-@@ -0,0 +1,648 @@
+@@ -0,0 +1,667 @@
 +// <copyright file="BotOutfitter.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -9249,7 +9249,7 @@ index 0000000000000000000000000000000000000000..cd666ea52576ae4c97e7dc29e62bf2fb
 +using MUnique.OpenMU.GameLogic.Offline;
 +
 +/// <summary>
-+/// Lets a bot buy the weapons, armors and skill items which fit its level, and lets it put them on or learn
++/// Lets a bot buy the weapons, armors, skill items and pets which fit its level, and lets it put them on or learn
 +/// them at once. The merchants of the server share their goods: the bot gets everything at the one which it
 +/// visits (see <see cref="BotShoppingHandler"/>), so it doesn't have to travel from town to town.
 +/// </summary>
@@ -9428,6 +9428,11 @@ index 0000000000000000000000000000000000000000..cd666ea52576ae4c97e7dc29e62bf2fb
 +            }
 +        }
 +
++        return PlanGear(bot, characterClass, offers, refused) ?? PlanPet(bot, offers);
++    }
++
++    private static Purchase? PlanGear(OfflinePlayer bot, CharacterClass characterClass, IEnumerable<(MonsterDefinition Merchant, Item Offer)> offers, IReadOnlySet<Item> refused)
++    {
 +        // Rewards of events, like the weapons of the archangel, are strong and require little, so every bot of a
 +        // class would end up with the same one.
 +        var gear = offers
@@ -9465,6 +9470,20 @@ index 0000000000000000000000000000000000000000..cd666ea52576ae4c97e7dc29e62bf2fb
 +
 +        return null;
 +    }
++
++    /// <summary>
++    /// Plans to buy the pet which a supported bot likes most, when it has none, or an almost used up one.
++    /// </summary>
++    private static Purchase? PlanPet(OfflinePlayer bot, IEnumerable<(MonsterDefinition Merchant, Item Offer)> offers)
++        => IsSupported(bot) && BotPetHandler.NeedsPet(bot)
++            ? offers
++                .Where(entry => BotPetHandler.IsSuitable(bot, entry.Offer.Definition!)
++                                && BotEquipmentHandler.CanWear(bot, entry.Offer)
++                                && CanPay(bot, entry.Offer))
++                .OrderBy(entry => BotPetHandler.GetTaste(bot, entry.Offer.Definition!))
++                .Select(entry => new Purchase(entry.Merchant, entry.Offer, entry.Offer, InventoryConstants.PetSlot))
++                .FirstOrDefault()
++            : null;
 +
 +    /// <summary>
 +    /// Gets the kind of gear, of which the bot needs one: a weapon, something for the other hand, or an armor part.
@@ -9853,7 +9872,7 @@ index 0000000000000000000000000000000000000000..cd666ea52576ae4c97e7dc29e62bf2fb
 +
 +    private static async ValueTask<bool> TryUseAsync(OfflinePlayer bot, Item item, byte? slot)
 +    {
-+        if (item.Definition!.Group > LastGearGroup)
++        if (slot is null && item.Definition!.Group > LastGearGroup)
 +        {
 +            await BotSkillHandler.TryLearnSkillsAsync(bot).ConfigureAwait(false);
 +            return !bot.Inventory!.Items.Contains(item);
@@ -10119,6 +10138,80 @@ index 0000000000000000000000000000000000000000..97def90a80829768fb0c7a571fbe5769
 +            await BotManager.CreatePartiesAsync(this._gameContext, Compose(bots.Where(bot => bot.Party is null).ToList(), partySize)).ConfigureAwait(false);
 +        }
 +    }
++}
+diff --git a/src/GameLogic/Bots/BotPetHandler.cs b/src/GameLogic/Bots/BotPetHandler.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..6c599231ec7ed649736d9b3217c3d921989135f9
+--- /dev/null
++++ b/src/GameLogic/Bots/BotPetHandler.cs
+@@ -0,0 +1,68 @@
++// <copyright file="BotPetHandler.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots;
++
++using MUnique.OpenMU.AttributeSystem;
++using MUnique.OpenMU.DataModel.Configuration.Items;
++using MUnique.OpenMU.GameLogic.Attributes;
++using MUnique.OpenMU.GameLogic.Offline;
++
++/// <summary>
++/// Decides which pet a bot buys: a fighter wants more damage, like from an Imp, and an elf who supports the others wants
++/// to survive, like with a Guardian Angel. When several pets do that, the name of the bot decides (see <see cref="BotStyle"/>).
++/// </summary>
++/// <remarks>
++/// Mounts are left out, because a character can't use all of its skills while it rides, and has to dismount for some events.
++/// </remarks>
++internal static class BotPetHandler
++{
++    /// <summary>
++    /// A pet with less than this share of its durability would hardly last until the next visit in town. The bots don't repair pets.
++    /// </summary>
++    private const double WornOutShare = 0.25;
++
++    private static readonly HashSet<AttributeDefinition> DamageAttributes =
++    [
++        Stats.AttackDamageIncrease,
++        Stats.MaximumPhysBaseDmg,
++        Stats.MaximumWizBaseDmg,
++        Stats.MaximumCurseBaseDmg,
++    ];
++
++    /// <summary>
++    /// Determines whether the bot has no pet, or one which is almost used up. It never gives up a mount.
++    /// </summary>
++    /// <param name="bot">The bot.</param>
++    /// <returns><c>true</c>, if it should buy one.</returns>
++    public static bool NeedsPet(OfflinePlayer bot)
++        => bot.StowedMount is null
++           && (bot.Inventory?.GetItem(InventoryConstants.PetSlot) is not { Definition: { } definition } pet
++               || (!IsMount(definition) && pet.Durability < definition.Durability * WornOutShare));
++
++    /// <summary>
++    /// Determines whether the item is a pet which helps the bot.
++    /// </summary>
++    /// <param name="bot">The bot.</param>
++    /// <param name="definition">The definition of the item.</param>
++    /// <returns><c>true</c>, if the bot would buy it.</returns>
++    public static bool IsSuitable(OfflinePlayer bot, ItemDefinition definition)
++        => definition.ItemSlot?.ItemSlots.Contains(InventoryConstants.PetSlot) == true
++           && !IsMount(definition)
++           && definition.BasePowerUpAttributes.Any(powerUp =>
++               powerUp.TargetAttribute is { } attribute
++               && (BotBuild.IsSupportElf(bot) ? attribute == Stats.DamageReceiveDecrement : DamageAttributes.Contains(attribute)));
++
++    /// <summary>
++    /// Gets how much the bot likes a pet, the lower the better.
++    /// </summary>
++    /// <param name="bot">The bot.</param>
++    /// <param name="definition">The definition of the pet.</param>
++    /// <returns>The value.</returns>
++    public static uint GetTaste(OfflinePlayer bot, ItemDefinition definition)
++        => BotStyle.GetJewelryTaste(bot.Name, InventoryConstants.PetSlot, (uint)definition.Number);
++
++    private static bool IsMount(ItemDefinition definition)
++        => definition.BasePowerUpAttributes.Any(powerUp => powerUp.TargetAttribute == Stats.MovementSpeed);
 +}
 diff --git a/src/GameLogic/Bots/BotPlace.cs b/src/GameLogic/Bots/BotPlace.cs
 new file mode 100644
@@ -14602,7 +14695,7 @@ index 0000000000000000000000000000000000000000..b12b6330c9086905440fb27f502f5976
 +}
 diff --git a/src/GameLogic/Bots/BotStyle.cs b/src/GameLogic/Bots/BotStyle.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..76f30647c34e57d2d97f5503340932683c5cd687
+index 0000000000000000000000000000000000000000..74ca0d0fe14dd7dcf923bd0bb7675f99e3d0a16f
 --- /dev/null
 +++ b/src/GameLogic/Bots/BotStyle.cs
 @@ -0,0 +1,174 @@
@@ -14732,7 +14825,7 @@ index 0000000000000000000000000000000000000000..76f30647c34e57d2d97f550334093268
 +            : (int)(GetHash(characterName, Topic.Build) % count);
 +
 +    /// <summary>
-+    /// Gets a personal value for one of the decisions about a pendant or ring.
++    /// Gets a personal value for one of the decisions about a pendant, a ring or a pet.
 +    /// </summary>
 +    /// <param name="characterName">The name of the bot.</param>
 +    /// <param name="slot">The slot, so that the two rings differ.</param>

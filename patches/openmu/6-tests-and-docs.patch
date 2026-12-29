@@ -124,7 +124,7 @@ index a91e45ecb6c4e6c418e87c6f81676ebdab5630e3..c2ae7f36786e084cdaf483d170cb86cb
  | `ASPNETCORE_URLS` | Defines the address of the admin panel, e.g. `http://+:80` |
  | `DB_HOST` | Host name/address of the postgres database |
 diff --git a/docs-website/docs/server-features/bots.md b/docs-website/docs/server-features/bots.md
-index 0c0fd900d394325ee385dd5e71a8f0514e26868c..5c6b6425e3d5e42436b494263bbd54ade102072f 100644
+index 0c0fd900d394325ee385dd5e71a8f0514e26868c..7f852dee6f656e91eeb29c916ef44f8a57d8921f 100644
 --- a/docs-website/docs/server-features/bots.md
 +++ b/docs-website/docs/server-features/bots.md
 @@ -98,6 +98,16 @@ The *Bots* feature plugin, in the "Feature Plugins" section of the
@@ -239,7 +239,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..5c6b6425e3d5e42436b494263bbd54ad
  Only Jewels of Bless, Soul, Life and Chaos are collected, and only up to the
  configured stock — Chaos only by a bot which wears a lucky piece it can still
  mix: a bot does not trade and uses no other crafting, so any other kind would be
-@@ -418,7 +468,342 @@ one.
+@@ -418,7 +468,347 @@ one.
  
  Over the day, the presence rotation logs bots in and out: fewest in the early
  morning, most in the evening, and never more than one at a time, so the
@@ -339,6 +339,11 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..5c6b6425e3d5e42436b494263bbd54ad
 +there is no such merchant nearby, they get everything where they stand. So that they can
 +keep pace with the player, the members of a team and the companions get the Zen they are
 +missing, and their new gear is upgraded up to +6, as far as they can wear it.
++
++They also buy a pet when they have none, or when less than a quarter of its durability is left:
++one which increases their damage, like an Imp, or one which protects them, like a Guardian Angel,
++if they are elves who support the others. Their name decides between several of these. They don't
++buy mounts, because not every skill can be used on them.
 +
 +With the plugin `Guaranteed success`, a jewel can't ruin anything, so they go on from there:
 +they spend the money which they earned themselves on Jewels of Soul and Life, if a merchant sells
@@ -583,7 +588,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..5c6b6425e3d5e42436b494263bbd54ad
  
  ### Talking
  
-@@ -442,12 +827,13 @@ only talks about what it could actually do:
+@@ -442,12 +832,13 @@ only talks about what it could actually do:
  | A player the bot was in a party with before enters the game or invites it again | normal / party chat ("good to see you again"), `{player}` | the bot - it remembers its party companions until the server restarts, and a companion nearby greets first |
  | The bot accepted a player's party invitation | party chat, `{player}` | the bot |
  | An event the bot went through with a player's party ended | party chat, `{event}` | one bot per party |
@@ -598,7 +603,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..5c6b6425e3d5e42436b494263bbd54ad
  | A player asked the bot for a trade or challenged it to a duel | whisper, 70 % chance, `{player}` — the bot turns it down in any case (no trade window, no duels) | the bot |
  | A player whispered to the bot | whisper back, after a few seconds — answering the whisper's keywords (see below) | the bot |
  
-@@ -502,6 +888,13 @@ line - the first bot's riposte. A player who writes in the normal chat within
+@@ -502,6 +893,13 @@ line - the first bot's riposte. A player who writes in the normal chat within
  bots: a whisper reply when the message matches a keyword, otherwise "right?",
  "haha, exactly" and the like.
  
@@ -612,7 +617,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..5c6b6425e3d5e42436b494263bbd54ad
  A whisper reply can carry `Keywords`, a comma-separated list of words or
  phrases it answers (`how are you, how r u`). The bot picks among the replies
  whose keyword matches the whisper — whole words, ignoring case and punctuation,
-@@ -581,6 +974,36 @@ post chances are 30 % by default, so not every opened event or invasion gets a
+@@ -581,6 +979,36 @@ post chances are 30 % by default, so not every opened event or invasion gets a
  post. Bots post only while the `/post` command is enabled on the server, and
  their messages look exactly like a player's post.
  
@@ -649,7 +654,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..5c6b6425e3d5e42436b494263bbd54ad
  ### Keeping itself alive
  
  The engine's attribute system is not thread-safe, and a lost race can corrupt a
-@@ -628,6 +1051,10 @@ hash dominates); starting an existing one of 1100 bots takes some 15 seconds.
+@@ -628,6 +1056,10 @@ hash dominates); starting an existing one of 1100 bots takes some 15 seconds.
    it before a restart.** Deliberate: moving a bot between two running servers
    would animate one account from two persistence contexts, which corrupts the
    character.
@@ -4413,10 +4418,10 @@ index 917088532e30d591aa988acfa6228404d8c12920..1e0dbdd0b51d97ba53663d800219e768
          var context = new Mock<IPlayerContext>();
 diff --git a/tests/MUnique.OpenMU.Tests/BotOutfitterTest.cs b/tests/MUnique.OpenMU.Tests/BotOutfitterTest.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..738525a7cf69cdaba9b94e4d0c8b9b3dff22c15a
+index 0000000000000000000000000000000000000000..c21529cb23dda78a7c53e8f9c610102c82221e8a
 --- /dev/null
 +++ b/tests/MUnique.OpenMU.Tests/BotOutfitterTest.cs
-@@ -0,0 +1,285 @@
+@@ -0,0 +1,372 @@
 +// <copyright file="BotOutfitterTest.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -4525,6 +4530,80 @@ index 0000000000000000000000000000000000000000..738525a7cf69cdaba9b94e4d0c8b9b3d
 +
 +        // What a bot can wear depends on its random class, level and build.
 +        Assert.That(buyers, Is.GreaterThan(bots.Count / 3));
++    }
++
++    /// <summary>
++    /// Tests that companions buy a pet which fits their role and that they like, that they replace it when it's used up,
++    /// and that they never buy or give up a mount.
++    /// </summary>
++    [Test]
++    public async ValueTask CompanionsBuyPetsAsync()
++    {
++        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 1).ConfigureAwait(false);
++        AddPetsToMerchant(scenario);
++        var bots = await CreateCompanionsAsync(scenario, 100).ConfigureAwait(false);
++        foreach (var bot in bots)
++        {
++            await bot.DrainPendingBotActionsAsync().ConfigureAwait(false);
++            await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
++            Assert.That(GetPet(bot), Is.Not.Null, bot.Name);
++            Assert.That(bot.CompliesRequirements(GetPet(bot)!), Is.True, bot.Name);
++            Assert.That(BotOutfitter.FindNextMerchant(bot), Is.Null, bot.Name);
++        }
++
++        var supporters = bots.Where(BotBuild.IsSupportElf).ToList();
++        Assert.That(supporters, Is.Not.Empty);
++        Assert.That(supporters.Select(GetPetNumber).Distinct(), Is.SubsetOf(new short[] { 0, 65 }));
++        var fighters = bots.Except(supporters).ToList();
++        Assert.That(fighters.Select(GetPetNumber).Distinct(), Is.EquivalentTo(new short[] { 1, 64, 123 }));
++
++        var fighter = fighters[0];
++        var pet = GetPet(fighter)!;
++        pet.Durability = pet.Definition!.Durability / 2.0;
++        await BotOutfitter.SupplyAsync(fighter).ConfigureAwait(false);
++        Assert.That(GetPet(fighter), Is.SameAs(pet), "It's still good.");
++
++        pet.Durability = 1;
++        fighter.Money = 5_000_000;
++        await BotOutfitter.SupplyAsync(fighter).ConfigureAwait(false);
++        Assert.That(GetPet(fighter)!.Durability, Is.EqualTo(pet.Definition.Durability));
++        Assert.That(fighter.Money, Is.LessThan(5_000_000), "It pays for it.");
++        Assert.That(fighter.Inventory!.Items, Has.No.Member(pet));
++
++        await fighter.DestroyInventoryItemAsync(GetPet(fighter)!).ConfigureAwait(false);
++        Assert.That(BotOutfitter.FindNextMerchant(fighter), Is.Not.Null);
++        await BotOutfitter.SupplyAsync(fighter).ConfigureAwait(false);
++        Assert.That(GetPet(fighter)?.Definition, Is.EqualTo(pet.Definition), "It likes the same one.");
++
++        await fighter.DestroyInventoryItemAsync(GetPet(fighter)!).ConfigureAwait(false);
++        var mount = fighter.PersistenceContext.CreateNew<Item>();
++        mount.Definition = scenario.Configuration.Items.Single(item => item is { Group: 13, Number: 2 });
++        mount.Durability = 1;
++        Assert.That(await fighter.Inventory.AddItemAsync(InventoryConstants.PetSlot, mount).ConfigureAwait(false), Is.True);
++        await BotOutfitter.SupplyAsync(fighter).ConfigureAwait(false);
++        Assert.That(GetPet(fighter), Is.SameAs(mount));
++
++        static Item? GetPet(Player bot) => bot.Inventory!.GetItem(InventoryConstants.PetSlot);
++
++        static short GetPetNumber(Player bot) => GetPet(bot)!.Definition!.Number;
++    }
++
++    /// <summary>
++    /// Tests that a bot which nobody supports doesn't buy a pet.
++    /// </summary>
++    [Test]
++    public async ValueTask OtherBotsBuyNoPetsAsync()
++    {
++        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 1).ConfigureAwait(false);
++        AddPetsToMerchant(scenario);
++        var bots = await CreateCompanionsAsync(scenario, 60).ConfigureAwait(false);
++        foreach (var bot in bots)
++        {
++            bot.Account!.LoginName = "bot0001";
++            bot.Money = 500_000_000;
++            await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
++            Assert.That(bot.Inventory!.GetItem(InventoryConstants.PetSlot), Is.Null, bot.Name);
++        }
 +    }
 +
 +    /// <summary>
@@ -4681,6 +4760,19 @@ index 0000000000000000000000000000000000000000..738525a7cf69cdaba9b94e4d0c8b9b3d
 +        foreach (var jewel in new[] { ItemConstants.JewelOfBless, ItemConstants.JewelOfSoul, ItemConstants.JewelOfLife })
 +        {
 +            store.Items.Add(new Persistence.BasicModel.Item { Definition = scenario.Configuration.Items.Single(item => item.Group == jewel.Group && item.Number == jewel.Number), Durability = 1, ItemSlot = (byte)(200 + jewel.Number!.Value) });
++        }
++    }
++
++    /// <summary>
++    /// Lets a merchant sell all pets which this server has in its shops.
++    /// </summary>
++    private static void AddPetsToMerchant(QuestScenario scenario)
++    {
++        var store = scenario.Configuration.Monsters.First(monster => monster is { ObjectKind: NpcObjectKind.PassiveNpc, MerchantStore.Items.Count: > 0 }).MerchantStore!;
++        foreach (var number in new short[] { 0, 1, 2, 3, 4, 37, 64, 65, 67, 80, 106, 123 })
++        {
++            var definition = scenario.Configuration.Items.Single(item => item.Group == 13 && item.Number == number);
++            store.Items.Add(new Persistence.BasicModel.Item { Definition = definition, Durability = definition.Durability, ItemSlot = (byte)(100 + number) });
 +        }
 +    }
 +
