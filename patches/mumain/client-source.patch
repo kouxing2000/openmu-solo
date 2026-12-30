@@ -721,10 +721,38 @@ index 04124ebdfe5e478a160fe54ed92c18d656a67802..90082896662c5765f5600ffeb2bdce8c
   * @brief Splits Text into two parts near its midpoint at a space.
   * @param Text       Source string.
 diff --git a/src/source/Engine/Object/ZzzInfomation.cpp b/src/source/Engine/Object/ZzzInfomation.cpp
-index 6ff08f3ecadc755e19b40ec47b378081dd25a74e..34cbb9a0427002b2a70bbaef1f8aad63132da653 100644
+index 6ff08f3ecadc755e19b40ec47b378081dd25a74e..d225967170ea090aee92c4417cf5cdb4854b178f 100644
 --- a/src/source/Engine/Object/ZzzInfomation.cpp
 +++ b/src/source/Engine/Object/ZzzInfomation.cpp
-@@ -422,7 +422,23 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+@@ -380,6 +380,15 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+ 
+     int64_t Gold = 0;
+ 
++    // As on the server, only an item which can wear out is worth less when it's worn.
++    const auto reduceByWear = [&Gold, ip, p]()
++    {
++        const DWORD maxDurability = CalcMaxDurability(ip, p, ip->Level);
++        const float percent = 1.f - ((float)ip->Durability / (float)maxDurability);
++        Gold -= static_cast<int64_t>(Gold * 0.6 * percent);
++    };
++    const bool canWearOut = p->Durability > 1 || p->MagicDur > 1;
++
+     if (p->iZen != 0)
+     {
+         Gold = p->iZen;
+@@ -389,6 +398,11 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+             Gold = Gold / 3;
+         }
+ 
++        if (goldType == 1 && canWearOut && !GameLogic::Items::IsGambleItem(ip))
++        {
++            reduceByWear();
++        }
++
+         if (Gold >= 1000)
+             Gold = Gold / 100 * 100;
+         else if (Gold >= 100)
+@@ -422,7 +436,23 @@ int64_t ItemValue(const ITEM* ip, int goldType)
              break;
          }
      }
@@ -749,7 +777,16 @@ index 6ff08f3ecadc755e19b40ec47b378081dd25a74e..34cbb9a0427002b2a70bbaef1f8aad63
      if (Excellent)
          Level2 += 25;
  
-@@ -620,7 +636,7 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+@@ -516,7 +546,7 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+         switch (Level)
+         {
+         case 0: Gold = 180000;  break;
+-        case 1: Gold = 7500000; break;
++        case 1: Gold = 1000000; break;
+         }
+     }
+     else if (ip->Type == ITEM_HORN_OF_DINORANT)
+@@ -620,7 +650,7 @@ int64_t ItemValue(const ITEM* ip, int goldType)
      }
      else if (ip->Type == ITEM_DEVILS_INVITATION)
      {
@@ -758,7 +795,7 @@ index 6ff08f3ecadc755e19b40ec47b378081dd25a74e..34cbb9a0427002b2a70bbaef1f8aad63
          Gold = iValue[std::min<int>(std::max<int>(0, Level), 7)];
      }
      else if (ip->Type == ITEM_OLD_SCROLL || ip->Type == ITEM_ILLUSION_SORCERER_COVENANT || ip->Type == ITEM_SCROLL_OF_BLOOD)
-@@ -641,7 +657,7 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+@@ -641,7 +671,7 @@ int64_t ItemValue(const ITEM* ip, int goldType)
          || GameLogic::Items::IsThirdClassQuestItem(ip)
          )
      {
@@ -767,7 +804,25 @@ index 6ff08f3ecadc755e19b40ec47b378081dd25a74e..34cbb9a0427002b2a70bbaef1f8aad63
      }
      else if (ip->Type == ITEM_ALE && Level == 1)
      {
-@@ -760,13 +776,17 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+@@ -675,10 +705,15 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+     {
+         switch (Level)
+         {
+-        case 0: Gold = (long long)900000 * ip->Durability; break;
+-        case 1: Gold = (long long)450000 * ip->Durability; break;
++        case 0:
++        case 1: Gold = (long long)100000 * ip->Durability; break;
+         }
+     }
++    else if (ip->Type == ITEM_ELITE_HEALING_POTION || ip->Type == ITEM_ELITE_MANA_POTION
++        || ip->Type == ITEM_MEDIUM_ELITE_HEALING_POTION || ip->Type == ITEM_ELITE_SD_POTION)
++    {
++        Gold = (long long)400 * ip->Durability;
++    }
+     else if (ip->Type == ITEM_CONTRACT_SUMMON)
+     {
+         switch (Level)
+@@ -760,13 +795,17 @@ int64_t ItemValue(const ITEM* ip, int goldType)
                  Gold = Gold / 3;
                  Gold = Gold / 10 * 10;
              }
@@ -782,11 +837,22 @@ index 6ff08f3ecadc755e19b40ec47b378081dd25a74e..34cbb9a0427002b2a70bbaef1f8aad63
      {
          if (Level == 0)
 -            Gold = 3000;
-+            Gold = 30000;
++            Gold = 3000000;
          else if (Level == 1)
              Gold = 0;
      }
-@@ -805,7 +825,7 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+@@ -778,8 +817,8 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+     {
+         switch (Level)
+         {
+-        case 0: Gold = 10000000 * 3; break;
+-        case 1: Gold = 5000000 * 3;  break;
++        case 0: Gold = 1000000; break;
++        case 1: Gold = 500000;  break;
+         }
+     }
+     else if (((Type == 12 && (ip->Type > ITEM_WINGS_OF_DARKNESS
+@@ -805,7 +844,7 @@ int64_t ItemValue(const ITEM* ip, int goldType)
      }
      else
      {
@@ -795,7 +861,7 @@ index 6ff08f3ecadc755e19b40ec47b378081dd25a74e..34cbb9a0427002b2a70bbaef1f8aad63
          {
          case 5:Level2 += 4; break;
          case 6:Level2 += 10; break;
-@@ -819,10 +839,11 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+@@ -819,10 +858,16 @@ int64_t ItemValue(const ITEM* ip, int goldType)
          case 14:Level2 += 305; break;
          case 15:Level2 += 365; break;
          }
@@ -806,11 +872,16 @@ index 6ff08f3ecadc755e19b40ec47b378081dd25a74e..34cbb9a0427002b2a70bbaef1f8aad63
 +        if (isWing)
          {
 -            Gold = (long long)(40000000 + ((40 + Level2) * Level2 * Level2 * 11));
-+            Gold = ((isSold ? 0LL : 40000000LL) + (40LL + Level2) * Level2 * Level2 * 11) / WingPriceDivisor;
++            int wingPriceDivisor = ThirdWingPriceDivisor;
++            if (ip->Type <= ITEM_WINGS_OF_SATAN || ip->Type == ITEM_WING_OF_CURSE)
++                wingPriceDivisor = FirstWingPriceDivisor;
++            else if (ip->Type <= ITEM_WINGS_OF_DARKNESS || ip->Type == ITEM_WINGS_OF_DESPAIR)
++                wingPriceDivisor = SecondWingPriceDivisor;
++            Gold = ((isSold ? 0LL : 40000000LL) + (40LL + Level2) * Level2 * Level2 * 11) / wingPriceDivisor;
          }
          else
          {
-@@ -862,6 +883,7 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+@@ -862,6 +907,7 @@ int64_t ItemValue(const ITEM* ip, int goldType)
              case AT_SKILL_BEAST_UPPERCUT:
              case AT_SKILL_BEAST_UPPERCUT_STR:
              case AT_SKILL_BEAST_UPPERCUT_MASTERY:
@@ -818,7 +889,7 @@ index 6ff08f3ecadc755e19b40ec47b378081dd25a74e..34cbb9a0427002b2a70bbaef1f8aad63
                  Gold += (long long)((double)Gold * 1.5f);
                  break;
              case AT_IMPROVE_DAMAGE:
-@@ -869,44 +891,16 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+@@ -869,44 +915,16 @@ int64_t ItemValue(const ITEM* ip, int goldType)
              case AT_IMPROVE_CURSE:
              case AT_IMPROVE_DEFENSE:
              case AT_LIFE_REGENERATION:
@@ -869,7 +940,7 @@ index 6ff08f3ecadc755e19b40ec47b378081dd25a74e..34cbb9a0427002b2a70bbaef1f8aad63
                  break;
              case AT_LUCK:
                  Gold += (int64_t)((double)Gold * 25 / 100);
-@@ -942,7 +936,6 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+@@ -942,7 +960,6 @@ int64_t ItemValue(const ITEM* ip, int goldType)
                  break;
              }
          }
@@ -877,7 +948,7 @@ index 6ff08f3ecadc755e19b40ec47b378081dd25a74e..34cbb9a0427002b2a70bbaef1f8aad63
      }
      Gold = std::min<int64_t>(Gold, 3000000000LL);
  
-@@ -963,22 +956,24 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+@@ -963,22 +980,24 @@ int64_t ItemValue(const ITEM* ip, int goldType)
          Gold = Gold / 3;
      }
  
@@ -909,7 +980,7 @@ index 6ff08f3ecadc755e19b40ec47b378081dd25a74e..34cbb9a0427002b2a70bbaef1f8aad63
      }
  
      if (GameLogic::Items::IsGambleItem(ip))
-@@ -1015,11 +1010,11 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+@@ -1015,11 +1034,11 @@ int64_t ItemValue(const ITEM* ip, int goldType)
      case ITEM_RUBY_NECKLACE:
      case ITEM_EMERALD_NECKLACE:
      case ITEM_SAPPHIRE_NECKLACE:
@@ -923,7 +994,7 @@ index 6ff08f3ecadc755e19b40ec47b378081dd25a74e..34cbb9a0427002b2a70bbaef1f8aad63
          break;
      case ITEM_SMALL_CAPE_OF_LORD:
      case ITEM_SMALL_WING_OF_CURSE:
-@@ -1027,13 +1022,13 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+@@ -1027,13 +1046,13 @@ int64_t ItemValue(const ITEM* ip, int goldType)
      case ITEM_SMALL_WINGS_OF_HEAVEN:
      case ITEM_SMALL_WINGS_OF_SATAN:
      case ITEM_LITTLE_WARRIORS_CLOAK:
@@ -940,33 +1011,39 @@ index 6ff08f3ecadc755e19b40ec47b378081dd25a74e..34cbb9a0427002b2a70bbaef1f8aad63
          goto EXIT_CALCULATE;
      if (ip->Type >= ITEM_ORB_OF_TWISTING_SLASH && ip->Type <= ITEM_ORB_OF_DEATH_STAB)
          goto EXIT_CALCULATE;
-@@ -1096,13 +1091,14 @@ int64_t ItemValue(const ITEM* ip, int goldType)
+@@ -1096,18 +1115,9 @@ int64_t ItemValue(const ITEM* ip, int goldType)
          goto EXIT_CALCULATE;
      }
  
 -    if (goldType == 1 && !(ip->Type >= ITEM_SPLINTER_OF_ARMOR && ip->Type <= ITEM_HORN_OF_FENRIR))
-+    // As on the server, only an item which can wear out is worth less when it's worn.
-+    if (goldType == 1 && (p->Durability > 1 || p->MagicDur > 1) && !(ip->Type >= ITEM_SPLINTER_OF_ARMOR && ip->Type <= ITEM_BROKEN_HORN))
++    if (goldType == 1 && canWearOut && ip->Type != ITEM_SPIRIT && !(ip->Type >= ITEM_SPLINTER_OF_ARMOR && ip->Type <= ITEM_BROKEN_HORN))
      {
-         //        wchar_t Text[100];
-                 //int repairGold = ConvertRepairGold(Gold,ip->Durability, p->Durability, ip->Type, Text);
-         DWORD maxDurability = CalcMaxDurability(ip, p, Level);
-         float persent = 1.f - ((float)ip->Durability / (float)maxDurability);
+-        //        wchar_t Text[100];
+-                //int repairGold = ConvertRepairGold(Gold,ip->Durability, p->Durability, ip->Type, Text);
+-        DWORD maxDurability = CalcMaxDurability(ip, p, Level);
+-        float persent = 1.f - ((float)ip->Durability / (float)maxDurability);
 -        auto repairGold = (DWORD)(Gold * 0.6f * persent);
-+        auto repairGold = static_cast<int64_t>(Gold * 0.6 * persent);
+-
+-        if (ip->Type == ITEM_SPIRIT)
+-            repairGold = 0;
+-
+-        Gold -= repairGold;
++        reduceByWear();
+     }
+ EXIT_CALCULATE:
  
-         if (ip->Type == ITEM_SPIRIT)
-             repairGold = 0;
 diff --git a/src/source/Engine/Object/ZzzInfomation.h b/src/source/Engine/Object/ZzzInfomation.h
-index 94c229c37b54fb253b658cd41a8fa9c942f3387f..1b823b29733d03eb7ce5881ddafbc3fbabb5201b 100644
+index 94c229c37b54fb253b658cd41a8fa9c942f3387f..d22bfc91eb79ae8173e064ad1e29d23e9fb07b24 100644
 --- a/src/source/Engine/Object/ZzzInfomation.h
 +++ b/src/source/Engine/Object/ZzzInfomation.h
-@@ -20,6 +20,8 @@ extern ITEM_ATTRIBUTE* ItemAttribute;
+@@ -20,6 +20,10 @@ extern ITEM_ATTRIBUTE* ItemAttribute;
  extern ActionSkillType GetSkillByBook(int Type);
  void SetItemAttributes(ITEM* ip);
  extern float CalcDurabilityPercent(BYTE dur, BYTE maxDur, int Level, int excellentFlags, int ancientDiscriminator = 0);
-+// Wings cost a tenth of the original price, as the settings of the server say.
-+inline constexpr int WingPriceDivisor = 10;
++// The original price of the wings is divided by these numbers, as the settings of the server say.
++inline constexpr int FirstWingPriceDivisor = 44;
++inline constexpr int SecondWingPriceDivisor = 28;
++inline constexpr int ThirdWingPriceDivisor = 10;
  extern int64_t ItemValue(const ITEM* ip, int goldType = 1);
  
  // The monster's name from the monster list; "()" for a number without an entry.
@@ -1425,7 +1502,7 @@ index 0000000000000000000000000000000000000000..a5ff7ca10a30bb46899c8050077a08e7
 +    bool CanRerollExcellentOptions(const ITEM& item);
 +}
 diff --git a/src/source/GameLogic/Items/MixMgr.cpp b/src/source/GameLogic/Items/MixMgr.cpp
-index bcd99627da8b6cec015461f61495e59a6e28480a..3da27df972de15e15f6a341eb01ee5557e12b88c 100644
+index bcd99627da8b6cec015461f61495e59a6e28480a..2dc44c8b87eeb06fe4dbf15adbb5506ec90b2c6c 100644
 --- a/src/source/GameLogic/Items/MixMgr.cpp
 +++ b/src/source/GameLogic/Items/MixMgr.cpp
 @@ -913,7 +913,8 @@ void CMixRecipes::EvaluateMixItems(int iNumMixItems, CMixItem* pMixItems)
@@ -1434,7 +1511,7 @@ index bcd99627da8b6cec015461f61495e59a6e28480a..3da27df972de15e15f6a341eb01ee555
          if (pMixItems[i].m_bIsEquipment == TRUE) m_dwEquipmentItemValue += pMixItems[i].m_dwMixValue;
 -        if (pMixItems[i].m_bIsWing == TRUE) m_dwWingItemValue += pMixItems[i].m_dwMixValue;
 +        // The chance depends on the original price of the wings, which is limited to 3 billion.
-+        if (pMixItems[i].m_bIsWing == TRUE) m_dwWingItemValue += std::min<DWORD>(pMixItems[i].m_dwMixValue, 3000000000u / WingPriceDivisor) * WingPriceDivisor;
++        if (pMixItems[i].m_bIsWing == TRUE) m_dwWingItemValue += std::min<DWORD>(pMixItems[i].m_dwMixValue, 3000000000u / FirstWingPriceDivisor) * FirstWingPriceDivisor;
          if (pMixItems[i].m_dwSpecialItem & RCP_SP_SETITEM) m_dwSetItemValue += pMixItems[i].m_dwMixValue;
          if (pMixItems[i].m_bIsJewelItem == FALSE) m_dwTotalNonJewelItemValue += pMixItems[i].m_dwMixValue;
          m_dwTotalItemValue += pMixItems[i].m_dwMixValue;
