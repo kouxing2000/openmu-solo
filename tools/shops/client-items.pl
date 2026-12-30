@@ -2,7 +2,8 @@
 # Changes the item data of the client, so that it shows what these files in server/settings have set:
 # 2026-12-27-upgrades.sql, 2026-12-27-jewel-prices.sql, 2026-12-28-cheaper-jewels.sql,
 # 2026-12-28-unknown-excellent-items.sql, 2026-12-28-unknown-set-items.sql, 2026-12-29-fairer-shop-prices.sql,
-# 2026-12-29-sell-worn-shop-goods.sql and 2026-12-29-unknown-set-jewelry.sql. That is the values of the additional option up to level 7 (+28), the texts of the
+# 2026-12-29-panda-and-sphere-prices.sql, 2026-12-29-sell-worn-shop-goods.sql and 2026-12-29-unknown-set-jewelry.sql.
+# That is the values of the additional option up to level 7 (+28), the texts of the
 # Jewel of Soul and the Jewel of Life, the two jewels for excellent options, the new jewel for the ancient sets, the
 # prices of the jewels, and what Moss and the merchant of the ancient sets sell: the unknown weapons, 66 new items for
 # the unknown armor and 13 for the unknown jewelry. The jewelry, pets and small wings which only the cash shop had can be
@@ -50,10 +51,7 @@ sub change_item {
 # Sets the price for which a merchant sells the item. The client calculates the one of the packed jewels from it.
 sub change_price {
     my ($number, $price) = @_;
-    change_item($number, sub {
-        s{\n      "buyPrice": \d+,}{};
-        s{(\n      "height": \d+,)}{$1\n      "buyPrice": $price,} or die "item $number has no height";
-    });
+    change_field($number, 'buyPrice', $price);
 }
 # Sets a number of the item, which stands after its size.
 sub change_field {
@@ -145,6 +143,15 @@ change('Group12_Wing.json', sub {
     for my $number (130 .. 135) { change_price($number, 500_000) }   # the small wings and capes
     for my $number (60 .. 65) { calculate_price($number, 150) }
     calculate_price(70, 102); calculate_price(71, 122); calculate_price(72, 132);
+    # The client has the pictures of the spheres (4) and (5), but no names. They get the rest of the entry from the sphere (3).
+    my ($sphere) = m{\n      "number": 72,\n(.*?)\n    \}}s or die "no sphere (3)";
+    for my $new ([73, '(4)', '四', 2_800_000], [74, '(5)', '五', 3_400_000]) {
+        my ($number, $sign, $chinese, $price) = @$new;
+        (my $entry = $sphere) =~ s/\(Tri\)/$sign/g;
+        $entry =~ s/（三）/（$chinese）/;
+        write_item($number, $entry);
+        change_price($number, $price);
+    }
     for my $number (100 .. 129) { calculate_price($number, int(($number - 100) / 6)) }
     for my $number (112 .. 129) { change_price($number, (int(($number - 112) / 6) + 1) * 1_000_000) }   # the ones of the shop
 });
@@ -163,6 +170,7 @@ change('Group13_Helper.json', sub {
     change_price(37, 15_000_000);                                         # Horn of Fenrir
     for my $number (43, 44, 93, 94) { change_price($number, 100_000) }    # the seals for more experience
     for my $number (64, 65, 107, 123) { change_price($number, 3_000_000) } # Demon, Spirit of Guardian, Lethal Wizard's Ring, Pet Skeleton
+    for my $number (76, 80, 122) { change_price($number, 1_000_000) }     # Panda, and the rings of the Panda and the Skeleton
 });
 # It looks like the Jewel of Creation, in another color.
 change('Models/Group14_Potion.json', sub { write_item(200, <<'MODEL') });

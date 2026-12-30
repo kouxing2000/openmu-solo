@@ -100,7 +100,7 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
   改了任何一边，或者商店多了新货，就运行 `.claude/skills/test-in-game/scripts/prices/compare.sh`，它把两边全部比一遍。
   商人收购只算到 +6，也不算翅膀的追加；这条规则服务端在 `ItemPriceCalculator.cs`，客户端在 `ZzzInfomation.cpp` 的 `ItemValue`。
   翅膀按原价除以一个数，买、卖和修理都是：一代 44，二代 28，三代 10。服务端在 `2026-12-29-cheaper-wings.sql` 和 `2026-12-29-fairer-shop-prices.sql`（用一代翅膀的两个合成，成功率的除数也跟着改），客户端是 `ZzzInfomation.h` 的三个 `…WingPriceDivisor`，两边一起改。
-  别的调整过的价格也在 `2026-12-29-fairer-shop-prices.sql`。客户端先看 `Data/Items` 里的 `buyPrice`（`client-items.pl` 写的），没有才自己算，所以固定的价格写在那里就行，不用重新编译；
+  别的调整过的价格也在 `2026-12-29-fairer-shop-prices.sql` 和 `2026-12-29-panda-and-sphere-prices.sql`。客户端先看 `Data/Items` 里的 `buyPrice`（`client-items.pl` 写的），没有才自己算，所以固定的价格写在那里就行，不用重新编译；
   随数量或等级变的（攻城药水、精华药水、宠物灵魂、洛克之羽、战士指环）写在 `ItemValue` 里。商店的价格不要比自己合成贵太多：合成必定成功，太贵就没人买现成的。
 - **能不能卖：** 服务端看数据库的 `IsSellableToNpc`，客户端看自己的 `Data/Items`，两边要一起改，否则玩家卖不掉又没有提示。商店里卖原版的商城物品时要检查这一条：
   能戴、能骑的在 `2026-12-29-sell-worn-shop-goods.sql` 和 `client-items.pl` 的 `allow_selling` 里打开了。
