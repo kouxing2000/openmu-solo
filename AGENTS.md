@@ -145,6 +145,7 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 ## 改代码时
 
 - 提交或推送前照 [before-commit](.claude/skills/before-commit/SKILL.md) 做，玩家看得到的改动先照 [test-in-game](.claude/skills/test-in-game/SKILL.md) 进游戏看一遍。
+- 和游戏有关、代码里看不出来的事写进 [项目备忘](docs/项目备忘.md)：故意没改的、决定不做的、还没验证的、东西从哪来。不要只记在助手自己的记忆里。个人信息不写进来。
 - 原版的 `OpenMU` 和 `MuMainSrc` 里各有一份自己的 `AGENTS.md`，写代码的规矩以它们为准。
 - 在 `OpenMU` 或 `MuMainSrc` 里改，新文件先 `git add`，再运行 `tools/make-patches.ps1` 重新生成补丁。不要手改补丁。
 - 加了玩家看得到的功能，就在 [功能列表](docs/功能列表.md) 加一行，再写进 [命令手册](命令手册.html)，重要的也写进 README 的「和原版有什么不同」；要改过的客户端才有的标 ★。
