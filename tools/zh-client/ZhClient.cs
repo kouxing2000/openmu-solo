@@ -95,6 +95,8 @@ Dictionary<string, string> List(string file) => File.Exists(file)
     ? File.ReadAllLines(file).Where(l => l.Contains('\t')).Select(l => l.Split('\t')).GroupBy(p => p[0]).ToDictionary(g => g.Key, g => g.First()[1].Replace("\\n", "\n"))
     : [];
 
+void SaveJson(string file, JsonNode root) => File.WriteAllText(file, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true, NewLine = "\n", Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }) + "\n", new UTF8Encoding(false));
+
 // The order: a fix of this folder, the official name of the number, the translation of the English text of this folder.
 void Fill(string data, string official, bool write)
 {
@@ -102,7 +104,7 @@ void Fill(string data, string official, bool write)
     var fixes = List(Path.Combine(here, "names-by-number.tsv"));
     var texts = List(Path.Combine(here, "texts-by-english.tsv"));
     var items = List(Path.Combine(official, "items.tsv")); var monsters = List(Path.Combine(official, "monsters.tsv")); var warps = List(Path.Combine(official, "warps.tsv"));
-    var missing = new List<string>(); var review = new List<string>(); var added = 0;
+    var missing = new List<string>(); var review = new List<string>(); var added = 0; var itemNames = new Dictionary<string, string>();
     foreach (var file in new[] { "Items", "Monsters", "Buffs", "Maps", "Local" }.SelectMany(d => Directory.GetFiles(Path.Combine(data, d), "*.json", SearchOption.AllDirectories)).Order())
     {
         var source = File.ReadAllText(file);
@@ -129,10 +131,23 @@ void Fill(string data, string official, bool write)
             map["zh-CN"] = chinese; changed++;
         }
         added += changed;
-        if (write && changed > 0) File.WriteAllText(file, root!.ToJsonString(new JsonSerializerOptions { WriteIndented = true, NewLine = "\n", Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }) + "\n", new UTF8Encoding(false));
+        if (write && changed > 0) SaveJson(file, root!);
+        // The files with the models have the same names, but no texts.
+        if (group.Success && root!["items"] is JsonArray entries) foreach (var item in entries) if (item!["name"]?["zh-CN"]?.GetValue<string>() is { } name) itemNames[$"{int.Parse(group.Groups[1].Value)},{item["number"]}"] = name;
     }
+
+    // The client brings other Chinese names for the icons of effects. They get the name of the item which the player used.
+    var effectFile = Path.Combine(data, "Buffs", "Buffs.json"); var effects = JsonNode.Parse(File.ReadAllText(effectFile))!; var renamed = 0;
+    foreach (var effect in effects["buffs"]!.AsArray())
+    {
+        if (effect!["item"] is not { } item || effect["displayName"] is not JsonObject name || itemNames.GetValueOrDefault($"{item["group"]},{item["number"]}") is not { } chinese) continue;
+        if (name["zh-CN"]?.GetValue<string>() == chinese) continue;
+        name["zh-CN"] = chinese; renamed++;
+    }
+
+    if (write && renamed > 0) SaveJson(effectFile, effects);
     File.WriteAllLines(Path.Combine(official, "missing.tsv"), missing); File.WriteAllLines(Path.Combine(official, "review.tsv"), review);
-    Console.WriteLine($"added: {added}, without Chinese: {missing.Count}, written: {write}");
+    Console.WriteLine($"added: {added}, without Chinese: {missing.Count}, effects renamed: {renamed}, written: {write}");
 }
 
 // The .bmd files of the client: our own file stays the base, only the texts are replaced (as UTF-8), so that values and

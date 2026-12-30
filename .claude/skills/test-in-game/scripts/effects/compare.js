@@ -286,6 +286,11 @@ for (const line of lines.filter(l => l.type === 'item')) {
   compareGuardian(line)
 }
 for (const line of lines.filter(l => l.type === 'effect')) compareEffect(line)
+// The icon has to say which item was used. ZhClient.cs gives it the name.
+for (const buff of buffs.values()) {
+  const item = buff.item && items.get(`${buff.item.group}/${buff.item.number}`)
+  if (item) check('names of icons', `effect ${buff.number}`, buff.displayName?.['zh-CN'], item.name['zh-CN'], buff.displayName?.['zh-CN'] === item.name['zh-CN'])
+}
 for (const line of lines.filter(l => l.type === 'helper')) compareHelper(line)
 compareOptions(lines.filter(l => l.type === 'option'))
 compareSets(lines.filter(l => l.type === 'set'))
