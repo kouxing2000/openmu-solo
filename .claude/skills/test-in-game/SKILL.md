@@ -21,6 +21,7 @@ description: 在真的奇迹 MU 客户端里实测这个仓库的改动：启动
 | 存进去了没有 | `bash .claude/skills/test-in-game/scripts/db.sh query 'select …'`，只能读，不会改到存档 |
 | 数值对不对 | 单元测试 |
 | 客户端显示的价格和服务端收的一样吗 | `scripts/prices/compare.sh`，见下面 |
+| 物品的效果和说明写的一样吗 | `scripts/effects/compare.sh`，见下面 |
 | 队友捡东西、出手快慢、升级装备 | `scripts/team-test.js` 和 `scripts/gear-changes.sh`，见下面 |
 | 命令、队友和活动从头到尾顺不顺 | 用脚本登入一个测试角色，见下面 |
 
@@ -38,6 +39,10 @@ description: 在真的奇迹 MU 客户端里实测这个仓库的改动：启动
 - **比价格**，改了任何一边的价格规则、`client-items.pl`，或者商店多了新货以后用：`bash .claude/skills/test-in-game/scripts/prices/compare.sh`。
   它用两边自己的代码，把全部商品的买价、卖价、修理费和耐久各算一遍，不到一分钟，只读不改。服务端要先编译成 Release，客户端的源码和编译工具也要在。
   `NOT OK` 的那几行写着显示多少、实际收多少。以服务端为准，改客户端。
+- **比效果**，改了物品、套装或属性的数值，或者加了新装备以后用：`bash .claude/skills/test-in-game/scripts/effects/compare.sh`。
+  它把客户端说明里的数字和服务端算出来的全部比一遍，十几秒，只读不改。这里以说明为准，改服务端的数据库。
+  药水、卷轴、印章、宠物和戒指是按中文说明里的关键词认的，说明换了写法就在 `compare.js` 的 `topics` 里加一个。没有数字的说明，还有再生和镶嵌里“加体力”写成“加生命”这种，要自己看。
+  `known` 开头的是故意留着的不同。
 
 - 服务端刚启动的一两分钟里，电脑玩家还没准备好，`/team` 会说没有人。
 - 活动没打完之前不要发 `/team off`：队友不再是同伴，会在赤色要塞里互相打，那一场迟迟不结束。

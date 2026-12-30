@@ -26,6 +26,7 @@ bash .claude/skills/before-commit/scripts/run-tests.sh bots     # 写代码时�
 - 改了客户端的代码（`MuMainSrc`），还要跑客户端的测试。先用 `tools/zh-client/build-client.cmd as-is` 编译好，再运行 `.claude\skills\before-commit\scripts\test-client.cmd`。
   它默认只跑我们改过的那几个，别的把名字写在后面；和服务端的测试分开跑，不要同时编译。
 - 改了价格、商店的货或 `client-items.pl`，就比一遍两边的价格：`bash .claude/skills/test-in-game/scripts/prices/compare.sh`，每行都是 `ok` 才算通过。
+- 改了物品、套装或属性的数值，就比一遍说明和效果：`bash .claude/skills/test-in-game/scripts/effects/compare.sh`，没有 `NOT OK` 才算通过。
 - 有一百多个测试要一个空的 PostgreSQL，没有设 `OPENMU_TEST_POSTGRES` 就会跳过，算在 `skipped` 里。改了数据库结构时去 GitHub 的自动检查里看结果。
 - 没过就先查原因，不要重跑到它过为止。时好时坏的也有原因，常见的是随机生成的角色和电脑太忙：猜一个原因，就故意造出那种情况看它是不是真的失败。
   查不出来的，在汇报里写明是哪一个。

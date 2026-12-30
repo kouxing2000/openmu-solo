@@ -11,10 +11,22 @@ index 848f97313f1d9c7e16d872d4374691f7c40399fd..d5fff6c2debeedb42d43ae536224a81a
      <PackageVersion Include="Nito.AsyncEx" Version="5.1.2" />
      <PackageVersion Include="Nito.AsyncEx.Coordination" Version="5.1.2" />
 diff --git a/src/GameLogic/AttackableExtensions.cs b/src/GameLogic/AttackableExtensions.cs
-index 8d8d5a6df66d45276c211f1e19eb87cadcec68bd..4a1bc69ca159d43da33b47d3afbfadcd2e45088a 100644
+index 8d8d5a6df66d45276c211f1e19eb87cadcec68bd..d2e079247d569c0a28658c5c30da163cbf5f8ee4 100644
 --- a/src/GameLogic/AttackableExtensions.cs
 +++ b/src/GameLogic/AttackableExtensions.cs
-@@ -732,7 +732,10 @@ public static class AttackableExtensions
+@@ -245,6 +245,11 @@ public static class AttackableExtensions
+         var petDamage = dmg;
+ 
+         dmg = (int)(dmg * attacker.Attributes[Stats.AttackDamageIncrease]);
++        if (defender is NonPlayerCharacter { Definition.ObjectKind: NpcObjectKind.Gate or NpcObjectKind.Statue })
++        {
++            dmg = (int)(dmg * (1 + attacker.Attributes[Stats.GateAndStatueDamageBonus]));
++        }
++
+         if (dmg > 1)
+         {
+             dmg = (int)(dmg * defender.Attributes[Stats.DamageReceiveDecrement]);
+@@ -732,7 +737,10 @@ public static class AttackableExtensions
                 && playerWar.Team != otherWar.Team;
      }
  
@@ -26,7 +38,7 @@ index 8d8d5a6df66d45276c211f1e19eb87cadcec68bd..4a1bc69ca159d43da33b47d3afbfadcd
      /// <param name="target">The target.</param>
      public static async ValueTask MoveRandomlyAsync(this IAttackable target)
      {
-@@ -743,7 +746,8 @@ public static class AttackableExtensions
+@@ -743,7 +751,8 @@ public static class AttackableExtensions
              var newY = target.Position.Y + Rand.NextInt(-1, 2);
              var isNewXAllowed = newX is >= byte.MinValue and <= byte.MaxValue;
              var isNewYAllowed = newY is >= byte.MinValue and <= byte.MaxValue;
@@ -36,7 +48,7 @@ index 8d8d5a6df66d45276c211f1e19eb87cadcec68bd..4a1bc69ca159d43da33b47d3afbfadcd
              {
                  await movable.MoveAsync(new Point((byte)newX, (byte)newY)).ConfigureAwait(false);
              }
-@@ -1321,7 +1325,7 @@ public static class AttackableExtensions
+@@ -1321,7 +1330,7 @@ public static class AttackableExtensions
      /// <returns><c>true</c> if the hit should shock the defender; <c>false</c> otherwise.</returns>
      private static bool GetsHitShocked(this IAttackable defender, float damage)
      {
@@ -45,7 +57,7 @@ index 8d8d5a6df66d45276c211f1e19eb87cadcec68bd..4a1bc69ca159d43da33b47d3afbfadcd
              || defender.Attributes[Stats.IsUniriaEquipped] > 0
              || defender.Attributes[Stats.IsDinorantEquipped] > 0
              || defender.Attributes[Stats.IsHorseEquipped] > 0)
-@@ -1330,6 +1334,7 @@ public static class AttackableExtensions
+@@ -1330,6 +1339,7 @@ public static class AttackableExtensions
          }
  
          return damage >= defender.Attributes[Stats.HitShockDamageThreshold]
@@ -54,6 +66,23 @@ index 8d8d5a6df66d45276c211f1e19eb87cadcec68bd..4a1bc69ca159d43da33b47d3afbfadcd
 +            && player.TryInterrupt();
      }
  }
+diff --git a/src/GameLogic/Attributes/Stats.cs b/src/GameLogic/Attributes/Stats.cs
+index b7cdff92f93a0de569322a67bf9472d030b536c1..107a9eae1c6097e9632e9199a3ee6a44c8e2cc54 100644
+--- a/src/GameLogic/Attributes/Stats.cs
++++ b/src/GameLogic/Attributes/Stats.cs
+@@ -227,6 +227,12 @@ public class Stats
+     /// </summary>
+     public static AttributeDefinition ItemDurabilityProtection { get; } = new(new Guid("7232B55F-9680-41F7-98AC-3172E66FCABE"), "Item Durability Protection", "If it's greater than 0, the equipped items of the player, except pets, don't lose durability. It's set by the Talisman of Item Protection.");
+ 
++    /// <summary>
++    /// Gets the attribute definition of the damage bonus against the gates and statues of a castle siege,
++    /// e.g. 0.2 for 20 % more damage by the Potion of Bless.
++    /// </summary>
++    public static AttributeDefinition GateAndStatueDamageBonus { get; } = new(new Guid("83F6C7F5-AD7E-403F-AB1E-E757D08ADB45"), "Gate And Statue Damage Bonus", "The bonus which is added to the damage multiplier of 1.0 when castle gates and statues are attacked, e.g. 0.2 for 20 % more damage. It's set by the Potion of Bless.");
++
+     /// <summary>
+     /// Gets the current health attribute definition.
+     /// </summary>
 diff --git a/src/GameLogic/BucketAreaOfInterestManager.cs b/src/GameLogic/BucketAreaOfInterestManager.cs
 index e5d3a5f3802ccbd26315cea40c24f50e2a77c0d0..0133dab6cd94e07b3f1e2dd89064a3664702ef14 100644
 --- a/src/GameLogic/BucketAreaOfInterestManager.cs
@@ -3613,6 +3642,30 @@ index bd9d6ef134a6454e422414002e8a4ece31ecdda6..4598198a9083558d0e493e7c38061cc6
    <data name="SkillBehaviourAsDataUpdatePlugIn_Name" xml:space="preserve">
      <value>技能行为数据化</value>
    </data>
+diff --git a/src/Persistence/Initialization/Skills/BlessPotionEffectInitializer.cs b/src/Persistence/Initialization/Skills/BlessPotionEffectInitializer.cs
+index fa5c960ac48e8e7084a989e80888fd463bbde896..c52c528e5e144860dfbddf6511db374d56833361 100644
+--- a/src/Persistence/Initialization/Skills/BlessPotionEffectInitializer.cs
++++ b/src/Persistence/Initialization/Skills/BlessPotionEffectInitializer.cs
+@@ -37,14 +37,13 @@ public class BlessPotionEffectInitializer : InitializerBase
+         magicEffect.SendDuration = false;
+         magicEffect.StopByDeath = true;
+         magicEffect.Duration = this.Context.CreateNew<PowerUpDefinitionValue>();
+-        magicEffect.Duration.ConstantValue.Value = 120;
++        magicEffect.Duration.ConstantValue.Value = 60;
+ 
+-        // TODO: This should only apply to castle gates and statues!
+         var powerUp = this.Context.CreateNew<PowerUpDefinition>();
+         magicEffect.PowerUpDefinitions.Add(powerUp);
+-        powerUp.TargetAttribute = Stats.AttackDamageIncrease.GetPersistent(this.GameConfiguration);
++        powerUp.TargetAttribute = Stats.GateAndStatueDamageBonus.GetPersistent(this.GameConfiguration);
+         powerUp.Boost = this.Context.CreateNew<PowerUpDefinitionValue>();
+-        powerUp.Boost.ConstantValue.Value = 1.2f;
+-        powerUp.Boost.ConstantValue.AggregateType = AggregateType.Multiplicate;
++        powerUp.Boost.ConstantValue.Value = 0.2f;
++        powerUp.Boost.ConstantValue.AggregateType = AggregateType.AddRaw;
+     }
+ }
+\ No newline at end of file
 diff --git a/src/PlugIns/PlugInContainerBase.cs b/src/PlugIns/PlugInContainerBase.cs
 index 64199995d17bb7df284e24dd6ca1857a186bc836..aea910ae8ccf2852f8ec2cc904c202e1535a33bd 100644
 --- a/src/PlugIns/PlugInContainerBase.cs
