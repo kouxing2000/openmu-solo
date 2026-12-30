@@ -1048,7 +1048,7 @@ index 94c229c37b54fb253b658cd41a8fa9c942f3387f..d22bfc91eb79ae8173e064ad1e29d23e
  
  // The monster's name from the monster list; "()" for a number without an entry.
 diff --git a/src/source/Engine/Object/ZzzInventory.cpp b/src/source/Engine/Object/ZzzInventory.cpp
-index 5fd84c07f3a396e39f2448e7a4393c1e5670fdde..3bd685fd60cdf8854521a1a4d598de418f88d199 100644
+index 5fd84c07f3a396e39f2448e7a4393c1e5670fdde..a1a7cff9ee6041c98fe00041a4bd83a9cb0d4c47 100644
 --- a/src/source/Engine/Object/ZzzInventory.cpp
 +++ b/src/source/Engine/Object/ZzzInventory.cpp
 @@ -881,35 +881,30 @@ int64_t CalcRepairCost(int64_t ItemValue, int Durability, int MaxDurability, sho
@@ -1115,7 +1115,17 @@ index 5fd84c07f3a396e39f2448e7a4393c1e5670fdde..3bd685fd60cdf8854521a1a4d598de41
  }
  
  std::optional<int> WriteDefinitionOptionLines(const ITEM& item, int slot, int textNum, int rowLimit)
-@@ -2204,8 +2205,24 @@ static ItemTooltipBuild BuildItemTooltipText(const ITEM* ip, bool Sell, int Inve
+@@ -1864,7 +1865,8 @@ static ItemTooltipBuild BuildItemTooltipText(const ITEM* ip, bool Sell, int Inve
+     const ItemTooltipName name = GetItemTooltipName(*ip, Level, values);
+     const int Color = name.color;
+ 
+-    if (g_pNewUISystem->IsVisible(mu::ui::window::INTERFACE_NPCSHOP) && !GameLogic::Items::IsSellingBan(ip))
++    // What the merchant sells has a price, even when he doesn't take it back.
++    if (g_pNewUISystem->IsVisible(mu::ui::window::INTERFACE_NPCSHOP) && (Sell || !GameLogic::Items::IsSellingBan(ip)))
+     {
+         wchar_t Text[100];
+         {
+@@ -2204,8 +2206,24 @@ static ItemTooltipBuild BuildItemTooltipText(const ITEM* ip, bool Sell, int Inve
      TextNum = g_csItemOption.RenderDefaultOptionText(ip, TextNum);
  
      int iMana;

@@ -50,7 +50,7 @@ dotnet build src/Startup/MUnique.OpenMU.Startup.csproj -c Release -p:ci=true
    再运行 `tools/shops/client-items.pl`，它改客户端的 `Data/Items`。
 4. 运行 `tools/zh-client/server-texts.pl`，把公告换成中文。
 
-**客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，不能起中文角色名，灵魂宝石只能砸到 +9，卓越宝石、套装宝石和“刷新卓越属性”用不了，商店里不显示“？？？”，问号防具画得不对，整组宝石、翅膀、几样药水和材料，还有收购价显示成原版的数字。要这些就用 `tools/zh-client/build-client.cmd` 重新编译。
+**客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，不能起中文角色名，灵魂宝石只能砸到 +9，卓越宝石、套装宝石和“刷新卓越属性”用不了，商店里不显示“？？？”，问号防具画得不对，整组宝石、翅膀、几样药水和材料，还有收购价显示成原版的数字，印章和卷轴这些不能卖回的东西看不到买价。要这些就用 `tools/zh-client/build-client.cmd` 重新编译。
 
 **检查：** 打完补丁后 `git diff --cached --stat` 应该是 397 个文件。
 
@@ -100,7 +100,7 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
   改了任何一边，或者商店多了新货，就运行 `.claude/skills/test-in-game/scripts/prices/compare.sh`，它把两边全部比一遍。
   商人收购只算到 +6，也不算翅膀的追加；这条规则服务端在 `ItemPriceCalculator.cs`，客户端在 `ZzzInfomation.cpp` 的 `ItemValue`。
   翅膀按原价除以一个数，买、卖和修理都是：一代 44，二代 28，三代 10。服务端在 `2026-12-29-cheaper-wings.sql` 和 `2026-12-29-fairer-shop-prices.sql`（用一代翅膀的两个合成，成功率的除数也跟着改），客户端是 `ZzzInfomation.h` 的三个 `…WingPriceDivisor`，两边一起改。
-  别的调整过的价格也在 `2026-12-29-fairer-shop-prices.sql` 和 `2026-12-29-panda-and-sphere-prices.sql`。客户端先看 `Data/Items` 里的 `buyPrice`（`client-items.pl` 写的），没有才自己算，所以固定的价格写在那里就行，不用重新编译；
+  别的调整过的价格也在 `2026-12-29-fairer-shop-prices.sql` 和 `2026-12-29-panda-and-sphere-prices.sql`，印章的在 `2026-12-30-seal-prices.sql`。客户端先看 `Data/Items` 里的 `buyPrice`（`client-items.pl` 写的），没有才自己算，所以固定的价格写在那里就行，不用重新编译；
   随数量或等级变的（攻城药水、精华药水、宠物灵魂、洛克之羽、战士指环）写在 `ItemValue` 里。商店的价格不要比自己合成贵太多：合成必定成功，太贵就没人买现成的。
 - **效果和说明一致：** 物品的说明是客户端写的，真正的效果在服务端的数据库里。两边不同时改服务端（`2026-12-30-effects-like-the-descriptions.sql`、`2026-12-30-weaker-cape-of-lord.sql`），照改会影响平衡的先问用户。说明自己写错的，文字在 `client-items.pl` 里改。
   改了物品、套装或属性的数值，就运行 `.claude/skills/test-in-game/scripts/effects/compare.sh`，它把装备、翅膀、各种属性、套装、药水、印章和宠物全部比一遍，`known` 开头的是故意留着的不同。

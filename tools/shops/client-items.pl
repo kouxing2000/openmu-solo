@@ -2,7 +2,8 @@
 # Changes the item data of the client, so that it shows what these files in server/settings have set:
 # 2026-12-27-upgrades.sql, 2026-12-27-jewel-prices.sql, 2026-12-28-cheaper-jewels.sql,
 # 2026-12-28-unknown-excellent-items.sql, 2026-12-28-unknown-set-items.sql, 2026-12-29-fairer-shop-prices.sql,
-# 2026-12-29-panda-and-sphere-prices.sql, 2026-12-29-sell-worn-shop-goods.sql and 2026-12-29-unknown-set-jewelry.sql.
+# 2026-12-29-panda-and-sphere-prices.sql, 2026-12-29-sell-worn-shop-goods.sql, 2026-12-29-unknown-set-jewelry.sql
+# and 2026-12-30-seal-prices.sql.
 # It also corrects some descriptions which promise something else than the item does, e.g. those of the seals.
 # That is the values of the additional option up to level 7 (+28), the texts of the
 # Jewel of Soul and the Jewel of Life, the two jewels for excellent options, the new jewel for the ancient sets, the
@@ -189,6 +190,7 @@ change('Group13_Helper.json', sub {
     change_price(15, 5_000_000);                                          # Fruits
     change_price(37, 15_000_000);                                         # Horn of Fenrir
     for my $number (43, 44, 93, 94) { change_price($number, 100_000) }    # the seals for more experience
+    for my $number (62, 63) { change_price($number, 50_000) }             # the seals for half as much
     for my $number (64, 65, 107, 123) { change_price($number, 3_000_000) } # Demon, Spirit of Guardian, Lethal Wizard's Ring, Pet Skeleton
     for my $number (76, 80, 122) { change_price($number, 1_000_000) }     # Panda, and the rings of the Panda and the Skeleton
 });
