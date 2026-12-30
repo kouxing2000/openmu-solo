@@ -6,13 +6,10 @@ const data = root + '/MuMain/Data/'
 const json = file => JSON.parse(fs.readFileSync(data + file, 'utf8').replace(/^\uFEFF/, ''))
 const whole = Math.trunc
 
-// Differences which are meant to be there, or which the player has to decide about.
+// Differences which are meant to be there.
 const known = [
-  [/^13\/30 .*absorbed damage/, 'the Cape of Lord absorbs more than described, which makes up for the missing horse'],
   [/^13\/5 .*classes/, 'the raven belongs to the Dark Lord, the client writes only its leadership requirement'],
   [/^Socket Options \(Water\) 1 |^Socket Bonus Options \(Armors\) 4 /, 'the defense of seeds counts fully, that of other items by half'],
-  [/^13\/6[23] .*150%/, 'the seals 13/62 and 13/63 raise to 150 %, the text says by 150 %'],
-  [/^14\/9[78] /, 'the scrolls 14/97 and 14/98 raise the chance of such a hit, the text says its damage'],
 ]
 
 const results = new Map()
@@ -254,7 +251,7 @@ const topics = [
   [/^伤害吸收|吸收.*伤害/, /^damageReceive/], [/^最大生命值|^生命值提升/, /^maximumHealth$/], [/^最大魔法值|^魔法值提升/, /^maximumMana$/], [/^最大SD/, /^maximumShield/],
   [/^(攻击力|魔法攻击力|伤害提高)/, /attackDamageIncrease|dmg|^baseDamage|^finalDamage/i], [/^(幸运|卓越)一击攻击力/, /DamageBonus$/], [/^防御力/, /^defense/], [/^攻击速度/, /^attackSpeed/],
   [/^(获得的金|杀死怪物时获得的金)/, /^moneyAmountRate$/], [/^经验值/, /experienceRate$/i], [/^物品掉落率/, /ItemDropRate$/], [/^生命值自动恢复/, /^healthRecovery/], [/^魔法值自动恢复/, /^manaRecovery/],
-  [/^卓越一击率/, /^excellentDamageChance$/], [/^伤害减少/, /^armorDamageDecrease$/], [/^AG恢复/, /^abilityRecovery/],
+  [/^卓越一击率/, /^excellentDamageChance$/], [/^幸运一击率/, /^criticalDamageChance$/], [/^伤害减少/, /^armorDamageDecrease$/], [/^AG恢复/, /^abilityRecovery/],
   [/^力量提升/, /^totalStrength$/], [/^敏捷提升/, /^totalAgility$/], [/^体力提升/, /^totalVitality$/], [/^智力提升/, /^totalEnergy$/], [/^统率提升/, /^totalLeadership$/],
 ]
 const tooltips = json('Items/Tooltips/Tooltip.json').texts
@@ -276,7 +273,9 @@ function compareHelper(server) {
     const topic = topics.find(([pattern]) => pattern.test(words))
     if (!topic) continue
     const found = server.powerUps.filter(p => p.stat && (topic[1].test(p.stat) || (/^攻击力/.test(words) && p.stat === 'gateAndStatueDamageBonus')))
-    const real = powerUp => !percent ? (powerUp.stat.startsWith('defense') ? powerUp.value * 2 : powerUp.value) : (powerUp.multiplies ? Math.abs(powerUp.value - 1) : powerUp.value) * 100
+    // "To 150 %" is half of it more.
+    const base = words.includes('提升到') ? 100 : 0
+    const real = powerUp => !percent ? (powerUp.stat.startsWith('defense') ? powerUp.value * 2 : powerUp.value) : (powerUp.multiplies ? Math.abs(powerUp.value - 1) : powerUp.value) * 100 + base
     check('texts', `${name}: ${words}`, number + percent, found.map(valueOf).join(', ') || 'nothing', found.length > 0 && found.every(p => p.value === 0 || Math.abs(real(p) - number) < 0.01))
   }
 }

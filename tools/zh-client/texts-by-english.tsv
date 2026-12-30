@@ -80,10 +80,10 @@ This is a mark of Illusion Sorcery; this is required to enter the temple.	幻影
 You may freely move onward.	可以自由移动。
 It reduces the killing rate.	降低杀人数值。
 Enables entrance into Illusion Temple.	可以进入幻影寺院。
-Experience rate is increased {addOptionValue1}%	经验值获得量提升 {addOptionValue1}%
+Experience rate is increased {addOptionValue1}%	经验值获得量提升到 {addOptionValue1}%
 Automatic Life Recover increment {addOptionValue2}%	生命值自动恢复提升 {addOptionValue2}%
 EXP achievement and the automatic life recovery rate increases.	提升经验值获得量以及生命值自动恢复。
-Item drop rate is increased {addOptionValue1}%	物品掉落率提升 {addOptionValue1}%
+Item drop rate is increased {addOptionValue1}%	物品掉落率提升到 {addOptionValue1}%
 Automatic Mana recovery increment in {addOptionValue2}% rate	魔法值自动恢复提升 {addOptionValue2}%
 Item achievement and the automatic Mana recovery increases onward.	提升物品掉落率以及魔法值自动恢复。
 Increases Attack Power and Wizardry by 40%	攻击力和魔法攻击力提升 40%
@@ -200,8 +200,8 @@ Restores HP by 65% immediately.	立即恢复 65% 的生命值。
 Minimum +10 - +15 level item upgrade	+10 ~ +15 级物品升级时
 blocks the item dissipation.	防止物品消失。
 +10~+15 When upgrading level item please put it in combination window.	升级 +10 ~ +15 物品时请放入合成窗口。
-Increases Critical Damage by 20%	幸运一击攻击力提升 20%
-Increses Excellent Damage by 20%	卓越一击攻击力提升 20%
+Increases Critical Damage by 20%	幸运一击率提升 20%
+Increses Excellent Damage by 20%	卓越一击率提升 20%
 Register with the NPC to receive various gifts.	向NPC登记可获得多种礼物。
 It's a worn piece of paper containing incomprehensible text.	写着看不懂的文字的破旧纸条。
 It contains Gaion's plans for the destruction of the empire	里面写着凯文毁灭帝国的计划

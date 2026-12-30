@@ -3,6 +3,7 @@
 # 2026-12-27-upgrades.sql, 2026-12-27-jewel-prices.sql, 2026-12-28-cheaper-jewels.sql,
 # 2026-12-28-unknown-excellent-items.sql, 2026-12-28-unknown-set-items.sql, 2026-12-29-fairer-shop-prices.sql,
 # 2026-12-29-panda-and-sphere-prices.sql, 2026-12-29-sell-worn-shop-goods.sql and 2026-12-29-unknown-set-jewelry.sql.
+# It also corrects some descriptions which promise something else than the item does, e.g. those of the seals.
 # That is the values of the additional option up to level 7 (+28), the texts of the
 # Jewel of Soul and the Jewel of Life, the two jewels for excellent options, the new jewel for the ancient sets, the
 # prices of the jewels, and what Moss and the merchant of the ancient sets sell: the unknown weapons, 66 new items for
@@ -67,7 +68,22 @@ sub calculate_price {
     change_item($number, sub { s{\n      "buyPrice": \d+,}{} });
     change_field($number, 'level', $level);
 }
+# Replaces the first text of an item, in the languages which this file writes.
+sub change_text {
+    my ($number, %text) = @_;
+    change_item($number, sub {
+        s{("description": \[\n        \{\n          "text": \{\n)(.*?)(\n          \})}{
+            my ($start, $texts, $end) = ($1, $2, $3);
+            for my $language (sort keys %text) {
+                $texts =~ s/("$language": ")[^"]*/$1$text{$language}/ or $texts .= qq~,\n            "$language": "$text{$language}"~;
+            }
+            $start . $texts . $end
+        }se or die "item $number has no text";
+    });
+}
 change('Group14_Potion.json', sub {
+    change_text(97, en => 'Increases the chance of critical damage by 20%', de => 'Erhöht die Chance auf kritischen Schaden um 20%', 'zh-CN' => '幸运一击率提升 20%');
+    change_text(98, en => 'Increases the chance of excellent damage by 20%', de => 'Erhöht die Chance auf exzellenten Schaden um 20%', 'zh-CN' => '卓越一击率提升 20%');
     change_item(14, sub {
         s/("description": .*?"en": ")[^"]*/$1Raises the level of an item by 1, up to +15/s;
         s/("description": .*?"zh-CN": ")[^"]*/$1装备等级提高 1 级，一颗一颗最高砸到 +15/s;
@@ -165,6 +181,10 @@ for my $part (sort keys %eternal) {
     change("Group$part.json", sub { change_field(44, 'level', $level); change_field(44, 'durability', $durability) });
 }
 change('Group13_Helper.json', sub {
+    change_text(62, en => 'Experience rate rises to {addOptionValue1}%', de => 'Erfahrungsrate steigt auf {addOptionValue1}%', 'zh-CN' => '经验值获得量提升到 {addOptionValue1}%');
+    change_text(63, en => 'Item drop rate rises to {addOptionValue1}%', de => 'Droprate von Gegenständen steigt auf {addOptionValue1}%', 'zh-CN' => '物品掉落率提升到 {addOptionValue1}%');
+    # The Master Seal of Ascension gives experience only, the line belongs to another seal.
+    change_item(93, sub { s{,\n        \{\n          "text": "\@attackRateAndDefenseRateIncrease".*?\n        \}}{}s });
     allow_selling(20, 64, 65, 76, 80, 106, 107, 109 .. 115, 122, 123);
     change_price(15, 5_000_000);                                          # Fruits
     change_price(37, 15_000_000);                                         # Horn of Fenrir
@@ -172,6 +192,8 @@ change('Group13_Helper.json', sub {
     for my $number (64, 65, 107, 123) { change_price($number, 3_000_000) } # Demon, Spirit of Guardian, Lethal Wizard's Ring, Pet Skeleton
     for my $number (76, 80, 122) { change_price($number, 1_000_000) }     # Panda, and the rings of the Panda and the Skeleton
 });
+# The Seal of Wealth doubles the experience and gives half as many items more. Its icon had both numbers exchanged.
+change('../Buffs/Buffs.json', sub { change_item(30, sub { s/150%(\\n[^"\n]*)200%/200%${1}150%/g }) });
 # It looks like the Jewel of Creation, in another color.
 change('Models/Group14_Potion.json', sub { write_item(200, <<'MODEL') });
       "model": "jewelOfCreation",

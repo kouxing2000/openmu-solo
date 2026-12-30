@@ -102,8 +102,8 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
   翅膀按原价除以一个数，买、卖和修理都是：一代 44，二代 28，三代 10。服务端在 `2026-12-29-cheaper-wings.sql` 和 `2026-12-29-fairer-shop-prices.sql`（用一代翅膀的两个合成，成功率的除数也跟着改），客户端是 `ZzzInfomation.h` 的三个 `…WingPriceDivisor`，两边一起改。
   别的调整过的价格也在 `2026-12-29-fairer-shop-prices.sql` 和 `2026-12-29-panda-and-sphere-prices.sql`。客户端先看 `Data/Items` 里的 `buyPrice`（`client-items.pl` 写的），没有才自己算，所以固定的价格写在那里就行，不用重新编译；
   随数量或等级变的（攻城药水、精华药水、宠物灵魂、洛克之羽、战士指环）写在 `ItemValue` 里。商店的价格不要比自己合成贵太多：合成必定成功，太贵就没人买现成的。
-- **效果和说明一致：** 物品的说明是客户端写的，真正的效果在服务端的数据库里。两边不同时改服务端（`2026-12-30-effects-like-the-descriptions.sql`），照改会影响平衡的先问用户。
-  改了物品、套装或属性的数值，就运行 `.claude/skills/test-in-game/scripts/effects/compare.sh`，它把装备、翅膀、各种属性、套装、药水、印章和宠物全部比一遍，`known` 开头的是还没改的不同。
+- **效果和说明一致：** 物品的说明是客户端写的，真正的效果在服务端的数据库里。两边不同时改服务端（`2026-12-30-effects-like-the-descriptions.sql`、`2026-12-30-weaker-cape-of-lord.sql`），照改会影响平衡的先问用户。说明自己写错的，文字在 `client-items.pl` 里改。
+  改了物品、套装或属性的数值，就运行 `.claude/skills/test-in-game/scripts/effects/compare.sh`，它把装备、翅膀、各种属性、套装、药水、印章和宠物全部比一遍，`known` 开头的是故意留着的不同。
   服务端的防御力（`DefenseFinal`）是说明里数字的一半：说明写 +60，数据库里是 30。
   攻城药水只对城门和石像多打 20%，用的是 `GateAndStatueDamageBonus`，不是 `AttackDamageIncrease`。
 - **能不能卖：** 服务端看数据库的 `IsSellableToNpc`，客户端看自己的 `Data/Items`，两边要一起改，否则玩家卖不掉又没有提示。商店里卖原版的商城物品时要检查这一条：
