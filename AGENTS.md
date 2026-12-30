@@ -129,6 +129,7 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 - **队友点装备：** 只有玩家的队友和固定班底会接着点（`BotJewelHandler.PerfectGearAsync`），而且要开着“必定成功”。点到多高看等级（`GetGoal`）：200 级以下 +7、追 12，400 级以下 +9、追 16，再往上 +15、追 28。
   宝石用自己赚的钱买，系统不补，每次回城至少留一半（`BotOutfitter.GetSavings`）。
   别的电脑玩家还是老规矩：没有幸运的到 +7，有幸运的到 +9，再往上去玛雅哥布林那里合成。
+  追加越高，要的力量越多，所以砸宝石以前要算砸完以后还穿不穿得上（`GetCopyWithHigherOption`、`UpgradedCopy`），不能只看现在，否则脱下来就穿不回去。
 - **队友买宠物：** 也只有玩家的队友和固定班底（`BotPetHandler.cs`）。打怪的只买小恶魔，加血的弓箭手只买守护天使。
   更强的（恶魔、幼龙骨架、守护精灵、熊猫、独角兽）留给玩家，否则人人都有就不稀奇了。以前戴上的由 `2026-12-30-simple-pets-for-bots.sql` 换掉。
   不买坐骑：有些技能骑着放不了，有些活动也不让骑。宠物不修，剩不到四分之一就换新的。

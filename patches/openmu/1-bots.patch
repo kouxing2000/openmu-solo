@@ -5875,7 +5875,7 @@ index 0000000000000000000000000000000000000000..7cb63cb1b3f54777093150024921ba2d
 +    }
 +}
 diff --git a/src/GameLogic/Bots/BotJewelHandler.cs b/src/GameLogic/Bots/BotJewelHandler.cs
-index 374101abf125aef19763ede659855313aa1ae9ca..d0220a023337a2e47ff4756316976e1e63b5dad8 100644
+index 374101abf125aef19763ede659855313aa1ae9ca..54ccfb47ad625ba3ae75d88a143d6f4eeade6ad0 100644
 --- a/src/GameLogic/Bots/BotJewelHandler.cs
 +++ b/src/GameLogic/Bots/BotJewelHandler.cs
 @@ -20,7 +20,7 @@ using MUnique.OpenMU.GameLogic.PlayerActions.Items;
@@ -6061,7 +6061,31 @@ index 374101abf125aef19763ede659855313aa1ae9ca..d0220a023337a2e47ff4756316976e1e
          // 2. Soul - risky: only with a spare in stock, and only where the possible loss is bearable -
          // items without luck stop at +6 -> +7 (see SoulMaxTargetLevelPlain), lucky ones may go for +9.
          if (soulLeft > 0
-@@ -336,6 +445,40 @@ internal static class BotJewelHandler
+@@ -209,17 +318,16 @@ internal static class BotJewelHandler
+             return (soulStock[0], soulTarget);
+         }
+ 
+-        // 3. Life - sparingly: at most one per trip, only on gear that is already +6 or better. Whether
+-        // the item can actually carry the option is the consume handler's call; a rejected consume
+-        // keeps the jewel. A maxed option is skipped here, though: the piece would come off for
+-        // nothing on every trip - and a bot which reset below the level requirement of its granted
+-        // wings could not put them on again, so they ended up for sale.
++        // 3. Life - sparingly: at most one per trip, only on gear that is already +6 or better, and which
++        // takes a higher option: otherwise the piece would come off for nothing on every trip. The bot
++        // has to meet the requirements of the piece with the higher option, because that one goes back on.
++        // It needs more strength, so the bots took pieces off which they couldn't wear anymore.
+         if (lifeLeft > 0
+             && lifeStock.Count >= MinLifeStock
+             && equipped.Where(i => i.IsWearable()
+                                    && i.Level >= LifeMinTargetLevel
+-                                   && CanOptionGrow(i)
+-                                   && BotGearPlanner.MeetsRequirementsOnBaseStats(player, i))
++                                   && GetCopyWithHigherOption(i) is { } copy
++                                   && BotGearPlanner.MeetsRequirementsOnBaseStats(player, copy))
+                 .OrderByDescending(i => i.Level)
+                 .FirstOrDefault() is { } lifeTarget)
+         {
+@@ -336,6 +444,40 @@ internal static class BotJewelHandler
      internal static int CountInStock(Player player, ItemIdentifier identifier)
          => player.Inventory?.Items.Count(i => IsJewel(i, identifier)) ?? 0;
  
@@ -6102,7 +6126,7 @@ index 374101abf125aef19763ede659855313aa1ae9ca..d0220a023337a2e47ff4756316976e1e
      /// <summary>
      /// Whether the item carries the luck option.
      /// </summary>
-@@ -347,13 +490,13 @@ internal static class BotJewelHandler
+@@ -347,13 +489,13 @@ internal static class BotJewelHandler
      }
  
      /// <summary>
@@ -6120,7 +6144,7 @@ index 374101abf125aef19763ede659855313aa1ae9ca..d0220a023337a2e47ff4756316976e1e
      {
          var inventory = player.Inventory!;
          var equipSlot = target.ItemSlot;
-@@ -363,21 +506,20 @@ internal static class BotJewelHandler
+@@ -363,21 +505,20 @@ internal static class BotJewelHandler
          if (inventory.CheckInvSpace(target) is not { } freeSlot
              || freeSlot <= InventoryConstants.LastEquippableItemSlotIndex)
          {
@@ -6146,7 +6170,7 @@ index 374101abf125aef19763ede659855313aa1ae9ca..d0220a023337a2e47ff4756316976e1e
          }
          finally
          {
-@@ -388,16 +530,39 @@ internal static class BotJewelHandler
+@@ -388,16 +529,39 @@ internal static class BotJewelHandler
          if (inventory.GetItem(equipSlot) != target)
          {
              // The planner only picks pieces the bot can wear, so this points to a gap in its checks.
@@ -6191,7 +6215,7 @@ index 374101abf125aef19763ede659855313aa1ae9ca..d0220a023337a2e47ff4756316976e1e
                  target,
                  levelBefore,
                  target.Level);
-@@ -406,6 +571,78 @@ internal static class BotJewelHandler
+@@ -406,6 +570,78 @@ internal static class BotJewelHandler
          return consumed;
      }
  
