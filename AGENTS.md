@@ -93,7 +93,7 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
   33 种问号防具（每个职业的每个部位一种）是新加的 13 组 200 到 234 号，编号是 200 + 5 × 职业 + 部位。客户端的名字、样子和价格在 `client-items.pl`，改一处要两处一起改。
 - **赌套装：** 799 号商人“远古套装”和摩斯用同一个插件，货是 13 组 235 到 269 号，编号是 235 + 5 × 职业 + 部位，奖励组也写在摩斯的设置里。
   首饰是 270 到 283 号，编号是 270 + 2 × 职业 + 部位（0 戒指，1 项链，召唤术士没有项链）。有些首饰同时属于两套，服务端看问号首饰的职业，选这个职业穿得了的那套（`RandomAncientSet.cs`）。
-  重新执行 `2026-12-28-unknown-excellent-items.sql` 会清掉这些奖励组，之后要按顺序再执行 `2026-12-28-unknown-set-items.sql`、`2026-12-29-unknown-set-jewelry.sql` 和 `2026-12-29-merchants-further-apart.sql`（第一个会把商人放回原来的位置）。
+  重新执行 `2026-12-28-unknown-excellent-items.sql` 会清掉这些奖励组，之后要按顺序再执行 `2026-12-28-unknown-set-items.sql`、`2026-12-29-unknown-set-jewelry.sql`、`2026-12-29-merchants-further-apart.sql`（第一个会把商人放回原来的位置）和 `2026-12-30-better-unknown-set-armor.sql`（防具的机会和装备的等级成正比，首饰不变）。
   客户端和服务端按编号认同一套：原版数据里有一套（Karis）两边编号不同，这个 SQL 改过来了。套装的中文名在 `tools/zh-client/legacy.tsv` 的 `set` 行，要和服务端的一样，手册的表也用这些名字。
 - **价格：** 宝石价格在 `2026-12-27-jewel-prices.sql`、`2026-12-27-upgrades.sql` 和 `2026-12-28-cheaper-jewels.sql`（后面的覆盖前面的），客户端的在 `client-items.pl`，两边要一样，否则显示的和扣的不同。
   别的价格客户端也是自己算：买价、卖价和修理费在 `ZzzInfomation.cpp` 的 `ItemValue` 和 `ZzzInventory.cpp` 的 `CalcRepairCost`，已经改成和 `ItemPriceCalculator.cs` 一样，算价格用的等级在 `client-items.pl`。
