@@ -23,6 +23,8 @@ bash .claude/skills/before-commit/scripts/run-tests.sh bots     # 写代码时�
 - 提交前跑全部。只挑几个跑容易漏：命令、文字和 AI 队友的测试分散在好几个地方。
 - 只改了说明、`server/settings` 或脚本就不用跑测试，但脚本和 SQL 要真的执行一次。
   SQL 先在另外恢复出来的数据库上试（`restore.ps1 -Backup 文件 -Database 别的名字`）；要动真的存档，先停服务端并备份。
+  新装的玩家是从空的数据库开始的。改动多的时候也试一次：复制 `OpenMU/src/Startup/bin/Release`，把里面 `ConnectionSettings.xml` 的库名全部换掉，
+  用别的端口和 `LISTEN_IP=127.0.0.2` 启动一次，再照 `setup.ps1` 的顺序执行设置。完了删掉这个库和复制出来的文件夹，里面有数据库密码。
 - 改了客户端的代码（`MuMainSrc`），还要跑客户端的测试。先用 `tools/zh-client/build-client.cmd as-is` 编译好，再运行 `.claude\skills\before-commit\scripts\test-client.cmd`。
   它默认只跑我们改过的那几个，别的把名字写在后面；和服务端的测试分开跑，不要同时编译。
 - 改了价格、商店的货或 `client-items.pl`，就比一遍两边的价格：`bash .claude/skills/test-in-game/scripts/prices/compare.sh`，每行都是 `ok` 才算通过。
@@ -30,6 +32,8 @@ bash .claude/skills/before-commit/scripts/run-tests.sh bots     # 写代码时�
 - 有一百多个测试要一个空的 PostgreSQL，没有设 `OPENMU_TEST_POSTGRES` 就会跳过，算在 `skipped` 里。改了数据库结构时去 GitHub 的自动检查里看结果。
 - 没过就先查原因，不要重跑到它过为止。时好时坏的也有原因，常见的是随机生成的角色和电脑太忙：猜一个原因，就故意造出那种情况看它是不是真的失败。
   查不出来的，在汇报里写明是哪一个。
+- 只在 GitHub 上失败的，多半是前面的测试留下了东西：那边所有测试在同一个进程里依次跑，这里是分开跑的。用 `--filter` 把可疑的几个类和它放在一起跑就能重现。
+  所有情景共用一份游戏设置，测试里要给商人加货就用 `QuestScenario.AddGoodsToMerchant`，它用完会拿掉；改别的设置也要自己改回去。
 - 测试通过只说明代码没坏。玩家看得到的改动，还要用 `test-in-game` 进游戏看一眼。
 
 ## 2. 更新说明

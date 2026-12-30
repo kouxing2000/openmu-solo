@@ -4418,10 +4418,10 @@ index 917088532e30d591aa988acfa6228404d8c12920..1e0dbdd0b51d97ba53663d800219e768
          var context = new Mock<IPlayerContext>();
 diff --git a/tests/MUnique.OpenMU.Tests/BotOutfitterTest.cs b/tests/MUnique.OpenMU.Tests/BotOutfitterTest.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..c21529cb23dda78a7c53e8f9c610102c82221e8a
+index 0000000000000000000000000000000000000000..9c21560754e1b74918f936e9b1b4f5f580cb9261
 --- /dev/null
 +++ b/tests/MUnique.OpenMU.Tests/BotOutfitterTest.cs
-@@ -0,0 +1,372 @@
+@@ -0,0 +1,370 @@
 +// <copyright file="BotOutfitterTest.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -4756,10 +4756,9 @@ index 0000000000000000000000000000000000000000..c21529cb23dda78a7c53e8f9c610102c
 +    /// <param name="scenario">The scenario.</param>
 +    internal static void AddJewelsToMerchant(QuestScenario scenario)
 +    {
-+        var store = scenario.Configuration.Monsters.First(monster => monster is { ObjectKind: NpcObjectKind.PassiveNpc, MerchantStore.Items.Count: > 0 }).MerchantStore!;
 +        foreach (var jewel in new[] { ItemConstants.JewelOfBless, ItemConstants.JewelOfSoul, ItemConstants.JewelOfLife })
 +        {
-+            store.Items.Add(new Persistence.BasicModel.Item { Definition = scenario.Configuration.Items.Single(item => item.Group == jewel.Group && item.Number == jewel.Number), Durability = 1, ItemSlot = (byte)(200 + jewel.Number!.Value) });
++            scenario.AddGoodsToMerchant(new Persistence.BasicModel.Item { Definition = scenario.Configuration.Items.Single(item => item.Group == jewel.Group && item.Number == jewel.Number), Durability = 1, ItemSlot = (byte)(200 + jewel.Number!.Value) });
 +        }
 +    }
 +
@@ -4768,11 +4767,10 @@ index 0000000000000000000000000000000000000000..c21529cb23dda78a7c53e8f9c610102c
 +    /// </summary>
 +    private static void AddPetsToMerchant(QuestScenario scenario)
 +    {
-+        var store = scenario.Configuration.Monsters.First(monster => monster is { ObjectKind: NpcObjectKind.PassiveNpc, MerchantStore.Items.Count: > 0 }).MerchantStore!;
 +        foreach (var number in new short[] { 0, 1, 2, 3, 4, 37, 64, 65, 67, 80, 106, 123 })
 +        {
 +            var definition = scenario.Configuration.Items.Single(item => item.Group == 13 && item.Number == number);
-+            store.Items.Add(new Persistence.BasicModel.Item { Definition = definition, Durability = definition.Durability, ItemSlot = (byte)(100 + number) });
++            scenario.AddGoodsToMerchant(new Persistence.BasicModel.Item { Definition = definition, Durability = definition.Durability, ItemSlot = (byte)(100 + number) });
 +        }
 +    }
 +
@@ -7606,10 +7604,10 @@ index 0000000000000000000000000000000000000000..a562b4481dbe3d11844421c845753fa6
 +}
 diff --git a/tests/MUnique.OpenMU.Tests/BotSummonTest.cs b/tests/MUnique.OpenMU.Tests/BotSummonTest.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..b7c0ef3a15a92b25c6416aad4e45af4d9986b12f
+index 0000000000000000000000000000000000000000..e6d02de95980bbe120901b2c3d5dff79068e12b4
 --- /dev/null
 +++ b/tests/MUnique.OpenMU.Tests/BotSummonTest.cs
-@@ -0,0 +1,204 @@
+@@ -0,0 +1,203 @@
 +// <copyright file="BotSummonTest.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -7791,10 +7789,9 @@ index 0000000000000000000000000000000000000000..b7c0ef3a15a92b25c6416aad4e45af4d
 +    private static void OfferAllOrbs(QuestScenario scenario)
 +    {
 +        var orb = scenario.Configuration.Items.Single(IsOrb);
-+        var store = scenario.Configuration.Monsters.First(monster => monster is { ObjectKind: NpcObjectKind.PassiveNpc, MerchantStore.Items.Count: > 0 }).MerchantStore!;
 +        for (byte level = 0; level <= 6; level++)
 +        {
-+            store.Items.Add(new Persistence.BasicModel.Item { Definition = orb, Level = level, Durability = 1, ItemSlot = (byte)(200 + level) });
++            scenario.AddGoodsToMerchant(new Persistence.BasicModel.Item { Definition = orb, Level = level, Durability = 1, ItemSlot = (byte)(200 + level) });
 +        }
 +    }
 +
@@ -12617,10 +12614,18 @@ index 0000000000000000000000000000000000000000..d8a0b97d8c792a5c1035ae59b801f70f
 +    }
 +}
 diff --git a/tests/MUnique.OpenMU.Tests/QuestScenarios/QuestScenario.cs b/tests/MUnique.OpenMU.Tests/QuestScenarios/QuestScenario.cs
-index b413249f5b8db3f71ad7f16e704007db6f8d4cf5..5a274dfede321dbe15f9cf693f86bde0d98b179c 100644
+index b413249f5b8db3f71ad7f16e704007db6f8d4cf5..d174c12f8d23ef7b6618db633fc55dd7cc977c1b 100644
 --- a/tests/MUnique.OpenMU.Tests/QuestScenarios/QuestScenario.cs
 +++ b/tests/MUnique.OpenMU.Tests/QuestScenarios/QuestScenario.cs
-@@ -92,8 +92,10 @@ public sealed class QuestScenario : IAsyncDisposable
+@@ -55,6 +55,7 @@ public sealed class QuestScenario : IAsyncDisposable
+     private readonly IDropGenerator _dropGenerator;
+     private readonly MemoryStream _output;
+     private readonly int _seed;
++    private readonly List<(ItemStorage Store, Item Item)> _addedGoods = [];
+ 
+     internal QuestScenario(GameServerContext gameContext, IDropGenerator dropGenerator, RemotePlayer player, MemoryStream output, int seed)
+     {
+@@ -92,8 +93,10 @@ public sealed class QuestScenario : IAsyncDisposable
      /// <param name="level">The level of the character.</param>
      /// <param name="prepareCharacter">Prepares the character before it enters the world, e.g. its stats or money.</param>
      /// <param name="seed">The seed of the drops. The same seed gives the same drops.</param>
@@ -12632,7 +12637,7 @@ index b413249f5b8db3f71ad7f16e704007db6f8d4cf5..5a274dfede321dbe15f9cf693f86bde0
      {
          var (contextProvider, configuration) = await Season6Data.Task.ConfigureAwait(false);
          var dropGenerator = new DefaultDropGenerator(configuration, new SeededRandomizer(seed));
-@@ -105,14 +107,14 @@ public sealed class QuestScenario : IAsyncDisposable
+@@ -105,14 +108,14 @@ public sealed class QuestScenario : IAsyncDisposable
                  ServerConfiguration = new BasicModel.GameServerConfiguration(),
                  ExperienceRate = 1,
              },
@@ -12650,6 +12655,38 @@ index b413249f5b8db3f71ad7f16e704007db6f8d4cf5..5a274dfede321dbe15f9cf693f86bde0
              dropGenerator,
              new ConfigurationChangeMediator());
          mapInitializer.PlugInManager = gameContext.PlugInManager;
+@@ -287,6 +290,18 @@ public sealed class QuestScenario : IAsyncDisposable
+         return this.ReadSentPackets().Where(p => p[0] == headerType && p[codeIndex] == code).ToList();
+     }
+ 
++    /// <summary>
++    /// Lets a merchant sell an additional item until the scenario ends. All scenarios share the configuration, so the item
++    /// would change what happens in the following tests.
++    /// </summary>
++    /// <param name="item">The item.</param>
++    public void AddGoodsToMerchant(Item item)
++    {
++        var store = this.Configuration.Monsters.First(monster => monster is { ObjectKind: NpcObjectKind.PassiveNpc, MerchantStore.Items.Count: > 0 }).MerchantStore!;
++        store.Items.Add(item);
++        this._addedGoods.Add((store, item));
++    }
++
+     /// <summary>
+     /// Forgets the packets which the server sent so far.
+     /// </summary>
+@@ -301,6 +316,12 @@ public sealed class QuestScenario : IAsyncDisposable
+         await this.Player.DisposeAsync().ConfigureAwait(false);
+         await this.GameContext.DisposeAsync().ConfigureAwait(false);
+         await this._output.DisposeAsync().ConfigureAwait(false);
++        foreach (var (store, item) in this._addedGoods)
++        {
++            store.Items.Remove(item);
++        }
++
++        this._addedGoods.Clear();
+     }
+ 
+     private static async Task<(InMemoryPersistenceContextProvider ContextProvider, GameConfiguration Configuration)> LoadSeason6DataAsync()
 diff --git a/tests/MUnique.OpenMU.Tests/SiegeChatCommandTest.cs b/tests/MUnique.OpenMU.Tests/SiegeChatCommandTest.cs
 new file mode 100644
 index 0000000000000000000000000000000000000000..3456b1e47120ce5c09431298a895c40dfe75b49c
