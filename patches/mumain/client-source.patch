@@ -721,7 +721,7 @@ index 04124ebdfe5e478a160fe54ed92c18d656a67802..90082896662c5765f5600ffeb2bdce8c
   * @brief Splits Text into two parts near its midpoint at a space.
   * @param Text       Source string.
 diff --git a/src/source/Engine/Object/ZzzInfomation.cpp b/src/source/Engine/Object/ZzzInfomation.cpp
-index 6ff08f3ecadc755e19b40ec47b378081dd25a74e..e0f47433e5498e9a746bb16ef830fec4542416c0 100644
+index 6ff08f3ecadc755e19b40ec47b378081dd25a74e..34cbb9a0427002b2a70bbaef1f8aad63132da653 100644
 --- a/src/source/Engine/Object/ZzzInfomation.cpp
 +++ b/src/source/Engine/Object/ZzzInfomation.cpp
 @@ -422,7 +422,23 @@ int64_t ItemValue(const ITEM* ip, int goldType)
@@ -806,7 +806,7 @@ index 6ff08f3ecadc755e19b40ec47b378081dd25a74e..e0f47433e5498e9a746bb16ef830fec4
 +        if (isWing)
          {
 -            Gold = (long long)(40000000 + ((40 + Level2) * Level2 * Level2 * 11));
-+            Gold = (isSold ? 0LL : 40000000LL) + (40LL + Level2) * Level2 * Level2 * 11;
++            Gold = ((isSold ? 0LL : 40000000LL) + (40LL + Level2) * Level2 * Level2 * 11) / WingPriceDivisor;
          }
          else
          {
@@ -957,6 +957,19 @@ index 6ff08f3ecadc755e19b40ec47b378081dd25a74e..e0f47433e5498e9a746bb16ef830fec4
  
          if (ip->Type == ITEM_SPIRIT)
              repairGold = 0;
+diff --git a/src/source/Engine/Object/ZzzInfomation.h b/src/source/Engine/Object/ZzzInfomation.h
+index 94c229c37b54fb253b658cd41a8fa9c942f3387f..1b823b29733d03eb7ce5881ddafbc3fbabb5201b 100644
+--- a/src/source/Engine/Object/ZzzInfomation.h
++++ b/src/source/Engine/Object/ZzzInfomation.h
+@@ -20,6 +20,8 @@ extern ITEM_ATTRIBUTE* ItemAttribute;
+ extern ActionSkillType GetSkillByBook(int Type);
+ void SetItemAttributes(ITEM* ip);
+ extern float CalcDurabilityPercent(BYTE dur, BYTE maxDur, int Level, int excellentFlags, int ancientDiscriminator = 0);
++// Wings cost a tenth of the original price, as the settings of the server say.
++inline constexpr int WingPriceDivisor = 10;
+ extern int64_t ItemValue(const ITEM* ip, int goldType = 1);
+ 
+ // The monster's name from the monster list; "()" for a number without an entry.
 diff --git a/src/source/Engine/Object/ZzzInventory.cpp b/src/source/Engine/Object/ZzzInventory.cpp
 index 5fd84c07f3a396e39f2448e7a4393c1e5670fdde..3bd685fd60cdf8854521a1a4d598de418f88d199 100644
 --- a/src/source/Engine/Object/ZzzInventory.cpp
@@ -1411,6 +1424,20 @@ index 0000000000000000000000000000000000000000..a5ff7ca10a30bb46899c8050077a08e7
 +    // Whether the Jewel of Extension replaces the excellent options of the item: only one which has some.
 +    bool CanRerollExcellentOptions(const ITEM& item);
 +}
+diff --git a/src/source/GameLogic/Items/MixMgr.cpp b/src/source/GameLogic/Items/MixMgr.cpp
+index bcd99627da8b6cec015461f61495e59a6e28480a..3da27df972de15e15f6a341eb01ee5557e12b88c 100644
+--- a/src/source/GameLogic/Items/MixMgr.cpp
++++ b/src/source/GameLogic/Items/MixMgr.cpp
+@@ -913,7 +913,8 @@ void CMixRecipes::EvaluateMixItems(int iNumMixItems, CMixItem* pMixItems)
+         if (pMixItems[i].m_bMixLuck == TRUE) m_bFindMixLuckItem = TRUE;
+         if (pMixItems[i].m_dwSpecialItem & RCP_SP_EXCELLENT) m_dwExcellentItemValue += pMixItems[i].m_dwMixValue;
+         if (pMixItems[i].m_bIsEquipment == TRUE) m_dwEquipmentItemValue += pMixItems[i].m_dwMixValue;
+-        if (pMixItems[i].m_bIsWing == TRUE) m_dwWingItemValue += pMixItems[i].m_dwMixValue;
++        // The chance depends on the original price of the wings, which is limited to 3 billion.
++        if (pMixItems[i].m_bIsWing == TRUE) m_dwWingItemValue += std::min<DWORD>(pMixItems[i].m_dwMixValue, 3000000000u / WingPriceDivisor) * WingPriceDivisor;
+         if (pMixItems[i].m_dwSpecialItem & RCP_SP_SETITEM) m_dwSetItemValue += pMixItems[i].m_dwMixValue;
+         if (pMixItems[i].m_bIsJewelItem == FALSE) m_dwTotalNonJewelItemValue += pMixItems[i].m_dwMixValue;
+         m_dwTotalItemValue += pMixItems[i].m_dwMixValue;
 diff --git a/src/source/GameLogic/Quests/CSQuest.cpp b/src/source/GameLogic/Quests/CSQuest.cpp
 index f9aafa547ab10d2c6ece20a2c795fc784b4c0d4c..16e129897b5c5f0183741fb4615f9bbcf8d25cd7 100644
 --- a/src/source/GameLogic/Quests/CSQuest.cpp

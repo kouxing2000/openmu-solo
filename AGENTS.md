@@ -50,7 +50,7 @@ dotnet build src/Startup/MUnique.OpenMU.Startup.csproj -c Release -p:ci=true
    再运行 `tools/shops/client-items.pl`，它改客户端的 `Data/Items`。
 4. 运行 `tools/zh-client/server-texts.pl`，把公告换成中文。
 
-**客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，不能起中文角色名，灵魂宝石只能砸到 +9，卓越宝石、套装宝石和“刷新卓越属性”用不了，商店里不显示“？？？”，问号防具画得不对，整组宝石和收购价显示成原版的数字。要这些就用 `tools/zh-client/build-client.cmd` 重新编译。
+**客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，不能起中文角色名，灵魂宝石只能砸到 +9，卓越宝石、套装宝石和“刷新卓越属性”用不了，商店里不显示“？？？”，问号防具画得不对，整组宝石、翅膀和收购价显示成原版的数字。要这些就用 `tools/zh-client/build-client.cmd` 重新编译。
 
 **检查：** 打完补丁后 `git diff --cached --stat` 应该是 394 个文件。
 
@@ -99,6 +99,7 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
   别的价格客户端也是自己算：买价、卖价和修理费在 `ZzzInfomation.cpp` 的 `ItemValue` 和 `ZzzInventory.cpp` 的 `CalcRepairCost`，已经改成和 `ItemPriceCalculator.cs` 一样，算价格用的等级在 `client-items.pl`。
   改了任何一边，或者商店多了新货，就运行 `.claude/skills/test-in-game/scripts/prices/compare.sh`，它把两边全部比一遍。
   商人收购只算到 +6，也不算翅膀的追加；这条规则服务端在 `ItemPriceCalculator.cs`，客户端在 `ZzzInfomation.cpp` 的 `ItemValue`。
+  翅膀是原价的十分之一，买、卖和修理都是：服务端在 `2026-12-29-cheaper-wings.sql`（用一代翅膀的两个合成，成功率的除数也跟着改），客户端是 `ZzzInfomation.h` 的 `WingPriceDivisor`，两边一起改。
 - **能不能卖：** 服务端看数据库的 `IsSellableToNpc`，客户端看自己的 `Data/Items`，两边要一起改，否则玩家卖不掉又没有提示。商店里卖原版的商城物品时要检查这一条：
   能戴、能骑的在 `2026-12-29-sell-worn-shop-goods.sql` 和 `client-items.pl` 的 `allow_selling` 里打开了。
 - **经验：** 255 级以后原版多要的经验去掉了，做法是打怪多给经验（`HighLevelExperiencePlugIn.cs`，`2026-12-27-high-level-experience.sql`）。

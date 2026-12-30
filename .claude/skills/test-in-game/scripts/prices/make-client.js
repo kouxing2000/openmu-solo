@@ -3,6 +3,7 @@
 const fs=require('fs'),[root,P]=process.argv.slice(2),S=root+'/MuMainSrc/src/source/';
 const cut=(file,start)=>{const t=fs.readFileSync(S+file,'utf8').replace(/\r/g,'').replace(/^﻿/,'');const a=t.indexOf(start);if(a<0)throw new Error('not found in '+file+': '+start);const b=t.indexOf('\n}\n',a);return t.slice(a,b+3)};
 const value=cut('Engine/Object/ZzzInfomation.cpp','int64_t ItemValue(const ITEM* ip, int goldType)');
+const divisor=/^.*int WingPriceDivisor = .*$/m.exec(fs.readFileSync(S+'Engine/Object/ZzzInfomation.h','utf8').replace(/\r/g,''))[0];
 const maxd=cut('Engine/Object/ZzzInventory.cpp','WORD CalcMaxDurability(const ITEM* ip');
 const repair=cut('Engine/Object/ZzzInventory.cpp','int64_t CalcRepairCost(');
 const gem=cut('GameLogic/Items/CComGem.cpp','namespace\n{\n    // The price of a single jewel');
@@ -27,6 +28,7 @@ static std::map<int, std::set<std::string>> tags;
 static bool HasTag(int type, const char* tag) { auto it = tags.find(type); return it != tags.end() && it->second.count(tag); }
 struct PET_INFO { DWORD m_dwPetType; WORD m_wLevel; };
 static PET_INFO pet;
+${divisor}
 int64_t ItemValue(const ITEM* ip, int goldType = 1);
 namespace GameLogic::Items {
 bool IsComplexPotion(const ITEM* i) { return HasTag(i->Type, "complexPotion"); }
