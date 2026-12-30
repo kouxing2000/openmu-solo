@@ -28,10 +28,10 @@ index f5af86ef3bf7b4350925d2e0818289df577d02d8..563d46e338a88b1d7ee0595e2cab68d4
      {
          public static readonly IReadOnlyList<CultureInfo> Cultures =
 diff --git a/src/GameLogic/Properties/PlayerMessage.Designer.cs b/src/GameLogic/Properties/PlayerMessage.Designer.cs
-index 46bb6e776d8fa5fef6c6ee233f27dd959ce83145..b646050013cdc3846552e56da218664ba9e3545b 100644
+index 46bb6e776d8fa5fef6c6ee233f27dd959ce83145..7a64fabe31bc7d7cf5ae033c654a3745bf8cafc1 100644
 --- a/src/GameLogic/Properties/PlayerMessage.Designer.cs
 +++ b/src/GameLogic/Properties/PlayerMessage.Designer.cs
-@@ -3780,5 +3780,1076 @@ namespace MUnique.OpenMU.GameLogic.Properties {
+@@ -3780,5 +3780,1094 @@ namespace MUnique.OpenMU.GameLogic.Properties {
                  return ResourceManager.GetString("TestRunInvalidDelayFormat", resourceCulture);
              }
          }
@@ -460,7 +460,7 @@ index 46bb6e776d8fa5fef6c6ee233f27dd959ce83145..b646050013cdc3846552e56da218664b
 +        }
 +        
 +        /// <summary>
-+        ///   Looks up a localized string similar to They follow you everywhere. /bc takes them into Blood Castle, /ds into Devil Square, /team off sends them away..
++        ///   Looks up a localized string similar to They follow you everywhere. /team status shows their levels and stats, /bc takes them into Blood Castle, /ds into Devil Square, /team off sends them away..
 +        /// </summary>
 +        public static string TeamHowTo {
 +            get {
@@ -487,7 +487,7 @@ index 46bb6e776d8fa5fef6c6ee233f27dd959ce83145..b646050013cdc3846552e56da218664b
 +        }
 +        
 +        /// <summary>
-+        ///   Looks up a localized string similar to Use /team to fill your party with bots, /team 1 to /team {0} for a certain number, or /team off to send them away..
++        ///   Looks up a localized string similar to Use /team to fill your party with bots, /team 1 to /team {0} for a certain number, /team status to see their levels and stats, or /team off to send them away..
 +        /// </summary>
 +        public static string TeamUsageFormat {
 +            get {
@@ -699,6 +699,24 @@ index 46bb6e776d8fa5fef6c6ee233f27dd959ce83145..b646050013cdc3846552e56da218664b
 +        public static string LookNothingIsEquippedFormat {
 +            get {
 +                return ResourceManager.GetString("LookNothingIsEquippedFormat", resourceCulture);
++            }
++        }
++
++        /// <summary>
++        ///   Looks up a localized string similar to {0}: {1}, level {2}, strength {3}, agility {4}, vitality {5}, energy {6}..
++        /// </summary>
++        public static string CharacterStatsFormat {
++            get {
++                return ResourceManager.GetString("CharacterStatsFormat", resourceCulture);
++            }
++        }
++
++        /// <summary>
++        ///   Looks up a localized string similar to {0}: {1}, level {2}, strength {3}, agility {4}, vitality {5}, energy {6}, command {7}..
++        /// </summary>
++        public static string CharacterStatsWithLeadershipFormat {
++            get {
++                return ResourceManager.GetString("CharacterStatsWithLeadershipFormat", resourceCulture);
 +            }
 +        }
 +
@@ -1109,10 +1127,10 @@ index 46bb6e776d8fa5fef6c6ee233f27dd959ce83145..b646050013cdc3846552e56da218664b
      }
  }
 diff --git a/src/GameLogic/Properties/PlayerMessage.es.resx b/src/GameLogic/Properties/PlayerMessage.es.resx
-index d3fe9d83971d5c2f812469a09c5993cd675537b9..526717b864636ab79f480cf496ce4aac930423bc 100644
+index d3fe9d83971d5c2f812469a09c5993cd675537b9..5ff6c6e8ba61268a30ca8ee9cfdf0ac0ecc1ca16 100644
 --- a/src/GameLogic/Properties/PlayerMessage.es.resx
 +++ b/src/GameLogic/Properties/PlayerMessage.es.resx
-@@ -1327,6 +1327,228 @@ Extensiones de inventario: {18}</value>
+@@ -1327,6 +1327,234 @@ Extensiones de inventario: {18}</value>
    <data name="MossMerchantRareReward" xml:space="preserve">
      <value>¡{0} ha ganado un objeto raro de Moss el Jugador!</value>
    </data>
@@ -1258,7 +1276,7 @@ index d3fe9d83971d5c2f812469a09c5993cd675537b9..526717b864636ab79f480cf496ce4aac
 +    <value>Serán los primeros en venir cuando los llames. Para recibir a otro, borra a uno de tu lista de amigos.</value>
 +  </data>
 +  <data name="TeamHowTo" xml:space="preserve">
-+    <value>Te siguen a todas partes. /bc los lleva a Blood Castle, /ds a Devil Square, /team off los despide.</value>
++    <value>Te siguen a todas partes. /team status muestra sus niveles y atributos, /bc los lleva a Blood Castle, /ds a Devil Square, /team off los despide.</value>
 +  </data>
 +  <data name="TeamDismissed" xml:space="preserve">
 +    <value>Tu equipo vuelve a ir por su cuenta.</value>
@@ -1267,7 +1285,7 @@ index d3fe9d83971d5c2f812469a09c5993cd675537b9..526717b864636ab79f480cf496ce4aac
 +    <value>No hay bots en tu equipo.</value>
 +  </data>
 +  <data name="TeamUsageFormat" xml:space="preserve">
-+    <value>Usa /team para llenar tu grupo con bots, /team 1 a /team {0} para un número determinado, o /team off para despedirlos.</value>
++    <value>Usa /team para llenar tu grupo con bots, /team 1 a /team {0} para un número determinado, /team status para ver sus niveles y atributos, o /team off para despedirlos.</value>
 +  </data>
 +  <data name="TeamPlayerIsBusy" xml:space="preserve">
 +    <value>No puedes formar un equipo durante un evento o mientras estás muerto.</value>
@@ -1338,10 +1356,16 @@ index d3fe9d83971d5c2f812469a09c5993cd675537b9..526717b864636ab79f480cf496ce4aac
 +  <data name="LookNothingIsEquippedFormat" xml:space="preserve">
 +    <value>{0} no lleva nada equipado.</value>
 +  </data>
++  <data name="CharacterStatsFormat" xml:space="preserve">
++    <value>{0}: {1}, nivel {2}, fuerza {3}, agilidad {4}, vitalidad {5}, energía {6}.</value>
++  </data>
++  <data name="CharacterStatsWithLeadershipFormat" xml:space="preserve">
++    <value>{0}: {1}, nivel {2}, fuerza {3}, agilidad {4}, vitalidad {5}, energía {6}, mando {7}.</value>
++  </data>
    <data name="NotEnoughMoneyToWarp" xml:space="preserve">
      <value>Necesitas {0} zen para usar este warp.</value>
    </data>
-@@ -1378,10 +1600,145 @@ Extensiones de inventario: {18}</value>
+@@ -1378,10 +1606,145 @@ Extensiones de inventario: {18}</value>
    <data name="CastleSiegeMarkRegistrationOpen" xml:space="preserve">
      <value>El registro de marcas para Castle Siege está abierto.</value>
    </data>
@@ -1488,10 +1512,10 @@ index d3fe9d83971d5c2f812469a09c5993cd675537b9..526717b864636ab79f480cf496ce4aac
 +  </data>
  </root>
 diff --git a/src/GameLogic/Properties/PlayerMessage.pt.resx b/src/GameLogic/Properties/PlayerMessage.pt.resx
-index 8a8857bad0e9a3092deba54bda7e948b840150c7..bfdf11a4cad97e8b374fe03212ae497f9bfc77d9 100644
+index 8a8857bad0e9a3092deba54bda7e948b840150c7..cec1f5ace261a627d3aea23653b0f00621d6799e 100644
 --- a/src/GameLogic/Properties/PlayerMessage.pt.resx
 +++ b/src/GameLogic/Properties/PlayerMessage.pt.resx
-@@ -1327,6 +1327,228 @@ Extensões de inventário: {18}</value>
+@@ -1327,6 +1327,234 @@ Extensões de inventário: {18}</value>
    <data name="MossMerchantRareReward" xml:space="preserve">
      <value>{0} ganhou um item raro de Moss, o Apostador!</value>
    </data>
@@ -1637,7 +1661,7 @@ index 8a8857bad0e9a3092deba54bda7e948b840150c7..bfdf11a4cad97e8b374fe03212ae497f
 +    <value>Serão os primeiros a vir quando os chamar. Para receber outro, apague um da sua lista de amigos.</value>
 +  </data>
 +  <data name="TeamHowTo" xml:space="preserve">
-+    <value>Eles seguem-no por todo o lado. /bc leva-os ao Blood Castle, /ds ao Devil Square, /team off dispensa-os.</value>
++    <value>Eles seguem-no por todo o lado. /team status mostra os seus níveis e atributos, /bc leva-os ao Blood Castle, /ds ao Devil Square, /team off dispensa-os.</value>
 +  </data>
 +  <data name="TeamDismissed" xml:space="preserve">
 +    <value>A sua equipa segue novamente o seu caminho.</value>
@@ -1646,7 +1670,7 @@ index 8a8857bad0e9a3092deba54bda7e948b840150c7..bfdf11a4cad97e8b374fe03212ae497f
 +    <value>Não há bots na sua equipa.</value>
 +  </data>
 +  <data name="TeamUsageFormat" xml:space="preserve">
-+    <value>Use /team para encher o seu grupo com bots, /team 1 a /team {0} para um certo número, ou /team off para os dispensar.</value>
++    <value>Use /team para encher o seu grupo com bots, /team 1 a /team {0} para um certo número, /team status para ver os seus níveis e atributos, ou /team off para os dispensar.</value>
 +  </data>
 +  <data name="TeamPlayerIsBusy" xml:space="preserve">
 +    <value>Não pode formar uma equipa durante um evento ou enquanto está morto.</value>
@@ -1717,10 +1741,16 @@ index 8a8857bad0e9a3092deba54bda7e948b840150c7..bfdf11a4cad97e8b374fe03212ae497f
 +  <data name="LookNothingIsEquippedFormat" xml:space="preserve">
 +    <value>{0} não tem nada equipado.</value>
 +  </data>
++  <data name="CharacterStatsFormat" xml:space="preserve">
++    <value>{0}: {1}, nível {2}, força {3}, agilidade {4}, vitalidade {5}, energia {6}.</value>
++  </data>
++  <data name="CharacterStatsWithLeadershipFormat" xml:space="preserve">
++    <value>{0}: {1}, nível {2}, força {3}, agilidade {4}, vitalidade {5}, energia {6}, comando {7}.</value>
++  </data>
    <data name="NotEnoughMoneyToWarp" xml:space="preserve">
      <value>Você precisa de {0} zen para usar este warp.</value>
    </data>
-@@ -1378,10 +1600,145 @@ Extensões de inventário: {18}</value>
+@@ -1378,10 +1606,145 @@ Extensões de inventário: {18}</value>
    <data name="CastleSiegeMarkRegistrationOpen" xml:space="preserve">
      <value>O registro de marcas para o Castle Siege está aberto.</value>
    </data>
@@ -1867,10 +1897,10 @@ index 8a8857bad0e9a3092deba54bda7e948b840150c7..bfdf11a4cad97e8b374fe03212ae497f
 +  </data>
  </root>
 diff --git a/src/GameLogic/Properties/PlayerMessage.resx b/src/GameLogic/Properties/PlayerMessage.resx
-index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..247e6bbd5440d9a2f6d4e9b448fffb06dd1e77d5 100644
+index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..2c2c99c90973ed7d6b5b6159b2232fcf5f4aff60 100644
 --- a/src/GameLogic/Properties/PlayerMessage.resx
 +++ b/src/GameLogic/Properties/PlayerMessage.resx
-@@ -1327,6 +1327,228 @@ Inventory Extensions: {18}</value>
+@@ -1327,6 +1327,234 @@ Inventory Extensions: {18}</value>
    <data name="MossMerchantRareReward" xml:space="preserve">
      <value>{0} won a rare item from Moss the Gambler!</value>
    </data>
@@ -2016,7 +2046,7 @@ index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..247e6bbd5440d9a2f6d4e9b448fffb06
 +    <value>They come first at your next calls. To get somebody else, delete one from your friend list.</value>
 +  </data>
 +  <data name="TeamHowTo" xml:space="preserve">
-+    <value>They follow you everywhere. /bc takes them into Blood Castle, /ds into Devil Square, /team off sends them away.</value>
++    <value>They follow you everywhere. /team status shows their levels and stats, /bc takes them into Blood Castle, /ds into Devil Square, /team off sends them away.</value>
 +  </data>
 +  <data name="TeamDismissed" xml:space="preserve">
 +    <value>Your team is on its own way again.</value>
@@ -2025,7 +2055,7 @@ index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..247e6bbd5440d9a2f6d4e9b448fffb06
 +    <value>There are no bots in your team.</value>
 +  </data>
 +  <data name="TeamUsageFormat" xml:space="preserve">
-+    <value>Use /team to fill your party with bots, /team 1 to /team {0} for a certain number, or /team off to send them away.</value>
++    <value>Use /team to fill your party with bots, /team 1 to /team {0} for a certain number, /team status to see their levels and stats, or /team off to send them away.</value>
 +  </data>
 +  <data name="TeamPlayerIsBusy" xml:space="preserve">
 +    <value>You can't form a team during an event or while you're dead.</value>
@@ -2096,10 +2126,16 @@ index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..247e6bbd5440d9a2f6d4e9b448fffb06
 +  <data name="LookNothingIsEquippedFormat" xml:space="preserve">
 +    <value>{0} wears nothing.</value>
 +  </data>
++  <data name="CharacterStatsFormat" xml:space="preserve">
++    <value>{0}: {1}, level {2}, strength {3}, agility {4}, vitality {5}, energy {6}.</value>
++  </data>
++  <data name="CharacterStatsWithLeadershipFormat" xml:space="preserve">
++    <value>{0}: {1}, level {2}, strength {3}, agility {4}, vitality {5}, energy {6}, command {7}.</value>
++  </data>
    <data name="NotEnoughMoneyToWarp" xml:space="preserve">
      <value>You need {0} zen in order to warp.</value>
    </data>
-@@ -1378,10 +1600,145 @@ Inventory Extensions: {18}</value>
+@@ -1378,10 +1606,145 @@ Inventory Extensions: {18}</value>
    <data name="CastleSiegeMarkRegistrationOpen" xml:space="preserve">
      <value>Castle Siege mark registration is open.</value>
    </data>
@@ -2246,10 +2282,10 @@ index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..247e6bbd5440d9a2f6d4e9b448fffb06
 +  </data>
  </root>
 diff --git a/src/GameLogic/Properties/PlayerMessage.zh-CN.resx b/src/GameLogic/Properties/PlayerMessage.zh-CN.resx
-index b4d30db1738b4205f691a4b42a83f7671e5fc752..4b09a71ea9d3f005bf768f9c4bad7d09a07417fe 100644
+index b4d30db1738b4205f691a4b42a83f7671e5fc752..f144fb7876d382445ecc8b39c6f2a84bfdcf781a 100644
 --- a/src/GameLogic/Properties/PlayerMessage.zh-CN.resx
 +++ b/src/GameLogic/Properties/PlayerMessage.zh-CN.resx
-@@ -97,7 +97,1301 @@
+@@ -97,7 +97,1307 @@
      <value>商人现在没有适合你的奖励。</value>
    </data>
    <data name="MossMerchantRareReward" xml:space="preserve">
@@ -2398,7 +2434,7 @@ index b4d30db1738b4205f691a4b42a83f7671e5fc752..4b09a71ea9d3f005bf768f9c4bad7d09
 +    <value>以后 /team 优先叫回他们，想换人就删好友。</value>
 +  </data>
 +  <data name="TeamHowTo" xml:space="preserve">
-+    <value>他们跟着你走。/bc 血色城堡，/ds 恶魔广场，/team off 解散。</value>
++    <value>他们跟着你走。/team status 看等级和加点，/bc 血色城堡，/ds 恶魔广场，/team off 解散。</value>
 +  </data>
 +  <data name="TeamDismissed" xml:space="preserve">
 +    <value>小队解散了，电脑队友已经离开。</value>
@@ -2407,7 +2443,7 @@ index b4d30db1738b4205f691a4b42a83f7671e5fc752..4b09a71ea9d3f005bf768f9c4bad7d09
 +    <value>你的队伍里没有用 /team 叫来的电脑队友。</value>
 +  </data>
 +  <data name="TeamUsageFormat" xml:space="preserve">
-+    <value>输入 /team 叫满一队，/team 1 到 /team {0} 指定人数，/team off 让他们离开。</value>
++    <value>输入 /team 叫满一队，/team 1 到 /team {0} 指定人数，/team status 看他们的等级和加点，/team off 让他们离开。</value>
 +  </data>
 +  <data name="TeamPlayerIsBusy" xml:space="preserve">
 +    <value>活动中或死亡时不能组小队。</value>
@@ -3549,10 +3585,16 @@ index b4d30db1738b4205f691a4b42a83f7671e5fc752..4b09a71ea9d3f005bf768f9c4bad7d09
 +  </data>
 +  <data name="LookNothingIsEquippedFormat" xml:space="preserve">
 +    <value>{0} 身上没有装备。</value>
++  </data>
++  <data name="CharacterStatsFormat" xml:space="preserve">
++    <value>{0}：{1}，{2} 级，力量 {3}，敏捷 {4}，体力 {5}，智力 {6}。</value>
++  </data>
++  <data name="CharacterStatsWithLeadershipFormat" xml:space="preserve">
++    <value>{0}：{1}，{2} 级，力量 {3}，敏捷 {4}，体力 {5}，智力 {6}，统率 {7}。</value>
    </data>
    <data name="NotEnoughMoneyToWarp" xml:space="preserve">
      <value>传送需要 {0} 金币。</value>
-@@ -139,21 +1433,165 @@
+@@ -139,21 +1439,165 @@
      <value>你的等级至少需要达到 {0} 级</value>
    </data>
    <data name="AlreadyInGuild" xml:space="preserve">
@@ -4469,7 +4511,7 @@ index aee0f5773686b42b2585d1b9154cf8c477cc0fa6..1b2bb9d424d8e5e5ac2c870b25b19b93
      <value>Chaos-Castle-Regeln</value>
    </data>
 diff --git a/src/GameLogic/Properties/PlugInResources.resx b/src/GameLogic/Properties/PlugInResources.resx
-index ccfc3a52358decb9f236ddbb85395c1db1736708..f0e9ccaa7c080a084cc7def1f8b7dab2e5cfc2ea 100644
+index ccfc3a52358decb9f236ddbb85395c1db1736708..607812e14d6351c8e43de377c6c430429ba5cd49 100644
 --- a/src/GameLogic/Properties/PlugInResources.resx
 +++ b/src/GameLogic/Properties/PlugInResources.resx
 @@ -897,7 +897,7 @@
@@ -4724,7 +4766,7 @@ index ccfc3a52358decb9f236ddbb85395c1db1736708..f0e9ccaa7c080a084cc7def1f8b7dab2
 +    <value>Team chat command</value>
 +  </data>
 +  <data name="TeamChatCommandPlugIn_Description" xml:space="preserve">
-+    <value>Handles the chat command '/team [bots]'. Fills the party of the player with bots of a similar level, which follow the player everywhere, also into events. '/team off' sends them away.</value>
++    <value>Handles the chat command '/team [bots]'. Fills the party of the player with bots of a similar level, which follow the player everywhere, also into events. '/team status' shows the levels and stats of the party members, '/team off' sends the bots away.</value>
 +  </data>
 +  <data name="BloodCastleChatCommandPlugIn_Name" xml:space="preserve">
 +    <value>Blood Castle chat command</value>
@@ -4799,7 +4841,7 @@ index ccfc3a52358decb9f236ddbb85395c1db1736708..f0e9ccaa7c080a084cc7def1f8b7dab2
 +    <value>Jewel of Extension Consume Handler</value>
 +  </data>
 +  <data name="LookChatCommandPlugIn_Description" xml:space="preserve">
-+    <value>Handles the chat command '/look [character]'. Shows the equipment of another player, by default of the nearest one.</value>
++    <value>Handles the chat command '/look [character]'. Shows the equipment, the level and the stats of another player, by default of the nearest one.</value>
 +  </data>
 +  <data name="LookChatCommandPlugIn_Name" xml:space="preserve">
 +    <value>Look chat command</value>
@@ -5146,7 +5188,7 @@ index ccfc3a52358decb9f236ddbb85395c1db1736708..f0e9ccaa7c080a084cc7def1f8b7dab2
 +  </data>
  </root>
 diff --git a/src/GameLogic/Properties/PlugInResources.zh-CN.resx b/src/GameLogic/Properties/PlugInResources.zh-CN.resx
-index 1ea7644421432dcd49303953e60a6bb58fbf4c87..0e0875c42820347c8331804a0c63be1cad892ba1 100644
+index 1ea7644421432dcd49303953e60a6bb58fbf4c87..8c896efbea1ab08dc632420e2d3aade312f9bb16 100644
 --- a/src/GameLogic/Properties/PlugInResources.zh-CN.resx
 +++ b/src/GameLogic/Properties/PlugInResources.zh-CN.resx
 @@ -1855,6 +1855,24 @@
@@ -5422,7 +5464,7 @@ index 1ea7644421432dcd49303953e60a6bb58fbf4c87..0e0875c42820347c8331804a0c63be1c
 +    <value>小队聊天命令</value>
 +  </data>
 +  <data name="TeamChatCommandPlugIn_Description" xml:space="preserve">
-+    <value>处理聊天命令 /team [人数]：用等级相近的电脑玩家补满玩家的队伍，他们一直跟着玩家，也会跟进活动。/team off 让他们离开。</value>
++    <value>处理聊天命令 /team [人数]：用等级相近的电脑玩家补满玩家的队伍，他们一直跟着玩家，也会跟进活动。/team status 显示队员的等级和加点，/team off 让他们离开。</value>
 +  </data>
 +  <data name="BloodCastleChatCommandPlugIn_Name" xml:space="preserve">
 +    <value>血色城堡聊天命令</value>
@@ -5509,7 +5551,7 @@ index 1ea7644421432dcd49303953e60a6bb58fbf4c87..0e0875c42820347c8331804a0c63be1c
 +    <value>刷新卓越属性宝石使用</value>
 +  </data>
 +  <data name="LookChatCommandPlugIn_Description" xml:space="preserve">
-+    <value>处理聊天命令“/look [角色名]”。显示另一个玩家身上的装备，不写名字就是离得最近的那个。</value>
++    <value>处理聊天命令“/look [角色名]”。显示另一个玩家身上的装备、等级和加点，不写名字就是离得最近的那个。</value>
 +  </data>
 +  <data name="LookChatCommandPlugIn_Name" xml:space="preserve">
 +    <value>查看装备聊天命令</value>

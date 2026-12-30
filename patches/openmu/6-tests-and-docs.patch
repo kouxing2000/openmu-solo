@@ -70,7 +70,7 @@ index 3442eb20de594eaddd2337130c7b537a3cd45e8e..a49a188be4c50b3175c4b88dd399ca96
  | [Game configuration](game-configuration.md) | Everything about the game world: system settings, items, monsters, skills, maps, drops, … |
  | [Plugins](plugins.md) | Activate, deactivate and configure plugins |
 diff --git a/docs-website/docs/admin-panel/plugins.md b/docs-website/docs/admin-panel/plugins.md
-index cb8ae861e3852bcc7dc040dbd3222334e61fb00c..a6ed06a7d5cb267bef031105ac564f68f14ea5e0 100644
+index cb8ae861e3852bcc7dc040dbd3222334e61fb00c..8e4f521acc8657a3bb1fd7d7402696623729f11b 100644
 --- a/docs-website/docs/admin-panel/plugins.md
 +++ b/docs-website/docs/admin-panel/plugins.md
 @@ -248,7 +248,7 @@ and ticket login.
@@ -82,7 +82,7 @@ index cb8ae861e3852bcc7dc040dbd3222334e61fb00c..a6ed06a7d5cb267bef031105ac564f68
  By default, these are the weapons, shields and arrows of the classes which start
  with some, and the *Rings of Warrior* which every character gets, as far as they
  exist in the game version. Its ⚙ button opens a page with the list of the items,
-@@ -291,6 +291,28 @@ values; the configuration contains:
+@@ -291,6 +291,29 @@ values; the configuration contains:
  The value is not limited by the game client: it doesn't display a success chance
  for these jewels, so a server owner can use any value between 0 and 1.
  
@@ -100,9 +100,10 @@ index cb8ae861e3852bcc7dc040dbd3222334e61fb00c..a6ed06a7d5cb267bef031105ac564f68
 +## Looking at the equipment of others
 +
 +With the chat command `/look`, a player sees what the nearest other player wears, with all
-+levels and options. `/look <character>` shows the equipment of somebody who is anywhere on the
-+same game server. It's allowed for everybody. To keep the equipment of your players private,
-+deactivate the plugin *Look chat command*.
++levels and options. A chat message adds the class, the level and the spent stat points.
++`/look <character>` does the same for somebody who is anywhere on the same game server. It's
++allowed for everybody. To keep the equipment and the stats of your players private, deactivate
++the plugin *Look chat command*.
 +
 +The window is opened by the packet
 +[PlayerEquipmentExtended](https://github.com/MUnique/OpenMU/tree/master/docs/Packets), which the
@@ -124,7 +125,7 @@ index a91e45ecb6c4e6c418e87c6f81676ebdab5630e3..c2ae7f36786e084cdaf483d170cb86cb
  | `ASPNETCORE_URLS` | Defines the address of the admin panel, e.g. `http://+:80` |
  | `DB_HOST` | Host name/address of the postgres database |
 diff --git a/docs-website/docs/server-features/bots.md b/docs-website/docs/server-features/bots.md
-index 0c0fd900d394325ee385dd5e71a8f0514e26868c..7f852dee6f656e91eeb29c916ef44f8a57d8921f 100644
+index 0c0fd900d394325ee385dd5e71a8f0514e26868c..191d73d55f30c5121d9febfccdd789f7378ae0b6 100644
 --- a/docs-website/docs/server-features/bots.md
 +++ b/docs-website/docs/server-features/bots.md
 @@ -98,6 +98,16 @@ The *Bots* feature plugin, in the "Feature Plugins" section of the
@@ -239,7 +240,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..7f852dee6f656e91eeb29c916ef44f8a
  Only Jewels of Bless, Soul, Life and Chaos are collected, and only up to the
  configured stock — Chaos only by a bot which wears a lucky piece it can still
  mix: a bot does not trade and uses no other crafting, so any other kind would be
-@@ -418,7 +468,347 @@ one.
+@@ -418,7 +468,349 @@ one.
  
  Over the day, the presence rotation logs bots in and out: fewest in the early
  morning, most in the evening, and never more than one at a time, so the
@@ -254,6 +255,8 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..7f852dee6f656e91eeb29c916ef44f8a
 +
 +- **`/team`** fills the party (five players by default). `/team 1` to `/team 4` choose
 +  the number of bots. A second call fills it up again.
++- **`/team status`** shows the class, the level and the spent stat points of each other member of
++  the party. It doesn't call any bots.
 +- **`/team off`** sends them away.
 +
 +First of all, the team gets an elf who invests in energy, because she heals and strengthens
@@ -341,9 +344,9 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..7f852dee6f656e91eeb29c916ef44f8a
 +missing, and their new gear is upgraded up to +6, as far as they can wear it.
 +
 +They also buy a pet when they have none, or when less than a quarter of its durability is left:
-+one which increases their damage, like an Imp, or one which protects them, like a Guardian Angel,
-+if they are elves who support the others. Their name decides between several of these. They don't
-+buy mounts, because not every skill can be used on them.
++an Imp, which increases their damage, or a Guardian Angel, which protects them, if they are elves
++who support the others. The pets which do more, like the Demon or the Pet Skeleton, are left to the
++players. They don't buy mounts either, because not every skill can be used on them.
 +
 +With the plugin `Guaranteed success`, a jewel can't ruin anything, so they go on from there:
 +they spend the money which they earned themselves on Jewels of Soul and Life, if a merchant sells
@@ -588,7 +591,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..7f852dee6f656e91eeb29c916ef44f8a
  
  ### Talking
  
-@@ -442,12 +832,13 @@ only talks about what it could actually do:
+@@ -442,12 +834,13 @@ only talks about what it could actually do:
  | A player the bot was in a party with before enters the game or invites it again | normal / party chat ("good to see you again"), `{player}` | the bot - it remembers its party companions until the server restarts, and a companion nearby greets first |
  | The bot accepted a player's party invitation | party chat, `{player}` | the bot |
  | An event the bot went through with a player's party ended | party chat, `{event}` | one bot per party |
@@ -603,7 +606,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..7f852dee6f656e91eeb29c916ef44f8a
  | A player asked the bot for a trade or challenged it to a duel | whisper, 70 % chance, `{player}` — the bot turns it down in any case (no trade window, no duels) | the bot |
  | A player whispered to the bot | whisper back, after a few seconds — answering the whisper's keywords (see below) | the bot |
  
-@@ -502,6 +893,13 @@ line - the first bot's riposte. A player who writes in the normal chat within
+@@ -502,6 +895,13 @@ line - the first bot's riposte. A player who writes in the normal chat within
  bots: a whisper reply when the message matches a keyword, otherwise "right?",
  "haha, exactly" and the like.
  
@@ -617,7 +620,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..7f852dee6f656e91eeb29c916ef44f8a
  A whisper reply can carry `Keywords`, a comma-separated list of words or
  phrases it answers (`how are you, how r u`). The bot picks among the replies
  whose keyword matches the whisper — whole words, ignoring case and punctuation,
-@@ -581,6 +979,36 @@ post chances are 30 % by default, so not every opened event or invasion gets a
+@@ -581,6 +981,36 @@ post chances are 30 % by default, so not every opened event or invasion gets a
  post. Bots post only while the `/post` command is enabled on the server, and
  their messages look exactly like a player's post.
  
@@ -654,7 +657,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..7f852dee6f656e91eeb29c916ef44f8a
  ### Keeping itself alive
  
  The engine's attribute system is not thread-safe, and a lost race can corrupt a
-@@ -628,6 +1056,10 @@ hash dominates); starting an existing one of 1100 bots takes some 15 seconds.
+@@ -628,6 +1058,10 @@ hash dominates); starting an existing one of 1100 bots takes some 15 seconds.
    it before a restart.** Deliberate: moving a bot between two running servers
    would animate one account from two persistence contexts, which corrupts the
    character.
@@ -4418,10 +4421,10 @@ index 917088532e30d591aa988acfa6228404d8c12920..1e0dbdd0b51d97ba53663d800219e768
          var context = new Mock<IPlayerContext>();
 diff --git a/tests/MUnique.OpenMU.Tests/BotOutfitterTest.cs b/tests/MUnique.OpenMU.Tests/BotOutfitterTest.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..9c21560754e1b74918f936e9b1b4f5f580cb9261
+index 0000000000000000000000000000000000000000..3384b42c758e2d7693d68d684750c7f8c337703f
 --- /dev/null
 +++ b/tests/MUnique.OpenMU.Tests/BotOutfitterTest.cs
-@@ -0,0 +1,370 @@
+@@ -0,0 +1,494 @@
 +// <copyright file="BotOutfitterTest.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -4429,6 +4432,7 @@ index 0000000000000000000000000000000000000000..9c21560754e1b74918f936e9b1b4f5f5
 +namespace MUnique.OpenMU.Tests;
 +
 +using System.Threading;
++using MUnique.OpenMU.AttributeSystem;
 +using MUnique.OpenMU.DataModel;
 +using MUnique.OpenMU.DataModel.Configuration;
 +using MUnique.OpenMU.DataModel.Configuration.Items;
@@ -4533,8 +4537,9 @@ index 0000000000000000000000000000000000000000..9c21560754e1b74918f936e9b1b4f5f5
 +    }
 +
 +    /// <summary>
-+    /// Tests that companions buy a pet which fits their role and that they like, that they replace it when it's used up,
-+    /// and that they never buy or give up a mount.
++    /// Tests that companions buy a pet which fits their role - fighters an Imp and supporters a Guardian Angel, as soon as
++    /// they can wear it, and nobody one of the stronger pets -, that they replace it when it's used up, and that they never
++    /// buy or give up a mount.
 +    /// </summary>
 +    [Test]
 +    public async ValueTask CompanionsBuyPetsAsync()
@@ -4546,16 +4551,22 @@ index 0000000000000000000000000000000000000000..9c21560754e1b74918f936e9b1b4f5f5
 +        {
 +            await bot.DrainPendingBotActionsAsync().ConfigureAwait(false);
 +            await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
++            if (!IsOldEnough(bot))
++            {
++                Assert.That(GetPet(bot), Is.Null, bot.Name);
++                continue;
++            }
++
 +            Assert.That(GetPet(bot), Is.Not.Null, bot.Name);
 +            Assert.That(bot.CompliesRequirements(GetPet(bot)!), Is.True, bot.Name);
 +            Assert.That(BotOutfitter.FindNextMerchant(bot), Is.Null, bot.Name);
 +        }
 +
-+        var supporters = bots.Where(BotBuild.IsSupportElf).ToList();
++        var supporters = bots.Where(bot => BotBuild.IsSupportElf(bot) && IsOldEnough(bot)).ToList();
 +        Assert.That(supporters, Is.Not.Empty);
-+        Assert.That(supporters.Select(GetPetNumber).Distinct(), Is.SubsetOf(new short[] { 0, 65 }));
-+        var fighters = bots.Except(supporters).ToList();
-+        Assert.That(fighters.Select(GetPetNumber).Distinct(), Is.EquivalentTo(new short[] { 1, 64, 123 }));
++        Assert.That(supporters.Select(GetPetNumber).Distinct(), Is.EqualTo(new short[] { 0 }));
++        var fighters = bots.Where(bot => !BotBuild.IsSupportElf(bot) && IsOldEnough(bot)).ToList();
++        Assert.That(fighters.Select(GetPetNumber).Distinct(), Is.EqualTo(new short[] { 1 }));
 +
 +        var fighter = fighters[0];
 +        var pet = GetPet(fighter)!;
@@ -4582,6 +4593,9 @@ index 0000000000000000000000000000000000000000..9c21560754e1b74918f936e9b1b4f5f5
 +        Assert.That(await fighter.Inventory.AddItemAsync(InventoryConstants.PetSlot, mount).ConfigureAwait(false), Is.True);
 +        await BotOutfitter.SupplyAsync(fighter).ConfigureAwait(false);
 +        Assert.That(GetPet(fighter), Is.SameAs(mount));
++
++        // The Guardian Angel needs level 23, and the Imp level 28.
++        static bool IsOldEnough(OfflinePlayer bot) => bot.Level >= (BotBuild.IsSupportElf(bot) ? 23 : 28);
 +
 +        static Item? GetPet(Player bot) => bot.Inventory!.GetItem(InventoryConstants.PetSlot);
 +
@@ -4672,6 +4686,119 @@ index 0000000000000000000000000000000000000000..9c21560754e1b74918f936e9b1b4f5f5
 +                jewel.Durability = 1;
 +                await bot.Inventory!.AddItemAsync(jewel).ConfigureAwait(false);
 +            }
++        }
++    }
++
++    /// <summary>
++    /// Tests that a companion upgrades its wings only as far as its level allows, when each upgrade raises the required
++    /// level, that it goes on after it leveled up, and that it keeps on wearing better wings which it already has.
++    /// </summary>
++    [Test]
++    public async ValueTask WingsAreUpgradedAsFarAsTheLevelAllowsAsync()
++    {
++        const byte tooHighLevel = 7;
++        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 1).ConfigureAwait(false);
++        AddJewelsToMerchant(scenario);
++        scenario.GameContext.PlugInManager.RegisterPlugIn<IFeaturePlugIn, GuaranteedSuccessFeaturePlugIn>();
++        scenario.GameContext.PlugInManager.ActivatePlugIn<GuaranteedSuccessFeaturePlugIn>();
++        var profiles = scenario.Configuration.ItemStatProfiles.Where(profile => profile.Name is "firstTierWing" or "secondTierCape").ToList();
++        Assert.That(profiles, Has.Count.EqualTo(2));
++        var growth = profiles.Select(profile => profile.LevelPerItemLevel).ToList();
++        profiles.ForEach(profile => profile.LevelPerItemLevel = 4);
++        try
++        {
++            var bot = (await CreateCompanionsAsync(scenario, 200).ConfigureAwait(false)).Last();
++            await bot.DrainPendingBotActionsAsync().ConfigureAwait(false);
++            if (bot.Inventory!.GetItem(InventoryConstants.WingsSlot) is { } outgrown)
++            {
++                await bot.DestroyInventoryItemAsync(outgrown).ConfigureAwait(false);
++            }
++
++            bot.Attributes![Stats.Level] = 190;
++            await BotWingHandler.TryAdvanceWingsAsync(bot).ConfigureAwait(false);
++            var wings = bot.Inventory.GetItem(InventoryConstants.WingsSlot)!;
++            Assert.That(wings.Level, Is.Zero);
++
++            await VisitTownAsync().ConfigureAwait(false);
++            Assert.That(wings.Level, Is.EqualTo(2), "The next one needs level 192.");
++            Assert.That(BotJewelHandler.CountInStock(bot, ItemConstants.JewelOfBless), Is.Zero, "It buys no jewels which it can't use.");
++
++            wings.Level = tooHighLevel;
++            await VisitTownAsync().ConfigureAwait(false);
++            await BotEquipmentHandler.TryEquipUpgradesAsync(bot).ConfigureAwait(false);
++            Assert.That(bot.CompliesRequirements(wings), Is.False);
++            Assert.That(wings.Level, Is.EqualTo(tooHighLevel));
++
++            bot.Attributes[Stats.Level] = 212;
++            await VisitTownAsync().ConfigureAwait(false);
++            Assert.That(wings.Level, Is.EqualTo(8));
++
++            async ValueTask VisitTownAsync()
++            {
++                for (var visit = 0; visit < 3; visit++)
++                {
++                    bot.Money = 1_000_000_000;
++                    await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
++                    Assert.That(bot.Inventory.GetItem(InventoryConstants.WingsSlot), Is.SameAs(wings));
++                }
++            }
++        }
++        finally
++        {
++            for (var i = 0; i < profiles.Count; i++)
++            {
++                profiles[i].LevelPerItemLevel = growth[i];
++            }
++        }
++    }
++
++    /// <summary>
++    /// Tests that a bot doesn't take off a piece which it couldn't put on again, unless it can wear the new one for sure.
++    /// </summary>
++    /// <param name="requiredStrength">The strength which the new armor requires in addition to that of the bot.</param>
++    /// <param name="isChanged">Whether the bot changes its armor.</param>
++    [TestCase(0, true)]
++    [TestCase(30, false)]
++    public async ValueTask PieceWhichDoesNotFitAnymoreIsNotLostAsync(int requiredStrength, bool isChanged)
++    {
++        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 1).ConfigureAwait(false);
++        var bot = (await CreateCompanionsAsync(scenario, 60).ConfigureAwait(false)).Last();
++        await bot.DrainPendingBotActionsAsync().ConfigureAwait(false);
++        var inventory = bot.Inventory!;
++        foreach (var item in inventory.Items.Where(item => item.ItemSlot >= InventoryConstants.EquippableSlotsCount || item.ItemSlot == InventoryConstants.ArmorSlot).ToList())
++        {
++            await bot.DestroyInventoryItemAsync(item).ConfigureAwait(false);
++        }
++
++        // The strength which the worn armor gives is gone as soon as it's taken off.
++        var worn = CreateArmor(Stats.Level, 1000);
++        worn.Definition!.BasePowerUpAttributes.Add(new Persistence.BasicModel.ItemBasePowerUpDefinition { TargetAttribute = Stats.TotalStrength, BaseValue = 50 });
++        Assert.That(await inventory.AddItemAsync(InventoryConstants.ArmorSlot, worn).ConfigureAwait(false), Is.True);
++        var other = CreateArmor(Stats.TotalStrength, (int)bot.Attributes![Stats.BaseStrength] + requiredStrength);
++        Assert.That(await inventory.AddItemAsync(other).ConfigureAwait(false), Is.True);
++        Assert.That(BotEquipmentHandler.CanWear(bot, other), Is.True);
++
++        var replaced = await BotEquipmentHandler.TryEquipAsync(bot, other, InventoryConstants.ArmorSlot).ConfigureAwait(false);
++
++        Assert.That(replaced, isChanged ? Is.EqualTo(new[] { worn }) : Is.Null);
++        Assert.That(inventory.GetItem(InventoryConstants.ArmorSlot), Is.SameAs(isChanged ? other : worn));
++
++        Item CreateArmor(AttributeDefinition attribute, int minimumValue)
++        {
++            var definition = new Persistence.BasicModel.ItemDefinition
++            {
++                Name = "Armor",
++                Group = 8,
++                Number = 500,
++                Width = 2,
++                Height = 2,
++                Durability = 50,
++                MaximumItemLevel = 15,
++                ItemSlot = scenario.Configuration.Items.First(item => item.Group == 8).ItemSlot,
++            };
++            definition.QualifiedCharacters.Add(bot.SelectedCharacter!.CharacterClass!);
++            definition.Requirements.Add(new Persistence.BasicModel.AttributeRequirement { Attribute = attribute, MinimumValue = minimumValue });
++            return new Persistence.BasicModel.Item { Definition = definition, Durability = 50 };
 +        }
 +    }
 +
@@ -8084,10 +8211,10 @@ index 0000000000000000000000000000000000000000..b50062c5bd1905e9a4b15c8d8a7362aa
 +}
 diff --git a/tests/MUnique.OpenMU.Tests/BotTeamTest.cs b/tests/MUnique.OpenMU.Tests/BotTeamTest.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..b301dfcfae0fe5a0b9a4520690efdfe22d350cb4
+index 0000000000000000000000000000000000000000..685ed681787c9a53b8ad8dde8150825602941001
 --- /dev/null
 +++ b/tests/MUnique.OpenMU.Tests/BotTeamTest.cs
-@@ -0,0 +1,367 @@
+@@ -0,0 +1,397 @@
 +// <copyright file="BotTeamTest.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -8095,12 +8222,14 @@ index 0000000000000000000000000000000000000000..b301dfcfae0fe5a0b9a4520690efdfe2
 +namespace MUnique.OpenMU.Tests;
 +
 +using System.Threading;
++using Moq;
 +using MUnique.OpenMU.DataModel.Configuration;
 +using MUnique.OpenMU.GameLogic;
 +using MUnique.OpenMU.GameLogic.Attributes;
 +using MUnique.OpenMU.GameLogic.Bots;
 +using MUnique.OpenMU.GameLogic.Offline;
 +using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
++using MUnique.OpenMU.GameLogic.Views;
 +using MUnique.OpenMU.Pathfinding;
 +
 +/// <summary>
@@ -8136,6 +8265,34 @@ index 0000000000000000000000000000000000000000..b301dfcfae0fe5a0b9a4520690efdfe2
 +            Assert.That(bots.Select(bot => bot.Party), Is.All.Null);
 +            Assert.That(bots.Select(bot => bot.IsTeamMember), Is.All.False);
 +        });
++    }
++
++    /// <summary>
++    /// Tests that the player sees the level and the stats of each member of the team, but not its own ones, and that the
++    /// command doesn't call anybody.
++    /// </summary>
++    [Test]
++    public async ValueTask StatusShowsLevelsAndStatsAsync()
++    {
++        var (_, bots, player) = await CreateAsync(10, 100, 200).ConfigureAwait(false);
++        var command = new TeamChatCommandPlugIn();
++        await command.HandleCommandAsync(player, "/team status").ConfigureAwait(false);
++        Assert.That(bots.Select(bot => bot.Party), Is.All.Null);
++
++        var team = (await BotTeamHandler.FormAsync(player, 2).ConfigureAwait(false)).Members;
++        var messages = Mock.Get(player.ViewPlugIns.GetPlugIn<IShowMessagePlugIn>()!);
++        messages.Invocations.Clear();
++        await command.HandleCommandAsync(player, "/team status").ConfigureAwait(false);
++
++        var texts = messages.Invocations.Select(invocation => (string)invocation.Arguments[0]).ToList();
++        TestContext.Out.WriteLine(string.Join(Environment.NewLine, texts));
++        Assert.That(texts, Has.Count.EqualTo(2));
++        for (var i = 0; i < team.Count; i++)
++        {
++            Assert.That(texts[i], Does.StartWith(team[i].Name).And.Contains($"level {team[i].Level}").And.Contains($"strength {team[i].Attributes![Stats.BaseStrength]}"));
++        }
++
++        Assert.That(player.Party!.PartyList, Has.Count.EqualTo(3));
 +    }
 +
 +    /// <summary>
@@ -10797,20 +10954,23 @@ index c0ced468e19aebc61caf37afd6a475958498c8c9..1a398aef452aa6709606cfc7aee745bd
 \ No newline at end of file
 diff --git a/tests/MUnique.OpenMU.Tests/LookChatCommandTest.cs b/tests/MUnique.OpenMU.Tests/LookChatCommandTest.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..fb15dbd4920ec7a6dd897318c9bae2e8a239575d
+index 0000000000000000000000000000000000000000..a3bd1fcbceb034133326a2bd7a2aaf15cd1db744
 --- /dev/null
 +++ b/tests/MUnique.OpenMU.Tests/LookChatCommandTest.cs
-@@ -0,0 +1,143 @@
+@@ -0,0 +1,175 @@
 +// <copyright file="LookChatCommandTest.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
 +
 +namespace MUnique.OpenMU.Tests;
 +
++using System.Globalization;
 +using System.IO;
 +using Microsoft.Extensions.Logging.Abstractions;
 +using Moq;
++using MUnique.OpenMU.AttributeSystem;
 +using MUnique.OpenMU.GameLogic;
++using MUnique.OpenMU.GameLogic.Attributes;
 +using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
 +using MUnique.OpenMU.GameLogic.Views;
 +using MUnique.OpenMU.GameLogic.Views.Inventory;
@@ -10878,6 +11038,35 @@ index 0000000000000000000000000000000000000000..fb15dbd4920ec7a6dd897318c9bae2e8
 +
 +        GetView<IShowPlayerEquipmentPlugIn>(player).VerifyNoOtherCalls();
 +        GetView<IShowMessagePlugIn>(player).Verify(view => view.ShowMessageAsync(It.Is<string>(text => text.Contains(message, StringComparison.InvariantCultureIgnoreCase)), It.IsAny<MessageType>()), Times.Once);
++    }
++
++    /// <summary>
++    /// Tests that the class, the level and the spent stat points of the other player are shown as well, in the
++    /// language of the player who asked.
++    /// </summary>
++    /// <param name="language">The language.</param>
++    /// <param name="leadership">The leadership, which only the Dark Lord has.</param>
++    /// <param name="message">The expected message.</param>
++    [TestCase("en", 0, "Other: Lord, level 185, strength 54, agility 812, vitality 120, energy 90.")]
++    [TestCase("en", 300, "Other: Lord, level 185, strength 54, agility 812, vitality 120, energy 90, command 300.")]
++    [TestCase("zh-CN", 0, "Other：圣导师，185 级，力量 54，敏捷 812，体力 120，智力 90。")]
++    [TestCase("zh-CN", 300, "Other：圣导师，185 级，力量 54，敏捷 812，体力 120，智力 90，统率 300。")]
++    public async ValueTask LevelAndStatsAreShownAsync(string language, int leadership, string message)
++    {
++        var (environment, player) = await CreateAsync().ConfigureAwait(false);
++        player.Culture = new CultureInfo(language);
++        var other = await AddEquippedPlayerAsync(environment, "Other", new Point(101, 100)).ConfigureAwait(false);
++        other.SelectedCharacter!.CharacterClass!.Name = "Lord||zh-CN=圣导师";
++        foreach (var (stat, value) in new[] { (Stats.Level, 185), (Stats.BaseStrength, 54), (Stats.BaseAgility, 812), (Stats.BaseVitality, 120), (Stats.BaseEnergy, 90) })
++        {
++            other.Attributes!.SetStatAttribute(stat, value);
++        }
++
++        other.Attributes!.AddElement(new SimpleElement(leadership, AggregateType.AddRaw), Stats.BaseLeadership);
++
++        await new LookChatCommandPlugIn().HandleCommandAsync(player, "/look Other").ConfigureAwait(false);
++
++        GetView<IShowMessagePlugIn>(player).Verify(view => view.ShowMessageAsync(message, MessageType.BlueNormal), Times.Once);
 +    }
 +
 +    /// <summary>

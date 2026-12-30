@@ -1725,7 +1725,7 @@ index 0000000000000000000000000000000000000000..dca040c40df0d06ab436991848223df2
 +/// <param name="Position">The position on the map.</param>
 +internal sealed record BotEntrance(GameMapDefinition Map, Point Position);
 diff --git a/src/GameLogic/Bots/BotEquipmentHandler.cs b/src/GameLogic/Bots/BotEquipmentHandler.cs
-index d96d52c262b14f064a83cb4c055b28ba56f5a181..9a5cf7da0e1235ac07b30a64b70c4f4bdc9775e4 100644
+index d96d52c262b14f064a83cb4c055b28ba56f5a181..158229bf49d1fdc267675573adc756fa672b674e 100644
 --- a/src/GameLogic/Bots/BotEquipmentHandler.cs
 +++ b/src/GameLogic/Bots/BotEquipmentHandler.cs
 @@ -4,6 +4,7 @@
@@ -1986,7 +1986,21 @@ index d96d52c262b14f064a83cb4c055b28ba56f5a181..9a5cf7da0e1235ac07b30a64b70c4f4b
                  // One swap per pass keeps the work per tick small; the next pass picks up the rest.
                  return;
              }
-@@ -140,6 +358,38 @@ internal static class BotEquipmentHandler
+@@ -84,6 +302,13 @@ internal static class BotEquipmentHandler
+     /// <returns><c>true</c> if the candidate is now equipped.</returns>
+     private static async ValueTask<bool> TryApplySwapAsync(OfflinePlayer player, IStorage inventory, Item item, EquipSwap plan)
+     {
++        if (plan.Removed.Any(removed => !player.CompliesRequirements(removed))
++            && !BotGearPlanner.MeetsRequirementsOnBaseStats(player, item))
++        {
++            // It couldn't put the old piece on again, so it only takes it off when the new one fits for sure.
++            return false;
++        }
++
+         var undo = new List<(Item Item, byte EquipSlot)>(2);
+         foreach (var removed in plan.Removed)
+         {
+@@ -140,6 +365,38 @@ internal static class BotEquipmentHandler
          }
      }
  
@@ -2025,7 +2039,7 @@ index d96d52c262b14f064a83cb4c055b28ba56f5a181..9a5cf7da0e1235ac07b30a64b70c4f4b
      /// <summary>
      /// Plans how the item could be worn: into which slot, and which equipped pieces it would replace.
      /// Returns <c>null</c> when the bot would not (or could not) wear it - which is exactly what makes an
-@@ -152,15 +402,12 @@ internal static class BotEquipmentHandler
+@@ -152,15 +409,12 @@ internal static class BotEquipmentHandler
      private static EquipSwap? TryPlanSwap(Player player, Item item)
      {
          if (item.Definition is not { } definition
@@ -2042,7 +2056,7 @@ index d96d52c262b14f064a83cb4c055b28ba56f5a181..9a5cf7da0e1235ac07b30a64b70c4f4b
          EquipSwap? best = null;
          var bestReplacedScore = 0;
          foreach (var slot in GetTargetSlots(definition))
-@@ -172,6 +419,18 @@ internal static class BotEquipmentHandler
+@@ -172,6 +426,18 @@ internal static class BotEquipmentHandler
                  continue;
              }
  
@@ -2061,7 +2075,7 @@ index d96d52c262b14f064a83cb4c055b28ba56f5a181..9a5cf7da0e1235ac07b30a64b70c4f4b
              var removed = new List<Item>(2);
              if (equipped is not null)
              {
-@@ -191,7 +450,10 @@ internal static class BotEquipmentHandler
+@@ -191,7 +457,10 @@ internal static class BotEquipmentHandler
                  removed.Add(blocking);
              }
  
@@ -2073,7 +2087,7 @@ index d96d52c262b14f064a83cb4c055b28ba56f5a181..9a5cf7da0e1235ac07b30a64b70c4f4b
              if (removed.Count > 0 && replacedScore + UpgradeScoreMargin > candidateScore)
              {
                  continue;
-@@ -209,6 +471,49 @@ internal static class BotEquipmentHandler
+@@ -209,6 +478,49 @@ internal static class BotEquipmentHandler
          return best;
      }
  
@@ -2123,7 +2137,7 @@ index d96d52c262b14f064a83cb4c055b28ba56f5a181..9a5cf7da0e1235ac07b30a64b70c4f4b
      /// <summary>
      /// The slots the bot considers for this piece: a weapon only goes into the main hand and a shield
      /// only into the off-hand - a bot filling its off-hand with a second (junk) weapon it happens to be
-@@ -253,27 +558,6 @@ internal static class BotEquipmentHandler
+@@ -253,27 +565,6 @@ internal static class BotEquipmentHandler
          return BotProgression.IsPreferredWeaponGroup(characterClass, player.SelectedCharacter!.Name, (byte)definition.Group);
      }
  
@@ -5861,7 +5875,7 @@ index 0000000000000000000000000000000000000000..7cb63cb1b3f54777093150024921ba2d
 +    }
 +}
 diff --git a/src/GameLogic/Bots/BotJewelHandler.cs b/src/GameLogic/Bots/BotJewelHandler.cs
-index 374101abf125aef19763ede659855313aa1ae9ca..c21f0c108099b7220b91d31650814616982b2276 100644
+index 374101abf125aef19763ede659855313aa1ae9ca..d0220a023337a2e47ff4756316976e1e63b5dad8 100644
 --- a/src/GameLogic/Bots/BotJewelHandler.cs
 +++ b/src/GameLogic/Bots/BotJewelHandler.cs
 @@ -20,7 +20,7 @@ using MUnique.OpenMU.GameLogic.PlayerActions.Items;
@@ -5982,9 +5996,9 @@ index 374101abf125aef19763ede659855313aa1ae9ca..c21f0c108099b7220b91d31650814616
 +
 +            var kind = item.Level <= BlessMaxTargetLevel ? ItemConstants.JewelOfBless : ItemConstants.JewelOfSoul;
 +            return player.Inventory!.Items.FirstOrDefault(jewel => IsJewel(jewel, kind)) ?? await buyJewelAsync(kind).ConfigureAwait(false);
-+        }
-+    }
-+
+         }
+     }
+ 
 +    /// <summary>
 +    /// Gets how far it's worth to upgrade the gear. A character replaces what it wears at a low level soon, so only the
 +    /// gear of the highest level gets everything.
@@ -6013,11 +6027,11 @@ index 374101abf125aef19763ede659855313aa1ae9ca..c21f0c108099b7220b91d31650814616
 +               && StaysWearable(player, item))
 +        {
 +            item = BotGearPlanner.UpgradedCopy(item);
-         }
++        }
 +
 +        return item;
-     }
- 
++    }
++
 +    /// <summary>
 +    /// Gets the worn gear which <see cref="PerfectGearAsync"/> can still improve, and the jewel for it.
 +    /// </summary>
@@ -6047,7 +6061,7 @@ index 374101abf125aef19763ede659855313aa1ae9ca..c21f0c108099b7220b91d31650814616
          // 2. Soul - risky: only with a spare in stock, and only where the possible loss is bearable -
          // items without luck stop at +6 -> +7 (see SoulMaxTargetLevelPlain), lucky ones may go for +9.
          if (soulLeft > 0
-@@ -336,6 +445,30 @@ internal static class BotJewelHandler
+@@ -336,6 +445,40 @@ internal static class BotJewelHandler
      internal static int CountInStock(Player player, ItemIdentifier identifier)
          => player.Inventory?.Items.Count(i => IsJewel(i, identifier)) ?? 0;
  
@@ -6059,8 +6073,18 @@ index 374101abf125aef19763ede659855313aa1ae9ca..c21f0c108099b7220b91d31650814616
 +    /// <param name="maximumLevel">The level up to which the item should be upgraded.</param>
 +    /// <returns>The number of levels.</returns>
 +    internal static int GetReachableLevels(Player player, Item item, byte maximumLevel)
++        => GetReachableLevels(player, item, maximumLevel, CountInStock(player, ItemConstants.JewelOfBless));
++
++    /// <summary>
++    /// Gets by how many levels the bot could upgrade the item with the given number of Jewels of Bless, and still wear it.
++    /// </summary>
++    /// <param name="player">The bot player.</param>
++    /// <param name="item">The item.</param>
++    /// <param name="maximumLevel">The level up to which the item should be upgraded.</param>
++    /// <param name="jewels">The number of jewels.</param>
++    /// <returns>The number of levels.</returns>
++    internal static int GetReachableLevels(Player player, Item item, byte maximumLevel, int jewels)
 +    {
-+        var jewels = CountInStock(player, ItemConstants.JewelOfBless);
 +        var levels = 0;
 +        while (levels < jewels
 +               && item.Level < maximumLevel
@@ -6078,7 +6102,7 @@ index 374101abf125aef19763ede659855313aa1ae9ca..c21f0c108099b7220b91d31650814616
      /// <summary>
      /// Whether the item carries the luck option.
      /// </summary>
-@@ -347,13 +480,13 @@ internal static class BotJewelHandler
+@@ -347,13 +490,13 @@ internal static class BotJewelHandler
      }
  
      /// <summary>
@@ -6096,7 +6120,7 @@ index 374101abf125aef19763ede659855313aa1ae9ca..c21f0c108099b7220b91d31650814616
      {
          var inventory = player.Inventory!;
          var equipSlot = target.ItemSlot;
-@@ -363,21 +496,20 @@ internal static class BotJewelHandler
+@@ -363,21 +506,20 @@ internal static class BotJewelHandler
          if (inventory.CheckInvSpace(target) is not { } freeSlot
              || freeSlot <= InventoryConstants.LastEquippableItemSlotIndex)
          {
@@ -6122,14 +6146,16 @@ index 374101abf125aef19763ede659855313aa1ae9ca..c21f0c108099b7220b91d31650814616
          }
          finally
          {
-@@ -388,16 +520,39 @@ internal static class BotJewelHandler
+@@ -388,16 +530,39 @@ internal static class BotJewelHandler
          if (inventory.GetItem(equipSlot) != target)
          {
              // The planner only picks pieces the bot can wear, so this points to a gap in its checks.
 -            player.Logger.LogWarning("Bot '{Name}' could not put '{Item}' on again after using '{Jewel}'.", player.Name, target, jewel.Definition?.Name);
 +            player.Logger.LogWarning("Bot '{Name}' could not put '{Item}' on again after using '{Jewel}'.", player.Name, target, firstJewel.Definition?.Name);
-+        }
-+
+         }
+ 
+-        var consumed = inventory.GetItem(jewelSlot) != jewel;
+-        if (consumed)
 +        return consumed;
 +    }
 +
@@ -6151,10 +6177,8 @@ index 374101abf125aef19763ede659855313aa1ae9ca..c21f0c108099b7220b91d31650814616
 +            }
 +
 +            consumed++;
-         }
- 
--        var consumed = inventory.GetItem(jewelSlot) != jewel;
--        if (consumed)
++        }
++
 +        if (consumed > 0)
          {
              player.Logger.LogDebug(
@@ -6167,7 +6191,7 @@ index 374101abf125aef19763ede659855313aa1ae9ca..c21f0c108099b7220b91d31650814616
                  target,
                  levelBefore,
                  target.Level);
-@@ -406,6 +561,78 @@ internal static class BotJewelHandler
+@@ -406,6 +571,78 @@ internal static class BotJewelHandler
          return consumed;
      }
  
@@ -9234,10 +9258,10 @@ index 0000000000000000000000000000000000000000..6ceeb430425b54486645ebc6f3de30fa
 +}
 diff --git a/src/GameLogic/Bots/BotOutfitter.cs b/src/GameLogic/Bots/BotOutfitter.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..5b712012a392862b0dbf4e1c1a834194eb7f64b0
+index 0000000000000000000000000000000000000000..df6ce8339944c3c570080dcf5f0a9987e53537a8
 --- /dev/null
 +++ b/src/GameLogic/Bots/BotOutfitter.cs
-@@ -0,0 +1,667 @@
+@@ -0,0 +1,666 @@
 +// <copyright file="BotOutfitter.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -9472,7 +9496,7 @@ index 0000000000000000000000000000000000000000..5b712012a392862b0dbf4e1c1a834194
 +    }
 +
 +    /// <summary>
-+    /// Plans to buy the pet which a supported bot likes most, when it has none, or an almost used up one.
++    /// Plans to buy the pet which suits a supported bot, when it has none, or an almost used up one.
 +    /// </summary>
 +    private static Purchase? PlanPet(OfflinePlayer bot, IEnumerable<(MonsterDefinition Merchant, Item Offer)> offers)
 +        => IsSupported(bot) && BotPetHandler.NeedsPet(bot)
@@ -9480,7 +9504,6 @@ index 0000000000000000000000000000000000000000..5b712012a392862b0dbf4e1c1a834194
 +                .Where(entry => BotPetHandler.IsSuitable(bot, entry.Offer.Definition!)
 +                                && BotEquipmentHandler.CanWear(bot, entry.Offer)
 +                                && CanPay(bot, entry.Offer))
-+                .OrderBy(entry => BotPetHandler.GetTaste(bot, entry.Offer.Definition!))
 +                .Select(entry => new Purchase(entry.Merchant, entry.Offer, entry.Offer, InventoryConstants.PetSlot))
 +                .FirstOrDefault()
 +            : null;
@@ -9815,8 +9838,8 @@ index 0000000000000000000000000000000000000000..5b712012a392862b0dbf4e1c1a834194
 +        }
 +
 +        var needed = bot.Inventory!.Items
-+            .Where(item => item.ItemSlot < InventoryConstants.EquippableSlotsCount && item.CanLevelBeUpgraded() && item.Level < SupportedItemLevels[0])
-+            .Sum(item => SupportedItemLevels[0] - item.Level);
++            .Where(item => item.ItemSlot < InventoryConstants.EquippableSlotsCount && item.Definition?.IsAmmunition == false)
++            .Sum(item => BotJewelHandler.GetReachableLevels(bot, item, SupportedItemLevels[0], SupportedItemLevels[0]));
 +        needed = Math.Min(needed, MaximumBlessPerVisit);
 +        var stock = BotJewelHandler.CountInStock(bot, bless);
 +        while (stock < needed && await AddAsync(bot, offer).ConfigureAwait(false) is not null)
@@ -10141,27 +10164,28 @@ index 0000000000000000000000000000000000000000..97def90a80829768fb0c7a571fbe5769
 +}
 diff --git a/src/GameLogic/Bots/BotPetHandler.cs b/src/GameLogic/Bots/BotPetHandler.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..6c599231ec7ed649736d9b3217c3d921989135f9
+index 0000000000000000000000000000000000000000..7e4274e1941d84392c0e6caff98780432a382d5c
 --- /dev/null
 +++ b/src/GameLogic/Bots/BotPetHandler.cs
-@@ -0,0 +1,68 @@
+@@ -0,0 +1,48 @@
 +// <copyright file="BotPetHandler.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
 +
 +namespace MUnique.OpenMU.GameLogic.Bots;
 +
-+using MUnique.OpenMU.AttributeSystem;
 +using MUnique.OpenMU.DataModel.Configuration.Items;
 +using MUnique.OpenMU.GameLogic.Attributes;
 +using MUnique.OpenMU.GameLogic.Offline;
 +
 +/// <summary>
-+/// Decides which pet a bot buys: a fighter wants more damage, like from an Imp, and an elf who supports the others wants
-+/// to survive, like with a Guardian Angel. When several pets do that, the name of the bot decides (see <see cref="BotStyle"/>).
++/// Decides which pet a bot buys: a fighter wants the damage of an Imp, and an elf who supports the others wants to survive
++/// with a Guardian Angel.
 +/// </summary>
 +/// <remarks>
 +/// Mounts are left out, because a character can't use all of its skills while it rides, and has to dismount for some events.
++/// The pets which do more, like the Demon, the Spirit of Guardian, the Pet Skeleton or the Pet Unicorn, are left to the players,
++/// so that they stay something special.
 +/// </remarks>
 +internal static class BotPetHandler
 +{
@@ -10169,14 +10193,6 @@ index 0000000000000000000000000000000000000000..6c599231ec7ed649736d9b3217c3d921
 +    /// A pet with less than this share of its durability would hardly last until the next visit in town. The bots don't repair pets.
 +    /// </summary>
 +    private const double WornOutShare = 0.25;
-+
-+    private static readonly HashSet<AttributeDefinition> DamageAttributes =
-+    [
-+        Stats.AttackDamageIncrease,
-+        Stats.MaximumPhysBaseDmg,
-+        Stats.MaximumWizBaseDmg,
-+        Stats.MaximumCurseBaseDmg,
-+    ];
 +
 +    /// <summary>
 +    /// Determines whether the bot has no pet, or one which is almost used up. It never gives up a mount.
@@ -10195,20 +10211,7 @@ index 0000000000000000000000000000000000000000..6c599231ec7ed649736d9b3217c3d921
 +    /// <param name="definition">The definition of the item.</param>
 +    /// <returns><c>true</c>, if the bot would buy it.</returns>
 +    public static bool IsSuitable(OfflinePlayer bot, ItemDefinition definition)
-+        => definition.ItemSlot?.ItemSlots.Contains(InventoryConstants.PetSlot) == true
-+           && !IsMount(definition)
-+           && definition.BasePowerUpAttributes.Any(powerUp =>
-+               powerUp.TargetAttribute is { } attribute
-+               && (BotBuild.IsSupportElf(bot) ? attribute == Stats.DamageReceiveDecrement : DamageAttributes.Contains(attribute)));
-+
-+    /// <summary>
-+    /// Gets how much the bot likes a pet, the lower the better.
-+    /// </summary>
-+    /// <param name="bot">The bot.</param>
-+    /// <param name="definition">The definition of the pet.</param>
-+    /// <returns>The value.</returns>
-+    public static uint GetTaste(OfflinePlayer bot, ItemDefinition definition)
-+        => BotStyle.GetJewelryTaste(bot.Name, InventoryConstants.PetSlot, (uint)definition.Number);
++        => new ItemIdentifier(definition.Number, definition.Group) == (BotBuild.IsSupportElf(bot) ? ItemConstants.Angel : ItemConstants.Imp);
 +
 +    private static bool IsMount(ItemDefinition definition)
 +        => definition.BasePowerUpAttributes.Any(powerUp => powerUp.TargetAttribute == Stats.MovementSpeed);
@@ -14695,7 +14698,7 @@ index 0000000000000000000000000000000000000000..b12b6330c9086905440fb27f502f5976
 +}
 diff --git a/src/GameLogic/Bots/BotStyle.cs b/src/GameLogic/Bots/BotStyle.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..74ca0d0fe14dd7dcf923bd0bb7675f99e3d0a16f
+index 0000000000000000000000000000000000000000..746280067992af2c05884cc10c84d93493935403
 --- /dev/null
 +++ b/src/GameLogic/Bots/BotStyle.cs
 @@ -0,0 +1,174 @@
@@ -14825,7 +14828,7 @@ index 0000000000000000000000000000000000000000..74ca0d0fe14dd7dcf923bd0bb7675f99
 +            : (int)(GetHash(characterName, Topic.Build) % count);
 +
 +    /// <summary>
-+    /// Gets a personal value for one of the decisions about a pendant, a ring or a pet.
++    /// Gets a personal value for one of the decisions about a pendant or a ring.
 +    /// </summary>
 +    /// <param name="characterName">The name of the bot.</param>
 +    /// <param name="slot">The slot, so that the two rings differ.</param>

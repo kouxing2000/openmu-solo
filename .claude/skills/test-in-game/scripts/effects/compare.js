@@ -9,6 +9,8 @@ const whole = Math.trunc
 // Differences which are meant to be there.
 const known = [
   [/^13\/5 .*classes/, 'the raven belongs to the Dark Lord, the client writes only its leadership requirement'],
+  [/^excellent .* required level$/, 'the client asks for 20 levels more for excellent items, the server does not, which only matters for bots'],
+  [/^normal .* from 380 required level$/, 'the client asks for level 380 for the gear with sockets, the server does not, so bots of all levels look different'],
   [/^Socket Options \(Water\) 1 |^Socket Bonus Options \(Armors\) 4 /, 'the defense of seeds counts fully, that of other items by half'],
 ]
 
@@ -111,11 +113,17 @@ function compareItem(server) {
     compare('absorbed damage %', percent('@damageAbsorb'), (1 - values['Damage Receive Multiplier']) * 100)
   }
 
-  // The client doesn't let the player wear an item which needs more, so only what the server asks for in addition matters.
+  // The client doesn't let the player wear an item which needs more, so what the server asks for in addition matters.
   const shown = requirementsOf(item, level, kind)
   for (const [stat, attribute] of Object.entries(requirementNames)) {
     const real = Math.max(0, ...Object.entries(server.requirements).filter(([n]) => n === attribute || n === attribute + ' Requirement Value' || n === 'Total ' + attribute).map(([, v]) => v))
     if (shown[stat] || real) check('requirements', name.replace(/ \+\d+ \w+$/, ''), `${stat} ${shown[stat]} (+${level} ${kind})`, real, real <= Math.max(1, shown[stat]))
+  }
+
+  // Bots have no client: for them, the server has to ask for the whole level. The level of a trained pet doesn't count.
+  if (shown.level > 1 && !item.tags?.includes('darkLordPet')) {
+    const real = server.requirements.Level ?? server.requirements['Total Level'] ?? 0
+    check('required level', `${kind} ${name.replace(/ \+\d+ \w+$/, '')} from ${item.requirements?.level}`, `${shown.level} (+${level})`, real, real >= shown.level)
   }
 
   if (server.classes) {

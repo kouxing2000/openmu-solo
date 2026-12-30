@@ -52,7 +52,7 @@ dotnet build src/Startup/MUnique.OpenMU.Startup.csproj -c Release -p:ci=true
 
 **客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，不能起中文角色名，灵魂宝石只能砸到 +9，卓越宝石、套装宝石和“刷新卓越属性”用不了，商店里不显示“？？？”，问号防具画得不对，整组宝石、翅膀、几样药水和材料，还有收购价显示成原版的数字，印章和卷轴这些不能卖回的东西看不到买价。要这些就用 `tools/zh-client/build-client.cmd` 重新编译。
 
-**检查：** 打完补丁后 `git diff --cached --stat` 应该是 397 个文件。
+**检查：** 打完补丁后 `git diff --cached --stat` 应该是 398 个文件。
 
 ```bash
 dotnet build tests/MUnique.OpenMU.Tests -p:ci=true
@@ -66,6 +66,7 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 | 命令 | 作用 |
 |---|---|
 | `/team [1-4]`、`/team off` | 召来电脑队友，第一次召来的成为这个角色的固定班底，以后进游戏自动归队 |
+| `/team status` | 列出队员的职业、等级和加点 |
 | `/adopt [名字] [老朋友]`、`/adopt off` | 把一位队友接上玩家自己的大模型，还可以让他就是玩家的某位老朋友；不写名字就查看状态 |
 | `/bc [层]`、`/ds [层]`、`/cc [层]` | 随时带队进血色城堡、恶魔广场、赤色要塞，不用门票 |
 | `/siege`、`/siege defend`、`/siege status`、`/siege stop` | 随时开攻城战，攻或守 |
@@ -74,7 +75,7 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 | `/soccer [1-11]`、`/soccer off` | 和电脑玩家踢足球 |
 | `/gather`、`/gather off` | 把电脑玩家叫到当前地图 |
 | `/pvp`、`/pvp on`、`/pvp off` | 玩家互相攻击的开关 |
-| `/look [名字]` | 查看别人身上的装备 |
+| `/look [名字]` | 查看别人身上的装备、等级和加点 |
 | `/evolve` | 等级到了直接转职，不做任务，不要物品 |
 
 原有的 `/war` 也能向电脑战盟宣战，`/language` 能选中文，`/add`、`/get`、`/set` 能写中文的属性名（`StatNames.cs`）。GM 命令没有改，设置里多打开了 `/setmasterlevel` 和 `/setmasterleveluppoints` 两条。
@@ -104,6 +105,8 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
   随数量或等级变的（攻城药水、精华药水、宠物灵魂、洛克之羽、战士指环）写在 `ItemValue` 里。商店的价格不要比自己合成贵太多：合成必定成功，太贵就没人买现成的。
 - **效果和说明一致：** 物品的说明是客户端写的，真正的效果在服务端的数据库里。两边不同时改服务端（`2026-12-30-effects-like-the-descriptions.sql`、`2026-12-30-weaker-cape-of-lord.sql`），照改会影响平衡的先问用户。说明自己写错的，文字在 `client-items.pl` 里改。
   改了物品、套装或属性的数值，就运行 `.claude/skills/test-in-game/scripts/effects/compare.sh`，它把装备、翅膀、各种属性、套装、药水、印章和宠物全部比一遍，`known` 开头的是故意留着的不同。
+  翅膀、披风、戒指和项链每加 1，需要的等级高 4（二代翅膀高 5），服务端的在 `2026-12-30-required-level-of-upgrades.sql`。客户端会拦住玩家，电脑玩家没有客户端，全靠服务端这条；
+  已经穿着的不会脱下来，换下来以前先确认新的穿得上（`BotEquipmentHandler.TryApplySwapAsync`）。
   状态图标的中文名由 `ZhClient.cs fill` 换成用掉的那件物品的名字：客户端自带的是另一套译名，神力印章的图标原来叫“神圣印章”。
   服务端的防御力（`DefenseFinal`）是说明里数字的一半：说明写 +60，数据库里是 30。
   攻城药水只对城门和石像多打 20%，用的是 `GateAndStatueDamageBonus`，不是 `AttackDamageIncrease`。
@@ -121,7 +124,8 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 - **队友点装备：** 只有玩家的队友和固定班底会接着点（`BotJewelHandler.PerfectGearAsync`），而且要开着“必定成功”。点到多高看等级（`GetGoal`）：200 级以下 +7、追 12，400 级以下 +9、追 16，再往上 +15、追 28。
   宝石用自己赚的钱买，系统不补，每次回城至少留一半（`BotOutfitter.GetSavings`）。
   别的电脑玩家还是老规矩：没有幸运的到 +7，有幸运的到 +9，再往上去玛雅哥布林那里合成。
-- **队友买宠物：** 也只有玩家的队友和固定班底（`BotPetHandler.cs`）。按宠物的属性分：打怪的要加伤害的，加血的弓箭手要减伤害的，再按名字各挑各的，商店里新加的宠物会自动算进去。
+- **队友买宠物：** 也只有玩家的队友和固定班底（`BotPetHandler.cs`）。打怪的只买小恶魔，加血的弓箭手只买守护天使。
+  更强的（恶魔、幼龙骨架、守护精灵、熊猫、独角兽）留给玩家，否则人人都有就不稀奇了。以前戴上的由 `2026-12-30-simple-pets-for-bots.sql` 换掉。
   不买坐骑：有些技能骑着放不了，有些活动也不让骑。宠物不修，剩不到四分之一就换新的。
 - **阵营：** 正义联盟是玩家这边，邪恶联盟是对手。同队、同战盟、同联盟互相打不到。
 - **打断：** 客户端在角色被推开和做受击动作时不接受操作，再推一次就重新计时，掌心雷每一下都推人，电脑玩家当时每 0.5 秒放一次，

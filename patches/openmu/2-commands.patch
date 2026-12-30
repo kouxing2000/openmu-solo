@@ -533,7 +533,7 @@ index 0000000000000000000000000000000000000000..d4b018f501a7ba264392c071128461bb
 +}
 diff --git a/src/GameLogic/PlugIns/ChatCommands/Arguments/TeamChatCommandArgs.cs b/src/GameLogic/PlugIns/ChatCommands/Arguments/TeamChatCommandArgs.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..f31df747d74f2af3a6cc4cb0b465944a48dd8e9d
+index 0000000000000000000000000000000000000000..8129a014e340bfb432c6dab4a602b74bc27d12f8
 --- /dev/null
 +++ b/src/GameLogic/PlugIns/ChatCommands/Arguments/TeamChatCommandArgs.cs
 @@ -0,0 +1,17 @@
@@ -549,7 +549,7 @@ index 0000000000000000000000000000000000000000..f31df747d74f2af3a6cc4cb0b465944a
 +public class TeamChatCommandArgs : ArgumentsBase
 +{
 +    /// <summary>
-+    /// Gets or sets the number of bots, or "off" to dismiss them.
++    /// Gets or sets the number of bots, "status" to see the levels and stats of the party members, or "off" to dismiss the bots.
 +    /// </summary>
 +    [Argument("bots", false)]
 +    public string? Bots { get; set; }
@@ -646,6 +646,52 @@ index 0000000000000000000000000000000000000000..1b8ba0ff16c1e7c5acee750090d1f26a
 +
 +    /// <inheritdoc />
 +    protected override MiniGameType EventType => MiniGameType.ChaosCastle;
++}
+diff --git a/src/GameLogic/PlugIns/ChatCommands/CharacterStatsExtensions.cs b/src/GameLogic/PlugIns/ChatCommands/CharacterStatsExtensions.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..dc7da63c54712e36cedc6c12ab102d1df5ccbe35
+--- /dev/null
++++ b/src/GameLogic/PlugIns/ChatCommands/CharacterStatsExtensions.cs
+@@ -0,0 +1,40 @@
++// <copyright file="CharacterStatsExtensions.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
++
++using MUnique.OpenMU.GameLogic.Attributes;
++
++/// <summary>
++/// Shows the class, the level and the stats of a character as a message.
++/// </summary>
++internal static class CharacterStatsExtensions
++{
++    /// <summary>
++    /// Shows the player what class and level another player has, and how that player spent the stat points.
++    /// The bonuses of the worn items are left out.
++    /// </summary>
++    /// <param name="player">The player who sees the message.</param>
++    /// <param name="other">The other player.</param>
++    public static async ValueTask ShowCharacterStatsAsync(this Player player, Player other)
++    {
++        if (other.Attributes is not { } attributes || other.SelectedCharacter?.CharacterClass is not { } characterClass)
++        {
++            return;
++        }
++
++        // Only the Dark Lord has leadership.
++        var leadership = (int)attributes[Stats.BaseLeadership];
++        await player.ShowLocalizedBlueMessageAsync(
++            leadership > 0 ? nameof(PlayerMessage.CharacterStatsWithLeadershipFormat) : nameof(PlayerMessage.CharacterStatsFormat),
++            other.Name,
++            characterClass.Name.GetTranslation(player.Culture),
++            (int)(attributes[Stats.Level] + attributes[Stats.MasterLevel]),
++            (int)attributes[Stats.BaseStrength],
++            (int)attributes[Stats.BaseAgility],
++            (int)attributes[Stats.BaseVitality],
++            (int)attributes[Stats.BaseEnergy],
++            leadership).ConfigureAwait(false);
++    }
 +}
 diff --git a/src/GameLogic/PlugIns/ChatCommands/ChatCommandPlugInBase.cs b/src/GameLogic/PlugIns/ChatCommands/ChatCommandPlugInBase.cs
 index 2c67aca9aeb0a2a8c02696d33fb589a15bb80f42..8dff80eaa96c7385407904d3ba942673c4129dfb 100644
@@ -1060,10 +1106,10 @@ index 0000000000000000000000000000000000000000..8e9fbe63cfcf0ea348973ef8df86331b
 +}
 diff --git a/src/GameLogic/PlugIns/ChatCommands/LookChatCommandPlugIn.cs b/src/GameLogic/PlugIns/ChatCommands/LookChatCommandPlugIn.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..38e7014f1818bb7ee0270357458362d13ba96ebf
+index 0000000000000000000000000000000000000000..63ed87c6dea728e7bf8a048e1bd56bf271e32ebc
 --- /dev/null
 +++ b/src/GameLogic/PlugIns/ChatCommands/LookChatCommandPlugIn.cs
-@@ -0,0 +1,64 @@
+@@ -0,0 +1,65 @@
 +// <copyright file="LookChatCommandPlugIn.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -1076,7 +1122,7 @@ index 0000000000000000000000000000000000000000..38e7014f1818bb7ee0270357458362d1
 +using MUnique.OpenMU.PlugIns;
 +
 +/// <summary>
-+/// A chat command plugin which shows the equipment of another player.
++/// A chat command plugin which shows the equipment, the level and the stats of another player.
 +/// </summary>
 +[Guid("C1D0A7F2-3E58-4B96-8A41-7D2F90B6E513")]
 +[PlugIn]
@@ -1119,6 +1165,7 @@ index 0000000000000000000000000000000000000000..38e7014f1818bb7ee0270357458362d1
 +            return;
 +        }
 +
++        await player.ShowCharacterStatsAsync(otherPlayer).ConfigureAwait(false);
 +        if (!inventory.EquippedItems.Any())
 +        {
 +            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.LookNothingIsEquippedFormat), otherPlayer.Name).ConfigureAwait(false);
@@ -1638,10 +1685,10 @@ index 0000000000000000000000000000000000000000..e1cdca9f9ebdadd4556d5b01c0dedd84
 +}
 diff --git a/src/GameLogic/PlugIns/ChatCommands/TeamChatCommandPlugIn.cs b/src/GameLogic/PlugIns/ChatCommands/TeamChatCommandPlugIn.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..f306ffe87782c831ff331001c1a39c4044ceec5f
+index 0000000000000000000000000000000000000000..2bce0e7c894d9e7b308387e709fe3111e1af7cbf
 --- /dev/null
 +++ b/src/GameLogic/PlugIns/ChatCommands/TeamChatCommandPlugIn.cs
-@@ -0,0 +1,88 @@
+@@ -0,0 +1,109 @@
 +// <copyright file="TeamChatCommandPlugIn.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -1674,6 +1721,12 @@ index 0000000000000000000000000000000000000000..f306ffe87782c831ff331001c1a39c40
 +    /// <inheritdoc/>
 +    protected override async ValueTask DoHandleCommandAsync(Player player, TeamChatCommandArgs arguments)
 +    {
++        if (string.Equals(arguments.Bots, "status", StringComparison.OrdinalIgnoreCase))
++        {
++            await ShowStatusAsync(player).ConfigureAwait(false);
++            return;
++        }
++
 +        RegularTeamAtLoginPlugIn.Cancel(player);
 +        if (string.Equals(arguments.Bots, "off", StringComparison.OrdinalIgnoreCase))
 +        {
@@ -1727,6 +1780,21 @@ index 0000000000000000000000000000000000000000..f306ffe87782c831ff331001c1a39c40
 +
 +                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamHowTo)).ConfigureAwait(false);
 +                break;
++        }
++    }
++
++    private static async ValueTask ShowStatusAsync(Player player)
++    {
++        var members = player.Party?.PartyList.OfType<Player>().Where(member => member != player).ToList() ?? [];
++        if (members.Count == 0)
++        {
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamNone)).ConfigureAwait(false);
++            return;
++        }
++
++        foreach (var member in members)
++        {
++            await player.ShowCharacterStatsAsync(member).ConfigureAwait(false);
 +        }
 +    }
 +}
