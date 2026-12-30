@@ -10,6 +10,25 @@ index 848f97313f1d9c7e16d872d4374691f7c40399fd..d5fff6c2debeedb42d43ae536224a81a
      <PackageVersion Include="Moq" Version="4.20.72" />
      <PackageVersion Include="Nito.AsyncEx" Version="5.1.2" />
      <PackageVersion Include="Nito.AsyncEx.Coordination" Version="5.1.2" />
+diff --git a/src/GameLogic/Administration/GameMasterItemFactory.cs b/src/GameLogic/Administration/GameMasterItemFactory.cs
+index 58e9dd8319ebc74f4d8885565b26bd9b5fc0dd56..a8daec4d7e10211264ec5d76430288fac4209403 100644
+--- a/src/GameLogic/Administration/GameMasterItemFactory.cs
++++ b/src/GameLogic/Administration/GameMasterItemFactory.cs
+@@ -172,8 +172,12 @@ public static class GameMasterItemFactory
+                                     && item.Definition.PossibleItemSetGroups.FirstOrDefault(g => g.Items.Any(i => i.ItemDefinition == item.Definition && i.AncientSetDiscriminator == arguments.AncientSet)) is { } ancientSet
+                                     && ancientSet.Items.FirstOrDefault(i => i.ItemDefinition == item.Definition) is { } itemOfItemSet)
+         {
+-            var optionLink = new ItemOptionLink { ItemOption = itemOfItemSet.BonusOption, Level = arguments.AncientBonusLevel };
+-            item.ItemOptions.Add(optionLink);
++            // Not every set has a bonus option. A link without an option would break the item, and the character who wears it.
++            if (itemOfItemSet.BonusOption is { } bonusOption)
++            {
++                item.ItemOptions.Add(new ItemOptionLink { ItemOption = bonusOption, Level = arguments.AncientBonusLevel });
++            }
++
+             item.ItemSetGroups.Add(itemOfItemSet);
+         }
+     }
 diff --git a/src/GameLogic/AttackableExtensions.cs b/src/GameLogic/AttackableExtensions.cs
 index 8d8d5a6df66d45276c211f1e19eb87cadcec68bd..d2e079247d569c0a28658c5c30da163cbf5f8ee4 100644
 --- a/src/GameLogic/AttackableExtensions.cs

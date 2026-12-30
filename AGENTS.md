@@ -52,7 +52,7 @@ dotnet build src/Startup/MUnique.OpenMU.Startup.csproj -c Release -p:ci=true
 
 **客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，不能起中文角色名，灵魂宝石只能砸到 +9，卓越宝石、套装宝石和“刷新卓越属性”用不了，商店里不显示“？？？”，问号防具画得不对，整组宝石、翅膀、几样药水和材料，还有收购价显示成原版的数字，印章和卷轴这些不能卖回的东西看不到买价。要这些就用 `tools/zh-client/build-client.cmd` 重新编译。
 
-**检查：** 打完补丁后 `git diff --cached --stat` 应该是 398 个文件。
+**检查：** 打完补丁后 `git diff --cached --stat` 应该是 401 个文件。
 
 ```bash
 dotnet build tests/MUnique.OpenMU.Tests -p:ci=true
@@ -99,6 +99,7 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 - **传承的套装：** 7 到 11 组的 62 到 72 号，客户端的套装编号 39 到 49，都在 `2026-12-30-inherited-sets.sql`。原版是商城租的装备，不能升级，坏了就没了；现在照着样子相同的那套（62 对 6，67 对 1……）补成普通装备。
   客户端看到 `luckyItem` 这个标记就当成租的：没有价格，不能砸宝石。去掉标记的是 `client-items.pl`，SQL、它和 `make-shops.pl` 三个要一起运行。
   它们不打开 `DropsFromMonsters`，电脑玩家就不会买。重新执行 `2026-12-28-unknown-set-items.sql` 会把它们也放进“远古套装”那里赌。
+  这些套装没有“套装加成”（`BonusOption` 是空的）：代码里给装备加这条属性以前要先看有没有，不然谁穿上谁就进不了游戏。
   商店里套装的耐久要加 20，卓越首饰加 15（`make-shops.pl`），否则新买的看着像旧的。
 - **价格：** 宝石价格在 `2026-12-27-jewel-prices.sql`、`2026-12-27-upgrades.sql` 和 `2026-12-28-cheaper-jewels.sql`（后面的覆盖前面的），客户端的在 `client-items.pl`，两边要一样，否则显示的和扣的不同。
   别的价格客户端也是自己算：买价、卖价和修理费在 `ZzzInfomation.cpp` 的 `ItemValue` 和 `ZzzInventory.cpp` 的 `CalcRepairCost`，已经改成和 `ItemPriceCalculator.cs` 一样，算价格用的等级在 `client-items.pl`。

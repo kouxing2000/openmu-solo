@@ -2012,6 +2012,23 @@ index 0000000000000000000000000000000000000000..c5b8bd6783e554725dbcb00fab754b4d
 +        await connection.SendAsync(Write).ConfigureAwait(false);
 +    }
 +}
+diff --git a/src/GameServer/RemoteView/ItemSerializerHelper.cs b/src/GameServer/RemoteView/ItemSerializerHelper.cs
+index d41e66596dc70f799d9a05d7e674174512edd278..244cfca3943d7c11dae6fa4f2c303960f929d361 100644
+--- a/src/GameServer/RemoteView/ItemSerializerHelper.cs
++++ b/src/GameServer/RemoteView/ItemSerializerHelper.cs
+@@ -445,10 +445,10 @@ public static class ItemSerializerHelper
+         var itemOfSet = ancientSets.FirstOrDefault()
+                         ?? throw new ArgumentException($"Couldn't find ancient set (discriminator {setDiscriminator}) for item ({item.Definition.Number}, {item.Definition.Group}).");
+         item.ItemSetGroups.Add(itemOfSet);
+-        if (bonusLevel > 0)
++        if (bonusLevel > 0 && itemOfSet.BonusOption is { } bonusOption)
+         {
+             var optionLink = persistenceContext.CreateNew<ItemOptionLink>();
+-            optionLink.ItemOption = itemOfSet.BonusOption;
++            optionLink.ItemOption = bonusOption;
+             optionLink.Level = bonusLevel;
+             item.ItemOptions.Add(optionLink);
+         }
 diff --git a/src/Network/Listener.cs b/src/Network/Listener.cs
 index a998260e37e3ae6c41e0904652c672f7940ba148..650958621a0d14f00e05250579b07809d1a1a7e7 100644
 --- a/src/Network/Listener.cs
