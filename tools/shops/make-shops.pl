@@ -90,6 +90,10 @@ my @grid = (
 );
 my %levels = (1 => [''], 2 => ['低级','高级'], 3 => ['低级','中级','高级']);
 
+# Better items last longer (see ItemExtensions.GetMaximumDurabilityOfOnePiece). Without that a new one would look like a used one.
+my ($AncientDurability, $ExcellentDurability) = (20, 15);
+sub durability { my ($base, $more) = @_; return $base + $more > 255 ? 255 : $base + $more }
+
 my %units;
 open my $f, '<:utf8', $itemsFile // \'' or die "$itemsFile: $!";
 while (<$f>) {
@@ -99,7 +103,7 @@ while (<$f>) {
         $good->{found} = 1;
         for my $itemLevel ($good->{low} .. ($good->{high} < $maximumLevel ? $good->{high} : $maximumLevel)) {
             for my $color (0, "$group $number" eq $FenrirNumber ? @FenrirColors : ()) {
-                $units{$good->{shop}}{"$group $number+$itemLevel-$color-$good->{excellent}"} = { level => $good->{order} * 100 + $itemLevel + $color, items => [{ id => $id, group => $group, number => $number, name => $name, width => $width, height => $height, sockets => 0, skill => ($group == 13 ? $skill : "f"), durability => $durability, level => $itemLevel, luck => $luck, option => $option, color => $color, excellent => $good->{excellent} }] };
+                $units{$good->{shop}}{"$group $number+$itemLevel-$color-$good->{excellent}"} = { level => $good->{order} * 100 + $itemLevel + $color, items => [{ id => $id, group => $group, number => $number, name => $name, width => $width, height => $height, sockets => 0, skill => ($group == 13 ? $skill : "f"), durability => durability($durability, $good->{excellent} ? $ExcellentDurability : 0), level => $itemLevel, luck => $luck, option => $option, color => $color, excellent => $good->{excellent} }] };
             }
         }
     }
@@ -115,7 +119,7 @@ while (<$f>) {
     my $unit = $units{$shop}{$isSet ? "set $number" : "$group $number"} ||= { items => [], level => 0 };
     my $sortLevel = $group >= 12 ? $level * 1000 + $number : $level >= 380 ? 380 : $dropLevel;
     $unit->{level} = $sortLevel if $sortLevel > $unit->{level};
-    push @{$unit->{items}}, { id => $id, group => $group, number => $number, name => $name, width => $width, height => $height, sockets => $sockets, skill => $skill, durability => $durability, level => 0, luck => $luck, option => $option };
+    push @{$unit->{items}}, { id => $id, group => $group, number => $number, name => $name, width => $width, height => $height, sockets => $sockets, skill => $skill, durability => durability($durability, $shop eq 'INH' ? $AncientDurability : 0), level => 0, luck => $luck, option => $option };
 }
 for my $name ($itemsFile ? sort grep { !$good{$_}[0]{found} } keys %good : ()) { print "unknown item: $name\n" }
 
