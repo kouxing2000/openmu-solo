@@ -88,6 +88,22 @@ node .claude/skills/test-in-game/scripts/client/client.js ask '{"cmd":"stop"}'
 它是同一份源码编译的，多了一个听命令的口子，设置也是自己的，不动玩家的客户端和设置。命令写在 `MuMainSrc/docs/control-socket.md`：
 聊天、走路、打怪、按键、点窗口里的格子和商人、看背包和商店、截图。`record` 只录这个窗口，要有 ffmpeg。
 
+**买卖、换装备和砸宝石**有现成的 `client/items.js`，同样在客户端开着时用，每一步都报告付了多少、得到什么、穿上没有：
+
+```bash
+S=.claude/skills/test-in-game/scripts/client/items.js
+node $S shop 828                       # 走到这个编号的商人那里，打开商店，列出格子、名字、价格和耐久
+node $S buy 36                         # 买第 36 格的
+node $S sell 天蚕之盔                   # 卖掉，看显示的和到手的一不一样
+node $S wear 女神之盔=2 女神之铠=3       # 穿上，后面是部位：2 头盔，3 铠甲，4 护腿，5 护手，6 靴子
+node $S jewel 女神之铠 14 22            # 把背包第 14、22 格的宝石砸上去
+node $S make "8 68 0 0 0 1 3 1"        # 用 GM 命令造一件，捡起来
+node $S state                          # 身上穿的、背包、金币、生命
+```
+
+测试角色的背包多半是满的，换装备前要有放得下旧装备的空位，用掉几颗宝石就有了。
+新装备除了穿上看加成，还要退回选角色的画面再进一次：有的错误只在进游戏时才出现。
+
 - 会多出一个游戏窗口。不需要点它，但不能最小化，也不能被完全挡住，先跟用户说一声。
 - `select-char` 的位置从 1 数起，数据库里的 `CharacterSlot` 从 0 数起。
 - 按 Esc 之前先用 `ui` 看有没有开着的窗口。没有窗口时 Esc 打开菜单，接下来的点击可能点到“切换角色”。
