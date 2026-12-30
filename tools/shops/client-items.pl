@@ -2,8 +2,8 @@
 # Changes the item data of the client, so that it shows what these files in server/settings have set:
 # 2026-12-27-upgrades.sql, 2026-12-27-jewel-prices.sql, 2026-12-28-cheaper-jewels.sql,
 # 2026-12-28-unknown-excellent-items.sql, 2026-12-28-unknown-set-items.sql, 2026-12-29-fairer-shop-prices.sql,
-# 2026-12-29-panda-and-sphere-prices.sql, 2026-12-29-sell-worn-shop-goods.sql, 2026-12-29-unknown-set-jewelry.sql
-# and 2026-12-30-seal-prices.sql.
+# 2026-12-29-panda-and-sphere-prices.sql, 2026-12-29-sell-worn-shop-goods.sql, 2026-12-29-unknown-set-jewelry.sql,
+# 2026-12-30-seal-prices.sql and 2026-12-30-inherited-sets.sql.
 # It also corrects some descriptions which promise something else than the item does, e.g. those of the seals.
 # That is the values of the additional option up to level 7 (+28), the texts of the
 # Jewel of Soul and the Jewel of Life, the two jewels for excellent options, the new jewel for the ancient sets, the
@@ -180,6 +180,23 @@ my %eternal = ('07_Helm' => [110, 80], '08_Armor' => [113, 84], '09_Pants' => [1
 for my $part (sort keys %eternal) {
     my ($level, $durability) = @{$eternal{$part}};
     change("Group$part.json", sub { change_field(44, 'level', $level); change_field(44, 'durability', $durability) });
+}
+# The inherited sets are like the armor which looks the same, with a fixed price. The client treats everything with the tag
+# "luckyItem" as rented: it has no price and takes no jewels.
+my %inherited = (62 => 6, 63 => 11, 64 => 7, 65 => 39, 66 => 26, 67 => 1, 68 => 14, 69 => 3, 70 => 40, 71 => 15, 72 => 60);
+for my $part ('07_Helm', '08_Armor', '09_Pants', '10_Gloves', '11_Boots') {
+    change("Group$part.json", sub {
+        for my $number (sort keys %inherited) {
+            next if $part eq '07_Helm' && $number == 71 || $part eq '10_Gloves' && $number == 72;   # the game has none
+            my ($durability) = m{\n      "number": $inherited{$number},\n(?:(?!\n    \}).)*?\n      "durability": (\d+)}s or die "item $inherited{$number} has no durability";
+            change_item($number, sub {
+                s{\n      "tags": \[\s*"luckyItem"\s*\],}{};
+                s{\n      "(?:tradable|droppable|storable|personalShopSellable|repairable)": false,}{}g;
+            });
+            change_field($number, 'durability', $durability);
+            change_price($number, $number <= 65 ? 1_000_000 : 3_000_000);
+        }
+    });
 }
 change('Group13_Helper.json', sub {
     change_text(62, en => 'Experience rate rises to {addOptionValue1}%', de => 'Erfahrungsrate steigt auf {addOptionValue1}%', 'zh-CN' => '经验值获得量提升到 {addOptionValue1}%');

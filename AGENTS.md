@@ -21,7 +21,7 @@
 | `friends.ps1` | 让别的电脑能加入游戏，或者关掉。默认关着，`start-server.cmd` 用 `LISTEN_IP` 只监听本机。`invite` 用 `docs/邀请模板.md` 写一份给朋友的 AI 助手的邀请 |
 | `setup-client.ps1`、`tools/setup-common.ps1` | 只装客户端，邀请里用的就是它；和 `setup.ps1` 共用下载、校验和扫描 |
 | `start-brain.cmd`、`tools/brain` | AI 队友的示例大脑：游戏通过 MCP 找它，它再去问玩家自己的大模型 |
-| `tools/shops` | 生成勇者大陆的 27 个商人和他们的货，改客户端的物品数据（摩斯、“远古套装”和拆宝石的塞尔维斯在设置里） |
+| `tools/shops` | 生成勇者大陆的 30 个商人和他们的货，改客户端的物品数据（摩斯、“远古套装”和拆宝石的塞尔维斯在设置里） |
 | `tools/zh-client` | 客户端汉化的词表和编译脚本 |
 | `.claude/skills` | 三份照着做的步骤：`before-commit` 提交前的检查，`test-in-game` 进游戏实测（里面还有用脚本开客户端、带队实战和比价格的办法），`invite-friend` 邀请朋友联机。Claude Code 会自己用，别的助手直接读里面的 `SKILL.md` |
 
@@ -96,6 +96,9 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
   首饰是 270 到 283 号，编号是 270 + 2 × 职业 + 部位（0 戒指，1 项链，召唤术士没有项链）。有些首饰同时属于两套，服务端看问号首饰的职业，选这个职业穿得了的那套（`RandomAncientSet.cs`）。
   重新执行 `2026-12-28-unknown-excellent-items.sql` 会清掉这些奖励组，之后要按顺序再执行 `2026-12-28-unknown-set-items.sql`、`2026-12-29-unknown-set-jewelry.sql`、`2026-12-29-merchants-further-apart.sql`（第一个会把商人放回原来的位置）和 `2026-12-30-better-unknown-set-armor.sql`（防具的机会和装备的等级成正比，首饰不变）。
   客户端和服务端按编号认同一套：原版数据里有一套（Karis）两边编号不同，这个 SQL 改过来了。套装的中文名在 `tools/zh-client/legacy.tsv` 的 `set` 行，要和服务端的一样，手册的表也用这些名字。
+- **传承的套装：** 7 到 11 组的 62 到 72 号，客户端的套装编号 39 到 49，都在 `2026-12-30-inherited-sets.sql`。原版是商城租的装备，不能升级，坏了就没了；现在照着样子相同的那套（62 对 6，67 对 1……）补成普通装备。
+  客户端看到 `luckyItem` 这个标记就当成租的：没有价格，不能砸宝石。去掉标记的是 `client-items.pl`，SQL、它和 `make-shops.pl` 三个要一起运行。
+  它们不打开 `DropsFromMonsters`，电脑玩家就不会买。重新执行 `2026-12-28-unknown-set-items.sql` 会把它们也放进“远古套装”那里赌。
 - **价格：** 宝石价格在 `2026-12-27-jewel-prices.sql`、`2026-12-27-upgrades.sql` 和 `2026-12-28-cheaper-jewels.sql`（后面的覆盖前面的），客户端的在 `client-items.pl`，两边要一样，否则显示的和扣的不同。
   别的价格客户端也是自己算：买价、卖价和修理费在 `ZzzInfomation.cpp` 的 `ItemValue` 和 `ZzzInventory.cpp` 的 `CalcRepairCost`，已经改成和 `ItemPriceCalculator.cs` 一样，算价格用的等级在 `client-items.pl`。
   改了任何一边，或者商店多了新货，就运行 `.claude/skills/test-in-game/scripts/prices/compare.sh`，它把两边全部比一遍。

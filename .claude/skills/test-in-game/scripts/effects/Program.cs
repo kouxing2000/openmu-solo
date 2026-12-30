@@ -37,7 +37,7 @@ object? Describe(PowerUpDefinition? powerUp) => powerUp is null ? null : new
     factor = powerUp.Boost?.RelatedValues.FirstOrDefault()?.InputOperand,
 };
 
-// Weapons and armors which can't have a level aren't in the game, e.g. the rented gloves 10/62.
+// Weapons and armors which can't have a level aren't in the game.
 foreach (var definition in configuration.Items.Where(i => i.ItemSlot is not null && (i.Group > 11 || i.MaximumItemLevel > 0)).OrderBy(i => i.Group).ThenBy(i => i.Number))
 {
     var options = definition.PossibleItemOptions.SelectMany(o => o.PossibleOptions).ToList();

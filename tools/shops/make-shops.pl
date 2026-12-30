@@ -3,6 +3,7 @@
 # sorted by level. Each class has up to 3 merchants; what several classes can wear is sold by the general merchants, so
 # that nothing is sold twice. Everything has luck and the additional option of level 3 (+12), if the item can have it.
 # 6 more merchants sell all skill books and stones, jewels, socket stones, potions, tickets and quest items, jewelry and pets.
+# The last 3 sell the inherited sets (server/settings/2026-12-30-inherited-sets.sql), each part as a part of its set.
 # The jewelry is also sold excellent. Its options are decided when it's bought (UnknownExcellentOptionsPlugIn), the client
 # shows question marks until then.
 #
@@ -41,6 +42,8 @@ my %shops = (
     POT => { name => '药水·消耗品',     en => 'Potions and scrolls',    shops => 1, figure => 'MODEL_MERCHANT_FEMALE' },
     TIC => { name => '活动门票·任务物品', en => 'Tickets and quest items', shops => 1, figure => 'MODEL_KALIMA_SHOP' },
     ACC => { name => '首饰·宠物·坐骑', en => 'Jewelry and pets',       shops => 1, figure => 'MODEL_NPC_SERBIS' },
+    # They wear what they sell. The first one has the four sets for level 1.
+    INH => { name => '传承套装',       en => 'Inherited sets',         shops => 3, units => [4, 4, 3], figure => [["darkKnight", 62, "0:5"], ["fairyElf", 68, "4:15", "4:5"], ["darkLord", 66, "2:10"]] },
 );
 # What the merchants of goods sell, in this order: group:number, several numbers as a range, the levels after the +, and a !
 # for an excellent item.
@@ -83,6 +86,7 @@ my @grid = (
     # Between these two stands Lahap, who splits the packed jewels.
     ['SKL', 0, 130, 137], ['JWL', 0, 134, 137], ['SOC', 0, 136, 137],
     ['POT', 0, 129, 142], ['TIC', 0, 131, 142], ['ACC', 0, 133, 142],
+    ['INH', 0, 129, 114], ['INH', 1, 131, 114], ['INH', 2, 133, 114],
 );
 my %levels = (1 => [''], 2 => ['低级','高级'], 3 => ['低级','中级','高级']);
 
@@ -103,12 +107,11 @@ while (<$f>) {
     next if $ammunition eq 't';
     next if $group > 13 || ($group == 13 && $number != 30);                   # nothing to wear
     next if $group == 12 && $number > 6 && $number < 36 || $group == 12 && $number > 50 && $number < 130 || $group == 12 && $number > 135;
-    next if $group >= 7 && $group <= 11 && $number >= 62 && $number <= 72;   # the lucky sets, which wear out for good
     my %families = map { $family{$_} => 1 } split /,/, $classes;
     delete $families{MG} if keys %families > 1;   # finds the shared equipment at the other classes
     my @families = keys %families;
-    my $shop = $group >= 12 ? 'WNG' : @families == 1 ? $families[0] : 'ANY';
     my $isSet = $group >= 7 && $group <= 11;
+    my $shop = $group >= 12 ? 'WNG' : $isSet && $number >= 62 && $number <= 72 ? 'INH' : @families == 1 ? $families[0] : 'ANY';
     my $unit = $units{$shop}{$isSet ? "set $number" : "$group $number"} ||= { items => [], level => 0 };
     my $sortLevel = $group >= 12 ? $level * 1000 + $number : $level >= 380 ? 380 : $dropLevel;
     $unit->{level} = $sortLevel if $sortLevel > $unit->{level};
@@ -166,7 +169,8 @@ for my $key ($itemsFile ? sort keys %shops : ()) {
     my @units = sort { $a->{level} <=> $b->{level} || $a->{items}[0]{group} <=> $b->{items}[0]{group} || $a->{items}[0]{number} <=> $b->{items}[0]{number} } values %{$units{$key}};
     for (@units) { $_->{items} = [sort { $a->{group} <=> $b->{group} } @{$_->{items}}] }
     my @left;
-    until ($filled{$key} = split_units($shops{$key}{shops}, @units)) { push @left, shift @units }
+    if (my $counts = $shops{$key}{units}) { $filled{$key} = [map { pack_units(splice @units, 0, $_) || die "$shops{$key}{name}: no place" } @$counts] }
+    until ($filled{$key} ||= split_units($shops{$key}{shops}, @units)) { push @left, shift @units }
     print "$shops{$key}{name}: ", scalar(map { @$_ } @{$filled{$key}}), " pieces in $shops{$key}{shops} shops (", join(', ', map { my $n = 0; $n += $_->{item}{width} * $_->{item}{height} for @$_; $n } @{$filled{$key}}), " of 120 cells)\n";
     print "  no place for: ", join(', ', map { my $u = $_; map { $_->{name} } @{$u->{items}} } @left), "\n" if @left;
 }
@@ -198,6 +202,7 @@ for my $entry (@grid) {
     # The additional option of level 3 is +12, or +15 for the defense rate of shields. The database has luck with level 0.
     my @options = map { my $place = $_; my $item = $_->{item}; map { [$item_id->($place), $item->{$_->[0]}, $_->[1]] } grep { $item->{$_->[0]} } ['luck', 0], ['option', 3] } @placed;
     print $sql qq{insert into data."ItemOptionLink" ("Id","ItemId","ItemOptionId","Level","Index") values\n} . join(",\n", map { "(gen_random_uuid(),'$_->[0]','$_->[1]',$_->[2],0)" } @options) . ";\n" if @options;
+    print $sql qq{insert into data."ItemItemOfItemSet" ("ItemId","ItemOfItemSetId") select i."Id",s."Id" from data."Item" i join config."ItemOfItemSet" s on s."ItemDefinitionId"=i."DefinitionId" and s."AncientSetDiscriminator">0 where i."ItemStorageId"='$store';\n} if $key eq 'INH';
     for my $place (grep { $_->{item}{color} } @placed) {
         my $definitions = qq{select "ItemOptionDefinitionId" from config."ItemDefinitionItemOptionDefinition" where "ItemDefinitionId"='$place->{item}{id}'};
         print $sql qq{insert into data."ItemOptionLink" ("Id","ItemId","ItemOptionId","Level","Index") select gen_random_uuid(),'} . $item_id->($place) . qq{',"Id",0,0 from config."IncreasableItemOption" where "Number"=$place->{item}{color} and "ItemOptionDefinitionId" in ($definitions);\n};
