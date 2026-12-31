@@ -5,6 +5,7 @@
 //   node items.js sell 天蚕之盔               sells the first item of the bag whose name starts like that, to the open shop
 //   node items.js wear 天蚕之盔=2 天蚕之铠=3   puts items of the bag on: 0 and 1 hands, 2 helm, 3 armor, 4 pants, 5 gloves, 6 boots, 7 wings, 8 pet,
 //                                             9 pendant, 10 and 11 rings. What was worn there goes into the bag, so it needs room for that.
+//   node items.js move 天蚕之盔=60            puts an item of the bag to another place there, its first square on this slot
 //   node items.js jewel 天蚕之铠 12 13 20      uses the jewels of these slots of the bag on the item
 //   node items.js make "8 68 0 0 0 1 3 1"      creates an item with /item and picks it up, for the account of a game master
 const net = require('net'), readline = require('readline');
@@ -28,7 +29,7 @@ function cornerOf(state, item) {
   for (let i = 1; i < item.height && has(state, item, slot - Columns); i++) slot -= Columns;
   return slot;
 }
-const find = (state, name) => state.inventory.find(item => item.name.startsWith(name));
+const find = (state, name) => state.inventory.find(item => item.name === name) ?? state.inventory.find(item => item.name.startsWith(name));
 
 function freePlace(state, { width, height }) {
   const used = new Set(state.inventory.map(item => item.slot - FirstBagSlot));
@@ -135,6 +136,19 @@ const commands = {
       console.log(`${name}: ${worn ? `wears ${worn.name}` : `NOT worn ${answer.error ?? ', look into the log of the server'}`}, life ${state.max_hp}, shield ${state.max_sd}`);
     }
   },
+  async move(...pairs) {
+    await openBag();
+    for (const [name, target] of pairs.map(pair => pair.split('='))) {
+      const item = find(await ask('state'), name);
+      if (!item) { console.log(`${name} is not in the bag`); continue; }
+      await click('inventory', item.slot);
+      await wait(500);
+      await click('inventory', +target, { x: HalfSquare * (item.width - 1), y: HalfSquare * (item.height - 1) });
+      await wait(900);
+      const slot = find(await ask('state'), name)?.slot;
+      console.log(`${name}: ${slot === +target ? 'moved' : `NOT moved, it is in ${slot}`}`);
+    }
+  },
   async jewel(name, ...slots) {
     await openBag();
     for (const slot of slots) {
@@ -168,5 +182,5 @@ const commands = {
 };
 
 const [command, ...values] = process.argv.slice(2);
-if (!commands[command]) { console.log('Use state, shop, buy, sell, wear, jewel or make, see the first lines of this file.'); process.exit(2); }
+if (!commands[command]) { console.log('Use state, shop, buy, sell, wear, move, jewel or make, see the first lines of this file.'); process.exit(2); }
 commands[command](...values).catch(e => { console.log(e.message); process.exitCode = 1; }).finally(() => connection.end());
