@@ -1725,7 +1725,7 @@ index 0000000000000000000000000000000000000000..dca040c40df0d06ab436991848223df2
 +/// <param name="Position">The position on the map.</param>
 +internal sealed record BotEntrance(GameMapDefinition Map, Point Position);
 diff --git a/src/GameLogic/Bots/BotEquipmentHandler.cs b/src/GameLogic/Bots/BotEquipmentHandler.cs
-index d96d52c262b14f064a83cb4c055b28ba56f5a181..158229bf49d1fdc267675573adc756fa672b674e 100644
+index d96d52c262b14f064a83cb4c055b28ba56f5a181..f48ef1a35421728e15f4caac0d538891924e3ad2 100644
 --- a/src/GameLogic/Bots/BotEquipmentHandler.cs
 +++ b/src/GameLogic/Bots/BotEquipmentHandler.cs
 @@ -4,6 +4,7 @@
@@ -1780,7 +1780,7 @@ index d96d52c262b14f064a83cb4c055b28ba56f5a181..158229bf49d1fdc267675573adc756fa
      private static readonly MoveItemAction MoveAction = new();
  
      /// <summary>
-@@ -40,9 +72,189 @@ internal static class BotEquipmentHandler
+@@ -40,9 +72,207 @@ internal static class BotEquipmentHandler
          return TryPlanSwap(player, item) is not null;
      }
  
@@ -1791,7 +1791,19 @@ index d96d52c262b14f064a83cb4c055b28ba56f5a181..158229bf49d1fdc267675573adc756fa
 +    /// <param name="item">The item.</param>
 +    /// <returns>The difference of the scores, or 0 if the bot would not wear the item.</returns>
 +    public static int GetGain(Player player, Item item)
-+        => TryPlanSwap(player, item) is { } plan ? GetScore(item) - plan.Removed.Sum(GetScore) : 0;
++        => TryPlanSwap(player, item) is { } plan
++            ? GetScore(item) - (IsFirstWeapon(player.Inventory!, item.Definition!) ? 0 : plan.Removed.Sum(GetScore))
++            : 0;
++
++    /// <summary>
++    /// Gets the weapon with which the bot fights. A shield, ammunition, or something else for the other hand is none.
++    /// </summary>
++    /// <param name="inventory">The inventory of the bot.</param>
++    /// <returns>The weapon, or <c>null</c> if it has none.</returns>
++    public static Item? GetWeapon(IStorage inventory)
++        => new[] { InventoryConstants.LeftHandSlot, InventoryConstants.RightHandSlot }
++            .Select(inventory.GetItem)
++            .FirstOrDefault(item => item?.Definition is { Group: <= LastWeaponGroup, IsAmmunition: false } definition && !BotGearPlanner.IsForOtherHand(definition));
 +
 +    /// <summary>
 +    /// Determines whether the bot wants a treasure: because it's better right away, or because a teammate of a player will
@@ -1845,11 +1857,17 @@ index d96d52c262b14f064a83cb4c055b28ba56f5a181..158229bf49d1fdc267675573adc756fa
 +    /// <param name="item">The item in its backpack.</param>
 +    /// <returns>The replaced items, which are in the backpack now; <c>null</c>, if the item wasn't put on.</returns>
 +    public static async ValueTask<IReadOnlyList<Item>?> TryEquipAsync(OfflinePlayer player, Item item)
-+        => player.Inventory is { } inventory
-+           && TryPlanSwap(player, item) is { } plan
-+           && await TryApplySwapAsync(player, inventory, item, plan).ConfigureAwait(false)
-+            ? plan.Removed
-+            : null;
++    {
++        if (player.Inventory is not { } inventory
++            || TryPlanSwap(player, item) is not { } plan
++            || !await TryApplySwapAsync(player, inventory, item, plan).ConfigureAwait(false))
++        {
++            return null;
++        }
++
++        await EnsureAmmunitionAsync(player).ConfigureAwait(false);
++        return plan.Removed;
++    }
 +
 +    /// <summary>
 +    /// Puts on an item of the backpack because the bot wants it, no matter if it's better than what it wears.
@@ -1971,7 +1989,7 @@ index d96d52c262b14f064a83cb4c055b28ba56f5a181..158229bf49d1fdc267675573adc756fa
      /// </summary>
      /// <param name="player">The bot player whose backpack is scanned.</param>
      public static async ValueTask TryEquipUpgradesAsync(OfflinePlayer player)
-@@ -64,8 +276,14 @@ internal static class BotEquipmentHandler
+@@ -64,8 +294,14 @@ internal static class BotEquipmentHandler
                  continue;
              }
  
@@ -1986,7 +2004,7 @@ index d96d52c262b14f064a83cb4c055b28ba56f5a181..158229bf49d1fdc267675573adc756fa
                  // One swap per pass keeps the work per tick small; the next pass picks up the rest.
                  return;
              }
-@@ -84,6 +302,13 @@ internal static class BotEquipmentHandler
+@@ -84,6 +320,13 @@ internal static class BotEquipmentHandler
      /// <returns><c>true</c> if the candidate is now equipped.</returns>
      private static async ValueTask<bool> TryApplySwapAsync(OfflinePlayer player, IStorage inventory, Item item, EquipSwap plan)
      {
@@ -2000,7 +2018,7 @@ index d96d52c262b14f064a83cb4c055b28ba56f5a181..158229bf49d1fdc267675573adc756fa
          var undo = new List<(Item Item, byte EquipSlot)>(2);
          foreach (var removed in plan.Removed)
          {
-@@ -140,6 +365,38 @@ internal static class BotEquipmentHandler
+@@ -140,6 +383,38 @@ internal static class BotEquipmentHandler
          }
      }
  
@@ -2039,7 +2057,7 @@ index d96d52c262b14f064a83cb4c055b28ba56f5a181..158229bf49d1fdc267675573adc756fa
      /// <summary>
      /// Plans how the item could be worn: into which slot, and which equipped pieces it would replace.
      /// Returns <c>null</c> when the bot would not (or could not) wear it - which is exactly what makes an
-@@ -152,15 +409,12 @@ internal static class BotEquipmentHandler
+@@ -152,15 +427,20 @@ internal static class BotEquipmentHandler
      private static EquipSwap? TryPlanSwap(Player player, Item item)
      {
          if (item.Definition is not { } definition
@@ -2053,10 +2071,18 @@ index d96d52c262b14f064a83cb4c055b28ba56f5a181..158229bf49d1fdc267675573adc756fa
          }
  
 -        var candidateScore = Score(item);
++        if (IsFirstWeapon(inventory, definition))
++        {
++            // Whatever is in the hands, it's worth less than a weapon. A shield took the place of the bow once,
++            // and no bow was good enough to get it back.
++            var hand = GetTargetSlots(definition).First();
++            return new EquipSwap(hand, GetReplacedItems(inventory, definition, hand));
++        }
++
          EquipSwap? best = null;
          var bestReplacedScore = 0;
          foreach (var slot in GetTargetSlots(definition))
-@@ -172,6 +426,18 @@ internal static class BotEquipmentHandler
+@@ -172,6 +452,18 @@ internal static class BotEquipmentHandler
                  continue;
              }
  
@@ -2075,7 +2101,7 @@ index d96d52c262b14f064a83cb4c055b28ba56f5a181..158229bf49d1fdc267675573adc756fa
              var removed = new List<Item>(2);
              if (equipped is not null)
              {
-@@ -191,7 +457,10 @@ internal static class BotEquipmentHandler
+@@ -191,7 +483,10 @@ internal static class BotEquipmentHandler
                  removed.Add(blocking);
              }
  
@@ -2087,10 +2113,18 @@ index d96d52c262b14f064a83cb4c055b28ba56f5a181..158229bf49d1fdc267675573adc756fa
              if (removed.Count > 0 && replacedScore + UpgradeScoreMargin > candidateScore)
              {
                  continue;
-@@ -209,6 +478,49 @@ internal static class BotEquipmentHandler
+@@ -209,6 +504,57 @@ internal static class BotEquipmentHandler
          return best;
      }
  
++    /// <summary>
++    /// Determines whether the bot would get a weapon with the item, while it has none.
++    /// </summary>
++    private static bool IsFirstWeapon(IStorage inventory, ItemDefinition definition)
++        => definition is { Group: <= LastWeaponGroup, IsAmmunition: false }
++           && !BotGearPlanner.IsForOtherHand(definition)
++           && GetWeapon(inventory) is null;
++
 +    /// <summary>
 +    /// Gets by how many levels the bot can upgrade a treasure, until it has the level of the item which it's compared to.
 +    /// </summary>
@@ -2137,7 +2171,7 @@ index d96d52c262b14f064a83cb4c055b28ba56f5a181..158229bf49d1fdc267675573adc756fa
      /// <summary>
      /// The slots the bot considers for this piece: a weapon only goes into the main hand and a shield
      /// only into the off-hand - a bot filling its off-hand with a second (junk) weapon it happens to be
-@@ -253,27 +565,6 @@ internal static class BotEquipmentHandler
+@@ -253,27 +599,6 @@ internal static class BotEquipmentHandler
          return BotProgression.IsPreferredWeaponGroup(characterClass, player.SelectedCharacter!.Name, (byte)definition.Group);
      }
  
@@ -3396,10 +3430,10 @@ index 0000000000000000000000000000000000000000..04367c124858eff61dab0394a0c4d43a
 +/// <param name="Busy">The number of bots which stay behind, because they are in an event, wait for it, or sell their goods.</param>
 +internal sealed record BotGatheringResult(bool IsPossible, int Coming, int AtWar, int InPlayerParty, int Busy);
 diff --git a/src/GameLogic/Bots/BotGearPlanner.cs b/src/GameLogic/Bots/BotGearPlanner.cs
-index 4728cdb6a12203762ac4fd7955039494d2065196..4a5859dbf770550f89f47abe8251243824204496 100644
+index 4728cdb6a12203762ac4fd7955039494d2065196..e1dc6fa1ca301ebb68a3acc0ca50db3412ed1f39 100644
 --- a/src/GameLogic/Bots/BotGearPlanner.cs
 +++ b/src/GameLogic/Bots/BotGearPlanner.cs
-@@ -26,13 +26,14 @@ using MUnique.OpenMU.GameLogic.Attributes;
+@@ -26,22 +26,32 @@ using MUnique.OpenMU.GameLogic.Attributes;
  ///   <item><description>
  ///     The best weapon (of the build's fighting style) and armor pieces the bot can find at its level:
  ///     monster drops whose drop level and level requirement don't exceed the character level, counted as
@@ -3417,7 +3451,12 @@ index 4728cdb6a12203762ac4fd7955039494d2065196..4a5859dbf770550f89f47abe82512438
  ///   </description></item>
  /// </list>
  /// Shields only count while worn: a bow or a two-handed staff leaves no hand for one, so planning for the
-@@ -42,6 +43,12 @@ using MUnique.OpenMU.GameLogic.Attributes;
+ /// best shield would put points aside which many builds never use.
++/// Weapons don't count for a healer (see <see cref="BotBuild.IsSupportElf(CharacterClass?, string?)"/>): its blessings grow with
++/// its energy, and it hardly hits anything. It takes the best bow which it can hold anyway, and spends little on its
++/// taste. Otherwise, some healers put twice as many points into the agility for their bow as into energy.
+ /// Wings, pets and jewelry are not part of it: they require only a character level, never a stat (a
+ /// Dark Lord's pets need leadership, which its build invests anyway).
  /// </remarks>
  internal static class BotGearPlanner
  {
@@ -3430,7 +3469,7 @@ index 4728cdb6a12203762ac4fd7955039494d2065196..4a5859dbf770550f89f47abe82512438
      /// <summary>
      /// The highest share of all a bot's points a candidate's requirements may take beyond what the build
      /// invests into the stats anyway. Half keeps the build recognizable while still letting e.g. a
-@@ -49,6 +56,12 @@ internal static class BotGearPlanner
+@@ -49,6 +59,17 @@ internal static class BotGearPlanner
      /// </summary>
      private const int CandidateBudgetPercent = 50;
  
@@ -3440,10 +3479,15 @@ index 4728cdb6a12203762ac4fd7955039494d2065196..4a5859dbf770550f89f47abe82512438
 +    /// </summary>
 +    private const int TasteBudgetPercent = 25;
 +
++    /// <summary>
++    /// The same as <see cref="TasteBudgetPercent"/> for a healer, which needs its points for energy.
++    /// </summary>
++    private const int HealerTasteBudgetPercent = 5;
++
      /// <summary>
      /// How many drop levels below the best affordable candidate a cheaper one still counts as just as
      /// good. The sets of a class lie close together in drop level but are cut for different builds (a
-@@ -57,12 +70,6 @@ internal static class BotGearPlanner
+@@ -57,12 +78,6 @@ internal static class BotGearPlanner
      /// </summary>
      private const int DropLevelSlack = 20;
  
@@ -3456,11 +3500,14 @@ index 4728cdb6a12203762ac4fd7955039494d2065196..4a5859dbf770550f89f47abe82512438
      /// <summary>The item groups of the armor pieces: 7 helm, 8 armor, 9 pants, 10 gloves, 11 boots.</summary>
      private static readonly byte[] ArmorGroups = [7, 8, 9, 10, 11];
  
-@@ -94,7 +101,15 @@ internal static class BotGearPlanner
+@@ -93,8 +108,17 @@ internal static class BotGearPlanner
+         IEnumerable<Item> equippedItems,
          long totalPoints)
      {
-         var minimums = GetWornMinimums(configuration, characterClass, equippedItems);
+-        var minimums = GetWornMinimums(configuration, characterClass, equippedItems);
 -        foreach (var candidate in ChooseCandidates(configuration, characterClass, characterName, characterLevel, totalPoints, minimums))
++        var isHealer = BotBuild.IsSupportElf(characterClass, characterName);
++        var minimums = GetWornMinimums(configuration, characterClass, equippedItems.Where(item => !isHealer || item.Definition?.Group > LastWeaponGroup));
 +
 +        // What the bot likes doesn't depend on what it wears, so that it still wants the same after it bought a part of it.
 +        var wanted = ChooseCandidates(configuration, characterClass, characterName, characterLevel, totalPoints);
@@ -3473,7 +3520,7 @@ index 4728cdb6a12203762ac4fd7955039494d2065196..4a5859dbf770550f89f47abe82512438
          {
              Merge(minimums, candidate.Requirements);
          }
-@@ -108,7 +123,8 @@ internal static class BotGearPlanner
+@@ -108,9 +132,11 @@ internal static class BotGearPlanner
      /// requirement the character meets and whose stat requirements, together with what is planned
      /// already, still fit the budget (see the remarks of the class) - and the bot's points at all: the
      /// minimums of all planned gear together must not need more points than the bot has. Of those, the
@@ -3481,9 +3528,13 @@ index 4728cdb6a12203762ac4fd7955039494d2065196..4a5859dbf770550f89f47abe82512438
 +    /// cheapest one for the build within <see cref="DropLevelSlack"/> drop levels of the best, or the one the
 +    /// bot likes most (see <see cref="BotStyle"/>). The budget is
      /// shared because the requirements add up over the stats: an energy elf's Faith Armor fits on its
-     /// own, as does an agility bow, but not both with the rest of its build.
+-    /// own, as does an agility bow, but not both with the rest of its build.
++    /// own, as does an agility bow, but not both with the rest of its build. A healer chooses its weapon last, among
++    /// those which don't cost it another point.
      /// </summary>
-@@ -140,37 +156,117 @@ internal static class BotGearPlanner
+     /// <param name="configuration">The game configuration which defines the items.</param>
+     /// <param name="characterClass">The bot's character class.</param>
+@@ -140,37 +166,126 @@ internal static class BotGearPlanner
          var chosenMinimums = new Dictionary<AttributeDefinition, long>(planned ?? new Dictionary<AttributeDefinition, long>());
          var baseCost = CostOf(chosenMinimums);
          var chosen = new List<Candidate>();
@@ -3492,25 +3543,37 @@ index 4728cdb6a12203762ac4fd7955039494d2065196..4a5859dbf770550f89f47abe82512438
 +        var partsPerSet = GetPartsPerSet(candidates.Select(candidate => candidate.Definition));
 +        var reachable = candidates
              .Where(c => c.Definition.DropLevel <= characterLevel && c.LevelRequirement <= characterLevel)
+-            .GroupBy(c => c.Definition.Group <= LastWeaponGroup ? -1 : c.Definition.Group)
+-            .OrderBy(kind => kind.Key);
 +            .ToList();
-+        var kinds = reachable
-             .GroupBy(c => c.Definition.Group <= LastWeaponGroup ? -1 : c.Definition.Group)
-             .OrderBy(kind => kind.Key);
- 
-+        var style = BotStyle.GetOutfitStyle(characterName);
-         foreach (var kind in kinds)
-+        {
-+            if (kind.Key > ShieldGroup && style == BotOutfitStyle.Set && Choose(GetSets(reachable, partsPerSet)))
-+            {
-+                break; // These are all parts.
-+            }
++        var weapons = reachable.Where(c => c.Definition.Group <= LastWeaponGroup).Select(weapon => new[] { weapon }).ToList();
++        var armor = reachable.Where(c => c.Definition.Group > LastWeaponGroup).GroupBy(c => c.Definition.Group).OrderBy(kind => kind.Key);
 +
-+            Choose(kind.Select(candidate => new[] { candidate }));
++        var style = BotStyle.GetOutfitStyle(characterName);
++        var isHealer = BotBuild.IsSupportElf(characterClass, characterName);
++        var tasteBudget = totalPoints * (isHealer ? HealerTasteBudgetPercent : TasteBudgetPercent) / 100;
++        if (!isHealer)
++        {
++            Choose(weapons, budget);
++        }
++
++        if (style != BotOutfitStyle.Set || !Choose(GetSets(reachable, partsPerSet), budget))
++        {
++            foreach (var kind in armor)
++            {
++                Choose(kind.Select(part => new[] { part }), budget);
++            }
++        }
++
++        if (isHealer)
++        {
++            Choose(weapons, CostOf(chosenMinimums) - baseCost);
 +        }
 +
 +        return chosen;
-+
-+        bool Choose(IEnumerable<Candidate[]> options)
+ 
+-        foreach (var kind in kinds)
++        bool Choose(IEnumerable<Candidate[]> options, long maximumCost)
          {
              // The worn gear is kept whatever it costs; only what the candidates add counts against the budget.
 -            var affordable = kind
@@ -3520,7 +3583,7 @@ index 4728cdb6a12203762ac4fd7955039494d2065196..4a5859dbf770550f89f47abe82512438
 +            var affordable = options
 +                .Select(parts => (Parts: parts, Combined: parts.Aggregate(chosenMinimums, (combined, part) => Combine(combined, part.Requirements))))
 +                .Select(option => (option.Parts, option.Combined, Cost: CostOf(option.Combined) - baseCost, DropLevel: option.Parts.Average(part => part.Definition.DropLevel)))
-+                .Where(option => option.Cost <= budget && option.Combined.Values.Sum() <= totalPoints)
++                .Where(option => option.Cost <= maximumCost && option.Combined.Values.Sum() <= totalPoints)
                  .ToList();
              if (affordable.Count == 0)
              {
@@ -3530,7 +3593,7 @@ index 4728cdb6a12203762ac4fd7955039494d2065196..4a5859dbf770550f89f47abe82512438
 +
 +            if (style != BotOutfitStyle.Practical)
 +            {
-+                var highestCost = Math.Max(affordable.Min(option => option.Cost), CostOf(chosenMinimums) - baseCost) + (totalPoints * TasteBudgetPercent / 100);
++                var highestCost = Math.Max(affordable.Min(option => option.Cost), CostOf(chosenMinimums) - baseCost) + tasteBudget;
 +                affordable.RemoveAll(option => option.Cost > highestCost);
              }
  
@@ -3615,7 +3678,7 @@ index 4728cdb6a12203762ac4fd7955039494d2065196..4a5859dbf770550f89f47abe82512438
      /// <summary>
      /// Whether the item is gear whose stat requirements the planner looks at: weapons, armor pieces and -
      /// if asked for - shields; never ammunition.
-@@ -224,6 +320,20 @@ internal static class BotGearPlanner
+@@ -224,6 +339,20 @@ internal static class BotGearPlanner
          return copy;
      }
  
@@ -3636,7 +3699,7 @@ index 4728cdb6a12203762ac4fd7955039494d2065196..4a5859dbf770550f89f47abe82512438
      /// <summary>
      /// All the gear a bot of the class and build could ever plan for - monster drops of its weapon style
      /// and the armor pieces it is qualified for - with their requirements as dropped (cached, see
-@@ -234,20 +344,38 @@ internal static class BotGearPlanner
+@@ -234,20 +363,38 @@ internal static class BotGearPlanner
          var byBuild = CandidatesByConfiguration.GetValue(configuration, _ => new ConcurrentDictionary<(CharacterClass Class, int Variant), Candidate[]>());
          return byBuild.GetOrAdd(
              (characterClass, BotBuild.GetVariant(characterName)),
@@ -3648,8 +3711,10 @@ index 4728cdb6a12203762ac4fd7955039494d2065196..4a5859dbf770550f89f47abe82512438
 -                .Select(d => ToCandidate(d, configuration, characterClass))
 -                .ToArray());
 +            _ => CreateCandidates(configuration, characterClass, characterName));
-+    }
-+
+     }
+ 
+-    /// <summary>The candidate as it would drop at its lowest: +0, without options.</summary>
+-    private static Candidate ToCandidate(ItemDefinition definition, GameConfiguration configuration, CharacterClass characterClass)
 +    private static Candidate[] CreateCandidates(GameConfiguration configuration, CharacterClass characterClass, string characterName)
 +    {
 +        var offers = configuration.Monsters
@@ -3665,10 +3730,8 @@ index 4728cdb6a12203762ac4fd7955039494d2065196..4a5859dbf770550f89f47abe82512438
 +                        && (d.Group > LastWeaponGroup || BotProgression.IsPreferredWeaponGroup(characterClass, characterName, (byte)d.Group)))
 +            .Select(d => ToCandidate(d, offers[d], configuration, characterClass))
 +            .ToArray();
-     }
- 
--    /// <summary>The candidate as it would drop at its lowest: +0, without options.</summary>
--    private static Candidate ToCandidate(ItemDefinition definition, GameConfiguration configuration, CharacterClass characterClass)
++    }
++
 +    /// <summary>
 +    /// The candidate as the merchants sell it, with the lowest requirements among their offers, because the bot
 +    /// can count on them. If nobody sells it, as it would drop at its lowest: +0, without options.
@@ -9282,10 +9345,10 @@ index 0000000000000000000000000000000000000000..6ceeb430425b54486645ebc6f3de30fa
 +}
 diff --git a/src/GameLogic/Bots/BotOutfitter.cs b/src/GameLogic/Bots/BotOutfitter.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..df6ce8339944c3c570080dcf5f0a9987e53537a8
+index 0000000000000000000000000000000000000000..be399438f6c61901db5afcac74f9a60d819656cd
 --- /dev/null
 +++ b/src/GameLogic/Bots/BotOutfitter.cs
-@@ -0,0 +1,666 @@
+@@ -0,0 +1,665 @@
 +// <copyright file="BotOutfitter.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -9701,12 +9764,11 @@ index 0000000000000000000000000000000000000000..df6ce8339944c3c570080dcf5f0a9987
 +        }
 +
 +        var slot = GetSlot(offer.Definition!);
-+        var worn = bot.Inventory!.GetItem(slot);
-+        if (worn?.Definition?.IsAmmunition == true)
-+        {
-+            // The bot changes between a bow and a crossbow.
-+            worn = bot.Inventory.GetItem(slot == InventoryConstants.LeftHandSlot ? InventoryConstants.RightHandSlot : InventoryConstants.LeftHandSlot);
-+        }
++
++        // A bow and a crossbow are held in different hands.
++        var worn = offer.Definition!.Group <= BotGearPlanner.LastWeaponGroup && !BotGearPlanner.IsForOtherHand(offer.Definition)
++            ? BotEquipmentHandler.GetWeapon(bot.Inventory!)
++            : bot.Inventory!.GetItem(slot);
 +
 +        var isBetter = worn is null
 +                       || (worn.Definition == offer.Definition
@@ -11035,7 +11097,7 @@ index 0000000000000000000000000000000000000000..ce695c8fc302f7cfc5e87437345ff477
 +    }
 +}
 diff --git a/src/GameLogic/Bots/BotProgression.cs b/src/GameLogic/Bots/BotProgression.cs
-index 318f1049e0bc4ff061576b4436653f9519c6265d..d3248c78a58f3827f7deb7f8f14f69d47935a98e 100644
+index 318f1049e0bc4ff061576b4436653f9519c6265d..94138dfb3d105e9bbddedb596146bfc6b5292bc8 100644
 --- a/src/GameLogic/Bots/BotProgression.cs
 +++ b/src/GameLogic/Bots/BotProgression.cs
 @@ -114,9 +114,11 @@ internal static class BotProgression
@@ -11112,7 +11174,7 @@ index 318f1049e0bc4ff061576b4436653f9519c6265d..d3248c78a58f3827f7deb7f8f14f69d4
 +                    [(agi, 76), (vit, 13), (ene, 6), (str, 5)])
 +                : AllOf(
 +                    [(ene, 65), (vit, 22), (agi, 8), (str, 5)],
-+                    [(ene, 57), (agi, 25), (vit, 13), (str, 5)],
++                    [(ene, 66), (agi, 17), (vit, 12), (str, 5)],
 +                    [(ene, 77), (vit, 11), (agi, 8), (str, 4)]),
              BotClassNumbers.MagicGladiatorNumber or BotClassNumbers.DuelMasterNumber => variant == 0
 -                ? new[] { (str, 57), (agi, 22), (vit, 15), (ene, 6) }

@@ -52,7 +52,7 @@ dotnet build src/Startup/MUnique.OpenMU.Startup.csproj -c Release -p:ci=true
 
 **客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，不能起中文角色名，灵魂宝石只能砸到 +9，卓越宝石、套装宝石和“刷新卓越属性”用不了，商店里不显示“？？？”，看不到普通装备能做成哪几套套装，新套装的单件属性显示成“体力 +5”这种，问号防具画得不对，整组宝石、翅膀、几样药水和材料，还有收购价显示成原版的数字，印章和卷轴这些不能卖回的东西看不到买价。要这些就用 `tools/zh-client/build-client.cmd` 重新编译。
 
-**检查：** 打完补丁后 `git diff --cached --stat` 应该是 404 个文件。
+**检查：** 打完补丁后 `git diff --cached --stat` 应该是 405 个文件。
 
 ```bash
 dotnet build tests/MUnique.OpenMU.Tests -p:ci=true
@@ -134,6 +134,9 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
   宝石用自己赚的钱买，系统不补，每次回城至少留一半（`BotOutfitter.GetSavings`）。
   别的电脑玩家还是老规矩：没有幸运的到 +7，有幸运的到 +9，再往上去玛雅哥布林那里合成。
   追加越高，要的力量越多，所以砸宝石以前要算砸完以后还穿不穿得上（`GetCopyWithHigherOption`、`UpgradedCopy`），不能只看现在，否则脱下来就穿不回去。
+- **电脑玩家加点：** 走哪条路线按名字定，一直不变（`BotProgression.GetBuilds`）。升级的点数先补装备要求的力量和敏捷（`BotGearPlanner.cs`），剩下的才按路线分，加过的不收回。
+  加血的弓箭手例外：不为弓弩多花一点，只拿现有点数拿得起的，防具也挑省点数的，因为加血、加攻击和加防御都看智力。所以他们的弓弩差一点是正常的。
+  手里没有武器时，什么武器都算更好（`BotEquipmentHandler.GetWeapon`）。以前有些弓箭手让盾牌占了弓的位置，再也换不回来。
 - **队友买宠物：** 也只有玩家的队友和固定班底（`BotPetHandler.cs`）。打怪的只买小恶魔，加血的弓箭手只买守护天使。
   更强的（恶魔、幼龙骨架、守护精灵、熊猫、独角兽）留给玩家，否则人人都有就不稀奇了。以前戴上的由 `2026-12-30-simple-pets-for-bots.sql` 换掉。
   不买坐骑：有些技能骑着放不了，有些活动也不让骑。宠物不修，剩不到四分之一就换新的。

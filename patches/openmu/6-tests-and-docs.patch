@@ -125,7 +125,7 @@ index a91e45ecb6c4e6c418e87c6f81676ebdab5630e3..c2ae7f36786e084cdaf483d170cb86cb
  | `ASPNETCORE_URLS` | Defines the address of the admin panel, e.g. `http://+:80` |
  | `DB_HOST` | Host name/address of the postgres database |
 diff --git a/docs-website/docs/server-features/bots.md b/docs-website/docs/server-features/bots.md
-index 0c0fd900d394325ee385dd5e71a8f0514e26868c..191d73d55f30c5121d9febfccdd789f7378ae0b6 100644
+index 0c0fd900d394325ee385dd5e71a8f0514e26868c..615ce80b2135751ea836a0b7b463afedc7a67cb9 100644
 --- a/docs-website/docs/server-features/bots.md
 +++ b/docs-website/docs/server-features/bots.md
 @@ -98,6 +98,16 @@ The *Bots* feature plugin, in the "Feature Plugins" section of the
@@ -213,7 +213,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..191d73d55f30c5121d9febfccdd789f7
  A merchant trip is the only moment a bot can turn loot into anything, so it goes
  whenever it has something to gain there: the backpack is filling with junk, the
  potions are running low, a jewel is waiting to be used, or a surplus is waiting
-@@ -268,6 +298,26 @@ town instead. While the shop dialog visibly occupies it, the bot sells its junk,
+@@ -268,6 +298,28 @@ town instead. While the shop dialog visibly occupies it, the bot sells its junk,
  repairs its gear — which is what earns the NPC's discount — and buys potions and,
  where a shop offers them, jewels.
  
@@ -222,7 +222,9 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..191d73d55f30c5121d9febfccdd789f7
 +or learns them at once. It gets the goods of all merchants of the server at the one it
 +visits, pays the regular price, and keeps some Zen for repairs and potions. None buys the
 +rewards of events, like the weapons of the archangel. It keeps its stat points for the
-+requirements of what the merchants sell, and for what drops if nobody sells it.
++requirements of what the merchants sell, and for what drops if nobody sells it. An elf who
++heals doesn't do that for a weapon: energy helps the whole party, so she takes the best bow
++she can hold with the points she has.
 +
 +Bots of the same class don't all look the same, because each one has a personal style,
 +which follows from its name:
@@ -240,7 +242,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..191d73d55f30c5121d9febfccdd789f7
  Only Jewels of Bless, Soul, Life and Chaos are collected, and only up to the
  configured stock — Chaos only by a bot which wears a lucky piece it can still
  mix: a bot does not trade and uses no other crafting, so any other kind would be
-@@ -418,7 +468,349 @@ one.
+@@ -418,7 +470,349 @@ one.
  
  Over the day, the presence rotation logs bots in and out: fewest in the early
  morning, most in the evening, and never more than one at a time, so the
@@ -591,7 +593,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..191d73d55f30c5121d9febfccdd789f7
  
  ### Talking
  
-@@ -442,12 +834,13 @@ only talks about what it could actually do:
+@@ -442,12 +836,13 @@ only talks about what it could actually do:
  | A player the bot was in a party with before enters the game or invites it again | normal / party chat ("good to see you again"), `{player}` | the bot - it remembers its party companions until the server restarts, and a companion nearby greets first |
  | The bot accepted a player's party invitation | party chat, `{player}` | the bot |
  | An event the bot went through with a player's party ended | party chat, `{event}` | one bot per party |
@@ -606,7 +608,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..191d73d55f30c5121d9febfccdd789f7
  | A player asked the bot for a trade or challenged it to a duel | whisper, 70 % chance, `{player}` — the bot turns it down in any case (no trade window, no duels) | the bot |
  | A player whispered to the bot | whisper back, after a few seconds — answering the whisper's keywords (see below) | the bot |
  
-@@ -502,6 +895,13 @@ line - the first bot's riposte. A player who writes in the normal chat within
+@@ -502,6 +897,13 @@ line - the first bot's riposte. A player who writes in the normal chat within
  bots: a whisper reply when the message matches a keyword, otherwise "right?",
  "haha, exactly" and the like.
  
@@ -620,7 +622,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..191d73d55f30c5121d9febfccdd789f7
  A whisper reply can carry `Keywords`, a comma-separated list of words or
  phrases it answers (`how are you, how r u`). The bot picks among the replies
  whose keyword matches the whisper — whole words, ignoring case and punctuation,
-@@ -581,6 +981,36 @@ post chances are 30 % by default, so not every opened event or invasion gets a
+@@ -581,6 +983,36 @@ post chances are 30 % by default, so not every opened event or invasion gets a
  post. Bots post only while the `/post` command is enabled on the server, and
  their messages look exactly like a player's post.
  
@@ -657,7 +659,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..191d73d55f30c5121d9febfccdd789f7
  ### Keeping itself alive
  
  The engine's attribute system is not thread-safe, and a lost race can corrupt a
-@@ -628,6 +1058,10 @@ hash dominates); starting an existing one of 1100 bots takes some 15 seconds.
+@@ -628,6 +1060,10 @@ hash dominates); starting an existing one of 1100 bots takes some 15 seconds.
    it before a restart.** Deliberate: moving a bot between two running servers
    would animate one account from two persistence contexts, which corrupts the
    character.
@@ -2350,6 +2352,34 @@ index 0000000000000000000000000000000000000000..4b424eb65e96bfa9602b41bad5b2d434
 +    private static IEnumerable<int> GetPartySizes(IEnumerable<OfflinePlayer> bots)
 +        => bots.GroupBy(bot => bot.Party).Select(party => party.Count()).Order().ToList();
 +}
+diff --git a/tests/MUnique.OpenMU.Tests/BotEquipmentHandlerTest.cs b/tests/MUnique.OpenMU.Tests/BotEquipmentHandlerTest.cs
+index b49b139a2b78e3bb4f5435ba8d7e5cba7a130cb4..bf98a5ea4cf2908843647bb24c66400277c49d3f 100644
+--- a/tests/MUnique.OpenMU.Tests/BotEquipmentHandlerTest.cs
++++ b/tests/MUnique.OpenMU.Tests/BotEquipmentHandlerTest.cs
+@@ -73,6 +73,23 @@ public class BotEquipmentHandlerTest
+         Assert.That(BotEquipmentHandler.IsUpgradeFor(player, twoHanded), Is.True);
+     }
+ 
++    /// <summary>
++    /// A bot without a weapon takes any weapon which it can use, no matter how good the shield is which has to come off.
++    /// Some archers had no bow for days, because it wasn't better than their shield.
++    /// </summary>
++    [Test]
++    public async ValueTask AnyWeaponIsAnUpgradeWithoutOneAsync()
++    {
++        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
++        await WearAsync(player, CreateDefinition(player, ShieldGroup, 1, dropLevel: 99, slot: InventoryConstants.RightHandSlot), InventoryConstants.RightHandSlot).ConfigureAwait(false);
++
++        var twoHanded = CreateItem(CreateDefinition(player, StaffGroup, 3, dropLevel: 10, width: 2));
++
++        Assert.That(BotEquipmentHandler.GetWeapon(player.Inventory!), Is.Null);
++        Assert.That(BotEquipmentHandler.IsUpgradeFor(player, twoHanded), Is.True);
++        Assert.That(BotEquipmentHandler.GetGain(player, twoHanded), Is.EqualTo(10));
++    }
++
+     /// <summary>
+     /// Without a shield in the way, the same two-handed weapon is a welcome upgrade.
+     /// </summary>
 diff --git a/tests/MUnique.OpenMU.Tests/BotFollowMovementTest.cs b/tests/MUnique.OpenMU.Tests/BotFollowMovementTest.cs
 index a13cb3ba10c16e728008b630c490f281afc35b2f..468dd5ee52a0d207e3d5d56d670ccbb70ef83f2c 100644
 --- a/tests/MUnique.OpenMU.Tests/BotFollowMovementTest.cs
@@ -4510,10 +4540,10 @@ index 917088532e30d591aa988acfa6228404d8c12920..1e0dbdd0b51d97ba53663d800219e768
          var context = new Mock<IPlayerContext>();
 diff --git a/tests/MUnique.OpenMU.Tests/BotOutfitterTest.cs b/tests/MUnique.OpenMU.Tests/BotOutfitterTest.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..3384b42c758e2d7693d68d684750c7f8c337703f
+index 0000000000000000000000000000000000000000..6ec38dac8b5a9fb995f5e34d1fba29ffb50ef1e0
 --- /dev/null
 +++ b/tests/MUnique.OpenMU.Tests/BotOutfitterTest.cs
-@@ -0,0 +1,494 @@
+@@ -0,0 +1,540 @@
 +// <copyright file="BotOutfitterTest.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -4563,6 +4593,52 @@ index 0000000000000000000000000000000000000000..3384b42c758e2d7693d68d684750c7f8
 +        }
 +
 +        Assert.That(bots.SelectMany(GetGear).Count(item => item.Level >= 6), Is.GreaterThan(bots.Count * 2));
++    }
++
++    /// <summary>
++    /// Tests that an archer who holds arrows and a shield, but no bow, gets one again and puts the shield away.
++    /// </summary>
++    [Test]
++    public async ValueTask ArchersWithoutBowGetOneAsync()
++    {
++        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 1).ConfigureAwait(false);
++        var archers = (await CreateCompanionsAsync(scenario, 400).ConfigureAwait(false)).Where(bot => BotBuild.IsElf(bot.SelectedCharacter!.CharacterClass!)).ToList();
++        foreach (var bot in archers)
++        {
++            await bot.DrainPendingBotActionsAsync().ConfigureAwait(false);
++            foreach (var slot in new[] { InventoryConstants.LeftHandSlot, InventoryConstants.RightHandSlot })
++            {
++                if (bot.Inventory!.GetItem(slot) is { } held)
++                {
++                    await bot.DestroyInventoryItemAsync(held).ConfigureAwait(false);
++                }
++            }
++
++            foreach (var (slot, group, number, level) in new[] { (InventoryConstants.LeftHandSlot, 4, 15, 0), (InventoryConstants.RightHandSlot, 6, 19, 14) })
++            {
++                var item = bot.PersistenceContext.CreateNew<Item>();
++                item.Definition = scenario.Configuration.Items.Single(definition => definition.Group == group && definition.Number == number);
++                item.Level = (byte)level;
++                item.Durability = item.Definition.Durability;
++                await bot.Inventory!.AddItemAsync(slot, item).ConfigureAwait(false);
++            }
++
++            await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
++
++            var weapon = BotEquipmentHandler.GetWeapon(bot.Inventory!);
++            TestContext.Out.WriteLine($"{bot.Level} {bot.Name}: {weapon?.Definition?.Name} +{weapon?.Level}, points {bot.SelectedCharacter!.LevelUpPoints}, strength {bot.Attributes![Stats.BaseStrength]}, agility {bot.Attributes[Stats.BaseAgility]}");
++            if (bot.Level < 50)
++            {
++                // The merchants of the original game have little for beginners.
++                continue;
++            }
++
++            Assert.That(weapon?.Definition?.Group, Is.EqualTo(4), bot.Name);
++            Assert.That(bot.Inventory!.EquippedAmmunitionItem, Is.Not.Null, bot.Name);
++            Assert.That(bot.Inventory.Items.Any(item => item.Definition!.Group == 6), Is.False, bot.Name);
++        }
++
++        Assert.That(archers, Is.Not.Empty);
 +    }
 +
 +    /// <summary>
@@ -12424,10 +12500,56 @@ index 520639bd3fc5127b26d3c1c1c4c9393ae2981bf9..ade97c9cea4fa7afee604916d180ea31
  
      /// <summary>
 diff --git a/tests/MUnique.OpenMU.Tests/Offline/BotGearPlannerTests.cs b/tests/MUnique.OpenMU.Tests/Offline/BotGearPlannerTests.cs
-index a68eb7dd1391e7bf6d6a9691e8b73961ef4b492b..b7a86f41ba7cb0ce8d0066ab16ad85eb3ca0a286 100644
+index a68eb7dd1391e7bf6d6a9691e8b73961ef4b492b..a5a786560616b591c72c31ec7e075bf1716fde55 100644
 --- a/tests/MUnique.OpenMU.Tests/Offline/BotGearPlannerTests.cs
 +++ b/tests/MUnique.OpenMU.Tests/Offline/BotGearPlannerTests.cs
-@@ -216,6 +216,42 @@ public class BotGearPlannerTests
+@@ -24,6 +24,7 @@ using MUnique.OpenMU.PlugIns;
+ public class BotGearPlannerTests
+ {
+     private const byte ArmorGroup = 8;
++    private const byte BowGroup = 4;
+     private const byte ShieldGroup = 6;
+ 
+     private GameConfiguration _configuration = null!;
+@@ -139,6 +140,37 @@ public class BotGearPlannerTests
+         Assert.That(takenFromTheBuild, Is.LessThanOrEqualTo(points / 2));
+     }
+ 
++    /// <summary>
++    /// Tests that a healer keeps its points for energy, whatever bow it carries: no point is put aside for a weapon,
++    /// neither for the worn one nor for a better one. An archer does both.
++    /// </summary>
++    /// <param name="level">The level.</param>
++    [TestCase(60)]
++    [TestCase(150)]
++    [TestCase(220)]
++    [TestCase(300)]
++    [TestCase(400)]
++    public void HealersSpendNothingOnWeapons(int level)
++    {
++        var elf = this.GetClass(level < 200 ? BotClassNumbers.FairyElfNumber : BotClassNumbers.MuseElfNumber);
++        var points = level * 5;
++        var bow = Wear(this.GetQualified(elf, BowGroup).Where(d => d.DropsFromMonsters && d.DropLevel <= level / 3).OrderByDescending(d => d.DropLevel).First(), 9);
++        var names = Enumerable.Range(0, 100).Select(i => $"Bot{i}").ToList();
++        foreach (var healer in names.Where(name => BotBuild.IsSupportElf(elf, name)))
++        {
++            var invested = this.Split(elf, healer, level, [bow], points);
++            var weapon = BotGearPlanner.ChooseCandidates(this._configuration, elf, healer, level, points).SingleOrDefault(c => c.Definition.Group == BowGroup);
++
++            Assert.That(invested, Is.EqualTo(this.Split(elf, healer, level, [], points)), healer);
++            Assert.That(invested[Stats.BaseEnergy], Is.GreaterThanOrEqualTo(invested.Values.Max() * 9 / 10), healer);
++            Assert.That(weapon, Is.Not.Null, healer);
++            Assert.That(weapon!.Requirements, Has.All.Matches<KeyValuePair<AttributeDefinition, long>>(requirement => invested.GetValueOrDefault(requirement.Key) >= requirement.Value), healer);
++        }
++
++        var archer = names.First(name => !BotBuild.IsSupportElf(elf, name));
++        Assert.That(this.Split(elf, archer, level, [bow], points)[Stats.BaseAgility], Is.GreaterThanOrEqualTo(this.InvestedRequirement(bow, elf, Stats.BaseAgility)));
++    }
++
+     /// <summary>
+     /// Tests that a top set beyond the budget is skipped for the next best one: the Titan Armor's
+     /// strength is out of reach for a Dark Knight at level 150 and would take its whole build.
+@@ -216,6 +248,42 @@ public class BotGearPlannerTests
              Is.LessThan(this.InvestedRequirement(Wear(forStrength, 0), gladiator, Stats.BaseStrength)));
      }
  
@@ -12470,7 +12592,7 @@ index a68eb7dd1391e7bf6d6a9691e8b73961ef4b492b..b7a86f41ba7cb0ce8d0066ab16ad85eb
      /// <summary>
      /// Tests that a shield counts only while it is worn - many builds have no hand for one.
      /// </summary>
-@@ -265,8 +301,9 @@ public class BotGearPlannerTests
+@@ -265,8 +333,9 @@ public class BotGearPlannerTests
          Assert.That(BotJewelHandler.PlanNextUse(player, 1, 0, 0), Is.EqualTo(((Item, Item)?)(bless, armor)));
      }
  
