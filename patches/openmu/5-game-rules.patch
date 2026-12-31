@@ -314,7 +314,7 @@ index 3b2314adb49b84dfed2fb8329ad3f5fd47d39192..2ebb418125e5bdc94fb38b150abf74aa
  
      [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "VSTHRD100:Avoid async void methods", Justification = "Catching all Exceptions.")]
 diff --git a/src/GameLogic/Drops/DropRules.cs b/src/GameLogic/Drops/DropRules.cs
-index db142fee1a037f623b2fbdc390cf866eac7d8008..1b793a055e4aa73fe282977ecf37a3d713ff77e2 100644
+index db142fee1a037f623b2fbdc390cf866eac7d8008..e5b6ea84263858344765da8cb0c00f146c6ca603 100644
 --- a/src/GameLogic/Drops/DropRules.cs
 +++ b/src/GameLogic/Drops/DropRules.cs
 @@ -106,7 +106,7 @@ internal static class DropRules
@@ -326,7 +326,7 @@ index db142fee1a037f623b2fbdc390cf866eac7d8008..1b793a055e4aa73fe282977ecf37a3d7
  
      /// <summary>
      /// Determines whether the set has ancient options.
-@@ -115,4 +115,15 @@ internal static class DropRules
+@@ -115,4 +115,18 @@ internal static class DropRules
      /// <returns><c>true</c>, if it's an ancient set.</returns>
      public static bool HasAncientOption(ItemSetGroup itemSet)
          => itemSet.Options?.PossibleOptions.Any(option => object.Equals(option.OptionType, ItemOptionTypes.AncientOption)) ?? false;
@@ -337,10 +337,13 @@ index db142fee1a037f623b2fbdc390cf866eac7d8008..1b793a055e4aa73fe282977ecf37a3d7
 +    /// <param name="itemSet">The item set.</param>
 +    /// <returns><c>true</c>, if it's an ancient set which drops.</returns>
 +    /// <remarks>
-+    /// The parts of the original sets have a bonus option, e.g. +5 vitality. The sets without it are only made with the Jewel of Ancients.
++    /// The parts of the sets which drop have a bonus option, e.g. +5 vitality. A set whose options are added randomly with a chance of 0
++    /// doesn't drop even with it. Such a set is only made with the Jewel of Ancients.
 +    /// </remarks>
 +    public static bool IsDroppableAncientSet(ItemSetGroup itemSet)
-+        => HasAncientOption(itemSet) && itemSet.Items.Any(part => part.BonusOption is not null);
++        => HasAncientOption(itemSet)
++           && itemSet.Options is not { AddsRandomly: true, AddChance: <= 0 }
++           && itemSet.Items.Any(part => part.BonusOption is not null);
  }
 diff --git a/src/GameLogic/Drops/RandomAncientSet.cs b/src/GameLogic/Drops/RandomAncientSet.cs
 new file mode 100644

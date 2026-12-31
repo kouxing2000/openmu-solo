@@ -124,7 +124,7 @@ foreach (var set in configuration.ItemSetGroups.Where(s => s.Items.Any(i => i.An
     {
         type = "set",
         name = NameOf(set.Name),
-        items = set.Items.Where(i => i.ItemDefinition is not null).Select(i => new { group = i.ItemDefinition!.Group, number = i.ItemDefinition.Number, discriminator = i.AncientSetDiscriminator }).ToList(),
+        items = set.Items.Where(i => i.ItemDefinition is not null).Select(i => new { group = i.ItemDefinition!.Group, number = i.ItemDefinition.Number, discriminator = i.AncientSetDiscriminator, bonus = (i.BonusOption is null ? null : configuration.ItemOptions.FirstOrDefault(o => o.PossibleOptions.Contains(i.BonusOption)) as MUnique.OpenMU.Persistence.IIdentifiable)?.Id }).ToList(),
         options = set.Options?.PossibleOptions.OrderBy(o => o.Number).ThenBy(o => o.GetId()).Select(o => new { number = o.Number, powerUp = Describe(o.PowerUpDefinition) }).ToList(),
     });
 }

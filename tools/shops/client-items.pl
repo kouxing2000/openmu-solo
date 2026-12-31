@@ -4,7 +4,7 @@
 # 2026-12-28-unknown-excellent-items.sql, 2026-12-28-unknown-set-items.sql, 2026-12-29-fairer-shop-prices.sql,
 # 2026-12-29-panda-and-sphere-prices.sql, 2026-12-29-sell-worn-shop-goods.sql, 2026-12-29-unknown-set-jewelry.sql,
 # 2026-12-30-seal-prices.sql, 2026-12-30-inherited-sets.sql, 2026-12-30-new-sets.sql,
-# 2026-12-30-set-armor.sql and 2026-12-30-set-weapons.sql.
+# 2026-12-30-set-armor.sql, 2026-12-30-set-weapons.sql and 2026-12-30-single-part-bonus.sql.
 # It also corrects some descriptions which promise something else than the item does, e.g. those of the seals.
 # That is the values of the additional option up to level 7 (+28), the texts of the
 # Jewel of Soul and the Jewel of Life, the two jewels for excellent options, the new jewel for the ancient sets, the
@@ -16,11 +16,12 @@
 # prices: .claude/skills/test-in-game/scripts/prices/compare.sh
 #
 # The 11 new sets are in Data/Local: which items belong to them in ItemSetType.bmd, names and bonuses in ItemSetOption_*.bmd.
+# The bonus of each single part is in Options/Ancient.json, by the number of the set. Only the changed client reads it.
 #
 #   perl client-items.pl <client>/Data/Items
 #
 # Can be repeated: what is already changed stays as it is.
-use strict; use warnings; use utf8;
+use strict; use warnings; use utf8; use Digest::MD5 'md5_hex';
 
 my $folder = shift or die "usage: perl client-items.pl <client>/Data/Items\n";
 
@@ -282,6 +283,64 @@ for my $name (map { m{([^/]+/ItemSetOption_\w+\.bmd)$}i } glob qq{"$folder/../Lo
             $records->[$number] = pack 'a64 C46', $title, @step, @stepValues, (255) x 4, $count, @full, @fullValues, (0) x 7;
         }
     });
+}
+
+# The bonus which each part of these sets has without the others: the key of 2026-12-30-single-part-bonus.sql, the sets,
+# the attribute, the text, and the two values in percent.
+my @part_bonuses = (
+    ['double damage', [50], 'doubleDamageChance', 'doubleDamageRate', 1, 2, 'double damage', 'doppelter Schaden', '双倍伤害几率'],
+    ['excellent', [51], 'excellentDamageChance', 'excellentDamageRate', 3, 5, 'excellent damage', 'exzellenter Schaden', '卓越一击率'],
+    ['reflection', [52], 'damageReflection', 'reflectDamage', 3, 5, 'damage reflection', 'Schadensreflexion', '伤害反射'],
+    ['recovery', [53], 'fullyRecoverHealthAfterHitChance', 'fullLifeRecovery', 1, 2, 'full life recovery', 'volle Lebenserholung', '恢复全部生命值'],
+    ['ignore defense', [54 .. 60], 'defenseIgnoreChance', 'ignoreDefense', 1, 2, 'ignored defense', 'ignorierte Verteidigung', '无视防御'],
+);
+change('Tooltips/OptionTexts.json', sub {
+    write_named('doubleDamageRate', '    "doubleDamageRate": {', <<'TEXT', qr/\n    \}(?=\n  \}\n\}\s*\z)/);
+      "en": "Double Damage rate +{value}%",
+      "de": "Rate für doppelten Schaden +{value}%",
+      "zh-CN": "双倍伤害几率 +{value}%"
+    }
+TEXT
+});
+change('Options/Ancient.json', sub {
+    for my $bonus (@part_bonuses) {
+        my ($key, $numbers, $attribute, $text, $low, $high, @names) = @$bonus;
+        (my $id = md5_hex("single part bonus definition $key")) =~ s/^(.{8})(.{4})(.{4})(.{4})/$1-$2-$3-$4-/;
+        for my $number (@$numbers) {
+            write_named("ancientBonusSet$number", qq(    {\n      "name": "ancientBonusSet$number",), sprintf(<<'BONUS', @names, $id, $attribute, $low, $high, $text), qr/\n    \}(?=\n  \]\n\}\s*\z)/);
+      "type": "ancientBonus",
+      "displayName": {
+        "en": "Bonus of a set: %s",
+        "de": "Bonus eines Sets: %s",
+        "zh-CN": "套装单件属性：%s"
+      },
+      "openMu": {
+        "id": "%s"
+      },
+      "options": [
+        {
+          "attribute": "%s",
+          "percent": {
+            "values": [
+              %d,
+              %d
+            ]
+          },
+          "text": "%s"
+        }
+      ]
+    }
+BONUS
+        }
+    }
+});
+
+# Writes an entry with a name, after the others if it is not there yet. An entry ends with a line of four spaces and a bracket.
+sub write_named {
+    my ($name, $start, $body, $last) = @_;
+    $body =~ s/\n\z//;
+    return if s/\Q$start\E\n.*?\n    \}/$start\n$body/s;
+    s/$last/\n    },\n$start\n$body/ or die "no place for $name";
 }
 
 # Changes the records of a file in Data/Local. Each one is encoded by itself, and a checksum follows them.

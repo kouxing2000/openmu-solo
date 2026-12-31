@@ -16,7 +16,7 @@
 | `patches/openmu/4-texts.patch` | 服务端提示：主要是英文和简体中文，玩家提示还有西班牙文和葡萄牙文 |
 | `patches/openmu/5-game-rules.patch` | 必定成功、直接转职、卓越宝石、套装宝石和刷新卓越属性、收购价、PvP 开关、不误伤自己人、初始金币、随时进活动（赤色要塞里队伍不拆），和几处原版错误的修复 |
 | `patches/openmu/6-tests-and-docs.patch` | 上面这些的测试和说明 |
-| `patches/mumain/client-source.patch` | 客户端：查看装备的窗口、敌方名字变红、中文角色名、聊天栏图标、宝石上限、中文断行 |
+| `patches/mumain/client-source.patch` | 客户端：查看装备的窗口、敌方名字变红、中文角色名、聊天栏图标、宝石上限、说明里写着能做成哪几套套装、中文断行 |
 | `server/settings/*.sql` | 数据库设置：倍率、掉落、电脑玩家数量、台词和名字。每个文件开头写了用途 |
 | `friends.ps1` | 让别的电脑能加入游戏，或者关掉。默认关着，`start-server.cmd` 用 `LISTEN_IP` 只监听本机。`invite` 用 `docs/邀请模板.md` 写一份给朋友的 AI 助手的邀请 |
 | `setup-client.ps1`、`tools/setup-common.ps1` | 只装客户端，邀请里用的就是它；和 `setup.ps1` 共用下载、校验和扫描 |
@@ -50,7 +50,7 @@ dotnet build src/Startup/MUnique.OpenMU.Startup.csproj -c Release -p:ci=true
    再运行 `tools/shops/client-items.pl`，它改客户端的 `Data/Items`。
 4. 运行 `tools/zh-client/server-texts.pl`，把公告换成中文。
 
-**客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，不能起中文角色名，灵魂宝石只能砸到 +9，卓越宝石、套装宝石和“刷新卓越属性”用不了，商店里不显示“？？？”，问号防具画得不对，整组宝石、翅膀、几样药水和材料，还有收购价显示成原版的数字，印章和卷轴这些不能卖回的东西看不到买价。要这些就用 `tools/zh-client/build-client.cmd` 重新编译。
+**客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，不能起中文角色名，灵魂宝石只能砸到 +9，卓越宝石、套装宝石和“刷新卓越属性”用不了，商店里不显示“？？？”，看不到普通装备能做成哪几套套装，新套装的单件属性显示成“体力 +5”这种，问号防具画得不对，整组宝石、翅膀、几样药水和材料，还有收购价显示成原版的数字，印章和卷轴这些不能卖回的东西看不到买价。要这些就用 `tools/zh-client/build-client.cmd` 重新编译。
 
 **检查：** 打完补丁后 `git diff --cached --stat` 应该是 404 个文件。
 
@@ -97,7 +97,8 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
   重新执行 `2026-12-28-unknown-excellent-items.sql` 会清掉这些奖励组，之后要按顺序再执行 `2026-12-28-unknown-set-items.sql`、`2026-12-29-unknown-set-jewelry.sql`、`2026-12-29-merchants-further-apart.sql`（第一个会把商人放回原来的位置）和 `2026-12-30-better-unknown-set-armor.sql`（防具的机会和装备的等级成正比，首饰不变）。
   客户端和服务端按编号认同一套：原版数据里有一套（Karis）两边编号不同，这个 SQL 改过来了。套装的中文名在 `tools/zh-client/legacy.tsv` 的 `set` 行，要和服务端的一样，手册的表也用这些名字。
 - **新套装：** 自己设计的 11 套，客户端的套装编号 50 到 60，为什么这样设计见 [新套装](docs/新套装方案.md)。部件和加成写在两处，要一起改：`2026-12-30-new-sets.sql`（龙炎那一档防具在 `2026-12-30-set-armor.sql`，第 4 件的武器在 `2026-12-30-set-weapons.sql`）和 `client-items.pl`，改完用 `effects/compare.sh` 核对。
-  只能用套装宝石做。服务端看部件有没有单件的加成（`BonusOption`），整套都没有的就不掉落，也不从赤色要塞给（`DropRules.IsDroppableAncientSet`），所以不要给它们补。
+  每一件还有自己的一条属性，在 `2026-12-30-single-part-bonus.sql` 和 `client-items.pl` 的 `@part_bonuses`，也要一起改。
+  只能用套装宝石做。服务端看套装的属性是不是“随机加上，几率是 0”（`AddsRandomly` 和 `AddChance`），是的就不掉落，也不从赤色要塞给（`DropRules.IsDroppableAncientSet`），所以不要改这两个值。整套都没有单件属性的也不掉落。
   重新执行 `2026-12-28-unknown-set-items.sql` 也会把它们放进“远古套装”那里赌。
 - **传承的套装：** 7 到 11 组的 62 到 72 号，客户端的套装编号 39 到 49，都在 `2026-12-30-inherited-sets.sql`。原版是商城租的装备，不能升级，坏了就没了；现在照着样子相同的那套（62 对 6，67 对 1……）补成普通装备。
   客户端看到 `luckyItem` 这个标记就当成租的：没有价格，不能砸宝石。去掉标记的是 `client-items.pl`，SQL、它和 `make-shops.pl` 三个要一起运行。

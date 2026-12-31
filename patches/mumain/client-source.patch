@@ -12,10 +12,10 @@ index a21390059a44bb76b20e0fcdbe576e706ac01ab1..1dba11a836543112a777fb5c71087098
  | `ground.scale` | Size of the model on the ground. Without it the item keeps the size all dropped items have. | none |
  
 diff --git a/src/Localization/Game.de.resx b/src/Localization/Game.de.resx
-index be5c29ba7952135409583c04cd63e80871f92581..5340dc201946251f037ca9efaf661804f6ad3955 100644
+index be5c29ba7952135409583c04cd63e80871f92581..fa854d454807db1bc6935dd2632c9870c1424c0c 100644
 --- a/src/Localization/Game.de.resx
 +++ b/src/Localization/Game.de.resx
-@@ -9263,4 +9263,28 @@ Vollbild stellt den Monitor auf die gewählte Auflösung um.</value>
+@@ -9263,4 +9263,31 @@ Vollbild stellt den Monitor auf die gewählte Auflösung um.</value>
    <data name="Warp resets %d" xml:space="preserve">
      <value>R %d</value>
    </data>
@@ -31,6 +31,9 @@ index be5c29ba7952135409583c04cd63e80871f92581..5340dc201946251f037ca9efaf661804
 +  <data name="SetNeedsAnyDPieces" xml:space="preserve">
 +    <value>Beliebige %d davon haben alle Boni</value>
 +  </data>
++  <data name="JewelOfAncientsMakesS" xml:space="preserve">
++    <value>Das Juwel der Antike macht daraus: %ls</value>
++  </data>
 +  <data name="EquipmentLevelD" xml:space="preserve">
 +    <value>Ausrüstung, Level %d</value>
 +  </data>
@@ -45,10 +48,10 @@ index be5c29ba7952135409583c04cd63e80871f92581..5340dc201946251f037ca9efaf661804
 +  </data>
  </root>
 diff --git a/src/Localization/Game.en.resx b/src/Localization/Game.en.resx
-index 729c6d8662e6280d093407b77d2fcc8df021b2ee..ac40794b632a0249653878ae6acee89304d5f6ce 100644
+index 729c6d8662e6280d093407b77d2fcc8df021b2ee..302cd4dd2d9b926cd5587a85671a1ba78aa6b285 100644
 --- a/src/Localization/Game.en.resx
 +++ b/src/Localization/Game.en.resx
-@@ -9690,4 +9690,28 @@ Fullscreen changes the monitor to the chosen resolution.</value>
+@@ -9690,4 +9690,31 @@ Fullscreen changes the monitor to the chosen resolution.</value>
    <data name="Warp resets %d" xml:space="preserve">
      <value>R %d</value>
    </data>
@@ -64,6 +67,9 @@ index 729c6d8662e6280d093407b77d2fcc8df021b2ee..ac40794b632a0249653878ae6acee893
 +  <data name="SetNeedsAnyDPieces" xml:space="preserve">
 +    <value>Any %d of them have all bonuses</value>
 +  </data>
++  <data name="JewelOfAncientsMakesS" xml:space="preserve">
++    <value>The Jewel of Ancients makes it: %ls</value>
++  </data>
 +  <data name="EquipmentLevelD" xml:space="preserve">
 +    <value>Equipment, level %d</value>
 +  </data>
@@ -78,10 +84,10 @@ index 729c6d8662e6280d093407b77d2fcc8df021b2ee..ac40794b632a0249653878ae6acee893
 +  </data>
  </root>
 diff --git a/src/Localization/Game.pl.resx b/src/Localization/Game.pl.resx
-index 66307087257f213b5642450173c91a728629a8b3..0dffc76f743e5854c0076cc03acde3bdac11dd16 100644
+index 66307087257f213b5642450173c91a728629a8b3..1ebe3819ebebe810f578aff17277171e31cfd8a5 100644
 --- a/src/Localization/Game.pl.resx
 +++ b/src/Localization/Game.pl.resx
-@@ -9572,4 +9572,28 @@ Pełny ekran przełącza monitor na wybraną rozdzielczość.</value>
+@@ -9572,4 +9572,31 @@ Pełny ekran przełącza monitor na wybraną rozdzielczość.</value>
    <data name="Warp resets %d" xml:space="preserve">
      <value>R %d</value>
    </data>
@@ -96,6 +102,9 @@ index 66307087257f213b5642450173c91a728629a8b3..0dffc76f743e5854c0076cc03acde3bd
 +  </data>
 +  <data name="SetNeedsAnyDPieces" xml:space="preserve">
 +    <value>Dowolne %d z nich dają wszystkie premie</value>
++  </data>
++  <data name="JewelOfAncientsMakesS" xml:space="preserve">
++    <value>Klejnot Starożytnych zmieni w: %ls</value>
 +  </data>
 +  <data name="EquipmentLevelD" xml:space="preserve">
 +    <value>Ekwipunek, poziom %d</value>
@@ -729,6 +738,98 @@ index 04124ebdfe5e478a160fe54ed92c18d656a67802..90082896662c5765f5600ffeb2bdce8c
  /**
   * @brief Splits Text into two parts near its midpoint at a space.
   * @param Text       Source string.
+diff --git a/src/source/Data/GameData/ItemData/ItemOptionDatabase.cpp b/src/source/Data/GameData/ItemData/ItemOptionDatabase.cpp
+index 1b9bd68e069a048b0e3d76c1c12f17d0088412d1..213c69fa10969b7d0dd9593a15b4267b7ca32072 100644
+--- a/src/source/Data/GameData/ItemData/ItemOptionDatabase.cpp
++++ b/src/source/Data/GameData/ItemData/ItemOptionDatabase.cpp
+@@ -71,6 +71,13 @@ ItemOptionDatabase::ItemOptionDatabase(std::vector<ItemOptionDefinition> definit
+             m_ancientBonuses[attackType] = index;
+         }
+     }
++    for (int setNumber = 0; setNumber < AncientSetBonusCount; ++setNumber)
++    {
++        const int index = Find(std::string(AncientSetBonusPrefix) + std::to_string(setNumber));
++        const bool isBonus = index != NoDefinition &&
++                             m_definitions[static_cast<size_t>(index)].type == ItemOptionType::AncientBonus;
++        m_ancientSetBonuses.push_back(isBonus ? index : NoDefinition);
++    }
+ }
+ 
+ int ItemOptionDatabase::Find(std::string_view name) const
+diff --git a/src/source/Data/GameData/ItemData/ItemOptionDatabase.h b/src/source/Data/GameData/ItemData/ItemOptionDatabase.h
+index 8937da8ca0c9e4219499bc1f9bfdba7276ef24cc..c046a6c07e2a51d8bb0ced8da9442a6a40325acf 100644
+--- a/src/source/Data/GameData/ItemData/ItemOptionDatabase.h
++++ b/src/source/Data/GameData/ItemData/ItemOptionDatabase.h
+@@ -22,6 +22,10 @@ namespace Data::Items
+ constexpr std::array<std::string_view, 4> AncientBonusNames = {"ancientBonusStrength", "ancientBonusAgility",
+                                                                "ancientBonusEnergy", "ancientBonusVitality"};
+ 
++// The name of an ancient bonus definition for one set is this and the number of the set, e.g. "ancientBonusSet50".
++inline constexpr std::string_view AncientSetBonusPrefix = "ancientBonusSet";
++inline constexpr int AncientSetBonusCount = 64;
++
+ // What the option files hold, as the editor changes and compares them: the definitions (each with its file), the
+ // texts and the rules.
+ struct ItemOptionFiles
+@@ -98,6 +102,15 @@ public:
+                    : NoDefinition;
+     }
+ 
++    // The ancient bonus definition of all items of the set with this number, or NoDefinition: a set can have its own one,
++    // named AncientSetBonusPrefix and the number. It counts before the one of the item's attackType.
++    int FindAncientSetBonus(int setNumber) const
++    {
++        return setNumber >= 0 && setNumber < static_cast<int>(m_ancientSetBonuses.size())
++                   ? m_ancientSetBonuses[static_cast<size_t>(setNumber)]
++                   : NoDefinition;
++    }
++
+     // The option rules; empty in the game, which reads only the items' lists.
+     std::span<const OptionRule> GetRules() const
+     {
+@@ -133,6 +146,7 @@ private:
+     }
+ 
+     AncientBonuses m_ancientBonuses = NoAncientBonuses();
++    std::vector<int> m_ancientSetBonuses;
+     ItemOptionTexts m_texts;
+     std::vector<OptionRule> m_rules;
+ };
+diff --git a/src/source/Data/GameData/ItemData/ItemOptionValidation.cpp b/src/source/Data/GameData/ItemData/ItemOptionValidation.cpp
+index 0eb0cf446bd44bc8aeefafba6be78719f547f0a4..c551cd9be2a00fe8f0adbe13d8a6c491b11bd29a 100644
+--- a/src/source/Data/GameData/ItemData/ItemOptionValidation.cpp
++++ b/src/source/Data/GameData/ItemData/ItemOptionValidation.cpp
+@@ -25,9 +25,17 @@ bool IsAncientType(ItemOptionType type)
+     return type == ItemOptionType::AncientOption || type == ItemOptionType::AncientBonus;
+ }
+ 
+-// Whether an item's attackType picks the definition at `index` (ItemOptionDatabase::FindAncientBonus).
+-bool IsPickedByAttackType(const ItemOptionDatabase& options, size_t index)
++// Whether an item's attackType (ItemOptionDatabase::FindAncientBonus) or its set (FindAncientSetBonus) picks the
++// definition at `index`.
++bool IsPickedAsAncientBonus(const ItemOptionDatabase& options, size_t index)
+ {
++    for (int setNumber = 0; setNumber < AncientSetBonusCount; ++setNumber)
++    {
++        if (options.FindAncientSetBonus(setNumber) == static_cast<int>(index))
++        {
++            return true;
++        }
++    }
+     for (int attackType = 1; attackType <= static_cast<int>(AncientBonusNames.size()); ++attackType)
+     {
+         if (options.FindAncientBonus(attackType) == static_cast<int>(index))
+@@ -261,8 +269,8 @@ void ValidateOptionDefinitionUse(std::span<const ItemDefinition> items, const It
+     const std::span<const ItemOptionDefinition> definitions = options.GetDefinitions();
+     for (size_t index = 0; index < definitions.size(); ++index)
+     {
+-        // The item's attackType links the four ancient bonus definitions of AncientBonusNames.
+-        if (!linked.contains(definitions[index].name) && !IsPickedByAttackType(options, index))
++        // The item's attackType links the four ancient bonus definitions of AncientBonusNames, and its set the one of the set.
++        if (!linked.contains(definitions[index].name) && !IsPickedAsAncientBonus(options, index))
+         {
+             issues.push_back({ItemDataIssueSeverity::Warning, DefinitionSource(definitions[index]),
+                               ItemDataIssue::NoItem, ItemDataIssue::NoItem,
 diff --git a/src/source/Engine/Object/ZzzInfomation.cpp b/src/source/Engine/Object/ZzzInfomation.cpp
 index 6ff08f3ecadc755e19b40ec47b378081dd25a74e..d225967170ea090aee92c4417cf5cdb4854b178f 100644
 --- a/src/source/Engine/Object/ZzzInfomation.cpp
@@ -1226,10 +1327,19 @@ index 6d643030ffdc3f7a2486996af062d651afd2e4ca..76e9a9e2b506b8454cf673b9b2141d94
          return 0;
      }
 diff --git a/src/source/GameLogic/Items/CSItemOption.cpp b/src/source/GameLogic/Items/CSItemOption.cpp
-index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..faf18d26727ad37146acc42c5fdc8562420c3172 100644
+index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..54accc0da4f845012897af177bd5d666ea3f3297 100644
 --- a/src/source/GameLogic/Items/CSItemOption.cpp
 +++ b/src/source/GameLogic/Items/CSItemOption.cpp
-@@ -279,6 +279,32 @@ std::uint8_t CSItemOption::IsChangeSetItem(const int Type, const int SubType)
+@@ -18,6 +18,8 @@
+ #include "GameLogic/Skills/SkillManager.h"
+ #include "GameLogic/Items/CSItemOption.h"
+ #include "GameLogic/Items/ItemOptions.h"
++#include "GameLogic/Items/JewelTargets.h"
++#include "Data/GameData/ItemData/ItemOptionEffects.h"
+ #include "I18N/All.h"
+ #include "Render/Text/CUIRenderText.h"
+ 
+@@ -279,6 +281,43 @@ std::uint8_t CSItemOption::IsChangeSetItem(const int Type, const int SubType)
      return itemSType.byOption[SubType] == EMPTY_OPTION ? 0 : static_cast<std::uint8_t>(SubType + 1);
  }
  
@@ -1237,6 +1347,17 @@ index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..faf18d26727ad37146acc42c5fdc8562
 +{
 +    return static_cast<int>(std::ranges::count_if(
 +        m_ItemSetType[type].byOption, [](std::uint8_t set) { return set != EMPTY_OPTION && set != 0; }));
++}
++
++int CSItemOption::GetSetNumber(int type, int ancientDiscriminator) const
++{
++    const auto& sets = m_ItemSetType[type].byOption;
++    if (ancientDiscriminator < 1 || ancientDiscriminator > static_cast<int>(std::size(sets)))
++    {
++        return 0;
++    }
++    const std::uint8_t set = sets[ancientDiscriminator - 1];
++    return set == EMPTY_OPTION ? 0 : set;
 +}
 +
 +int CSItemOption::CountNeededPieces(const ITEM_SET_OPTION& setOption)
@@ -1262,7 +1383,7 @@ index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..faf18d26727ad37146acc42c5fdc8562
  std::uint16_t CSItemOption::GetMixItemLevel(const int Type) const
  {
      if (Type < 0) return 0;
-@@ -313,6 +339,16 @@ bool CSItemOption::GetSetItemName(wchar_t* strName, const int iType, const int s
+@@ -313,6 +352,16 @@ bool CSItemOption::GetSetItemName(wchar_t* strName, const int iType, const int s
  }
  
  
@@ -1279,7 +1400,25 @@ index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..faf18d26727ad37146acc42c5fdc8562
  void CSItemOption::checkItemType(SET_SEARCH_RESULT* optionList, const int iType, const int ancientDiscriminator) const
  {
      if (ancientDiscriminator <= 0)
-@@ -861,7 +897,7 @@ bool CSItemOption::BuildSetOptionTooltipModel(UI::Inventory::Tooltip::Model& out
+@@ -628,7 +677,7 @@ int CSItemOption::RenderDefaultOptionText(const ITEM* ip, int TextNum)
+ {
+     int TNum = TextNum;
+     const std::optional<GameLogic::Items::AncientBonus> bonus = GameLogic::Items::FindAncientBonus(*ip);
+-    // The elemental rings' and pendants' second line belongs to the bonus line: none without it.
++    // The elemental rings' and pendants' second line belongs to the bonus line of a stat: none without it.
+     const int bonusRows = bonus ? WriteOptionLines(*bonus->option, bonus->value, TNum, MaxTextListRows) : 0;
+     if (bonusRows > 0)
+     {
+@@ -637,7 +686,7 @@ int CSItemOption::RenderDefaultOptionText(const ITEM* ip, int TextNum)
+         const bool elemental = (ip->Type >= ITEM_RING_OF_ICE && ip->Type <= ITEM_RING_OF_POISON) ||
+                                (ip->Type >= ITEM_PENDANT_OF_LIGHTING && ip->Type <= ITEM_PENDANT_OF_FIRE) ||
+                                (ip->Type >= ITEM_RING_OF_FIRE && ip->Type <= ITEM_PENDANT_OF_WATER);
+-        if (elemental && TNum < MaxTextListRows)
++        if (elemental && bonus->effect != Data::Items::NoItemOptionEffect && TNum < MaxTextListRows)
+         {
+             mu_swprintf(TextList[TNum], I18N::Game::IncreaseAttributeDamage); // "Increase Attribute Damage"
+             TextListColor[TNum] = TEXT_COLOR_BLUE;
+@@ -861,7 +910,7 @@ bool CSItemOption::BuildSetOptionTooltipModel(UI::Inventory::Tooltip::Model& out
          const auto& set = m_SetSearchResult[i];
  
          // print set name:
@@ -1288,7 +1427,7 @@ index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..faf18d26727ad37146acc42c5fdc8562
          TextListColor[TextNum] = TEXT_COLOR_YELLOW;
          TextBold[TextNum] = true;
          TextNum++;
-@@ -999,6 +1035,101 @@ void CSItemOption::CheckRenderOptionHelper(const wchar_t* FilterName)
+@@ -999,8 +1048,132 @@ void CSItemOption::CheckRenderOptionHelper(const wchar_t* FilterName)
      m_byRenderOptionList = static_cast<std::uint8_t>(setIndex + 1);
  }
  
@@ -1387,10 +1526,41 @@ index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..faf18d26727ad37146acc42c5fdc8562
 +    return textNum;
 +}
 +
++int CSItemOption::RenderPossibleSets(const ITEM& item, int textNum) const
++{
++    if (!GameLogic::Items::CanBecomeAncient(item) || textNum >= MaxTextListRows)
++    {
++        return textNum;
++    }
++
++    const int currentSet = GetSetNumber(item.Type, item.AncientDiscriminator);
++    std::wstring names;
++    for (const std::uint8_t set : m_ItemSetType[item.Type].byOption)
++    {
++        if (set == EMPTY_OPTION || set == 0 || set == currentSet)
++        {
++            continue;
++        }
++        names.append(names.empty() ? L"" : L" / ").append(m_ItemSetOption[set].strSetName);
++    }
++    // A row is shorter than two names can be, and mu_swprintf doesn't know its size.
++    std::array<wchar_t, 512> line{};
++    mu_swprintf(line.data(), I18N::Game::JewelOfAncientsMakesS, names.c_str());
++    std::wcsncpy(TextList[textNum], line.data(), std::size(TextList[textNum]) - 1);
++    TextList[textNum][std::size(TextList[textNum]) - 1] = L'\0';
++    TextListColor[textNum] = TEXT_COLOR_WHITE;
++    TextBold[textNum] = false;
++    return textNum + 1;
++}
++
  int CSItemOption::RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bIsEquippedItem)
  {
++    TextNum = RenderPossibleSets(*ip, TextNum);
++
      if (ip->AncientDiscriminator == 0)
-@@ -1028,18 +1159,25 @@ int CSItemOption::RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bI
+     {
+         return TextNum;
+@@ -1028,18 +1201,25 @@ int CSItemOption::RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bI
      TNum++;
  
      mu_swprintf(TextList[TNum], L"\n"); TNum++;
@@ -1426,7 +1596,7 @@ index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..faf18d26727ad37146acc42c5fdc8562
  
      mu_swprintf(TextList[TNum], L"\n"); TNum++;
 diff --git a/src/source/GameLogic/Items/CSItemOption.h b/src/source/GameLogic/Items/CSItemOption.h
-index c8ec680caf2a63b118915876f025cb6257f7412c..e2c9f84220344aaa9b798e89fe272dea59da1152 100644
+index c8ec680caf2a63b118915876f025cb6257f7412c..4e06b46b2d09a17a86a528e6633d6000d95043e8 100644
 --- a/src/source/GameLogic/Items/CSItemOption.h
 +++ b/src/source/GameLogic/Items/CSItemOption.h
 @@ -8,6 +8,8 @@
@@ -1463,12 +1633,14 @@ index c8ec680caf2a63b118915876f025cb6257f7412c..e2c9f84220344aaa9b798e89fe272dea
  
  public:
      CSItemOption(void) { init(); };
-@@ -144,8 +157,12 @@ public:
+@@ -144,8 +157,14 @@ public:
      bool OpenItemSetScript();
  
      std::uint8_t    IsChangeSetItem(const int Type, const int SubType = -1);
 +    // To how many ancient sets an item of this type can belong.
 +    int             CountPossibleSets(int type) const;
++    // The number of the set to which an item with this discriminator belongs, or 0.
++    int             GetSetNumber(int type, int ancientDiscriminator) const;
      std::uint16_t    GetMixItemLevel(const int Type) const;
      bool	GetSetItemName(wchar_t* strName, const int iType, const int setType) const;
 +    // The name with the word for a set after it, unless a translated name already ends with this word.
@@ -1476,7 +1648,17 @@ index c8ec680caf2a63b118915876f025cb6257f7412c..e2c9f84220344aaa9b798e89fe272dea
  
      // The active set options' value of an AT_SET_OPTION_* effect, added up over the worn sets.
      int GetSetOptionValue(int Special) const;
-@@ -186,6 +203,16 @@ public:
+@@ -164,7 +183,8 @@ public:
+     static int GetMasteryBonus(const SET_SEARCH_RESULT_OPT& set, std::uint8_t masteryType);
+ 
+     // Writes the item's ancient bonus lines from row TextNum on: the texts of its definition (GameLogic::Items::
+-    // FindAncientBonus) and, for the elemental rings and pendants, "Increase Attribute Damage"; the next free row.
++    // FindAncientBonus) and, for the elemental rings and pendants with a bonus for a stat, "Increase Attribute Damage"; the
++    // next free row.
+     static int     RenderDefaultOptionText(const ITEM* ip, int TextNum);
+ 
+     // The format a set option's value is described with (`option` counts from
+@@ -186,6 +206,19 @@ public:
      // CMyInventory::SyncRmlModel() is the only caller.
      bool    BuildSetOptionTooltipModel(UI::Inventory::Tooltip::Model& outModel);
  
@@ -1489,6 +1671,9 @@ index c8ec680caf2a63b118915876f025cb6257f7412c..e2c9f84220344aaa9b798e89fe272dea
 +    // Writes how many pieces a set has, how many have all options if these are fewer, and which ones, the worn ones first,
 +    // from row `textNum` on; the next free row.
 +    static int RenderSetPieces(std::span<const SET_PIECE> pieces, int neededPieces, int textNum);
++
++    // Writes into row `textNum` which sets the Jewel of Ancients can give the item, without the one it has; the next free row.
++    int     RenderPossibleSets(const ITEM& item, int textNum) const;
 +
      int     RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bIsEquippedItem = false);
  
@@ -1506,6 +1691,47 @@ index d61710432bb3695b43822cedf36a603f22acf6bd..0d1c2f012844006fe5879ba87638b38c
      TextListColor[TextNum] = TEXT_COLOR_YELLOW;
      TextNum++;
  
+diff --git a/src/source/GameLogic/Items/ItemOptions.cpp b/src/source/GameLogic/Items/ItemOptions.cpp
+index 90e39cd5726a9e931661cb9ea63ebf51a1e73d6f..771709ac8c8c74803b9bdc166a190d9f7359d16a 100644
+--- a/src/source/GameLogic/Items/ItemOptions.cpp
++++ b/src/source/GameLogic/Items/ItemOptions.cpp
+@@ -6,6 +6,7 @@
+ #include "Data/GameData/ItemData/ItemDatabase.h"
+ #include "Data/GameData/ItemData/ItemOptionEffects.h"
+ #include "Engine/Object/ZzzInfomation.h"
++#include "GameLogic/Items/CSItemOption.h"
+ #include "GameLogic/Items/ItemOptionSlots.h"
+ 
+ #include <algorithm>
+@@ -325,7 +326,11 @@ std::optional<AncientBonus> FindAncientBonus(const ITEM& item)
+         return std::nullopt;
+     }
+     const Data::Items::ItemOptionDatabase& options = g_ItemDatabase.GetOptions();
+-    const int index = options.FindAncientBonus(ItemAttribute[item.Type].AttType);
++    int index = options.FindAncientSetBonus(g_csItemOption.GetSetNumber(item.Type, item.AncientDiscriminator));
++    if (index == Data::Items::ItemOptionDatabase::NoDefinition)
++    {
++        index = options.FindAncientBonus(ItemAttribute[item.Type].AttType);
++    }
+     if (index == Data::Items::ItemOptionDatabase::NoDefinition)
+     {
+         return std::nullopt;
+diff --git a/src/source/GameLogic/Items/ItemOptions.h b/src/source/GameLogic/Items/ItemOptions.h
+index 15ed4a6adb86a0972e6b68e3b0c3a9753da6c526..295883159d4466db50314eacd0c322059306dda5 100644
+--- a/src/source/GameLogic/Items/ItemOptions.h
++++ b/src/source/GameLogic/Items/ItemOptions.h
+@@ -88,8 +88,8 @@ struct AncientBonus
+     int value = 0;
+ };
+ 
+-// The item's ancient bonus when its ancient byte has a bonus level (ITEM::AncientBonusOption): of the definition its
+-// attackType picks until the item sets link one (Data::Items::ItemOptionDatabase::FindAncientBonus); nothing without
+-// a bonus level or such a definition.
++// The item's ancient bonus when its ancient byte has a bonus level (ITEM::AncientBonusOption): of the definition of its
++// set (Data::Items::ItemOptionDatabase::FindAncientSetBonus), else of the one its attackType picks (FindAncientBonus);
++// nothing without a bonus level or such a definition.
+ std::optional<AncientBonus> FindAncientBonus(const ITEM& item);
+ } // namespace GameLogic::Items
 diff --git a/src/source/GameLogic/Items/JewelTargets.cpp b/src/source/GameLogic/Items/JewelTargets.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..8592d465f04957a08becf8fb957858bf5a980fa8
@@ -2612,6 +2838,36 @@ index adfca2ca770480d2d70142b17177518f0604a672..0ca02b1f8206ad06ad317fd1350e42e6
          break;
      case RECEIVE_CREATE_CHARACTER_FAIL:
          g_CharMakeWin.Show(true);
+diff --git a/tests/data/test_item_option_links.cpp b/tests/data/test_item_option_links.cpp
+index 6d32c5b918ec575a3967e53fd0ed7cc6ad16fc61..14cf75d926266695afafdbe5e6011c2e70ac246b 100644
+--- a/tests/data/test_item_option_links.cpp
++++ b/tests/data/test_item_option_links.cpp
+@@ -442,6 +442,25 @@ TEST_CASE("The ancient bonus definitions are picked by attackType, not linked [d
+     CHECK(HasIssue(issues, ItemDataIssueSeverity::Warning, "definitions[4].name"));
+     CHECK(HasIssue(issues, ItemDataIssueSeverity::Warning, "definitions[5].name"));
+ 
++    // A set can have its own bonus, which is picked by the number in its name.
++    const ItemOptionDatabase ofSet({MakeLuck("luck"), MakeAncientBonus("ancientBonusStrength", "totalStrength"),
++                                    MakeAncientBonus("ancientBonusAgility", "totalAgility"),
++                                    MakeAncientBonus("ancientBonusEnergy", "totalEnergy"),
++                                    MakeAncientBonus("ancientBonusVitality", "totalVitality"),
++                                    MakeAncientBonus("ancientBonusSet50", "doubleDamageChance"),
++                                    MakeAncientBonus("ancientBonusSet64", "doubleDamageChance")},
++                                   MakeTexts());
++    CHECK(ofSet.FindAncientSetBonus(50) == 5);
++    CHECK(ofSet.FindAncientSetBonus(51) == ItemOptionDatabase::NoDefinition);
++    CHECK(ofSet.FindAncientSetBonus(64) == ItemOptionDatabase::NoDefinition);
++    CHECK(ofSet.FindAncientSetBonus(-1) == ItemOptionDatabase::NoDefinition);
++    CHECK(ofSet.GetEffect(5, 0).effect == NoItemOptionEffect);
++    issues.clear();
++    ValidateOptionDefinitionUse(std::vector<ItemDefinition>{MakeItem(0, 0, {"luck"})}, ofSet, issues);
++    // There is no set 64.
++    REQUIRE(issues.size() == 1);
++    CHECK(HasIssue(issues, ItemDataIssueSeverity::Warning, "definitions[5].name"));
++
+     // A name of another type, or none, leaves its attackType without a bonus.
+     ItemOptionDefinition notBonus = MakeLuck("ancientBonusEnergy");
+     const ItemOptionDatabase missing({MakeLuck("luck"), MakeAncientBonus("ancientBonusStrength", "totalStrength"),
 diff --git a/tests/gamelogic/test_ancient_set_options.cpp b/tests/gamelogic/test_ancient_set_options.cpp
 index e59777fca7af74ae443bb44c441e72163b50b29b..d2225ac54ba67ad883278dda1c85b40fc08c7a8f 100644
 --- a/tests/gamelogic/test_ancient_set_options.cpp

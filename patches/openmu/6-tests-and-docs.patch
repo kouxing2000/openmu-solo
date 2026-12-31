@@ -10038,10 +10038,18 @@ index 0000000000000000000000000000000000000000..0f03be31cecde3d268b1ce959be55a5d
 +    }
 +}
 diff --git a/tests/MUnique.OpenMU.Tests/DropGeneratorTest.cs b/tests/MUnique.OpenMU.Tests/DropGeneratorTest.cs
-index 294f1424f74d1ff097aeab7aacd1803d61276c44..c1cd10b8836f1a0ff6fc8f50a8ff9923f628312f 100644
+index 294f1424f74d1ff097aeab7aacd1803d61276c44..cef8e3f74efb1e37ffb789c7840d5a1bdd8c67ec 100644
 --- a/tests/MUnique.OpenMU.Tests/DropGeneratorTest.cs
 +++ b/tests/MUnique.OpenMU.Tests/DropGeneratorTest.cs
-@@ -372,6 +372,26 @@ public class DropGeneratorTest
+@@ -11,6 +11,7 @@ using MUnique.OpenMU.DataModel.Configuration.Items;
+ using MUnique.OpenMU.DataModel.Entities;
+ using MUnique.OpenMU.GameLogic;
+ using MUnique.OpenMU.GameLogic.Attributes;
++using MUnique.OpenMU.GameLogic.Drops;
+ using BasicModel = MUnique.OpenMU.Persistence.BasicModel;
+ 
+ /// <summary>
+@@ -372,6 +373,42 @@ public class DropGeneratorTest
          Assert.That(item.SocketCount, Is.GreaterThan(0));
      }
  
@@ -10065,16 +10073,32 @@ index 294f1424f74d1ff097aeab7aacd1803d61276c44..c1cd10b8836f1a0ff6fc8f50a8ff9923
 +        Assert.That(item.ItemSetGroups.Single(), Is.SameAs(droppingSet));
 +    }
 +
++    /// <summary>
++    /// Tests that a set whose options are added randomly with a chance of 0 never drops, even though its parts have a bonus option.
++    /// </summary>
++    [Test]
++    public async ValueTask TestAncientDropSkipsSetsWithoutChanceAsync()
++    {
++        var itemOfBothSets = this.CreateItemDefinition(13, 8, 100);
++        AddAncientSet(itemOfBothSets, true, true);
++        var droppingSet = AddAncientSet(itemOfBothSets, true);
++
++        var item = await this.GenerateSpecialMapDropAsync(SpecialItemType.Ancient, itemOfBothSets).ConfigureAwait(false);
++
++        Assert.That(itemOfBothSets.PossibleItemSetGroups.Select(DropRules.IsDroppableAncientSet), Is.EqualTo(new[] { false, true }));
++        Assert.That(item!.ItemSetGroups.Single(), Is.SameAs(droppingSet));
++    }
++
      /// <summary>
      /// Tests that ExcellentItemDropLevelDelta property exists and has correct default.
      /// </summary>
-@@ -466,6 +486,25 @@ public class DropGeneratorTest
+@@ -466,6 +503,25 @@ public class DropGeneratorTest
          Assert.That(item.SocketCount, Is.EqualTo(0));
      }
  
-+    private static ItemOfItemSet AddAncientSet(ItemDefinition definition, bool hasBonusOption)
++    private static ItemOfItemSet AddAncientSet(ItemDefinition definition, bool hasBonusOption, bool neverDrops = false)
 +    {
-+        var options = new BasicModel.ItemOptionDefinition { Id = Guid.NewGuid() };
++        var options = new BasicModel.ItemOptionDefinition { Id = Guid.NewGuid(), AddsRandomly = neverDrops };
 +        options.PossibleOptions.Add(new BasicModel.IncreasableItemOption { Id = Guid.NewGuid(), OptionType = ItemOptionTypes.AncientOption });
 +        var itemOfSet = new BasicModel.ItemOfItemSet { Id = Guid.NewGuid(), AncientSetDiscriminator = 1, ItemDefinition = definition };
 +        if (hasBonusOption)

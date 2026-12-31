@@ -203,10 +203,18 @@ function compareSets(sets) {
   const types = records('ItemSetType.bmd', 4).slice(0, -1)   // without the checksum
   const perGroup = Math.floor(types.length / 16)
   const shownSets = records('Chs/ItemSetOption_Chs.bmd', 110)
+  // The bonus of a single part: the one of its set, else the one of the item's attackType. compareOptions has compared the values.
+  // The client shows none for the inherited sets, because the server sends no level of a bonus for them.
+  const bonuses = new Map(json('Items/Options/Ancient.json').definitions.map(d => [d.name, d.openMu?.id]))
+  const bonusOf = (set, item) => bonuses.get('ancientBonusSet' + set) ?? (item.bonus ? bonuses.get(['', 'ancientBonusStrength', 'ancientBonusAgility', 'ancientBonusEnergy', 'ancientBonusVitality'][items.get(`${item.group}/${item.number}`)?.attackType ?? 0]) : null)
   for (const set of sets) {
     const ancient = set.items.filter(i => i.discriminator > 0)
     const ids = new Set(ancient.map(i => types[i.group * perGroup + i.number][i.discriminator - 1]))
     check('sets', `${set.name}: number of the set in the client`, [...ids], 'one', ids.size === 1)
+    for (const item of ancient) {
+      const shown = bonusOf([...ids][0], item)
+      check('bonus of single parts', `${set.name} ${item.group}/${item.number}`, shown, item.bonus, (shown ?? null) === item.bonus)
+    }
     const record = shownSets[[...ids][0]]
     if (!record) continue
     // Each effect with its value and the number of parts which it needs.

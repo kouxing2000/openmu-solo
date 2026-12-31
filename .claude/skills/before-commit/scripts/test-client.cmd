@@ -8,7 +8,7 @@ for %%i in ("%~dp0..\..\..\..") do set "ROOT=%%~fi"
 set "ENV=%ROOT%\tools\zh-client\build-env.cmd"
 set "OUT=out\build\windows-x64"
 set "TESTS=%*"
-if not defined TESTS set "TESTS=test_ancient_set_options test_text_line_wrap"
+if not defined TESTS set "TESTS=test_ancient_set_options test_text_line_wrap test_item_database"
 cd /d "%ROOT%\MuMainSrc" || exit /b 1
 if not exist "%OUT%\CMakeCache.txt" (
   echo Build the client first: tools\zh-client\build-client.cmd
