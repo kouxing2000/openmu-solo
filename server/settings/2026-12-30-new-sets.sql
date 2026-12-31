@@ -1,5 +1,5 @@
 -- Adds 11 new ancient sets for the best armor, which the original game left without any. Our own design, see docs/新套装方案.md.
--- 1. Four small sets, which all classes share, for the last armor below level 380. Three parts have all bonuses:
+-- 1. Four small sets, which all classes share, for armor which needs no level 380. Three parts have all bonuses:
 --    two sets for attack (helm, armor, pants) and two for defense (gloves, boots, a ring and two pendants). They don't
 --    need the same places, so one of each kind can be worn together. The Magic Gladiator has no helm, so his gloves
 --    count for the attack; the Rage Fighter has no gloves.

@@ -3,7 +3,7 @@
 -- part, with a bonus of its own: skill damage +30. A part of a set can't be excellent, but its base damage is a bit higher
 -- than that of an excellent one. With this bonus the weapon is about as good as an excellent one with two options for
 -- damage, and weaker than one with three. See docs/新套装方案.md.
--- The weapons are the last ones which need no level 380 and have no sockets, and the merchants sell all of them.
+-- The weapons need no level 380 and have no sockets, and the merchants sell all of them.
 -- The client needs the same: run tools/shops/client-items.pl after this file.
 -- Can be repeated. For a stopped server. psql -d openmu -f <this file>
 \set ON_ERROR_STOP on
