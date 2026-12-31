@@ -52,7 +52,7 @@ dotnet build src/Startup/MUnique.OpenMU.Startup.csproj -c Release -p:ci=true
 
 **客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，不能起中文角色名，灵魂宝石只能砸到 +9，卓越宝石、套装宝石和“刷新卓越属性”用不了，商店里不显示“？？？”，看不到普通装备能做成哪几套套装，新套装的单件属性显示成“体力 +5”这种，问号防具画得不对，整组宝石、翅膀、几样药水和材料，还有收购价显示成原版的数字，印章和卷轴这些不能卖回的东西看不到买价。要这些就用 `tools/zh-client/build-client.cmd` 重新编译。
 
-**检查：** 打完补丁后 `git diff --cached --stat` 应该是 410 个文件。
+**检查：** 打完补丁后 `git diff --cached --stat` 应该是 411 个文件。
 
 ```bash
 dotnet build tests/MUnique.OpenMU.Tests -p:ci=true
@@ -129,13 +129,16 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 - **掉落：** 只掉卓越装备、宝石、药水和金币，其余都在商店卖。要停掉一样掉落，先确认商店有卖。
   卓越掉落是从所有 `DropsFromMonsters` 的物品里抽，不管它能不能卓越，所以魔法书曾经混在里面。
   `2026-12-28-only-excellent-gear-drops.sql` 把不能卓越的都关掉了；新加的物品不能卓越，就不要打开 `DropsFromMonsters`。药水和宝石有自己的掉落组，不受影响。
-- **捡装备：** 电脑玩家只捡自己能穿、又比身上好的卓越装备。比的是用祝福宝石升级以后谁好（`BotEquipmentHandler.cs` 的 `GetScore` 和 `TryPlanSwap`），
-  因为掉的都是 +0，直接比就几乎都不要。玩家的队友只比底子，不算等级（`GetBaseScore`、`PlanTreasureSwap`），要点几级才更强的先背着，回城点好再穿（`BotOutfitter.WearTreasuresAsync`）。宝石和玩家的职业能用的装备，电脑玩家先让 20 秒（`ItemPickupHandler.IsLeftToPlayer`）；
+- **捡装备：** 电脑玩家只捡自己能穿、又比身上好的卓越装备，捡到就穿上。掉的都是 +0，所以卓越和普通的比，+6 以内的等级都不算（`BotEquipmentHandler.cs` 的 `IsBetter` 和 `TryPlanSwap`），
+  否则身上那件点过几级，就几乎什么都不要；身上的在 +9 以内，捡到就直接换上。要点几级才更强的（身上的更高，或者是玩家的队友）只比底子，不算等级（`GetBaseScore`、`PlanTreasureSwap`），先背着，回城点好再穿（`BotOutfitter.WearTreasuresAsync`）。
+  值不值得点先算账（`BotUpgradePlanner.cs`）：点到比身上强要用几颗宝石，花的不能超过手上钱的一半；30 级以内就要换代的最多点到 +6。换代看的是照计划 30 级以后会穿什么（`BotGearPlanner.ChooseCandidates`），只算商店买得到的。宝石和玩家的职业能用的装备，电脑玩家先让 20 秒，玩家走出 12 格就不再等（`ItemPickupHandler.IsLeftToPlayer`）；
   几位队友都想要一件，先给最合适的那位 10 秒（`IsLeftToTeammate`、`BotEquipmentHandler.SuitsBetter`）：共用的装备先给法师、剑士、弓箭手和召唤术士，再给魔剑士、圣导师和格斗家，然后看谁身上的差。
-- **队友点装备：** 只有玩家的队友和固定班底会接着点（`BotJewelHandler.PerfectGearAsync`），而且要开着“必定成功”。点到多高看等级（`GetGoal`）：200 级以下 +7、追 12，400 级以下 +9、追 16，再往上 +15、追 28。
+- **队友点装备：** 只有玩家的队友和固定班底会接着点（`BotJewelHandler.PerfectGearAsync`），而且要开着“必定成功”。点到多高看等级（`GetGoal`）：200 级以下 +7、追 12，400 级以下 +9、追 16，再往上 +15、追 28。30 级以内就要换代的停在 +6，也不砸生命宝石（`BotUpgradePlanner.IsSoonOutgrown`）。
   宝石用自己赚的钱买，系统不补，每次回城至少留一半（`BotOutfitter.GetSavings`）。
-  别的电脑玩家还是老规矩：没有幸运的到 +7，有幸运的到 +9，再往上去玛雅哥布林那里合成。
+  别的电脑玩家只为捡来的卓越装备买宝石，点到比身上强就停。身上的还是老规矩：没有幸运的到 +7，有幸运的到 +9，再往上去玛雅哥布林那里合成。
   追加越高，要的力量越多，所以砸宝石以前要算砸完以后还穿不穿得上（`GetCopyWithHigherOption`、`UpgradedCopy`），不能只看现在，否则脱下来就穿不回去。
+- **加血和攻击的技能：** 弓箭手有两个同一类型的恢复技能：治疗术补生命，220 级学的防护值恢复只补防护值。看它恢复的是哪个属性（`HealingHandler.FindRegenerationSkill`），不要只看类型，否则生命一直补不上来。
+  魔剑士拿法杖时，烈焰强击这些要用剑的技能不能放（`BotProgression.HasWeaponForSkill`）。
 - **挑队友：** 先来一位加血的，再从等级接近的人里补队里没有的职业，几种职业谁先来是随机的（`BotTeamPicker.cs`）。加血的精灵和敏捷弓箭手算两种。
   魔剑士没有特色，别的职业都没有合适的人才来。智力型魔剑士拿法杖放魔法，看着就是法师，队里有他就不再来法师（`BotBuild.GetRole`）。
   职业的叫法写在 `PlayerMessage` 的 `ClassName_…` 里，一条可以写几个，第一个用来显示。
@@ -143,7 +146,10 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
   给技能留的点数，最多比路线本来分的多出全部点数的 15%，要得少的技能先学；只算用得上的技能（拿剑的魔剑士不为魔法加智力），路线的主属性不算，它自己会加到。
   以前没有这一条，圣导师的路线只分 2% 给智力，所以除了一开始就会的斗气，什么都学不到。加新的路线或者新的职业时，用 `BotGearPlannerTests` 里的测试确认技能学得到。
   规则只管以后得到的点数，所以这以前就有的圣导师由 `2026-12-30-energy-for-dark-lords.sql` 把一部分体力换成智力。
-  加血的弓箭手例外：不为弓弩多花一点，只拿现有点数拿得起的，防具也挑省点数的，因为加血、加攻击和加防御都看智力。所以他们的弓弩差一点是正常的。
+  三分之一的加血弓箭手是**纯智力**的（`BotBuild.IsPureSupporter`）：九成点数加智力，力量和敏捷只够穿一套轻便的防具，再留 5% 备用（`GetReservedPoints`）。
+  防具只穿风、精灵或女神（12 到 14 号），点数够穿的里面喜欢哪套，按名字定；点数还不够时先穿藤或天蚕（10、11 号）。商店没有卓越和远古的，她们就和玩家一样，买普通的部件，再买宝石自己砸：一半用卓越宝石，一半用套装宝石（`BotStyle.PrefersAncientSet`、`BotJewelHandler.GetPartsForTreasures`），
+  宝石用自己的钱。穿上以后不捡别的防具，免得拆散一套。给力量和敏捷留点数时，算的是砸完宝石以后的要求。这以前就有的由 `2026-12-31-pure-energy-elves.sql` 改过来。
+  别的加血弓箭手也例外：不为弓弩多花一点，只拿现有点数拿得起的，防具也挑省点数的，因为加血、加攻击和加防御都看智力。所以他们的弓弩差一点是正常的。
   手里没有武器时，什么武器都算更好（`BotEquipmentHandler.GetWeapon`）。以前有些弓箭手让盾牌占了弓的位置，再也换不回来。
 - **队友买宠物：** 也只有玩家的队友和固定班底（`BotPetHandler.cs`）。打怪的只买小恶魔，加血的弓箭手只买守护天使。
   更强的（恶魔、幼龙骨架、守护精灵、熊猫、独角兽）留给玩家，否则人人都有就不稀奇了。以前戴上的由 `2026-12-30-simple-pets-for-bots.sql` 换掉。

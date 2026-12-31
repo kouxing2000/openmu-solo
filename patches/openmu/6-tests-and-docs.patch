@@ -125,7 +125,7 @@ index a91e45ecb6c4e6c418e87c6f81676ebdab5630e3..c2ae7f36786e084cdaf483d170cb86cb
  | `ASPNETCORE_URLS` | Defines the address of the admin panel, e.g. `http://+:80` |
  | `DB_HOST` | Host name/address of the postgres database |
 diff --git a/docs-website/docs/server-features/bots.md b/docs-website/docs/server-features/bots.md
-index 0c0fd900d394325ee385dd5e71a8f0514e26868c..5950462c38d2a384547eca1368547b346e99c4a0 100644
+index 0c0fd900d394325ee385dd5e71a8f0514e26868c..92da86c0cd79595f3448380287418d2672e051a5 100644
 --- a/docs-website/docs/server-features/bots.md
 +++ b/docs-website/docs/server-features/bots.md
 @@ -98,6 +98,16 @@ The *Bots* feature plugin, in the "Feature Plugins" section of the
@@ -182,7 +182,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..5950462c38d2a384547eca1368547b34
  The build's proportions apply to everything a character has invested, not to
  each level-up's handful of points on its own, so the small shares — a wizard's
  strength, a supporter's agility — grow over the levels too, and a character
-@@ -210,26 +225,34 @@ which is off its build (from before this rule, or from a reset which keeps the
+@@ -210,26 +225,43 @@ which is off its build (from before this rule, or from a reset which keeps the
  stats) is evened out over its next level-ups: its stats above their share wait
  until the others caught up.
  
@@ -214,6 +214,15 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..5950462c38d2a384547eca1368547b34
 +why a supporter Elf invests the agility of an armor set, and why a top set out
 +of reach (a Titan Armor at level 150) doesn't swallow a knight's build. Wings,
 +pets and jewelry need only a level and play no part in it.
++
++Every third supporter Elf is a pure one. Nine of ten points go into her energy, and she has
++strength and agility only for a light armor: Wind, Spirit or Guardian, whichever she likes
++most among those for which she has the points, and Vine or Silk before that. A few more points
++are kept as a reserve for the upgrades.
++The merchants sell no excellent or ancient armor, so she does what a player would do: she buys
++the normal parts and the jewels which make all of them excellent, or in every second case
++ancient. She pays the jewels with her own money, also when she is in the team of a player, and
++once she wears her set, she takes no other armor from the ground.
  
  Bots evolve like players do. The second-generation class change happens at level
 -200 — the same assignment the class-change quest performs — and the master class
@@ -235,16 +244,24 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..5950462c38d2a384547eca1368547b34
  reset limit is exhausted — while resets remain, resetting is what players do, so
  the bots do it too.
  
-@@ -256,6 +279,21 @@ weapon. If the engine refuses the equip after all, the old gear goes straight
+@@ -256,6 +288,29 @@ weapon. If the engine refuses the equip after all, the old gear goes straight
  back on. The replaced piece stays in the backpack and is sold on the next trip
  to town, rather than being dropped where the next bot would pick it up again.
  
-+The teammates of a player judge an excellent or ancient item without its level, because they can
-+upgrade it. When it only becomes better than the worn one that way, they carry it to town first.
++An excellent or ancient item always drops at level 0, while the gear of the merchants gets upgraded.
++So when a bot compares one with a normal item, the levels up to +6 don't count: it puts the found item
++on at once, unless what it wears is above +9.
++
++Otherwise, and always for the teammates of a player, an excellent or ancient item is judged without its
++level, because it can be upgraded. When it only becomes better than the worn one that way, the bot carries
++it to town first. Before that, it does the sums: with the plugin `Guaranteed success`, it knows
++how many Jewels of Bless and Soul it takes until the item is better than the worn one. They must not cost more
++than a half of its money, and when the bot is going to buy something better within 30 levels
++anyway, it doesn't upgrade the item beyond +6.
 +
 +A player gets the first chance: when it killed the monster, alone or with its party, the bots
 +leave every jewel, and every excellent or ancient item for its class, on the ground for 20
-+seconds. When several bots of a party would wear an excellent or ancient item, the one whom it
++seconds, as long as it stays within 12 tiles. When several bots of a party would wear an excellent or ancient item, the one whom it
 +suits best has another 10 seconds before the others take it. Gear which several classes share
 +goes to the Dark Wizard, Dark Knight, Fairy Elf or Summoner before the Magic Gladiator, Dark
 +Lord or Rage Fighter, who have their own; after that, it goes to the one with the weaker gear.
@@ -257,7 +274,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..5950462c38d2a384547eca1368547b34
  A merchant trip is the only moment a bot can turn loot into anything, so it goes
  whenever it has something to gain there: the backpack is filling with junk, the
  potions are running low, a jewel is waiting to be used, or a surplus is waiting
-@@ -268,6 +306,28 @@ town instead. While the shop dialog visibly occupies it, the bot sells its junk,
+@@ -268,6 +323,28 @@ town instead. While the shop dialog visibly occupies it, the bot sells its junk,
  repairs its gear — which is what earns the NPC's discount — and buys potions and,
  where a shop offers them, jewels.
  
@@ -286,7 +303,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..5950462c38d2a384547eca1368547b34
  Only Jewels of Bless, Soul, Life and Chaos are collected, and only up to the
  configured stock — Chaos only by a bot which wears a lucky piece it can still
  mix: a bot does not trade and uses no other crafting, so any other kind would be
-@@ -418,7 +478,355 @@ one.
+@@ -418,7 +495,355 @@ one.
  
  Over the day, the presence rotation logs bots in and out: fewest in the early
  morning, most in the evening, and never more than one at a time, so the
@@ -403,8 +420,8 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..5950462c38d2a384547eca1368547b34
 +With the plugin `Guaranteed success`, a jewel can't ruin anything, so they go on from there:
 +they spend the money which they earned themselves on Jewels of Soul and Life, if a merchant sells
 +them. They finish the weapon first, and then piece after piece, but no piece gets a level for
-+which they don't have the stats. Gear which they will replace soon isn't worth much: below level
-+200, they stop at +7 with an option level of 3, below level 400 at +9 with 4, and from then on at
++which they don't have the stats. Gear which they will replace soon isn't worth much: what has a better
++successor within 30 levels stays at +6. Apart from that, below level 200, they stop at +7 with an option level of 3, below level 400 at +9 with 4, and from then on at
 ++15 with 7. In each visit, they keep at least a half of their money for the next gear.
 +
 +The team ends when the player leaves the party. After a lost connection, the bots
@@ -643,7 +660,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..5950462c38d2a384547eca1368547b34
  
  ### Talking
  
-@@ -442,12 +850,13 @@ only talks about what it could actually do:
+@@ -442,12 +867,13 @@ only talks about what it could actually do:
  | A player the bot was in a party with before enters the game or invites it again | normal / party chat ("good to see you again"), `{player}` | the bot - it remembers its party companions until the server restarts, and a companion nearby greets first |
  | The bot accepted a player's party invitation | party chat, `{player}` | the bot |
  | An event the bot went through with a player's party ended | party chat, `{event}` | one bot per party |
@@ -658,7 +675,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..5950462c38d2a384547eca1368547b34
  | A player asked the bot for a trade or challenged it to a duel | whisper, 70 % chance, `{player}` — the bot turns it down in any case (no trade window, no duels) | the bot |
  | A player whispered to the bot | whisper back, after a few seconds — answering the whisper's keywords (see below) | the bot |
  
-@@ -502,6 +911,13 @@ line - the first bot's riposte. A player who writes in the normal chat within
+@@ -502,6 +928,13 @@ line - the first bot's riposte. A player who writes in the normal chat within
  bots: a whisper reply when the message matches a keyword, otherwise "right?",
  "haha, exactly" and the like.
  
@@ -672,7 +689,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..5950462c38d2a384547eca1368547b34
  A whisper reply can carry `Keywords`, a comma-separated list of words or
  phrases it answers (`how are you, how r u`). The bot picks among the replies
  whose keyword matches the whisper — whole words, ignoring case and punctuation,
-@@ -581,6 +997,36 @@ post chances are 30 % by default, so not every opened event or invasion gets a
+@@ -581,6 +1014,36 @@ post chances are 30 % by default, so not every opened event or invasion gets a
  post. Bots post only while the `/post` command is enabled on the server, and
  their messages look exactly like a player's post.
  
@@ -709,7 +726,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..5950462c38d2a384547eca1368547b34
  ### Keeping itself alive
  
  The engine's attribute system is not thread-safe, and a lost race can corrupt a
-@@ -628,6 +1074,10 @@ hash dominates); starting an existing one of 1100 bots takes some 15 seconds.
+@@ -628,6 +1091,10 @@ hash dominates); starting an existing one of 1100 bots takes some 15 seconds.
    it before a restart.** Deliberate: moving a bot between two running servers
    would animate one account from two persistence contexts, which corrupts the
    character.
@@ -2021,16 +2038,17 @@ index 0000000000000000000000000000000000000000..dafc757cc85b484bee57b6c9e4a89f48
 +}
 diff --git a/tests/MUnique.OpenMU.Tests/BotCostsTest.cs b/tests/MUnique.OpenMU.Tests/BotCostsTest.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..3caa6ac4b54ee06a77ed47c5ce064b52eafc43ba
+index 0000000000000000000000000000000000000000..653069aaf9b20bb24fb073e1612f0739be199a78
 --- /dev/null
 +++ b/tests/MUnique.OpenMU.Tests/BotCostsTest.cs
-@@ -0,0 +1,137 @@
+@@ -0,0 +1,205 @@
 +// <copyright file="BotCostsTest.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
 +
 +namespace MUnique.OpenMU.Tests;
 +
++using MUnique.OpenMU.AttributeSystem;
 +using MUnique.OpenMU.DataModel;
 +using MUnique.OpenMU.DataModel.Configuration;
 +using MUnique.OpenMU.GameLogic;
@@ -2125,7 +2143,9 @@ index 0000000000000000000000000000000000000000..3caa6ac4b54ee06a77ed47c5ce064b52
 +            await elf.DestroyInventoryItemAsync(potion).ConfigureAwait(false);
 +        }
 +
-+        var mana = elf.Attributes![Stats.CurrentMana] = hasMana ? elf.Attributes[Stats.MaximumMana] : 0;
++        // She heals one after the other, and herself first.
++        elf.Attributes![Stats.CurrentHealth] = elf.Attributes[Stats.MaximumHealth];
++        var mana = elf.Attributes[Stats.CurrentMana] = hasMana ? elf.Attributes[Stats.MaximumMana] : 0;
 +        var health = other.Attributes![Stats.CurrentHealth] = other.Attributes[Stats.MaximumHealth] * 0.1f;
 +
 +        await new HealingHandler(elf, new BotMuHelperSettings()).PerformHealthRecoveryAsync().ConfigureAwait(false);
@@ -2137,10 +2157,75 @@ index 0000000000000000000000000000000000000000..3caa6ac4b54ee06a77ed47c5ce064b52
 +        }
 +    }
 +
-+    private static async ValueTask<List<BotPlayer>> CreateBotsAsync(QuestScenario scenario)
++    /// <summary>
++    /// Tests that an elf who knows both, restores health with the skill for the health, and refills a shield with the
++    /// other one only when nobody needs health. It does one thing after the other, the most urgent first.
++    /// </summary>
++    [Test]
++    public async ValueTask HealerChoosesTheRightSkillAsync()
++    {
++        const short healNumber = 26;
++        const short shieldRecoveryNumber = 234;
++        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 60).ConfigureAwait(false);
++        var bots = await CreateBotsAsync(scenario, 400).ConfigureAwait(false);
++        var elf = bots
++            .Where(bot => bot.SkillList!.ContainsSkill((ushort)healNumber))
++            .MaxBy(bot => bot.Attributes![Stats.MaximumAbility])!;
++        var others = bots.Where(bot => bot != elf && bot.Attributes![Stats.MaximumShield] > 0).Take(2).ToList();
++        await elf.SkillList!.AddLearnedSkillAsync(scenario.Configuration.Skills.Single(skill => skill.Number == shieldRecoveryNumber)).ConfigureAwait(false);
++        var party = scenario.GameContext.PartyManager.CreateParty();
++        foreach (var bot in others.Prepend(elf))
++        {
++            await party.AddAsync(bot).ConfigureAwait(false);
++        }
++
++        await WarpToHuntingGroundAsync(scenario, [elf, .. others]).ConfigureAwait(false);
++        var handler = new HealingHandler(elf, new BotMuHelperSettings());
++
++        SetShares(elf, 0.2f, 0);
++        SetShares(others[0], 0.2f, 0);
++        SetShares(others[1], 0.1f, 0);
++        await AssertNextIsHealedAsync(elf, Stats.CurrentHealth, "She has to survive first.").ConfigureAwait(false);
++        SetShares(elf, 1, 0);
++        await AssertNextIsHealedAsync(others[1], Stats.CurrentHealth, "This is the weakest one.").ConfigureAwait(false);
++        SetShares(others[1], 1, 0.1f);
++        await AssertNextIsHealedAsync(others[0], Stats.CurrentHealth, "Health is more important than a shield.").ConfigureAwait(false);
++        SetShares(others[0], 1, 0);
++        SetShares(elf, 1, 1);
++        await AssertNextIsHealedAsync(others[0], Stats.CurrentShield, "Now there is time for the shields.").ConfigureAwait(false);
++
++        SetShares(others[0], 1, 0);
++        elf.Attributes![Stats.CurrentAbility] = elf.Attributes[Stats.MaximumAbility] * 0.4f;
++        Assert.That(await handler.PerformHealthRecoveryAsync().ConfigureAwait(false), Is.False, "It keeps some ability for the other skills.");
++        SetShares(others[0], 1, 1);
++        SetShares(others[1], 1, 1);
++        elf.Attributes[Stats.CurrentAbility] = elf.Attributes[Stats.MaximumAbility];
++        Assert.That(await handler.PerformHealthRecoveryAsync().ConfigureAwait(false), Is.False, "Nobody needs anything.");
++
++        async ValueTask AssertNextIsHealedAsync(BotPlayer target, AttributeDefinition attribute, string message)
++        {
++            elf.Attributes![Stats.CurrentMana] = elf.Attributes[Stats.MaximumMana];
++            elf.Attributes[Stats.CurrentAbility] = elf.Attributes[Stats.MaximumAbility];
++            var before = GetValues();
++            Assert.That(await handler.PerformHealthRecoveryAsync().ConfigureAwait(false), Is.True, message);
++            var increased = GetValues().Where((value, index) => value.Value > before[index].Value).Select(value => (value.Bot, value.Attribute));
++            Assert.That(increased, Is.EqualTo(new[] { (target, attribute) }), message);
++        }
++
++        List<(BotPlayer Bot, AttributeDefinition Attribute, float Value)> GetValues()
++            => others.Prepend(elf).SelectMany(bot => new[] { Stats.CurrentHealth, Stats.CurrentShield }.Select(attribute => (bot, attribute, bot.Attributes![attribute]))).ToList();
++
++        static void SetShares(BotPlayer bot, float health, float shield)
++        {
++            bot.Attributes![Stats.CurrentHealth] = bot.Attributes[Stats.MaximumHealth] * health;
++            bot.Attributes[Stats.CurrentShield] = bot.Attributes[Stats.MaximumShield] * shield;
++        }
++    }
++
++    private static async ValueTask<List<BotPlayer>> CreateBotsAsync(QuestScenario scenario, int maximumLevel = 100)
 +    {
 +        var generator = await BotCompanionTest.CreateGeneratorAsync(scenario).ConfigureAwait(false);
-+        var characters = await generator.EnsureCompanionsAsync(100).ConfigureAwait(false);
++        var characters = await generator.EnsureCompanionsAsync(maximumLevel).ConfigureAwait(false);
 +        var bots = (await BotCompanionTest.SpawnAsync(scenario.GameContext, characters).ConfigureAwait(false)).ToList();
 +        foreach (var bot in bots)
 +        {
@@ -7119,10 +7204,10 @@ index 0000000000000000000000000000000000000000..bf99f56669c013dca7a76ab237816db2
 +}
 diff --git a/tests/MUnique.OpenMU.Tests/BotSkillChoiceTest.cs b/tests/MUnique.OpenMU.Tests/BotSkillChoiceTest.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..539bae3d4486049e843f3aec05591338e1669177
+index 0000000000000000000000000000000000000000..f3500a4fc770f15054948bbfd154a71932445a83
 --- /dev/null
 +++ b/tests/MUnique.OpenMU.Tests/BotSkillChoiceTest.cs
-@@ -0,0 +1,178 @@
+@@ -0,0 +1,222 @@
 +// <copyright file="BotSkillChoiceTest.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -7130,6 +7215,7 @@ index 0000000000000000000000000000000000000000..539bae3d4486049e843f3aec05591338
 +namespace MUnique.OpenMU.Tests;
 +
 +using Moq;
++using MUnique.OpenMU.DataModel;
 +using MUnique.OpenMU.DataModel.Configuration;
 +using MUnique.OpenMU.GameLogic;
 +using MUnique.OpenMU.GameLogic.Attributes;
@@ -7149,6 +7235,8 @@ index 0000000000000000000000000000000000000000..539bae3d4486049e843f3aec05591338
 +    private const short TwistingSlashSkill = 41;
 +
 +    private const short PhoenixShotSkill = 270;
++
++    private const short FlameStrikeSkill = 236;
 +
 +    /// <summary>
 +    /// The number of the test monster. <see cref="CombatHandler"/> caches the combat stats of a monster by its
@@ -7242,6 +7330,47 @@ index 0000000000000000000000000000000000000000..539bae3d4486049e843f3aec05591338
 +        TestContext.Out.WriteLine($"Phoenix Shot needs {phoenixShotMana} mana. Used: {string.Join(", ", usedMana)}");
 +        Assert.That(usedMana[0], Is.EqualTo(phoenixShotMana).Within(1), "It starts with its strong skill.");
 +        Assert.That(usedMana.Skip(1), Has.None.EqualTo(usedMana[0]));
++    }
++
++    /// <summary>
++    /// Tests that a Magic Gladiator with a staff, who knows Flame Strike, casts one of its spells instead: the client
++    /// of a player only offers that skill with a sword.
++    /// </summary>
++    [Test]
++    public async ValueTask GladiatorWithStaffUsesNoSwordSkillAsync()
++    {
++        const byte staffGroup = 5;
++        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 60).ConfigureAwait(false);
++        var gladiator = await CreateBotAmongMonstersAsync(
++            scenario,
++            FlameStrikeSkill,
++            bot => (HasStaff(bot) ? 1000 : 0) + bot.Level,
++            BotClassNumbers.MagicGladiatorNumber,
++            BotClassNumbers.DuelMasterNumber).ConfigureAwait(false);
++        Assert.That(HasStaff(gladiator), Is.True);
++        var flameStrike = scenario.Configuration.Skills.Single(skill => skill.Number == FlameStrikeSkill);
++        var flameStrikeMana = flameStrike.ConsumeRequirements.Single(requirement => requirement.Attribute == Stats.CurrentMana).MinimumValue;
++        var settings = new BotMuHelperSettings();
++        var handler = new CombatHandler(gladiator, settings, new MovementHandler(gladiator, settings));
++        for (var i = 0; i < 4; i++)
++        {
++            var before = gladiator.Attributes![Stats.CurrentMana] = gladiator.Attributes[Stats.MaximumMana];
++            gladiator.Attributes[Stats.CurrentAbility] = gladiator.Attributes[Stats.MaximumAbility];
++            gladiator.LastAttackUtc = DateTime.UtcNow.AddMilliseconds(-2500);
++            var lastAttack = gladiator.LastAttackUtc;
++            await handler.PerformAttackAsync().ConfigureAwait(false);
++            Assert.That(gladiator.LastAttackUtc, Is.GreaterThan(lastAttack), "It should attack in any case.");
++            Assert.That(before - gladiator.Attributes[Stats.CurrentMana], Is.Not.EqualTo(flameStrikeMana).Within(1));
++        }
++
++        Assert.That(BotProgression.HasWeaponForSkill(gladiator, flameStrike), Is.False);
++        await gladiator.Inventory!.RemoveItemAsync(gladiator.Inventory.GetItem(InventoryConstants.LeftHandSlot) ?? gladiator.Inventory.GetItem(InventoryConstants.RightHandSlot)!).ConfigureAwait(false);
++        var sword = scenario.Configuration.Items.First(item => item is { Group: 0, DropsFromMonsters: true });
++        await gladiator.Inventory.AddItemAsync(InventoryConstants.LeftHandSlot, new TemporaryItem { Definition = sword, Durability = 10 }).ConfigureAwait(false);
++        Assert.That(BotProgression.HasWeaponForSkill(gladiator, flameStrike), Is.True);
++
++        static bool HasStaff(BotPlayer bot)
++            => bot.Inventory!.EquippedItems.Any(item => item.Definition!.Group == staffGroup);
 +    }
 +
 +    /// <summary>
@@ -9687,10 +9816,10 @@ index 0000000000000000000000000000000000000000..5f35e9e1cb716c29bb9b8b8f45dd2e91
 +}
 diff --git a/tests/MUnique.OpenMU.Tests/BotTreasureTest.cs b/tests/MUnique.OpenMU.Tests/BotTreasureTest.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..66b7f2f87f6ef008beab52e3e04cc2e10e84be2f
+index 0000000000000000000000000000000000000000..5adc7b6bb7571393677135312139d43accbde2d3
 --- /dev/null
 +++ b/tests/MUnique.OpenMU.Tests/BotTreasureTest.cs
-@@ -0,0 +1,278 @@
+@@ -0,0 +1,464 @@
 +// <copyright file="BotTreasureTest.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -9703,6 +9832,7 @@ index 0000000000000000000000000000000000000000..66b7f2f87f6ef008beab52e3e04cc2e1
 +using MUnique.OpenMU.DataModel.Configuration.Items;
 +using MUnique.OpenMU.DataModel.Entities;
 +using MUnique.OpenMU.GameLogic;
++using MUnique.OpenMU.GameLogic.Attributes;
 +using MUnique.OpenMU.GameLogic.Bots;
 +using MUnique.OpenMU.GameLogic.Offline;
 +using MUnique.OpenMU.Pathfinding;
@@ -9716,10 +9846,13 @@ index 0000000000000000000000000000000000000000..66b7f2f87f6ef008beab52e3e04cc2e1
 +{
 +    /// <summary>
 +    /// Tests that bots want a good part of the excellent items which they find: their gear comes from the merchants and
-+    /// is upgraded, while an excellent item drops without any upgrade.
++    /// is upgraded, while an excellent item drops without any upgrade. The bots which aren't in the team of a player put it
++    /// on without upgrading it first. A pure supporter isn't among them, because she makes her own set.
 +    /// </summary>
-+    [Test]
-+    public async ValueTask ManyExcellentDropsAreWantedAsync()
++    /// <param name="isTeamMember">Whether the bots belong to the team of a player.</param>
++    [TestCase(true)]
++    [TestCase(false)]
++    public async ValueTask ManyExcellentDropsAreWantedAsync(bool isTeamMember)
 +    {
 +        const int dropLevelRange = 12;
 +        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 1).ConfigureAwait(false);
@@ -9727,8 +9860,13 @@ index 0000000000000000000000000000000000000000..66b7f2f87f6ef008beab52e3e04cc2e1
 +        var suitable = 0;
 +        var wanted = 0;
 +        var wantedWithJewels = 0;
-+        foreach (var bot in await CreateBotsAsync(scenario, 150).ConfigureAwait(false))
++        foreach (var bot in (await CreateBotsAsync(scenario, 150).ConfigureAwait(false)).Where(bot => !BotBuild.IsPureSupporter(bot)))
 +        {
++            if (!isTeamMember)
++            {
++                bot.Account!.LoginName = "bot0001";
++            }
++
 +            var highestDropLevel = bot.Level + 5 - configuration.ExcellentItemDropLevelDelta;
 +            var drops = configuration.Items
 +                .Where(definition => IsGear(definition)
@@ -9745,7 +9883,7 @@ index 0000000000000000000000000000000000000000..66b7f2f87f6ef008beab52e3e04cc2e1
 +
 +        TestContext.Out.WriteLine($"{wanted} of {suitable} are wanted, {wantedWithJewels} with jewels to upgrade them");
 +        Assert.That(suitable, Is.GreaterThan(100));
-+        Assert.That(wanted, Is.GreaterThan(suitable / 3));
++        Assert.That(wanted, Is.GreaterThan(isTeamMember ? suitable / 3 : suitable * 2 / 3));
 +        Assert.That(wantedWithJewels, Is.GreaterThan(suitable / 2));
 +    }
 +
@@ -9818,6 +9956,8 @@ index 0000000000000000000000000000000000000000..66b7f2f87f6ef008beab52e3e04cc2e1
 +        var party = new Party(new PartyManager(5, new NullLogger<Party>()), 5, new NullLogger<Party>());
 +        await party.AddAsync(player).ConfigureAwait(false);
 +        await party.AddAsync(bot).ConfigureAwait(false);
++        await player.WarpToAsync(new ExitGate { Map = bot.CurrentMap!.Definition, X1 = bot.Position.X, X2 = bot.Position.X, Y1 = bot.Position.Y, Y2 = bot.Position.Y }).ConfigureAwait(false);
++        await player.ClientReadyAfterMapChangeAsync().ConfigureAwait(false);
 +        var gear = scenario.Configuration.Items.Where(IsGear).Select(CreateExcellentItem).ToList();
 +        var suitable = Drop(gear.First(IsForPlayer));
 +        var unsuitable = Drop(gear.First(item => !IsForPlayer(item)));
@@ -9840,17 +9980,22 @@ index 0000000000000000000000000000000000000000..66b7f2f87f6ef008beab52e3e04cc2e1
 +        Assert.That(bot.CurrentMap.GetDrop(jewel.Id), Is.SameAs(jewel));
 +        Assert.That(bot.CurrentMap.GetDrop(ownJewel.Id), Is.Null, "Bots which hunt without a player take their jewels at once.");
 +
++        await player.MoveAsync(new Point((byte)(bot.Position.X + 20), bot.Position.Y)).ConfigureAwait(false);
++        Assert.That(ItemPickupHandler.IsLeftToPlayer(bot, jewel, jewel.DroppedAt), Is.False, "The player went on.");
++
 +        Item CreateBless() => new TemporaryItem { Definition = scenario.Configuration.Items.First(item => item is { Group: 14, Number: 13 }), Durability = 1 };
 +        bool IsForPlayer(Item item) => item.Definition!.QualifiedCharacters.Contains(player.SelectedCharacter!.CharacterClass!);
 +        DroppedItem Drop(Item item) => new(item, bot.Position, bot.CurrentMap!, null, [player, bot]);
 +    }
 +
 +    /// <summary>
-+    /// Tests that a teammate takes an excellent item which is better than its own one except for the upgrades, carries it to
-+    /// town, and wears it when it's upgraded. Other bots leave it, because they would be weaker with it.
++    /// Tests that a bot takes an excellent item which is better than its own one except for the upgrades, carries it to
++    /// town, and wears it when it's upgraded. It leaves the item, if it can't pay for the jewels.
 +    /// </summary>
-+    [Test]
-+    public async ValueTask TeammateUpgradesTreasureBeforeWearingItAsync()
++    /// <param name="isTeamMember">Whether the bot belongs to the team of a player.</param>
++    [TestCase(true)]
++    [TestCase(false)]
++    public async ValueTask TreasureIsUpgradedBeforeWearingItAsync(bool isTeamMember)
 +    {
 +        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 1).ConfigureAwait(false);
 +        var plugInManager = scenario.GameContext.PlugInManager;
@@ -9872,24 +10017,137 @@ index 0000000000000000000000000000000000000000..66b7f2f87f6ef008beab52e3e04cc2e1
 +
 +        var treasure = bot.PersistenceContext.CreateNew<Item>();
 +        treasure.AssignValues(CreateExcellentItem(worn.Definition!));
++        if (!isTeamMember)
++        {
++            bot.Account!.LoginName = "bot0001";
++        }
++
++        // Nobody gives the other bots the money for the Jewels of Bless.
++        bot.Money = 0;
 +        Assert.That(BotEquipmentHandler.IsUpgradeFor(bot, treasure), Is.False);
++        Assert.That(BotEquipmentHandler.IsWanted(bot, treasure), Is.EqualTo(isTeamMember));
++        bot.Money = 1_000_000_000;
 +        Assert.That(BotEquipmentHandler.IsWanted(bot, treasure), Is.True);
 +        Assert.That(BotEquipmentHandler.CarriesBetter(bot, treasure), Is.False);
-+        bot.Account!.LoginName = "bot0001";
-+        Assert.That(BotEquipmentHandler.IsWanted(bot, treasure), Is.False);
-+        bot.IsTeamMember = true;
 +
 +        Assert.That(await bot.Inventory.AddItemAsync(treasure).ConfigureAwait(false), Is.True);
 +        Assert.That(BotEquipmentHandler.CarriesBetter(bot, CreateExcellentItem(worn.Definition!)), Is.True, "It only needs one.");
 +        await BotEquipmentHandler.TryEquipUpgradesAsync(bot).ConfigureAwait(false);
 +        Assert.That(bot.Inventory.GetItem(InventoryConstants.ArmorSlot), Is.SameAs(worn), "It isn't upgraded yet.");
-+        Assert.That(BotOutfitter.CanPerfectGear(bot), Is.True);
++        Assert.That(BotOutfitter.HasTreasureToUpgrade(bot), Is.True);
++        Assert.That(BotShoppingHandler.NeedsShopping(bot, () => 0), Is.True);
 +
-+        bot.Money = 1_000_000_000;
 +        await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
++        Assert.That(BotOutfitter.HasTreasureToUpgrade(bot), Is.False);
++        Assert.That(bot.Money, Is.InRange(500_000_000, 999_999_999));
 +        Assert.That(bot.Inventory.GetItem(InventoryConstants.ArmorSlot), Is.SameAs(treasure));
 +        Assert.That(bot.Inventory.Items, Does.Not.Contain(worn));
 +        TestContext.Out.WriteLine($"{bot.Level} {worn} -> {treasure}");
++    }
++
++    /// <summary>
++    /// Tests that a bot spends many jewels only for what it's going to wear for a while: not for an armor which it replaces
++    /// a few levels later, and not if they cost more than a half of its money.
++    /// </summary>
++    [Test]
++    public async ValueTask UpgradeHasToBeWorthItsCostsAsync()
++    {
++        const int cheapLevel = 6;
++        const int highLevel = 13;
++        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 1).ConfigureAwait(false);
++        BotOutfitterTest.AddJewelsToMerchant(scenario);
++        foreach (var definition in scenario.Configuration.Items.Where(IsGear))
++        {
++            scenario.AddGoodsToMerchant(new Persistence.BasicModel.Item { Definition = definition, Durability = definition.Durability });
++        }
++
++        var bots = await CreateBotsAsync(scenario, 400).ConfigureAwait(false);
++        var armors = bots
++            .Select(bot => (Bot: bot, Armor: bot.Inventory!.GetItem(InventoryConstants.ArmorSlot)!))
++            .Where(entry => entry.Armor is not null)
++            .Select(entry => (entry.Bot, Armor: new TemporaryItem { Definition = entry.Armor.Definition }, IsOutgrown: BotUpgradePlanner.IsSoonOutgrown(entry.Bot, new TemporaryItem { Definition = entry.Armor.Definition })))
++            .ToList();
++        foreach (var (bot, armor, isOutgrown) in armors)
++        {
++            TestContext.Out.WriteLine($"{bot.Level} {bot.SelectedCharacter!.CharacterClass!.Name}: {armor.Definition!.Name} {(isOutgrown ? "is soon outgrown" : "stays")}");
++            foreach (var jewel in bot.Inventory!.Items.Where(item => item.Definition is { Group: 14, Number: 13 or 14 }).ToList())
++            {
++                await bot.Inventory.RemoveItemAsync(jewel).ConfigureAwait(false);
++            }
++
++            bot.Account!.LoginName = "bot0001";
++            bot.Money = 1_000_000_000;
++            Assert.That(BotUpgradePlanner.IsWorthUpgrading(bot, armor, cheapLevel), Is.True, "A few Jewels of Bless are always fine.");
++            Assert.That(BotUpgradePlanner.IsWorthUpgrading(bot, armor, highLevel), Is.EqualTo(!isOutgrown));
++
++            var costs = (cheapLevel * BotOutfitter.GetJewelPrice(bot, ItemConstants.JewelOfBless)!.Value) + ((highLevel - cheapLevel) * BotOutfitter.GetJewelPrice(bot, ItemConstants.JewelOfSoul)!.Value);
++            bot.Money = (int)((2 * costs) - 2);
++            Assert.That(BotUpgradePlanner.IsWorthUpgrading(bot, armor, highLevel), Is.False, "It saves a half of its money.");
++        }
++
++        var low = armors.Where(entry => entry.Bot.Level < 60).ToList();
++        var high = armors.Where(entry => entry.Bot.Level > 250).ToList();
++        TestContext.Out.WriteLine($"{low.Count(entry => entry.IsOutgrown)} of {low.Count} low ones and {high.Count(entry => entry.IsOutgrown)} of {high.Count} high ones are soon outgrown");
++        Assert.That(low.Count(entry => entry.IsOutgrown), Is.GreaterThan(low.Count / 2));
++        Assert.That(high.Count(entry => entry.IsOutgrown), Is.LessThan(high.Count / 4));
++    }
++
++    /// <summary>
++    /// Tests that a bot which isn't in the team of a player puts an excellent armor on as soon as it finds it, although
++    /// its normal one is upgraded and it has no jewels, and that it keeps it.
++    /// </summary>
++    [Test]
++    public async ValueTask OtherBotsWearTreasuresAtOnceAsync()
++    {
++        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 1).ConfigureAwait(false);
++        var (bot, worn) = (await CreateBotsAsync(scenario, 150).ConfigureAwait(false))
++            .Select(bot => (Bot: bot, Worn: bot.Inventory!.GetItem(InventoryConstants.ArmorSlot)))
++            .First(entry => entry.Worn is { } armor
++                            && armor.Definition!.PossibleItemOptions.Any(IsExcellentOption)
++                            && BotEquipmentHandler.CanWear(entry.Bot, CreateExcellentItem(armor.Definition)));
++        bot.Account!.LoginName = "bot0001";
++        worn!.Level = 7;
++        foreach (var jewel in bot.Inventory!.Items.Where(item => item.Definition is { Group: 14, Number: 13 }).ToList())
++        {
++            await bot.Inventory.RemoveItemAsync(jewel).ConfigureAwait(false);
++        }
++
++        var treasure = bot.PersistenceContext.CreateNew<Item>();
++        treasure.AssignValues(CreateExcellentItem(worn.Definition!));
++        Assert.That(BotEquipmentHandler.IsWanted(bot, treasure), Is.True);
++        Assert.That(await bot.Inventory.AddItemAsync(treasure).ConfigureAwait(false), Is.True);
++        await BotEquipmentHandler.TryEquipUpgradesAsync(bot).ConfigureAwait(false);
++        Assert.That(bot.Inventory.GetItem(InventoryConstants.ArmorSlot), Is.SameAs(treasure));
++
++        await BotEquipmentHandler.TryEquipUpgradesAsync(bot).ConfigureAwait(false);
++        bot.Money = 1_000_000_000;
++        await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
++        Assert.That(bot.Inventory.GetItem(InventoryConstants.ArmorSlot), Is.SameAs(treasure), "It doesn't go back to the normal one.");
++    }
++
++    /// <summary>
++    /// Tests that a pure supporter buys the parts of a light set, and the jewels which make all of them excellent or ancient.
++    /// Nobody gives her the money for the jewels, and afterwards she needs no armor from the ground, because it would break her set.
++    /// </summary>
++    /// <param name="isTeamMember">Whether she belongs to the team of a player.</param>
++    [TestCase(true)]
++    [TestCase(false)]
++    public async ValueTask PureSupportersMakeTheirSetAsync(bool isTeamMember)
++    {
++        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 1).ConfigureAwait(false);
++
++        // The original game doesn't have this jewel, and all tests share the configuration.
++        var identifier = ItemConstants.JewelOfAncients;
++        var jewelOfAncients = new Persistence.BasicModel.ItemDefinition { Name = "Jewel of Ancients", Group = identifier.Group, Number = identifier.Number!.Value, Width = 1, Height = 1, Durability = 1, Value = 150, IsActive = true };
++        scenario.Configuration.Items.Add(jewelOfAncients);
++        try
++        {
++            await TestPureSupportersAsync(scenario, jewelOfAncients, isTeamMember).ConfigureAwait(false);
++        }
++        finally
++        {
++            scenario.Configuration.Items.Remove(jewelOfAncients);
++        }
 +    }
 +
 +    /// <summary>
@@ -9950,6 +10208,63 @@ index 0000000000000000000000000000000000000000..66b7f2f87f6ef008beab52e3e04cc2e1
 +            jewel.Durability = 1;
 +            Assert.That(await bot.Inventory!.AddItemAsync(jewel).ConfigureAwait(false), Is.True);
 +        }
++    }
++
++    private static async ValueTask TestPureSupportersAsync(QuestScenario scenario, ItemDefinition jewelOfAncients, bool isTeamMember)
++    {
++        const int money = 1_000_000_000;
++        var configuration = scenario.Configuration;
++        var elf = configuration.CharacterClasses.Single(characterClass => characterClass.Number == BotClassNumbers.FairyElfNumber);
++        var names = Enumerable.Range(0, 3000).Select(i => $"Elf{i}").Where(name => BotBuild.IsPureSupporter(elf, name)).ToList();
++        var elevation = ItemConstants.JewelOfElevation;
++        var jewelOfElevation = configuration.Items.Single(item => item.Group == elevation.Group && item.Number == elevation.Number);
++        BotOutfitterTest.AddJewelsToMerchant(scenario);
++        scenario.AddGoodsToMerchant(new Persistence.BasicModel.Item { Definition = jewelOfElevation, Durability = 1, ItemSlot = 230 });
++        scenario.AddGoodsToMerchant(new Persistence.BasicModel.Item { Definition = jewelOfAncients, Durability = 1, ItemSlot = 231 });
++
++        _ = await BotCompanionTest.CreateGeneratorAsync(scenario).ConfigureAwait(false);
++        scenario.GameContext.FeaturePlugIns.GetPlugIn<BotFeaturePlugIn>()!.Configuration = new BotConfiguration { CharacterNames = string.Join(' ', names), CharacterNamesPercent = 100 };
++        var characters = await new BotGenerator(scenario.GameContext, NullLogger.Instance).EnsureCompanionsAsync(400, 60).ConfigureAwait(false);
++        var supporters = (await BotCompanionTest.SpawnAsync(scenario.GameContext, characters).ConfigureAwait(false))
++            .Where(bot => BotBuild.IsPureSupporter(bot) && bot.Level >= 120) // Before, an ancient set can take too many of her points.
++            .OrderBy(bot => bot.Level)
++            .ToList();
++        foreach (var bot in supporters)
++        {
++            await bot.DrainPendingBotActionsAsync().ConfigureAwait(false);
++            if (!isTeamMember)
++            {
++                bot.Account!.LoginName = "bot0001";
++            }
++
++            bot.Money = 0;
++            await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
++            Assert.That(GetArmor(bot), Has.None.Matches<Item>(BotEquipmentHandler.IsTreasure), "She can't pay the jewels.");
++
++            for (var visit = 0; visit < 2; visit++)
++            {
++                bot.Money = money;
++                await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
++                Assert.That(bot.Money, visit == 0 ? Is.LessThan(money) : Is.GreaterThanOrEqualTo(money / 2));
++            }
++
++            var armor = GetArmor(bot);
++            var isAncient = BotStyle.PrefersAncientSet(bot.Name);
++            TestContext.Out.WriteLine($"{bot.Name} {bot.Level} {(isAncient ? "ancient" : "excellent")}: {string.Join(", ", armor)}; energy {bot.Attributes![Stats.BaseEnergy]}, agility {bot.Attributes[Stats.BaseAgility]}, strength {bot.Attributes[Stats.BaseStrength]}");
++            Assert.That(armor, Has.Count.EqualTo(5).And.All.Matches<Item>(item => item.Definition!.Number == armor[0].Definition!.Number && BotGearPlanner.IsPartOfLightSet(item.Definition)));
++            Assert.That(armor, Has.All.Matches<Item>(item => isAncient
++                ? !item.IsExcellent() && BotGearPlanner.GetWantedAncientSet(item.Definition!)!.Items.Any(item.ItemSetGroups.Contains)
++                : item.IsExcellent() && !item.IsAncient()));
++
++            await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false);
++            Assert.That(GetArmor(bot), Is.EquivalentTo(armor), "She keeps it.");
++            Assert.That(configuration.Items.Where(IsGear).Where(BotGearPlanner.IsPartOfLightSet).Select(CreateExcellentItem), Has.None.Matches<Item>(item => BotEquipmentHandler.IsWanted(bot, item)));
++        }
++
++        Assert.That(supporters.Select(bot => BotStyle.PrefersAncientSet(bot.Name)).Distinct().Count(), Is.EqualTo(2));
++        Assert.That(supporters.Select(bot => GetArmor(bot)[0].Definition!.Number).Distinct().Count(), Is.GreaterThan(1));
++
++        List<Item> GetArmor(Player bot) => bot.Inventory!.Items.Where(item => item.ItemSlot is >= 2 and <= 6).OrderBy(item => item.ItemSlot).ToList();
 +    }
 +
 +    /// <summary>
@@ -11773,7 +12088,7 @@ index 63e406b18c30697435d09021741f896c38d39ae5..1c17a1cb130fa771b0669cb8e15521ba
      /// The scope decision is disabled for excluded servers.
      /// </summary>
 diff --git a/tests/MUnique.OpenMU.Tests/MiniGameTestRunTests.cs b/tests/MUnique.OpenMU.Tests/MiniGameTestRunTests.cs
-index fa68594c717e70daf7ef997d6286e4560540b443..81127a9b7be938dd61e631c7b7889b123ea52cdc 100644
+index fa68594c717e70daf7ef997d6286e4560540b443..92779589c3dc9228d4b11318f53b72c2f406efe7 100644
 --- a/tests/MUnique.OpenMU.Tests/MiniGameTestRunTests.cs
 +++ b/tests/MUnique.OpenMU.Tests/MiniGameTestRunTests.cs
 @@ -5,17 +5,24 @@
@@ -11810,7 +12125,7 @@ index fa68594c717e70daf7ef997d6286e4560540b443..81127a9b7be938dd61e631c7b7889b12
      private readonly List<MiniGameContext> _gamesToDispose = new();
  
      /// <summary>
-@@ -177,6 +186,491 @@ public class MiniGameTestRunTests
+@@ -177,6 +186,488 @@ public class MiniGameTestRunTests
          Assert.That(player.CurrentMiniGame, Is.SameAs(game));
      }
  
@@ -12019,16 +12334,13 @@ index fa68594c717e70daf7ef997d6286e4560540b443..81127a9b7be938dd61e631c7b7889b12
 +        Assert.That(await navigator.TryChargeWithTeamLeaderAsync(game.Map, default).ConfigureAwait(false), Is.False, "It's not the Blood Castle.");
 +
 +        game.Definition.Type = MiniGameType.BloodCastle;
++        // It counts the checks and not the time, because a busy computer can take longer than that for a single one.
++        const int checksUntilArrived = 10;
 +        var deadline = DateTime.UtcNow.Add(Timeout);
-+        var lastMove = DateTime.UtcNow;
-+        while (DateTime.UtcNow - lastMove < TimeSpan.FromMilliseconds(500) && DateTime.UtcNow < deadline)
++        for (var idleChecks = 0; idleChecks < checksUntilArrived && DateTime.UtcNow < deadline;)
 +        {
 +            Assert.That(await navigator.TryChargeWithTeamLeaderAsync(game.Map, default).ConfigureAwait(false), Is.True);
-+            if (bot.IsWalking)
-+            {
-+                lastMove = DateTime.UtcNow;
-+            }
-+
++            idleChecks = bot.IsWalking ? 0 : idleChecks + 1;
 +            await Task.Delay(50).ConfigureAwait(false);
 +        }
 +
@@ -12302,7 +12614,7 @@ index fa68594c717e70daf7ef997d6286e4560540b443..81127a9b7be938dd61e631c7b7889b12
      private static async ValueTask<Player> CreateGameMasterAsync(int level)
      {
          var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
-@@ -185,8 +679,8 @@ public class MiniGameTestRunTests
+@@ -185,8 +676,8 @@ public class MiniGameTestRunTests
          player.SelectedCharacter!.Name = "GameMaster";
          player.IsAlive = true;
          var configuration = player.GameContext.Configuration;
@@ -12313,7 +12625,7 @@ index fa68594c717e70daf7ef997d6286e4560540b443..81127a9b7be938dd61e631c7b7889b12
          var definitions = new List<MiniGameDefinition>
          {
              CreateDefinition(map, 1, 15, 130),
-@@ -196,6 +690,33 @@ public class MiniGameTestRunTests
+@@ -196,6 +687,33 @@ public class MiniGameTestRunTests
          return player;
      }
  
@@ -12347,7 +12659,7 @@ index fa68594c717e70daf7ef997d6286e4560540b443..81127a9b7be938dd61e631c7b7889b12
      private static MiniGameDefinition CreateDefinition(GameMapDefinition map, byte level, int minimumLevel, int maximumLevel)
      {
          var definitionMock = new Mock<MiniGameDefinition>();
-@@ -213,6 +734,7 @@ public class MiniGameTestRunTests
+@@ -213,6 +731,7 @@ public class MiniGameTestRunTests
          definition.ExitDuration = TimeSpan.FromMinutes(1);
          definition.MaximumPlayerCount = 10;
          definition.MinimumPlayerCount = 2;
@@ -12355,7 +12667,7 @@ index fa68594c717e70daf7ef997d6286e4560540b443..81127a9b7be938dd61e631c7b7889b12
          definition.MinimumCharacterLevel = minimumLevel;
          definition.MaximumCharacterLevel = maximumLevel;
          definition.MinimumSpecialCharacterLevel = minimumLevel;
-@@ -232,6 +754,28 @@ public class MiniGameTestRunTests
+@@ -232,6 +751,28 @@ public class MiniGameTestRunTests
          Assert.That(game.State, Is.EqualTo(MiniGameState.Playing));
      }
  
@@ -12768,7 +13080,7 @@ index 520639bd3fc5127b26d3c1c1c4c9393ae2981bf9..ade97c9cea4fa7afee604916d180ea31
  
      /// <summary>
 diff --git a/tests/MUnique.OpenMU.Tests/Offline/BotGearPlannerTests.cs b/tests/MUnique.OpenMU.Tests/Offline/BotGearPlannerTests.cs
-index a68eb7dd1391e7bf6d6a9691e8b73961ef4b492b..cc8b608a9a7206aa297dd6ca2dcfb9c31db61b58 100644
+index a68eb7dd1391e7bf6d6a9691e8b73961ef4b492b..b30019bcc1a1db4887f865faeabce60cdfe86404 100644
 --- a/tests/MUnique.OpenMU.Tests/Offline/BotGearPlannerTests.cs
 +++ b/tests/MUnique.OpenMU.Tests/Offline/BotGearPlannerTests.cs
 @@ -24,6 +24,7 @@ using MUnique.OpenMU.PlugIns;
@@ -12817,7 +13129,7 @@ index a68eb7dd1391e7bf6d6a9691e8b73961ef4b492b..cc8b608a9a7206aa297dd6ca2dcfb9c3
      /// <summary>
      /// Tests that a top set beyond the budget is skipped for the next best one: the Titan Armor's
      /// strength is out of reach for a Dark Knight at level 150 and would take its whole build.
-@@ -216,6 +248,42 @@ public class BotGearPlannerTests
+@@ -216,6 +248,104 @@ public class BotGearPlannerTests
              Is.LessThan(this.InvestedRequirement(Wear(forStrength, 0), gladiator, Stats.BaseStrength)));
      }
  
@@ -12857,10 +13169,72 @@ index a68eb7dd1391e7bf6d6a9691e8b73961ef4b492b..cc8b608a9a7206aa297dd6ca2dcfb9c3
 +        Assert.That(chosenSets, Has.Count.GreaterThanOrEqualTo(3), "The first generation of some classes can't wear many sets.");
 +    }
 +
++    /// <summary>
++    /// Tests that the elves who live for their energy only spend the strength and the agility which their armor requires,
++    /// and keep a few points for its upgrades. Their light sets differ, and they are ready to wear them excellent.
++    /// </summary>
++    /// <param name="level">The level.</param>
++    /// <param name="sets">The sets which they choose.</param>
++    [TestCase(50, 10, 11)]
++    [TestCase(150, 12, 13)]
++    [TestCase(220, 12, 13, 14)]
++    [TestCase(400, 12, 13, 14)]
++    public void PureSupportersLiveForTheirEnergy(int level, params int[] sets)
++    {
++        var elf = this.GetClass(level < 200 ? BotClassNumbers.FairyElfNumber : BotClassNumbers.MuseElfNumber);
++        var points = level * 5;
++        var names = Enumerable.Range(0, 300).Select(i => $"Bot{i}").Where(name => BotBuild.IsPureSupporter(elf, name)).ToList();
++        var chosenSets = new HashSet<int>();
++        var lowestEnergy = long.MaxValue;
++        foreach (var name in names)
++        {
++            var invested = this.Split(elf, name, level, [], points);
++            lowestEnergy = Math.Min(lowestEnergy, invested[Stats.BaseEnergy]);
++            var armor = BotGearPlanner.ChooseCandidates(this._configuration, elf, name, level, points).Where(candidate => candidate.Definition.Group > ShieldGroup).ToList();
++            Assert.That(armor.Select(part => part.Definition.Number).Distinct().Count(), Is.EqualTo(1), name);
++            Assert.That(armor, Has.Count.EqualTo(5), name);
++            chosenSets.Add(armor[0].Definition.Number);
++            foreach (var stat in new[] { Stats.BaseStrength, Stats.BaseAgility })
++            {
++                Assert.That(invested.GetValueOrDefault(stat), Is.EqualTo(armor.Max(part => part.Requirements.GetValueOrDefault(stat))), $"{name} {stat}");
++            }
++
++            Assert.That(points - invested.Values.Sum(), Is.EqualTo(points / 20).Within(1), name);
++            Assert.That(invested[Stats.BaseEnergy], Is.GreaterThan(points * (level < 200 ? 40 : 50) / 100), name);
++            if (level >= 150)
++            {
++                var part = Wear(armor.MaxBy(part => part.Requirements.Values.Sum())!.Definition, 6);
++                part.ItemOptions.Add(new ItemOptionLink { ItemOption = part.Definition!.PossibleItemOptions.SelectMany(options => options.PossibleOptions).First(option => option.OptionType == ItemOptionTypes.Excellent) });
++                Assert.That(invested[Stats.BaseAgility], Is.GreaterThanOrEqualTo(this.InvestedRequirement(part, elf, Stats.BaseAgility)), name);
++            }
++        }
++
++        TestContext.Out.WriteLine($"{names.Count} elves: {string.Join(", ", chosenSets.Order())}; at least {lowestEnergy} of {points} points for energy");
++        Assert.That(chosenSets, Is.EquivalentTo(sets));
++    }
++
++    /// <summary>
++    /// Tests that a pure supporter doesn't buy one of the heavier sets, while others do.
++    /// </summary>
++    [Test]
++    public void PureSupporterOnlyBuysLightSets()
++    {
++        const short divineSet = 19;
++        var elf = this.GetClass(BotClassNumbers.MuseElfNumber);
++        var names = Enumerable.Range(0, 100).Select(i => $"Bot{i}").ToList();
++        var heavyArmor = this.GetQualified(elf, ArmorGroup).First(definition => definition.Number > 14 && definition.Number != divineSet);
++        var lightArmor = this.GetQualified(elf, ArmorGroup).Single(definition => definition.Number == 14);
++        foreach (var name in names)
++        {
++            Assert.That(BotGearPlanner.SuitsBuild(elf, name, heavyArmor), Is.Not.EqualTo(BotBuild.IsPureSupporter(elf, name)), name);
++            Assert.That(BotGearPlanner.SuitsBuild(elf, name, lightArmor), Is.True, name);
++        }
++    }
++
      /// <summary>
      /// Tests that a shield counts only while it is worn - many builds have no hand for one.
      /// </summary>
-@@ -233,6 +301,90 @@ public class BotGearPlannerTests
+@@ -233,6 +363,90 @@ public class BotGearPlannerTests
          Assert.That(with[Stats.BaseStrength], Is.GreaterThan(0));
      }
  
@@ -12951,7 +13325,7 @@ index a68eb7dd1391e7bf6d6a9691e8b73961ef4b492b..cc8b608a9a7206aa297dd6ca2dcfb9c3
      /// <summary>
      /// Tests that a Jewel of Bless is not spent on a worn piece the bot could not put back on one level up
      /// (it takes the piece off for the jewel) - and is, once the stats are there.
-@@ -265,8 +417,9 @@ public class BotGearPlannerTests
+@@ -265,8 +479,9 @@ public class BotGearPlannerTests
          Assert.That(BotJewelHandler.PlanNextUse(player, 1, 0, 0), Is.EqualTo(((Item, Item)?)(bless, armor)));
      }
  
@@ -12963,7 +13337,17 @@ index a68eb7dd1391e7bf6d6a9691e8b73961ef4b492b..cc8b608a9a7206aa297dd6ca2dcfb9c3
  
      private static Item Wear(ItemDefinition definition, byte level) => new TemporaryItem { Definition = definition, Level = level };
  
-@@ -300,6 +453,13 @@ public class BotGearPlannerTests
+@@ -278,7 +493,8 @@ public class BotGearPlannerTests
+     {
+         var weights = BotProgression.GetStatWeights(characterClass, name);
+         var minimums = BotGearPlanner.GetStatMinimums(this._configuration, characterClass, name, level, worn, points);
+-        return BotProgression.SplitPoints(points, weights, minimums: minimums).ToDictionary(r => r.Stat, r => (long)r.Amount);
++        var reserved = BotProgression.GetReservedPoints(characterClass, name, points);
++        return BotProgression.SplitPoints(points, weights, minimums: minimums, reserved: reserved).ToDictionary(r => r.Stat, r => (long)r.Amount);
+     }
+ 
+     private ItemDefinition? ChosenOfGroup(CharacterClass characterClass, string name, int level, long totalPoints, byte group)
+@@ -300,6 +516,13 @@ public class BotGearPlannerTests
          return Math.Max(0, requirement - BaseValue(characterClass, baseStat));
      }
  
