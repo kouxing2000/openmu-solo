@@ -10796,10 +10796,10 @@ index 0000000000000000000000000000000000000000..d06b8348b53c3497f47c37278aba966a
 +    }
 +}
 diff --git a/tests/MUnique.OpenMU.Tests/ItemConsumptionTest.cs b/tests/MUnique.OpenMU.Tests/ItemConsumptionTest.cs
-index 888bafedc1913a121c0ef730e2c8ebeead008fe8..84cceba1ef7c195d89d62db37bcddb9580ba9e9a 100644
+index 888bafedc1913a121c0ef730e2c8ebeead008fe8..3cb3c6083de91691ce4542172e1eb43e8c88110b 100644
 --- a/tests/MUnique.OpenMU.Tests/ItemConsumptionTest.cs
 +++ b/tests/MUnique.OpenMU.Tests/ItemConsumptionTest.cs
-@@ -147,6 +147,278 @@ public class ItemConsumptionTest
+@@ -147,6 +147,321 @@ public class ItemConsumptionTest
          Assert.That(upgradeableItem.Level, Is.EqualTo(expectedItemLevel));
      }
  
@@ -10981,6 +10981,49 @@ index 888bafedc1913a121c0ef730e2c8ebeead008fe8..84cceba1ef7c195d89d62db37bcddb95
 +    }
 +
 +    /// <summary>
++    /// Tests that the jewel of extension raises the own bonus of a part of an ancient set to the higher level, changes
++    /// nothing else, and isn't used up when there is nothing to raise.
++    /// </summary>
++    [Test]
++    public async ValueTask JewelOfExtensionRaisesAncientBonusAsync()
++    {
++        var player = await this.GetPlayerAsync().ConfigureAwait(false);
++        var item = this.GetItemWithPossibleOption();
++        AddExcellentOptions(item, 6);
++        var set = AddAncientSet(item, 1);
++        item.ItemSetGroups.Add(set);
++        var luck = new ItemOptionLink { ItemOption = new Persistence.BasicModel.IncreasableItemOption { OptionType = ItemOptionTypes.Luck } };
++        var bonus = new ItemOptionLink { ItemOption = set.BonusOption, Level = 1 };
++        item.ItemOptions.Add(luck);
++        item.ItemOptions.Add(bonus);
++        item.Level = 11;
++        await player.Inventory!.AddItemAsync((byte)(ItemSlot + 1), item).ConfigureAwait(false);
++        var consumeHandler = new ExcellentOptionsRerollConsumeHandlerPlugIn();
++
++        var jewel = this.GetItem();
++        Assert.That(await consumeHandler.ConsumeItemAsync(player, jewel, item, FruitUsage.Undefined).ConfigureAwait(false), Is.True);
++        Assert.That(jewel.Durability, Is.Zero);
++        AssertHighestBonus();
++
++        var secondJewel = this.GetItem();
++        Assert.That(await consumeHandler.ConsumeItemAsync(player, secondJewel, item, FruitUsage.Undefined).ConfigureAwait(false), Is.False);
++        Assert.That(secondJewel.Durability, Is.EqualTo(1));
++        AssertHighestBonus();
++
++        item.ItemOptions.Remove(bonus);
++        Assert.That(await consumeHandler.ConsumeItemAsync(player, secondJewel, item, FruitUsage.Undefined).ConfigureAwait(false), Is.False);
++        Assert.That(secondJewel.Durability, Is.EqualTo(1));
++
++        void AssertHighestBonus()
++        {
++            Assert.That(bonus.Level, Is.EqualTo(2));
++            Assert.That(item.ItemOptions, Is.EquivalentTo(new[] { luck, bonus }));
++            Assert.That(item.ItemSetGroups.Single(), Is.SameAs(set));
++            Assert.That(item.Level, Is.EqualTo(11));
++        }
++    }
++
++    /// <summary>
 +    /// Tests that the jewel of elevation isn't used up on items which can't be excellent.
 +    /// </summary>
 +    /// <param name="hasExcellentOptions">If set to <c>true</c>, the item has excellent options in its definition.</param>
@@ -11078,7 +11121,7 @@ index 888bafedc1913a121c0ef730e2c8ebeead008fe8..84cceba1ef7c195d89d62db37bcddb95
      /// <summary>
      /// Test if the jewel of life consumption increases the item option level by 1 until the maximum level is reached.
      /// </summary>
-@@ -756,6 +1028,37 @@ public class ItemConsumptionTest
+@@ -756,6 +1071,37 @@ public class ItemConsumptionTest
          };
      }
  
@@ -11116,7 +11159,7 @@ index 888bafedc1913a121c0ef730e2c8ebeead008fe8..84cceba1ef7c195d89d62db37bcddb95
      private Item GetItem()
      {
          return new()
-@@ -786,6 +1089,7 @@ public class ItemConsumptionTest
+@@ -786,6 +1132,7 @@ public class ItemConsumptionTest
          var definition = new Mock<ItemDefinition>();
          definition.SetupAllProperties();
          definition.Setup(d => d.PossibleItemOptions).Returns(new List<ItemOptionDefinition>());

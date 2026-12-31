@@ -4511,7 +4511,7 @@ index aee0f5773686b42b2585d1b9154cf8c477cc0fa6..1b2bb9d424d8e5e5ac2c870b25b19b93
      <value>Chaos-Castle-Regeln</value>
    </data>
 diff --git a/src/GameLogic/Properties/PlugInResources.resx b/src/GameLogic/Properties/PlugInResources.resx
-index ccfc3a52358decb9f236ddbb85395c1db1736708..85a35af4199efa4c28dca1c103b48ee0a505a485 100644
+index ccfc3a52358decb9f236ddbb85395c1db1736708..ce8a52395dc1c65b71360f56bf81d159f2442afb 100644
 --- a/src/GameLogic/Properties/PlugInResources.resx
 +++ b/src/GameLogic/Properties/PlugInResources.resx
 @@ -897,7 +897,7 @@
@@ -4835,7 +4835,7 @@ index ccfc3a52358decb9f236ddbb85395c1db1736708..85a35af4199efa4c28dca1c103b48ee0
 +    <value>Jewel of Elevation Consume Handler</value>
 +  </data>
 +  <data name="ExcellentOptionsRerollConsumeHandlerPlugIn_Description" xml:space="preserve">
-+    <value>Replaces the excellent options of an excellent item by one to three random ones when a Jewel of Extension is used on it, those of a ring or a pendant by three to six.</value>
++    <value>Replaces the excellent options of an excellent item by one to three random ones when a Jewel of Extension is used on it, those of a ring or a pendant by three to six. On a part of an ancient set, it raises the bonus which the part has on its own to the higher value.</value>
 +  </data>
 +  <data name="ExcellentOptionsRerollConsumeHandlerPlugIn_Name" xml:space="preserve">
 +    <value>Jewel of Extension Consume Handler</value>
@@ -5188,7 +5188,7 @@ index ccfc3a52358decb9f236ddbb85395c1db1736708..85a35af4199efa4c28dca1c103b48ee0
 +  </data>
  </root>
 diff --git a/src/GameLogic/Properties/PlugInResources.zh-CN.resx b/src/GameLogic/Properties/PlugInResources.zh-CN.resx
-index 1ea7644421432dcd49303953e60a6bb58fbf4c87..c58dd1223262e617db51bafca7051cabeb325af3 100644
+index 1ea7644421432dcd49303953e60a6bb58fbf4c87..f0e507409923645bc8721df283599b30625ee6c2 100644
 --- a/src/GameLogic/Properties/PlugInResources.zh-CN.resx
 +++ b/src/GameLogic/Properties/PlugInResources.zh-CN.resx
 @@ -1855,6 +1855,24 @@
@@ -5545,7 +5545,7 @@ index 1ea7644421432dcd49303953e60a6bb58fbf4c87..c58dd1223262e617db51bafca7051cab
 +    <value>卓越宝石使用</value>
 +  </data>
 +  <data name="ExcellentOptionsRerollConsumeHandlerPlugIn_Description" xml:space="preserve">
-+    <value>把“刷新卓越属性”宝石（延长宝石）用在卓越装备上，原来的卓越属性换成随机的 1 到 3 条，戒指和项链换成 3 到 6 条。</value>
++    <value>把“刷新卓越属性”宝石（延长宝石）用在卓越装备上，原来的卓越属性换成随机的 1 到 3 条，戒指和项链换成 3 到 6 条。用在套装的部件上，把这一件自己的属性提到高的那一档。</value>
 +  </data>
 +  <data name="ExcellentOptionsRerollConsumeHandlerPlugIn_Name" xml:space="preserve">
 +    <value>刷新卓越属性宝石使用</value>

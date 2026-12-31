@@ -87,8 +87,9 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
   `2026-12-27-quest-items-only-in-the-shop.sql` 和 `make-shops.pl` 要一起用，否则任务做不完。
 - **宝石：** 灵魂宝石一级一级升到 +15，生命宝石升到追 28，卓越宝石（原来没用的 14 组 161 号）把普通装备变成卓越，
   “刷新卓越属性”（14 组 160 号）把卓越属性重新随机，都是 1 到 3 条，戒指和项链是 3 到 6 条（`RandomExcellentOptions.cs`，6 条是一件装备能有的全部）。
+  它砸在套装的部件上，把这一件自己的属性升到高的那一档，不随机；已经是高档的不能用。
   套装宝石是新加的 14 组 200 号，把普通装备变成远古套装的一件，能属于两套的再砸一颗换成另一套；哪些装备能成套，服务端看数据库，客户端看自己的 `ItemSetType` 文件。
-  上限在 `2026-12-27-upgrades.sql` 里。客户端自己也检查，要一起改 `client-items.pl` 和 `JewelTargets.h`。
+  上限在 `2026-12-27-upgrades.sql` 里。客户端自己也检查，要一起改 `client-items.pl` 和 `JewelTargets.cpp`（移到装备上显示绿色还是红色也看它）。
 - **买下才揭晓：** 商店里的卓越首饰带一条固定的卓越属性，只用来定价，买下时换成随机的 3 到 6 条（`UnknownExcellentOptionsPlugIn.cs`），客户端在商店里只显示“？？？”。
   所以商人的货里只要是卓越的，买到的属性都会变。摩斯的货、价格和机会都在 `2026-12-28-unknown-excellent-items.sql`，不要改代码里的默认值，原版的测试会查。
   33 种问号防具（每个职业的每个部位一种）是新加的 13 组 200 到 234 号，编号是 200 + 5 × 职业 + 部位。客户端的名字、样子和价格在 `client-items.pl`，改一处要两处一起改。

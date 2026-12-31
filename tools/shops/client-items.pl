@@ -107,9 +107,9 @@ change('Group14_Potion.json', sub {
             'Macht einen normalen Gegenstand exzellent, mit 1 bis 3 zufälligen Optionen, bei Schmuck 3 bis 6',
             '砸在普通装备上，变成卓越，随机得到 1 到 3 条属性，戒指和项链 3 到 6 条'],
         [160, 1_000_000, 'Jewel of Renewal', 'Juwel der Erneuerung', '刷新卓越属性',
-            'Replaces the excellent options of an item by 1 to 3 random ones, or 3 to 6 on rings and pendants',
-            'Ersetzt die exzellenten Optionen durch 1 bis 3 zufällige, bei Schmuck durch 3 bis 6',
-            '砸在卓越装备上，卓越属性重新随机，得到 1 到 3 条，戒指和项链 3 到 6 条'],
+            'Replaces the excellent options of an item by 1 to 3 random ones, or 3 to 6 on rings and pendants. On a set item, raises its own bonus to the higher value',
+            'Ersetzt die exzellenten Optionen durch 1 bis 3 zufällige, bei Schmuck durch 3 bis 6. Bei einem Setgegenstand erhöht es dessen eigenen Bonus auf den höheren Wert',
+            '砸在卓越装备上，卓越属性重新随机，得到 1 到 3 条，戒指和项链 3 到 6 条；砸在套装上，这一件自己的属性一定升到高的那一档'],
     ) {
         my ($number, $price, @text) = @$jewel;
         my $body = sprintf <<'ITEM', @text, $price;

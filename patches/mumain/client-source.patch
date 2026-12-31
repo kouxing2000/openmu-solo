@@ -1766,21 +1766,34 @@ index 15ed4a6adb86a0972e6b68e3b0c3a9753da6c526..295883159d4466db50314eacd0c32205
  } // namespace GameLogic::Items
 diff --git a/src/source/GameLogic/Items/JewelTargets.cpp b/src/source/GameLogic/Items/JewelTargets.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..8592d465f04957a08becf8fb957858bf5a980fa8
+index 0000000000000000000000000000000000000000..f6fd4d85bb4e9f2ead323e32add9a7831f650409
 --- /dev/null
 +++ b/src/source/GameLogic/Items/JewelTargets.cpp
-@@ -0,0 +1,30 @@
+@@ -0,0 +1,51 @@
 +#include "stdafx.h"
 +#include "GameLogic/Items/JewelTargets.h"
 +
 +#include "GameLogic/Items/CSItemOption.h"
++#include "GameLogic/Items/ItemCategories.h"
 +#include "GameLogic/Items/ItemOptions.h"
 +#include "Network/Server/SocketSystem.h"
++
++#include <optional>
 +
 +namespace
 +{
 +constexpr BYTE AnyExcellentFlag = 0x3F;
 +} // namespace
++
++bool GameLogic::Items::CanUseJewelOfLife(const ITEM& item)
++{
++    if (item.Type > ITEM_WINGS_OF_DARKNESS && !IsWingItem(&item))
++    {
++        return false;
++    }
++    return !IsLuckyItemType(item.Type) && LinksOptionType(item.Type, Data::Items::ItemOptionType::Option) &&
++           item.OptionLevel < LifeMaxOptionLevel;
++}
 +
 +bool GameLogic::Items::CanBecomeExcellent(const ITEM& item)
 +{
@@ -1796,16 +1809,24 @@ index 0000000000000000000000000000000000000000..8592d465f04957a08becf8fb957858bf
 +           g_csItemOption.CountPossibleSets(item.Type) > currentSets;
 +}
 +
-+bool GameLogic::Items::CanRerollExcellentOptions(const ITEM& item)
++bool GameLogic::Items::CanRaiseAncientBonus(const ITEM& item)
 +{
-+    return HasExcellentOptions(item);
++    const std::optional<AncientBonus> bonus = FindAncientBonus(item);
++    return bonus && bonus->option->value.isList &&
++           bonus->option->value.levelType == Data::Items::ItemOptionLevelType::OptionLevel &&
++           item.AncientBonusOption < bonus->option->value.values.size();
++}
++
++bool GameLogic::Items::CanUseJewelOfExtension(const ITEM& item)
++{
++    return HasExcellentOptions(item) || CanRaiseAncientBonus(item);
 +}
 diff --git a/src/source/GameLogic/Items/JewelTargets.h b/src/source/GameLogic/Items/JewelTargets.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..7ca3c63fec2629e0be2211e2bf7890e215716653
+index 0000000000000000000000000000000000000000..74a088588e29cdddb7aafbb179f74a9d614b319e
 --- /dev/null
 +++ b/src/source/GameLogic/Items/JewelTargets.h
-@@ -0,0 +1,21 @@
+@@ -0,0 +1,32 @@
 +#pragma once
 +
 +typedef struct tagITEM ITEM;
@@ -1816,6 +1837,13 @@ index 0000000000000000000000000000000000000000..7ca3c63fec2629e0be2211e2bf7890e2
 +    inline constexpr int BlessMaxTargetLevel = 6;
 +    inline constexpr int SoulMaxTargetLevel = 15;
 +
++    // Life raises the additional option only below this level, which is +28 (shields: +35).
++    inline constexpr int LifeMaxOptionLevel = 7;
++
++    // Whether the Jewel of Life adds the additional option to the item or raises it: a weapon, a piece of armor or a wing
++    // whose option is below its highest level. The server decides the same.
++    bool CanUseJewelOfLife(const ITEM& item);
++
 +    // Whether the Jewel of Elevation makes the item excellent: an item which can have excellent
 +    // options, but has none, and is neither ancient nor has sockets. The server decides the same.
 +    bool CanBecomeExcellent(const ITEM& item);
@@ -1824,8 +1852,12 @@ index 0000000000000000000000000000000000000000..7ca3c63fec2629e0be2211e2bf7890e2
 +    // a set to change to, and is neither excellent nor has sockets. The server decides the same.
 +    bool CanBecomeAncient(const ITEM& item);
 +
-+    // Whether the Jewel of Extension replaces the excellent options of the item: only one which has some.
-+    bool CanRerollExcellentOptions(const ITEM& item);
++    // Whether the bonus which the item has on its own, as a part of an ancient set, has a higher level than now.
++    bool CanRaiseAncientBonus(const ITEM& item);
++
++    // Whether the Jewel of Extension has an effect on the item: it replaces the excellent options of one which has some,
++    // or raises the own bonus of a part of an ancient set to its highest level. The server decides the same.
++    bool CanUseJewelOfExtension(const ITEM& item);
 +}
 diff --git a/src/source/GameLogic/Items/MixMgr.cpp b/src/source/GameLogic/Items/MixMgr.cpp
 index bcd99627da8b6cec015461f61495e59a6e28480a..2dc44c8b87eeb06fe4dbf15adbb5506ec90b2c6c 100644
@@ -2552,7 +2584,7 @@ index 47276987084664fa0e700b9b5e94920e8d14af7f..9e3e3b10eb51e942b91919f65d1048c9
  
  bool IsCastleSiegeOnlySkill(int skillType)
 diff --git a/src/source/UI/Inventory/InventoryActionController.cpp b/src/source/UI/Inventory/InventoryActionController.cpp
-index f64e283c99561ccdc02a76586841c4d25debff35..8069b08f099962dc2954c8b3f550d63b3de4b0ff 100644
+index f64e283c99561ccdc02a76586841c4d25debff35..13472a36094bf469d7f8dd4c6a4656a52f6f95a4 100644
 --- a/src/source/UI/Inventory/InventoryActionController.cpp
 +++ b/src/source/UI/Inventory/InventoryActionController.cpp
 @@ -20,6 +20,7 @@
@@ -2585,7 +2617,17 @@ index f64e283c99561ccdc02a76586841c4d25debff35..8069b08f099962dc2954c8b3f550d63b
  }
  
  // A Jewel of Bless on a worn Horn of Fenrir asks to repair it.
-@@ -106,12 +105,24 @@ bool JewelAppliesTo(const ITEM* pJewel, const ITEM* pItem)
+@@ -56,7 +55,8 @@ bool IsFenrirHornRepair(const ITEM* pJewel, const ITEM* pItem)
+ 
+ bool HarmonyAppliesTo(const ITEM* pItem)
+ {
+-    if (g_SocketItemMgr.IsSocketItem(pItem) || pItem->Jewel_Of_Harmony_Option != 0)
++    // The server refuses it on a part of an ancient set.
++    if (g_SocketItemMgr.IsSocketItem(pItem) || pItem->Jewel_Of_Harmony_Option != 0 || pItem->AncientDiscriminator != 0)
+     {
+         return false;
+     }
+@@ -106,15 +106,31 @@ bool JewelAppliesTo(const ITEM* pJewel, const ITEM* pItem)
      {
          return LuckyItemPotionAppliesTo(pJewel, pItem);
      }
@@ -2595,7 +2637,7 @@ index f64e283c99561ccdc02a76586841c4d25debff35..8069b08f099962dc2954c8b3f550d63b
 +    }
 +    if (pJewel->Type == LuckyItemDurabilityPotion)
 +    {
-+        return GameLogic::Items::CanRerollExcellentOptions(*pItem);
++        return GameLogic::Items::CanUseJewelOfExtension(*pItem);
 +    }
 +    if (pJewel->Type == ITEM_JEWEL_OF_ANCIENTS)
 +    {
@@ -2612,8 +2654,15 @@ index f64e283c99561ccdc02a76586841c4d25debff35..8069b08f099962dc2954c8b3f550d63b
      {
          return false;
      }
++    if (pJewel->Type == ITEM_JEWEL_OF_LIFE)
++    {
++        return GameLogic::Items::CanUseJewelOfLife(*pItem);
++    }
+     if (pJewel->Type == ITEM_JEWEL_OF_HARMONY)
+     {
+         return HarmonyAppliesTo(pItem);
 diff --git a/src/source/UI/Inventory/InventoryCtrl.cpp b/src/source/UI/Inventory/InventoryCtrl.cpp
-index aa1388f17382236c0ff9ce79f15bb71b06b8be7c..1b062d763e9f8bbb2a2262191b739babb246dee1 100644
+index aa1388f17382236c0ff9ce79f15bb71b06b8be7c..ccca8d485f1760c3c5b474630b897b7d9793a094 100644
 --- a/src/source/UI/Inventory/InventoryCtrl.cpp
 +++ b/src/source/UI/Inventory/InventoryCtrl.cpp
 @@ -15,6 +15,7 @@
@@ -2624,7 +2673,26 @@ index aa1388f17382236c0ff9ce79f15bb71b06b8be7c..1b062d763e9f8bbb2a2262191b739bab
  #include "UI/RmlBridge/RmlTooltip.h"
  #include "UI/Tooltip/LegacyTextListTooltip.h"
  
-@@ -1094,6 +1095,18 @@ bool mu::ui::window::CInventoryCtrl::DropActsOn(ITEM* pPickItem, ITEM* pTargetIt
+@@ -1077,13 +1078,17 @@ bool mu::ui::window::CInventoryCtrl::DropActsOn(ITEM* pPickItem, ITEM* pTargetIt
+     {
+         bSuccess = CanUpgradeItem(pPickItem, pTargetItem);
+     }
++    else if (pPickItem->Type == ITEM_JEWEL_OF_LIFE)
++    {
++        bSuccess = GameLogic::Items::CanUseJewelOfLife(*pTargetItem);
++    }
+     else if (pPickItem->Type == ITEM_JEWEL_OF_HARMONY)
+     {
+         if (pTargetItem->Jewel_Of_Harmony_Option == 0)
+         {
+             const StrengthenItem strengthitem = g_pUIJewelHarmonyinfo->GetItemType(static_cast<int>(pTargetItem->Type));
+             if ((strengthitem != SI_None) && (!g_SocketItemMgr.IsSocketItem(pTargetItem))
+-                && (pTargetItem->AncientDiscriminator > 0))
++                && (pTargetItem->AncientDiscriminator == 0))
+             {
+                 bSuccess = true;
+             }
+@@ -1094,6 +1099,18 @@ bool mu::ui::window::CInventoryCtrl::DropActsOn(ITEM* pPickItem, ITEM* pTargetIt
          if (pTargetItem->Jewel_Of_Harmony_Option != 0)
              bSuccess = true;
      }
@@ -2634,7 +2702,7 @@ index aa1388f17382236c0ff9ce79f15bb71b06b8be7c..1b062d763e9f8bbb2a2262191b739bab
 +    }
 +    else if (pPickItem->Type == ITEM_POTION + 160)
 +    {
-+        bSuccess = GameLogic::Items::CanRerollExcellentOptions(*pTargetItem);
++        bSuccess = GameLogic::Items::CanUseJewelOfExtension(*pTargetItem);
 +    }
 +    else if (pPickItem->Type == ITEM_JEWEL_OF_ANCIENTS)
 +    {
@@ -2643,7 +2711,7 @@ index aa1388f17382236c0ff9ce79f15bb71b06b8be7c..1b062d763e9f8bbb2a2262191b739bab
  
      if (pPickItem->Type == ITEM_JEWEL_OF_BLESS && iType == ITEM_HORN_OF_FENRIR && iDurability != 255)
          bSuccess = true;
-@@ -1791,12 +1804,12 @@ bool mu::ui::window::CInventoryCtrl::CanUpgradeItem(ITEM* pSourceItem, ITEM* pTa
+@@ -1791,12 +1808,12 @@ bool mu::ui::window::CInventoryCtrl::CanUpgradeItem(ITEM* pSourceItem, ITEM* pTa
          (pTargetItem->Type >= ITEM_WING && pTargetItem->Type <= ITEM_WINGS_OF_DARKNESS) ||
          (pTargetItem->Type >= ITEM_WING_OF_STORM && pTargetItem->Type <= ITEM_WING_OF_DIMENSION))
      {
@@ -2900,6 +2968,78 @@ index 6d32c5b918ec575a3967e53fd0ed7cc6ad16fc61..14cf75d926266695afafdbe5e6011c2e
      // A name of another type, or none, leaves its attackType without a bonus.
      ItemOptionDefinition notBonus = MakeLuck("ancientBonusEnergy");
      const ItemOptionDatabase missing({MakeLuck("luck"), MakeAncientBonus("ancientBonusStrength", "totalStrength"),
+diff --git a/tests/data/test_item_option_slots.cpp b/tests/data/test_item_option_slots.cpp
+index 2c570014e1fae8dc08931910c2c5190751ea77a6..d605503527cc977423408d77f690f9eff37804d2 100644
+--- a/tests/data/test_item_option_slots.cpp
++++ b/tests/data/test_item_option_slots.cpp
+@@ -17,6 +17,7 @@
+ #include "GameLogic/Items/CSItemOption.h"
+ #include "GameLogic/Items/ItemOptionSlots.h"
+ #include "GameLogic/Items/ItemOptions.h"
++#include "GameLogic/Items/JewelTargets.h"
+ #include "GameLogic/Pets/GIPetManager.h"
+ #include "I18N/All.h"
+ #include "Network/Server/WSclient.h"
+@@ -1457,6 +1458,59 @@ TEST_CASE("The ancient bonus comes from the definition the item's attackType pic
+     CHECK(GameLogic::Items::FindAncientBonus(leveled)->value == 3);
+ }
+ 
++// The drop preview is green as long as the jewel has an effect: up to +28, and never on jewelry.
++TEST_CASE("The Jewel of Life works up to the highest level of the additional option [data][items]")
++{
++    ClientDataScope client(ClientDirectory);
++    I18N::SetLocale("en");
++    std::string errorMessage;
++    REQUIRE(g_ItemDataHandler.Load(errorMessage));
++
++    for (const int type : std::initializer_list<int>{ITEM_SWORD, ITEM_SHIELD, ITEM_ARMOR, ITEM_WINGS_OF_SATAN,
++                                                     ITEM_WING_OF_STORM, ITEM_CAPE_OF_LORD})
++    {
++        CAPTURE(type);
++        for (int level = 0; level < 7; ++level)
++        {
++            CAPTURE(level);
++            CHECK(GameLogic::Items::CanUseJewelOfLife(MakeItemWithOption(type, level)));
++        }
++        CHECK_FALSE(GameLogic::Items::CanUseJewelOfLife(MakeItemWithOption(type, 7)));
++    }
++    CHECK_FALSE(GameLogic::Items::CanUseJewelOfLife(MakeItemWithOption(ITEM_RING_OF_ICE, 0)));
++    CHECK_FALSE(GameLogic::Items::CanUseJewelOfLife(MakeItemWithOption(ITEM_HORN_OF_DINORANT, 1)));
++    CHECK_FALSE(GameLogic::Items::CanUseJewelOfLife(MakeItemWithOption(ITEM_JEWEL_OF_LIFE, 0)));
++}
++
++// The Jewel of Extension raises the bonus of a set item to its highest level, and does nothing beyond it. It still
++// replaces excellent options.
++TEST_CASE("The Jewel of Extension works on a set item whose bonus can grow [data][items]")
++{
++    ClientDataScope client(ClientDirectory);
++    I18N::SetLocale("en");
++    std::string errorMessage;
++    REQUIRE(g_ItemDataHandler.Load(errorMessage));
++    HeroScope hero;
++    const int strengthItem = FindItemOfAttackType(1);
++    REQUIRE(strengthItem >= 0);
++
++    CHECK(GameLogic::Items::CanUseJewelOfExtension(MakeAncientItem(strengthItem, 1)));
++    CHECK_FALSE(GameLogic::Items::CanUseJewelOfExtension(MakeAncientItem(strengthItem, 2)));
++    CHECK_FALSE(GameLogic::Items::CanUseJewelOfExtension(MakeAncientItem(strengthItem, 3)));
++    CHECK_FALSE(GameLogic::Items::CanUseJewelOfExtension(MakeAncientItem(strengthItem, 0)));
++
++    // A bonus with a single value has nothing to grow to.
++    ItemOptionsScope restoreOptions;
++    const Data::Items::ItemOptionDatabase& shipped = restoreOptions.Saved();
++    std::vector<Data::Items::ItemOptionDefinition> definitions(shipped.GetDefinitions().begin(),
++                                                               shipped.GetDefinitions().end());
++    const int strengthBonus = shipped.Find("ancientBonusStrength");
++    REQUIRE(strengthBonus != Data::Items::ItemOptionDatabase::NoDefinition);
++    definitions[static_cast<size_t>(strengthBonus)].options.front().value = {.values = {7}};
++    g_ItemDatabase.SetOptions(Data::Items::ItemOptionDatabase(std::move(definitions), shipped.GetTexts()));
++    CHECK_FALSE(GameLogic::Items::CanUseJewelOfExtension(MakeAncientItem(strengthItem, 1)));
++}
++
+ // The stat code adds the ancient bonus of the worn items with the definitions' values, to the stat the definition's
+ // attribute names: an edited value list is added as written, another attribute changes the stat, and one the client
+ // doesn't add adds nothing.
 diff --git a/tests/gamelogic/test_ancient_set_options.cpp b/tests/gamelogic/test_ancient_set_options.cpp
 index e59777fca7af74ae443bb44c441e72163b50b29b..d2225ac54ba67ad883278dda1c85b40fc08c7a8f 100644
 --- a/tests/gamelogic/test_ancient_set_options.cpp
