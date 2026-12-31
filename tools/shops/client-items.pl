@@ -3,7 +3,8 @@
 # 2026-12-27-upgrades.sql, 2026-12-27-jewel-prices.sql, 2026-12-28-cheaper-jewels.sql,
 # 2026-12-28-unknown-excellent-items.sql, 2026-12-28-unknown-set-items.sql, 2026-12-29-fairer-shop-prices.sql,
 # 2026-12-29-panda-and-sphere-prices.sql, 2026-12-29-sell-worn-shop-goods.sql, 2026-12-29-unknown-set-jewelry.sql,
-# 2026-12-30-seal-prices.sql, 2026-12-30-inherited-sets.sql and 2026-12-30-new-sets.sql.
+# 2026-12-30-seal-prices.sql, 2026-12-30-inherited-sets.sql, 2026-12-30-new-sets.sql
+# and 2026-12-30-set-weapons.sql.
 # It also corrects some descriptions which promise something else than the item does, e.g. those of the seals.
 # That is the values of the additional option up to level 7 (+28), the texts of the
 # Jewel of Soul and the Jewel of Life, the two jewels for excellent options, the new jewel for the ancient sets, the
@@ -234,10 +235,12 @@ for my $number (17, 18, 19, 42, 27, 20, 61) {   # 20 has no helm, so the gloves 
     push @{$armor{attack}}, map { [$_, $number] } $number == 20 ? (8, 9, 10) : (7, 8, 9);
     push @{$armor{defense}}, map { [$_, $number] } $number == 20 || $number == 61 ? 11 : (10, 11);
 }
+# A weapon of each class is the fourth part for the attack, with the last group of bonuses.
+push @{$armor{attack}}, [0, 20], [5, 11], [4, 20], [5, 18], [0, 21], [2, 12], [0, 34];
 my @complete = ([20, 10], [15, 15], [17, 15], [21, 5]);   # double damage, critical and excellent chance, ignored defense
 my @sets = (
-    [50, 'Assault', '强攻套装', [$armor{attack}, []], [[[19, 30]], [[20, 10]]], []],
-    [51, 'Precision', '会心套装', [[], $armor{attack}], [[[15, 20], [16, 20]], [[17, 20], [18, 30]]], []],
+    [50, 'Assault', '强攻套装', [$armor{attack}, []], [[[19, 30]], [[20, 10]], [[19, 30]]], []],
+    [51, 'Precision', '会心套装', [[], $armor{attack}], [[[15, 20], [16, 20]], [[17, 20], [18, 30]], [[19, 30]]], []],
     [52, 'Bulwark', '铁壁套装', [$armor{defense}, [[13, 8], [13, 12], [13, 13]]], [[[10, 100]], [[10, 150]]], []],
     [53, 'Vigor', '生机套装', [[], [@{$armor{defense}}, [13, 23], [13, 26], [13, 27]]], [[[11, 250]], [[3, 100], [21, 5]]], []],
     [54, 'Ares', '汉斯的暗黑斗神套装', whole(29, 7 .. 11), [[[11, 150]], [[19, 30]], [[10, 50]]], \@complete],
