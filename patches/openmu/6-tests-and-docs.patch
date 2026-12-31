@@ -125,7 +125,7 @@ index a91e45ecb6c4e6c418e87c6f81676ebdab5630e3..c2ae7f36786e084cdaf483d170cb86cb
  | `ASPNETCORE_URLS` | Defines the address of the admin panel, e.g. `http://+:80` |
  | `DB_HOST` | Host name/address of the postgres database |
 diff --git a/docs-website/docs/server-features/bots.md b/docs-website/docs/server-features/bots.md
-index 0c0fd900d394325ee385dd5e71a8f0514e26868c..615ce80b2135751ea836a0b7b463afedc7a67cb9 100644
+index 0c0fd900d394325ee385dd5e71a8f0514e26868c..fea67de07cb7668e11b4797c7a92b1152748decd 100644
 --- a/docs-website/docs/server-features/bots.md
 +++ b/docs-website/docs/server-features/bots.md
 @@ -98,6 +98,16 @@ The *Bots* feature plugin, in the "Feature Plugins" section of the
@@ -242,7 +242,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..615ce80b2135751ea836a0b7b463afed
  Only Jewels of Bless, Soul, Life and Chaos are collected, and only up to the
  configured stock — Chaos only by a bot which wears a lucky piece it can still
  mix: a bot does not trade and uses no other crafting, so any other kind would be
-@@ -418,7 +470,349 @@ one.
+@@ -418,7 +470,353 @@ one.
  
  Over the day, the presence rotation logs bots in and out: fewest in the early
  morning, most in the evening, and never more than one at a time, so the
@@ -259,14 +259,18 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..615ce80b2135751ea836a0b7b463afed
 +  the number of bots. A second call fills it up again.
 +- **`/team status`** shows the class, the level and the spent stat points of each other member of
 +  the party. It doesn't call any bots.
++- **`/team swap Name knight`** sends one of them away for good and gets another one of this class. Without a class,
++  one comes which the team doesn't have. Nobody leaves unless there is somebody to come.
 +- **`/team off`** sends them away.
 +
 +First of all, the team gets an elf who invests in energy, because she heals and strengthens
 +the others - the one with the most similar level, even if it's far away. The other bots
-+have a similar level (in steps of 10 to 30, a fifth of the player's level), and among
-+those the closest ones are taken, but the ones of the enemy camp only when nobody else
-+fits. One of each class which is missing comes first, then another build of the same
-+class, as far as there are some within one more of these steps.
++have a similar level (in steps of 3 to 30, a fifth of the player's level), but the ones of
++the enemy camp only come when nobody else fits. One of each class which is missing comes
++first, then another build of the same class, as far as there are some within one more of
++these steps. Which of the missing classes come is random. An archer elf counts as another
++class than the elf who heals. Magic Gladiators come last, because they fight like the
++knights or the wizards.
 +
 +The bots leave the low levels behind quickly, so a player with a new character may find
 +nobody of a similar level. That's what the companions are for (see `Companions up to
@@ -593,7 +597,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..615ce80b2135751ea836a0b7b463afed
  
  ### Talking
  
-@@ -442,12 +836,13 @@ only talks about what it could actually do:
+@@ -442,12 +840,13 @@ only talks about what it could actually do:
  | A player the bot was in a party with before enters the game or invites it again | normal / party chat ("good to see you again"), `{player}` | the bot - it remembers its party companions until the server restarts, and a companion nearby greets first |
  | The bot accepted a player's party invitation | party chat, `{player}` | the bot |
  | An event the bot went through with a player's party ended | party chat, `{event}` | one bot per party |
@@ -608,7 +612,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..615ce80b2135751ea836a0b7b463afed
  | A player asked the bot for a trade or challenged it to a duel | whisper, 70 % chance, `{player}` — the bot turns it down in any case (no trade window, no duels) | the bot |
  | A player whispered to the bot | whisper back, after a few seconds — answering the whisper's keywords (see below) | the bot |
  
-@@ -502,6 +897,13 @@ line - the first bot's riposte. A player who writes in the normal chat within
+@@ -502,6 +901,13 @@ line - the first bot's riposte. A player who writes in the normal chat within
  bots: a whisper reply when the message matches a keyword, otherwise "right?",
  "haha, exactly" and the like.
  
@@ -622,7 +626,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..615ce80b2135751ea836a0b7b463afed
  A whisper reply can carry `Keywords`, a comma-separated list of words or
  phrases it answers (`how are you, how r u`). The bot picks among the replies
  whose keyword matches the whisper — whole words, ignoring case and punctuation,
-@@ -581,6 +983,36 @@ post chances are 30 % by default, so not every opened event or invasion gets a
+@@ -581,6 +987,36 @@ post chances are 30 % by default, so not every opened event or invasion gets a
  post. Bots post only while the `/post` command is enabled on the server, and
  their messages look exactly like a player's post.
  
@@ -659,7 +663,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..615ce80b2135751ea836a0b7b463afed
  ### Keeping itself alive
  
  The engine's attribute system is not thread-safe, and a lost race can corrupt a
-@@ -628,6 +1060,10 @@ hash dominates); starting an existing one of 1100 bots takes some 15 seconds.
+@@ -628,6 +1064,10 @@ hash dominates); starting an existing one of 1100 bots takes some 15 seconds.
    it before a restart.** Deliberate: moving a bot between two running servers
    would animate one account from two persistence contexts, which corrupts the
    character.
@@ -5421,10 +5425,10 @@ index 0000000000000000000000000000000000000000..83bbbbda3bda826e409611f92f0601d7
 +}
 diff --git a/tests/MUnique.OpenMU.Tests/BotRegularTeamTest.cs b/tests/MUnique.OpenMU.Tests/BotRegularTeamTest.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..36e205075a2df36ed14a5fc9907c55f36a76a698
+index 0000000000000000000000000000000000000000..59ecf43ea56400786b38c2e8fbb22e003b7a4d32
 --- /dev/null
 +++ b/tests/MUnique.OpenMU.Tests/BotRegularTeamTest.cs
-@@ -0,0 +1,274 @@
+@@ -0,0 +1,332 @@
 +// <copyright file="BotRegularTeamTest.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -5434,6 +5438,7 @@ index 0000000000000000000000000000000000000000..36e205075a2df36ed14a5fc9907c55f3
 +using MUnique.OpenMU.GameLogic;
 +using MUnique.OpenMU.GameLogic.Attributes;
 +using MUnique.OpenMU.GameLogic.Bots;
++using MUnique.OpenMU.GameLogic.Offline;
 +using MUnique.OpenMU.GameLogic.PlayerActions.Messenger;
 +using MUnique.OpenMU.GameLogic.PlugIns;
 +using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
@@ -5522,6 +5527,63 @@ index 0000000000000000000000000000000000000000..36e205075a2df36ed14a5fc9907c55f3
 +        Assert.That(next.Members, Is.SupersetOf(first.Members.Take(3)).And.Exactly(4).Items);
 +        Assert.That(next.Members, Does.Not.Contain(deleted));
 +        Assert.That(next.NewRegulars, Has.Count.EqualTo(1));
++    }
++
++    /// <summary>
++    /// Tests that the command swaps one regular for somebody of the wanted class, who then belongs to the regular team.
++    /// </summary>
++    [Test]
++    public async ValueTask CommandSwapsARegularAsync()
++    {
++        await using var scenario = await CreateScenarioAsync(30).ConfigureAwait(false);
++        var (_, bots) = await CreateCompanionsAsync(scenario).ConfigureAwait(false);
++        var player = scenario.Player;
++        var team = (await BotTeamHandler.FormAsync(player, 3).ConfigureAwait(false)).Members;
++        var leaving = team[^1];
++        var line = bots.Except(team).Select(GetLine).First(line => team.All(bot => GetLine(bot) != line));
++        var className = new[] { "wizard", "剑士", "精灵", "魔剑士", "圣导师", "召唤术士", "rf" }.Single(name => CharacterClassNames.Find(name) == line);
++
++        await new TeamChatCommandPlugIn().HandleCommandAsync(player, $"/team swap {leaving.Name} {className}").ConfigureAwait(false);
++
++        var swapped = player.Party!.PartyList.OfType<OfflinePlayer>().ToList();
++        Assert.That(swapped, Is.SupersetOf(team.Take(2)).And.Exactly(3).Items);
++        Assert.That(swapped, Does.Not.Contain(leaving));
++        var joined = swapped.Except(team).Single();
++        Assert.That(GetLine(joined), Is.EqualTo(line));
++        Assert.That(joined.RegularLeaderName, Is.EqualTo(player.Name));
++        Assert.That(leaving.Party, Is.Null);
++        Assert.That(leaving.IsTeamMember, Is.False);
++        Assert.That(await BotRegularTeam.FindLeaderNameAsync(scenario.GameContext, joined.SelectedCharacter!.Id).ConfigureAwait(false), Is.EqualTo(player.Name));
++        Assert.That(await BotRegularTeam.FindLeaderNameAsync(scenario.GameContext, leaving.SelectedCharacter!.Id).ConfigureAwait(false), Is.Null);
++
++        await BotTeamHandler.DismissAsync(player).ConfigureAwait(false);
++        Assert.That((await BotTeamHandler.FormAsync(player, 3).ConfigureAwait(false)).Members, Is.EquivalentTo(swapped));
++
++        static byte GetLine(OfflinePlayer bot) => BotBuild.GetLine(bot.SelectedCharacter!.CharacterClass!);
++    }
++
++    /// <summary>
++    /// Tests that nobody leaves when nobody can come instead, or when the player made a mistake.
++    /// </summary>
++    [Test]
++    public async ValueTask NobodyLeavesWithoutReplacementAsync()
++    {
++        await using var scenario = await CreateScenarioAsync(30).ConfigureAwait(false);
++        var (_, bots) = await CreateCompanionsAsync(scenario).ConfigureAwait(false);
++        var player = scenario.Player;
++        var team = (await BotTeamHandler.FormAsync(player, 3).ConfigureAwait(false)).Members;
++        var name = team[^1].Name;
++
++        Assert.That((await BotTeamHandler.SwapAsync(player, "Nobody", null).ConfigureAwait(false)).Status, Is.EqualTo(BotTeamStatus.NotInTeam));
++        await new TeamChatCommandPlugIn().HandleCommandAsync(player, $"/team swap {name} Dragon").ConfigureAwait(false);
++        foreach (var bot in bots.Except(team))
++        {
++            bot.RegularLeaderName = "Somebody";
++        }
++
++        Assert.That((await BotTeamHandler.SwapAsync(player, name, null).ConfigureAwait(false)).Status, Is.EqualTo(BotTeamStatus.NobodyIsFree));
++        Assert.That(player.Party!.PartyList.OfType<OfflinePlayer>(), Is.EquivalentTo(team));
++        Assert.That(team.Select(bot => bot.RegularLeaderName), Is.All.EqualTo(player.Name));
 +    }
 +
 +    /// <summary>
@@ -8376,10 +8438,10 @@ index 0000000000000000000000000000000000000000..b50062c5bd1905e9a4b15c8d8a7362aa
 +}
 diff --git a/tests/MUnique.OpenMU.Tests/BotTeamTest.cs b/tests/MUnique.OpenMU.Tests/BotTeamTest.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..685ed681787c9a53b8ad8dde8150825602941001
+index 0000000000000000000000000000000000000000..92c9b31b0825f8ea772125f16b0095eee785ccd2
 --- /dev/null
 +++ b/tests/MUnique.OpenMU.Tests/BotTeamTest.cs
-@@ -0,0 +1,397 @@
+@@ -0,0 +1,476 @@
 +// <copyright file="BotTeamTest.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -8491,14 +8553,14 @@ index 0000000000000000000000000000000000000000..685ed681787c9a53b8ad8dde81508256
 +        }
 +
 +        var healer = SetClass(await environment.AddBotAsync(healerName, 190).ConfigureAwait(false), BotClassNumbers.FairyElfNumber);
-+        var gladiator = SetClass(await environment.AddBotAsync("Gladiator", 185).ConfigureAwait(false), BotClassNumbers.MagicGladiatorNumber);
++        var lord = SetClass(await environment.AddBotAsync("Lord", 185).ConfigureAwait(false), BotClassNumbers.DarkLordNumber);
 +        SetClass(await environment.AddBotAsync(healerName + healerName, 5).ConfigureAwait(false), BotClassNumbers.FairyElfNumber);
 +
 +        var result = await BotTeamHandler.FormAsync(player, null).ConfigureAwait(false);
 +
 +        Assert.That(result.Members, Has.Count.EqualTo(4));
 +        Assert.That(result.Members, Does.Contain(healer));
-+        Assert.That(result.Members, Does.Contain(gladiator));
++        Assert.That(result.Members, Does.Contain(lord));
 +        Assert.That(result.Members.Select(bot => bot.Level), Is.All.GreaterThan(100));
 +    }
 +
@@ -8548,6 +8610,85 @@ index 0000000000000000000000000000000000000000..685ed681787c9a53b8ad8dde81508256
 +        Assert.That(
 +            result.Members.Select(bot => BotBuild.GetBuildKey(bot).Line),
 +            Is.EquivalentTo(new[] { BotClassNumbers.DarkWizardNumber, BotClassNumbers.SummonerNumber, BotClassNumbers.DarkLordNumber }));
++    }
++
++    /// <summary>
++    /// Tests that an archer elf joins a team beside the elf who heals, like any other class.
++    /// </summary>
++    [Test]
++    public async ValueTask ArcherComesBesideHealerAsync()
++    {
++        var (environment, _, player) = await CreateAsync(0, 200, 200).ConfigureAwait(false);
++        SetClass(player, BotClassNumbers.DarkKnightNumber);
++        var names = Enumerable.Range(0, 100).Select(i => $"Elf{i}").ToLookup(BotBuild.GetVariant);
++        var healer = SetClass(await environment.AddBotAsync(names[BotBuild.WantedVariant(true)].First(), 200).ConfigureAwait(false), BotClassNumbers.FairyElfNumber);
++        SetClass(await environment.AddBotAsync("Knight1", 200).ConfigureAwait(false), BotClassNumbers.DarkKnightNumber);
++        SetClass(await environment.AddBotAsync("Knight2", 200).ConfigureAwait(false), BotClassNumbers.DarkKnightNumber);
++        var archer = SetClass(await environment.AddBotAsync(names[BotBuild.WantedVariant(false)].First(), 185).ConfigureAwait(false), BotClassNumbers.FairyElfNumber);
++
++        var result = await BotTeamHandler.FormAsync(player, 2).ConfigureAwait(false);
++
++        Assert.That(result.Members, Is.EquivalentTo(new[] { healer, archer }));
++    }
++
++    /// <summary>
++    /// Tests that not always the same classes come, when several have a similar level.
++    /// </summary>
++    [Test]
++    public async ValueTask ClassesAreRandomAsync()
++    {
++        var (environment, _, player) = await CreateAsync(0, 200, 200).ConfigureAwait(false);
++        SetClass(player, BotClassNumbers.DarkKnightNumber);
++        SetClass(await environment.AddBotAsync("A", 200).ConfigureAwait(false), BotClassNumbers.DarkWizardNumber);
++        SetClass(await environment.AddBotAsync("B", 195).ConfigureAwait(false), BotClassNumbers.DarkLordNumber);
++        SetClass(await environment.AddBotAsync("C", 190).ConfigureAwait(false), BotClassNumbers.SummonerNumber);
++
++        var seen = new HashSet<string>();
++        for (var i = 0; i < 40; i++)
++        {
++            seen.Add((await BotTeamHandler.FormAsync(player, 1).ConfigureAwait(false)).Members.Single().Name);
++            await BotTeamHandler.DismissAsync(player).ConfigureAwait(false);
++        }
++
++        Assert.That(seen, Has.Count.EqualTo(3));
++    }
++
++    /// <summary>
++    /// Tests that a Magic Gladiator only comes when there is nobody else with a similar level.
++    /// </summary>
++    [Test]
++    public async ValueTask MagicGladiatorComesLastAsync()
++    {
++        var (environment, _, player) = await CreateAsync(0, 200, 200).ConfigureAwait(false);
++        SetClass(player, BotClassNumbers.DarkKnightNumber);
++        var gladiator = SetClass(await environment.AddBotAsync("A", 200).ConfigureAwait(false), BotClassNumbers.MagicGladiatorNumber);
++        SetClass(await environment.AddBotAsync("B", 190).ConfigureAwait(false), BotClassNumbers.DarkKnightNumber);
++        SetClass(await environment.AddBotAsync("B2", 190).ConfigureAwait(false), BotClassNumbers.DarkKnightNumber);
++        SetClass(await environment.AddBotAsync("C", 185).ConfigureAwait(false), BotClassNumbers.DarkLordNumber);
++
++        var three = await BotTeamHandler.FormAsync(player, 3).ConfigureAwait(false);
++        Assert.That(three.Members, Has.Count.EqualTo(3).And.Not.Contains(gladiator));
++        var four = await BotTeamHandler.FormAsync(player, 4).ConfigureAwait(false);
++        Assert.That(four.Members, Does.Contain(gladiator));
++    }
++
++    /// <summary>
++    /// Tests that no wizard joins a team with a Magic Gladiator who fights like one, as long as there are others.
++    /// </summary>
++    [Test]
++    public async ValueTask EnergyGladiatorCountsAsWizardAsync()
++    {
++        var (environment, _, player) = await CreateAsync(0, 200, 200).ConfigureAwait(false);
++        SetClass(player, BotClassNumbers.DarkKnightNumber);
++        var gladiatorName = Enumerable.Range(0, 100).Select(i => $"Gladiator{i}").First(name => BotBuild.GetVariant(name) == 1);
++        SetClass(await environment.AddBotAsync(gladiatorName, 200).ConfigureAwait(false), BotClassNumbers.MagicGladiatorNumber);
++        await BotTeamHandler.FormAsync(player, 1).ConfigureAwait(false);
++        SetClass(await environment.AddBotAsync("A", 200).ConfigureAwait(false), BotClassNumbers.DarkWizardNumber);
++        var lord = SetClass(await environment.AddBotAsync("F", 180).ConfigureAwait(false), BotClassNumbers.DarkLordNumber);
++
++        var two = await BotTeamHandler.FormAsync(player, 2).ConfigureAwait(false);
++
++        Assert.That(two.Members, Has.Count.EqualTo(2).And.Contains(lord));
 +    }
 +
 +    /// <summary>

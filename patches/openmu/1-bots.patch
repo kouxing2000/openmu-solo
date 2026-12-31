@@ -325,10 +325,18 @@ index 0000000000000000000000000000000000000000..b19baaf9b4c90876f17e911f1042459e
 +    }
 +}
 diff --git a/src/GameLogic/Bots/BotBuild.cs b/src/GameLogic/Bots/BotBuild.cs
-index ccc4b77b3cbeebb06704ad81d91649d2ae92dbe0..3170e12402d82f3008309f459d4f2a1625dfb698 100644
+index ccc4b77b3cbeebb06704ad81d91649d2ae92dbe0..6fdb720068be92243b8d62c4e36b0c8f180e269c 100644
 --- a/src/GameLogic/Bots/BotBuild.cs
 +++ b/src/GameLogic/Bots/BotBuild.cs
-@@ -22,7 +22,7 @@ internal static class BotBuild
+@@ -16,13 +16,15 @@ internal static class BotBuild
+ {
+     private const int SupportElfVariant = 1;
+ 
++    private const int EnergyGladiatorVariant = 1;
++
+     /// <summary>
+     /// Gets the stable build variant for a character name.
+     /// </summary>
      /// <param name="characterName">The character name.</param>
      internal static int GetVariant(string characterName)
      {
@@ -337,7 +345,7 @@ index ccc4b77b3cbeebb06704ad81d91649d2ae92dbe0..3170e12402d82f3008309f459d4f2a16
      }
  
      /// <summary>
-@@ -77,17 +77,26 @@ internal static class BotBuild
+@@ -77,19 +79,41 @@ internal static class BotBuild
              return (byte.MaxValue, 0);
          }
  
@@ -368,8 +376,23 @@ index ccc4b77b3cbeebb06704ad81d91649d2ae92dbe0..3170e12402d82f3008309f459d4f2a16
 -        return (line, slot);
      }
  
++    /// <summary>
++    /// Gets what a build is in a team, usually its class. An elf who heals and one who shoots have nothing in common.
++    /// A Magic Gladiator who spends its points for energy casts spells with a staff, so a player takes it for another wizard.
++    /// </summary>
++    /// <param name="build">The build key.</param>
++    internal static (byte Line, int Slot) GetRole((byte Line, int Slot) build)
++        => build switch
++        {
++            { Line: BotClassNumbers.FairyElfNumber, Slot: SupportElfVariant } => build,
++            { Line: BotClassNumbers.MagicGladiatorNumber, Slot: EnergyGladiatorVariant } => (BotClassNumbers.DarkWizardNumber, 0),
++            _ => (build.Line, 0),
++        };
++
      /// <summary>
-@@ -98,9 +107,4 @@ internal static class BotBuild
+     /// Gets the build key of a player.
+     /// </summary>
+@@ -98,9 +122,4 @@ internal static class BotBuild
      {
          return GetBuildKey(player.SelectedCharacter?.CharacterClass, player.Name);
      }
@@ -14964,10 +14987,10 @@ index 0000000000000000000000000000000000000000..746280067992af2c05884cc10c84d934
 +}
 diff --git a/src/GameLogic/Bots/BotTeamHandler.cs b/src/GameLogic/Bots/BotTeamHandler.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..b0d8654fe9e5b85071c99276a84435926431564f
+index 0000000000000000000000000000000000000000..293574038fb823ffaa439ce545bfd8f85cb78184
 --- /dev/null
 +++ b/src/GameLogic/Bots/BotTeamHandler.cs
-@@ -0,0 +1,164 @@
+@@ -0,0 +1,250 @@
 +// <copyright file="BotTeamHandler.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -14977,6 +15000,7 @@ index 0000000000000000000000000000000000000000..b0d8654fe9e5b85071c99276a8443592
 +using MUnique.OpenMU.GameLogic.Bots.Teammates;
 +using MUnique.OpenMU.GameLogic.MuHelper;
 +using MUnique.OpenMU.GameLogic.Offline;
++using MUnique.OpenMU.GameLogic.PlayerActions.Messenger;
 +using Nito.AsyncEx;
 +
 +/// <summary>
@@ -14985,6 +15009,11 @@ index 0000000000000000000000000000000000000000..b0d8654fe9e5b85071c99276a8443592
 +/// </summary>
 +internal static class BotTeamHandler
 +{
++    /// <summary>
++    /// How many bots are asked to come instead of the one which leaves, until one of them comes.
++    /// </summary>
++    private const int MaximumSwapAttempts = 3;
++
 +    /// <summary>
 +    /// Two players must not get the same bot.
 +    /// </summary>
@@ -15033,16 +15062,7 @@ index 0000000000000000000000000000000000000000..b0d8654fe9e5b85071c99276a8443592
 +        {
 +            // The regular team comes first. The regulars of other characters stay with them.
 +            var camps = BotCamps.Get(gameContext);
-+            var population = BotPopulation.Get(gameContext);
-+            var bots = (await BotGuildFounder.GetBotsAsync(gameContext).ConfigureAwait(false))
-+                .Where(BotPartyHandler.IsAvailable)
-+                .Select(bot => BotCandidate.Create(bot, camps))
-+                .ToList();
-+            if (population is not null)
-+            {
-+                bots.AddRange(await population.GetAbsentCandidatesAsync().ConfigureAwait(false));
-+            }
-+
++            var bots = await GetCandidatesAsync(gameContext, camps).ConfigureAwait(false);
 +            var picked = BotTeamPicker.Pick(leader, members, [], bots.Where(bot => bot.RegularLeaderName == leader.Name), camps, wanted);
 +            if (!onlyRegulars)
 +            {
@@ -15051,13 +15071,7 @@ index 0000000000000000000000000000000000000000..b0d8654fe9e5b85071c99276a8443592
 +
 +            foreach (var candidate in picked)
 +            {
-+                var bot = candidate.Bot;
-+                if (candidate.Entry is { } entry && population is not null)
-+                {
-+                    bot = await population.BringToAsync(entry, leader).ConfigureAwait(false);
-+                }
-+
-+                if (bot is not null && await JoinAsync(leader, bot).ConfigureAwait(false))
++                if (await BringAsync(leader, candidate).ConfigureAwait(false) is { } bot)
 +                {
 +                    team.Add(bot);
 +                    joined.Add(bot);
@@ -15080,6 +15094,70 @@ index 0000000000000000000000000000000000000000..b0d8654fe9e5b85071c99276a8443592
 +            Joined = joined,
 +            NewRegulars = onlyRegulars ? [] : await BotRegularTeam.AddAsync(leader, team).ConfigureAwait(false),
 +        };
++    }
++
++    /// <summary>
++    /// Sends one bot away for good, and gets another one instead.
++    /// </summary>
++    /// <param name="leader">The player who leads the team.</param>
++    /// <param name="name">The name of the bot which should leave.</param>
++    /// <param name="line">The class of the new one, see <see cref="BotBuild.GetLine"/>; <c>null</c>, if it doesn't matter.</param>
++    /// <returns>The result. Nobody leaves unless there is somebody to come.</returns>
++    public static async ValueTask<BotTeamResult> SwapAsync(Player leader, string name, byte? line)
++    {
++        if (!leader.IsAlive
++            || leader.PlayerState.CurrentState != PlayerState.EnteredWorld
++            || leader.CurrentMiniGame is not null)
++        {
++            return new BotTeamResult(BotTeamStatus.PlayerIsBusy, []);
++        }
++
++        using var asyncLock = await Lock.LockAsync().ConfigureAwait(false);
++        if (leader.Party is { } ownParty && !Equals(ownParty.PartyMaster, leader))
++        {
++            return new BotTeamResult(BotTeamStatus.PlayerIsNotPartyMaster, []);
++        }
++
++        var members = leader.Party?.PartyList.OfType<Player>().ToList() ?? [];
++        if (members.OfType<OfflinePlayer>().FirstOrDefault(bot => IsBot(bot) && string.Equals(bot.Name, name, StringComparison.OrdinalIgnoreCase)) is not { } leaving)
++        {
++            return new BotTeamResult(BotTeamStatus.NotInTeam, []);
++        }
++
++        members.Remove(leaving);
++        var camps = BotCamps.Get(leader.GameContext);
++        var candidates = (await GetCandidatesAsync(leader.GameContext, camps).ConfigureAwait(false))
++            .Where(bot => bot.RegularLeaderName is null
++                          && bot.FormerRegularLeaderName != leader.Name
++                          && bot.Name != leaving.Name
++                          && (line is null || bot.BuildKey.Line == line));
++        var picked = BotTeamPicker.Pick(leader, members, [], candidates, camps, MaximumSwapAttempts);
++        if (picked.Count == 0)
++        {
++            return new BotTeamResult(BotTeamStatus.NobodyIsFree, []);
++        }
++
++        leaving.IsTeamMember = false;
++        await leader.Party!.KickMySelfAsync(leaving).ConfigureAwait(false);
++        if (leaving.RegularLeaderName == leader.Name)
++        {
++            await new DeleteFriendAction().DeleteFriendAsync(leader, leaving.Name).ConfigureAwait(false);
++        }
++
++        foreach (var candidate in picked)
++        {
++            if (await BringAsync(leader, candidate).ConfigureAwait(false) is { } bot)
++            {
++                leader.Logger.LogInformation("'{Player}' swapped {Leaving} for {Joined} ({Level}).", leader.Name, leaving.Name, bot.Name, bot.Level);
++                return new BotTeamResult(BotTeamStatus.Success, [bot])
++                {
++                    Joined = [bot],
++                    NewRegulars = await BotRegularTeam.AddAsync(leader, [bot]).ConfigureAwait(false),
++                };
++            }
++        }
++
++        return new BotTeamResult(BotTeamStatus.NobodyIsFree, []);
 +    }
 +
 +    /// <summary>
@@ -15106,6 +15184,37 @@ index 0000000000000000000000000000000000000000..b0d8654fe9e5b85071c99276a8443592
 +    }
 +
 +    private static bool IsBot(OfflinePlayer player) => player.Account?.IsBot == true;
++
++    /// <summary>
++    /// Gets everybody who has time, also the ones which aren't in the game at the moment.
++    /// </summary>
++    private static async ValueTask<List<BotCandidate>> GetCandidatesAsync(IGameContext gameContext, BotCamps? camps)
++    {
++        var candidates = (await BotGuildFounder.GetBotsAsync(gameContext).ConfigureAwait(false))
++            .Where(BotPartyHandler.IsAvailable)
++            .Select(bot => BotCandidate.Create(bot, camps))
++            .ToList();
++        if (BotPopulation.Get(gameContext) is { } population)
++        {
++            candidates.AddRange(await population.GetAbsentCandidatesAsync().ConfigureAwait(false));
++        }
++
++        return candidates;
++    }
++
++    /// <summary>
++    /// Brings the candidate into the party of the player, and into the game before, if it's not there.
++    /// </summary>
++    private static async ValueTask<OfflinePlayer?> BringAsync(Player leader, BotCandidate candidate)
++    {
++        var bot = candidate.Bot;
++        if (candidate.Entry is { } entry && BotPopulation.Get(leader.GameContext) is { } population)
++        {
++            bot = await population.BringToAsync(entry, leader).ConfigureAwait(false);
++        }
++
++        return bot is not null && await JoinAsync(leader, bot).ConfigureAwait(false) ? bot : null;
++    }
 +
 +    private static async ValueTask<bool> JoinAsync(Player leader, OfflinePlayer bot)
 +    {
@@ -15134,10 +15243,10 @@ index 0000000000000000000000000000000000000000..b0d8654fe9e5b85071c99276a8443592
 +}
 diff --git a/src/GameLogic/Bots/BotTeamPicker.cs b/src/GameLogic/Bots/BotTeamPicker.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..027570ce42102aa369809fdf58ea646db11ed1f4
+index 0000000000000000000000000000000000000000..74c37413d9f8460824581c787631781ba235490f
 --- /dev/null
 +++ b/src/GameLogic/Bots/BotTeamPicker.cs
-@@ -0,0 +1,116 @@
+@@ -0,0 +1,125 @@
 +// <copyright file="BotTeamPicker.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -15148,13 +15257,14 @@ index 0000000000000000000000000000000000000000..027570ce42102aa369809fdf58ea646d
 +
 +/// <summary>
 +/// Picks the bots for the team of a player: an elf who heals and strengthens the others, and then bots with a
-+/// similar level, of the own camp, close to the player, and from different classes.
++/// similar level, of the own camp, and from different classes. Which classes come is random, but Magic Gladiators come
++/// last, because they fight like the wizards or the knights.
 +/// </summary>
 +internal static class BotTeamPicker
 +{
 +    /// <summary>
 +    /// Bots whose level differs from the one of the player by the same number of these steps count as
-+    /// equally strong, so that the distance decides between them. The steps are smaller for a weak player, to
++    /// equally strong, so that something else decides between them. The steps are smaller for a weak player, to
 +    /// whom a few levels matter more.
 +    /// </summary>
 +    private const int MaximumLevelStep = 30;
@@ -15206,8 +15316,11 @@ index 0000000000000000000000000000000000000000..027570ce42102aa369809fdf58ea646d
 +    {
 +        var ownCamp = camps?.GetCamp(leader) ?? BotCamp.Ally;
 +        var levelStep = Math.Clamp(leader.Level / LevelStepDivisor, MinimumLevelStep, MaximumLevelStep);
-+        var ranked = bots
++        var all = bots.ToList();
++        var roles = all.Select(GetRole).Distinct().OrderBy(_ => Rand.NextInt(0, int.MaxValue)).ToList();
++        var ranked = all
 +            .OrderBy(GetSteps)
++            .ThenBy(bot => roles.IndexOf(GetRole(bot)))
 +            .ThenBy(candidate => candidate.Bot is { } bot && ReferenceEquals(bot.CurrentMap, leader.CurrentMap) ? bot.GetDistanceTo(leader.Position) : double.MaxValue)
 +            .ThenBy(bot => Math.Abs(bot.Level - leader.Level))
 +            .ToList();
@@ -15217,7 +15330,7 @@ index 0000000000000000000000000000000000000000..027570ce42102aa369809fdf58ea646d
 +        }
 +
 +        var maximumSteps = GetSteps(ranked[Math.Min(count, ranked.Count) - 1]) + ToleratedLevelSteps;
-+        var candidates = ranked.Where(bot => GetSteps(bot) <= maximumSteps).ToList();
++        var candidates = ranked.Where(bot => GetSteps(bot) <= maximumSteps && !bot.IsHealer && bot.BuildKey.Line != BotClassNumbers.MagicGladiatorNumber).ToList();
 +        var picked = new List<BotCandidate>();
 +        if (!members.OfType<OfflinePlayer>().Any(BotBuild.IsSupportElf)
 +            && !newMembers.Any(candidate => candidate.IsHealer)
@@ -15228,20 +15341,23 @@ index 0000000000000000000000000000000000000000..027570ce42102aa369809fdf58ea646d
 +        }
 +
 +        // First one of each class which is missing, then another build of the same classes.
-+        AddDifferent(build => build.Line);
++        AddDifferent(BotBuild.GetRole);
 +        AddDifferent(build => build);
 +
 +        // When there aren't enough different ones, anybody is welcome.
-+        picked.AddRange(ranked.Except(picked).Take(count - picked.Count).ToList());
++        AddFirst(candidates);
++        AddFirst(ranked);
 +        return picked;
 +
-+        void AddDifferent<TKey>(Func<(byte Line, int Slot), TKey> getKey)
++        void AddFirst(List<BotCandidate> source) => picked.AddRange(source.Except(picked).Take(count - picked.Count).ToList());
++
++        void AddDifferent(Func<(byte Line, int Slot), (byte Line, int Slot)> getKey)
 +        {
 +            var keys = members.Select(BotBuild.GetBuildKey)
 +                .Concat(newMembers.Concat(picked).Select(candidate => candidate.BuildKey))
 +                .Select(getKey)
 +                .ToHashSet();
-+            foreach (var bot in candidates.Except(picked).Where(candidate => !candidate.IsHealer).ToList())
++            foreach (var bot in candidates.Except(picked).ToList())
 +            {
 +                if (picked.Count < count && keys.Add(getKey(bot.BuildKey)))
 +                {
@@ -15249,6 +15365,8 @@ index 0000000000000000000000000000000000000000..027570ce42102aa369809fdf58ea646d
 +                }
 +            }
 +        }
++
++        static (byte Line, int Slot) GetRole(BotCandidate bot) => BotBuild.GetRole(bot.BuildKey);
 +
 +        int GetSteps(BotCandidate bot)
 +            => (Math.Abs(bot.Level - leader.Level) / levelStep) + (bot.Camp is { } camp && camp != ownCamp ? EnemyPenaltySteps : 0);
@@ -15287,10 +15405,10 @@ index 0000000000000000000000000000000000000000..01a7c411d4f142b3ec8cb5f121c600c4
 +}
 diff --git a/src/GameLogic/Bots/BotTeamStatus.cs b/src/GameLogic/Bots/BotTeamStatus.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..e920475d73b956543d9ce10cc79f1ef57a06eaad
+index 0000000000000000000000000000000000000000..c11853cbe0a97478218fc6663639fe2c57cf079c
 --- /dev/null
 +++ b/src/GameLogic/Bots/BotTeamStatus.cs
-@@ -0,0 +1,36 @@
+@@ -0,0 +1,41 @@
 +// <copyright file="BotTeamStatus.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -15326,6 +15444,11 @@ index 0000000000000000000000000000000000000000..e920475d73b956543d9ce10cc79f1ef5
 +    /// All bots are busy.
 +    /// </summary>
 +    NobodyIsFree,
++
++    /// <summary>
++    /// There is no bot with this name in the team, see <see cref="BotTeamHandler.SwapAsync"/>.
++    /// </summary>
++    NotInTeam,
 +}
 diff --git a/src/GameLogic/Bots/BotWarRules.cs b/src/GameLogic/Bots/BotWarRules.cs
 new file mode 100644

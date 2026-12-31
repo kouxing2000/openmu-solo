@@ -533,10 +533,10 @@ index 0000000000000000000000000000000000000000..d4b018f501a7ba264392c071128461bb
 +}
 diff --git a/src/GameLogic/PlugIns/ChatCommands/Arguments/TeamChatCommandArgs.cs b/src/GameLogic/PlugIns/ChatCommands/Arguments/TeamChatCommandArgs.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..8129a014e340bfb432c6dab4a602b74bc27d12f8
+index 0000000000000000000000000000000000000000..a09968a6055cfecc698e6ed7913f70d6930edd42
 --- /dev/null
 +++ b/src/GameLogic/PlugIns/ChatCommands/Arguments/TeamChatCommandArgs.cs
-@@ -0,0 +1,17 @@
+@@ -0,0 +1,30 @@
 +// <copyright file="TeamChatCommandArgs.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -549,10 +549,23 @@ index 0000000000000000000000000000000000000000..8129a014e340bfb432c6dab4a602b74b
 +public class TeamChatCommandArgs : ArgumentsBase
 +{
 +    /// <summary>
-+    /// Gets or sets the number of bots, "status" to see the levels and stats of the party members, or "off" to dismiss the bots.
++    /// Gets or sets the number of bots, "status" to see the levels and stats of the party members, "swap" to get another bot
++    /// instead of one of them, or "off" to dismiss the bots.
 +    /// </summary>
 +    [Argument("bots", false)]
 +    public string? Bots { get; set; }
++
++    /// <summary>
++    /// Gets or sets the name of the bot which should leave, for "swap".
++    /// </summary>
++    [Argument("name", false)]
++    public string? LeavingName { get; set; }
++
++    /// <summary>
++    /// Gets or sets the class of the bot which should come instead, for "swap", see <see cref="CharacterClassNames"/>.
++    /// </summary>
++    [Argument("class", false)]
++    public string? ClassName { get; set; }
 +}
 diff --git a/src/GameLogic/PlugIns/ChatCommands/BloodCastleChatCommandPlugIn.cs b/src/GameLogic/PlugIns/ChatCommands/BloodCastleChatCommandPlugIn.cs
 new file mode 100644
@@ -646,6 +659,74 @@ index 0000000000000000000000000000000000000000..1b8ba0ff16c1e7c5acee750090d1f26a
 +
 +    /// <inheritdoc />
 +    protected override MiniGameType EventType => MiniGameType.ChaosCastle;
++}
+diff --git a/src/GameLogic/PlugIns/ChatCommands/CharacterClassNames.cs b/src/GameLogic/PlugIns/ChatCommands/CharacterClassNames.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..c1992e80ee5a4fec79ca67c7b48b5757016fe305
+--- /dev/null
++++ b/src/GameLogic/PlugIns/ChatCommands/CharacterClassNames.cs
+@@ -0,0 +1,62 @@
++﻿// <copyright file="CharacterClassNames.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
++
++using System.Collections.Frozen;
++using System.Globalization;
++using MUnique.OpenMU.GameLogic.Bots;
++using MUnique.OpenMU.Interfaces;
++
++/// <summary>
++/// The names under which the classes are known in chat commands, in all available languages. A name stands for the
++/// class and the ones after it, e.g. "knight" for the Dark Knight, the Blade Knight and the Blade Master.
++/// </summary>
++internal static class CharacterClassNames
++{
++    private static readonly (string ResourceKey, byte Line)[] Classes =
++    [
++        (nameof(PlayerMessage.ClassName_DarkWizard), BotClassNumbers.DarkWizardNumber),
++        (nameof(PlayerMessage.ClassName_DarkKnight), BotClassNumbers.DarkKnightNumber),
++        (nameof(PlayerMessage.ClassName_FairyElf), BotClassNumbers.FairyElfNumber),
++        (nameof(PlayerMessage.ClassName_MagicGladiator), BotClassNumbers.MagicGladiatorNumber),
++        (nameof(PlayerMessage.ClassName_DarkLord), BotClassNumbers.DarkLordNumber),
++        (nameof(PlayerMessage.ClassName_Summoner), BotClassNumbers.SummonerNumber),
++        (nameof(PlayerMessage.ClassName_RageFighter), BotClassNumbers.RageFighterNumber),
++    ];
++
++    private static readonly FrozenDictionary<string, byte> Lines = CreateLines();
++
++    /// <summary>
++    /// Finds the class by one of its names.
++    /// </summary>
++    /// <param name="name">The name.</param>
++    /// <returns>The number of the first class of the line, see <see cref="BotBuild.GetLine"/>, or <see langword="null"/>, if the name is unknown.</returns>
++    public static byte? Find(string name) => Lines.TryGetValue(name, out var line) ? line : null;
++
++    /// <summary>
++    /// Gets one name of each class.
++    /// </summary>
++    /// <param name="culture">The language of the names.</param>
++    /// <returns>The names.</returns>
++    public static IEnumerable<string> GetAll(CultureInfo culture) => Classes.Select(entry => GetNames(entry.ResourceKey, culture).First());
++
++    private static FrozenDictionary<string, byte> CreateLines()
++    {
++        var result = new Dictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
++        foreach (var (resourceKey, line) in Classes)
++        {
++            foreach (var name in CultureHelper.GetAvailableCultures<PlayerMessage>().SelectMany(culture => GetNames(resourceKey, culture)))
++            {
++                // Languages can share a name.
++                result.TryAdd(name, line);
++            }
++        }
++
++        return result.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
++    }
++
++    private static string[] GetNames(string resourceKey, CultureInfo culture)
++        => PlayerMessage.ResourceManager.GetString(resourceKey, culture)?.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries) ?? [];
 +}
 diff --git a/src/GameLogic/PlugIns/ChatCommands/CharacterStatsExtensions.cs b/src/GameLogic/PlugIns/ChatCommands/CharacterStatsExtensions.cs
 new file mode 100644
@@ -1685,10 +1766,10 @@ index 0000000000000000000000000000000000000000..e1cdca9f9ebdadd4556d5b01c0dedd84
 +}
 diff --git a/src/GameLogic/PlugIns/ChatCommands/TeamChatCommandPlugIn.cs b/src/GameLogic/PlugIns/ChatCommands/TeamChatCommandPlugIn.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..2bce0e7c894d9e7b308387e709fe3111e1af7cbf
+index 0000000000000000000000000000000000000000..be2b310756348231078d6e76b578284e6ea1cfb4
 --- /dev/null
 +++ b/src/GameLogic/PlugIns/ChatCommands/TeamChatCommandPlugIn.cs
-@@ -0,0 +1,109 @@
+@@ -0,0 +1,142 @@
 +// <copyright file="TeamChatCommandPlugIn.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -1738,6 +1819,12 @@ index 0000000000000000000000000000000000000000..2bce0e7c894d9e7b308387e709fe3111
 +        }
 +
 +        var maximum = player.GameContext.Configuration.MaximumPartySize - 1;
++        if (string.Equals(arguments.Bots, "swap", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(arguments.LeavingName))
++        {
++            await SwapAsync(player, arguments.LeavingName, arguments.ClassName).ConfigureAwait(false);
++            return;
++        }
++
 +        int? count = null;
 +        if (!string.IsNullOrWhiteSpace(arguments.Bots))
 +        {
@@ -1753,33 +1840,60 @@ index 0000000000000000000000000000000000000000..2bce0e7c894d9e7b308387e709fe3111
 +        }
 +
 +        var result = await BotTeamHandler.FormAsync(player, count).ConfigureAwait(false);
-+        switch (result.Status)
++        if (GetProblem(result.Status) is { } problem)
 +        {
-+            case BotTeamStatus.PlayerIsBusy:
-+                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamPlayerIsBusy)).ConfigureAwait(false);
-+                break;
-+            case BotTeamStatus.PlayerIsNotPartyMaster:
-+                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamNotPartyMaster)).ConfigureAwait(false);
-+                break;
-+            case BotTeamStatus.PartyIsFull:
-+                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamPartyIsFull)).ConfigureAwait(false);
-+                break;
-+            case BotTeamStatus.NobodyIsFree:
-+                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamNobodyIsFree)).ConfigureAwait(false);
-+                break;
-+            default:
-+                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamFormedFormat), string.Join(", ", result.Members.Select(member => $"{member.Name} {member.Level}"))).ConfigureAwait(false);
-+                if (result.NewRegulars.Count > 0)
-+                {
-+                    await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamRegularsFormat), string.Join(", ", result.NewRegulars.Select(member => member.Name))).ConfigureAwait(false);
-+                    var howTo = player.GameContext.PlugInManager.IsPlugInActive(typeof(RegularTeamAtLoginPlugIn))
-+                        ? nameof(PlayerMessage.TeamRegularsAtLogin)
-+                        : nameof(PlayerMessage.TeamRegularsHowTo);
-+                    await player.ShowLocalizedBlueMessageAsync(howTo).ConfigureAwait(false);
-+                }
++            await player.ShowLocalizedBlueMessageAsync(problem).ConfigureAwait(false);
++            return;
++        }
 +
-+                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamHowTo)).ConfigureAwait(false);
-+                break;
++        await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamFormedFormat), string.Join(", ", result.Members.Select(member => $"{member.Name} {member.Level}"))).ConfigureAwait(false);
++        if (result.NewRegulars.Count > 0)
++        {
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamRegularsFormat), string.Join(", ", result.NewRegulars.Select(member => member.Name))).ConfigureAwait(false);
++            var howTo = player.GameContext.PlugInManager.IsPlugInActive(typeof(RegularTeamAtLoginPlugIn))
++                ? nameof(PlayerMessage.TeamRegularsAtLogin)
++                : nameof(PlayerMessage.TeamRegularsHowTo);
++            await player.ShowLocalizedBlueMessageAsync(howTo).ConfigureAwait(false);
++        }
++
++        await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamHowTo)).ConfigureAwait(false);
++    }
++
++    private static string? GetProblem(BotTeamStatus status) => status switch
++    {
++        BotTeamStatus.PlayerIsBusy => nameof(PlayerMessage.TeamPlayerIsBusy),
++        BotTeamStatus.PlayerIsNotPartyMaster => nameof(PlayerMessage.TeamNotPartyMaster),
++        BotTeamStatus.PartyIsFull => nameof(PlayerMessage.TeamPartyIsFull),
++        BotTeamStatus.NobodyIsFree => nameof(PlayerMessage.TeamNobodyIsFree),
++        _ => null,
++    };
++
++    private static async ValueTask SwapAsync(Player player, string leavingName, string? className)
++    {
++        byte? line = null;
++        if (!string.IsNullOrWhiteSpace(className))
++        {
++            line = CharacterClassNames.Find(className);
++            if (line is null)
++            {
++                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamClassUnknownFormat), className, string.Join(", ", CharacterClassNames.GetAll(player.Culture))).ConfigureAwait(false);
++                return;
++            }
++        }
++
++        var result = await BotTeamHandler.SwapAsync(player, leavingName, line).ConfigureAwait(false);
++        if (result.Status == BotTeamStatus.NotInTeam)
++        {
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamMemberUnknownFormat), leavingName).ConfigureAwait(false);
++        }
++        else if (GetProblem(result.Status) is { } problem)
++        {
++            await player.ShowLocalizedBlueMessageAsync(problem).ConfigureAwait(false);
++        }
++        else
++        {
++            var bot = result.Members.Single();
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamSwappedFormat), leavingName, bot.Name, bot.Level).ConfigureAwait(false);
 +        }
 +    }
 +

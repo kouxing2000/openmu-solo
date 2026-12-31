@@ -28,10 +28,10 @@ index f5af86ef3bf7b4350925d2e0818289df577d02d8..563d46e338a88b1d7ee0595e2cab68d4
      {
          public static readonly IReadOnlyList<CultureInfo> Cultures =
 diff --git a/src/GameLogic/Properties/PlayerMessage.Designer.cs b/src/GameLogic/Properties/PlayerMessage.Designer.cs
-index 46bb6e776d8fa5fef6c6ee233f27dd959ce83145..7a64fabe31bc7d7cf5ae033c654a3745bf8cafc1 100644
+index 46bb6e776d8fa5fef6c6ee233f27dd959ce83145..6333039ee4f0a41e5a950f9bf705700bb86d9509 100644
 --- a/src/GameLogic/Properties/PlayerMessage.Designer.cs
 +++ b/src/GameLogic/Properties/PlayerMessage.Designer.cs
-@@ -3780,5 +3780,1094 @@ namespace MUnique.OpenMU.GameLogic.Properties {
+@@ -3780,5 +3780,1184 @@ namespace MUnique.OpenMU.GameLogic.Properties {
                  return ResourceManager.GetString("TestRunInvalidDelayFormat", resourceCulture);
              }
          }
@@ -442,7 +442,7 @@ index 46bb6e776d8fa5fef6c6ee233f27dd959ce83145..7a64fabe31bc7d7cf5ae033c654a3745
 +        }
 +        
 +        /// <summary>
-+        ///   Looks up a localized string similar to They join you whenever you enter the game. To get somebody else, delete one from your friend list..
++        ///   Looks up a localized string similar to They join you whenever you enter the game. To get somebody else, use /team swap &lt;name&gt; &lt;class&gt;..
 +        /// </summary>
 +        public static string TeamRegularsAtLogin {
 +            get {
@@ -451,7 +451,7 @@ index 46bb6e776d8fa5fef6c6ee233f27dd959ce83145..7a64fabe31bc7d7cf5ae033c654a3745
 +        }
 +        
 +        /// <summary>
-+        ///   Looks up a localized string similar to They come first at your next calls. To get somebody else, delete one from your friend list..
++        ///   Looks up a localized string similar to They come first at your next calls. To get somebody else, use /team swap &lt;name&gt; &lt;class&gt;..
 +        /// </summary>
 +        public static string TeamRegularsHowTo {
 +            get {
@@ -487,7 +487,7 @@ index 46bb6e776d8fa5fef6c6ee233f27dd959ce83145..7a64fabe31bc7d7cf5ae033c654a3745
 +        }
 +        
 +        /// <summary>
-+        ///   Looks up a localized string similar to Use /team to fill your party with bots, /team 1 to /team {0} for a certain number, /team status to see their levels and stats, or /team off to send them away..
++        ///   Looks up a localized string similar to Use /team to fill your party with bots, /team 1 to /team {0} for a certain number, /team status to see their levels and stats, /team swap &lt;name&gt; &lt;class&gt; to get another one, or /team off to send them away..
 +        /// </summary>
 +        public static string TeamUsageFormat {
 +            get {
@@ -1124,10 +1124,100 @@ index 46bb6e776d8fa5fef6c6ee233f27dd959ce83145..7a64fabe31bc7d7cf5ae033c654a3745
 +                return ResourceManager.GetString("StatName_Leadership", resourceCulture);
 +            }
 +        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to {0} leaves you for good, and {1} (level {2}) comes instead..
++        /// </summary>
++        public static string TeamSwappedFormat {
++            get {
++                return ResourceManager.GetString("TeamSwappedFormat", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to There is no bot called {0} in your team. /team status shows the names..
++        /// </summary>
++        public static string TeamMemberUnknownFormat {
++            get {
++                return ResourceManager.GetString("TeamMemberUnknownFormat", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to There is no class called {0}. Use one of these: {1}..
++        /// </summary>
++        public static string TeamClassUnknownFormat {
++            get {
++                return ResourceManager.GetString("TeamClassUnknownFormat", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to wizard,mage,dw,sm.
++        /// </summary>
++        public static string ClassName_DarkWizard {
++            get {
++                return ResourceManager.GetString("ClassName_DarkWizard", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to knight,dk,bk,bm.
++        /// </summary>
++        public static string ClassName_DarkKnight {
++            get {
++                return ResourceManager.GetString("ClassName_DarkKnight", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to elf,archer,fe,me.
++        /// </summary>
++        public static string ClassName_FairyElf {
++            get {
++                return ResourceManager.GetString("ClassName_FairyElf", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to gladiator,mg,dm.
++        /// </summary>
++        public static string ClassName_MagicGladiator {
++            get {
++                return ResourceManager.GetString("ClassName_MagicGladiator", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to lord,dl,le.
++        /// </summary>
++        public static string ClassName_DarkLord {
++            get {
++                return ResourceManager.GetString("ClassName_DarkLord", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to summoner,sum.
++        /// </summary>
++        public static string ClassName_Summoner {
++            get {
++                return ResourceManager.GetString("ClassName_Summoner", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to fighter,rf,fm.
++        /// </summary>
++        public static string ClassName_RageFighter {
++            get {
++                return ResourceManager.GetString("ClassName_RageFighter", resourceCulture);
++            }
++        }
      }
  }
 diff --git a/src/GameLogic/Properties/PlayerMessage.es.resx b/src/GameLogic/Properties/PlayerMessage.es.resx
-index d3fe9d83971d5c2f812469a09c5993cd675537b9..5ff6c6e8ba61268a30ca8ee9cfdf0ac0ecc1ca16 100644
+index d3fe9d83971d5c2f812469a09c5993cd675537b9..e4bca1b7cc4caaadbc13593fe7de0d34d2c78ad9 100644
 --- a/src/GameLogic/Properties/PlayerMessage.es.resx
 +++ b/src/GameLogic/Properties/PlayerMessage.es.resx
 @@ -1327,6 +1327,234 @@ Extensiones de inventario: {18}</value>
@@ -1270,10 +1360,10 @@ index d3fe9d83971d5c2f812469a09c5993cd675537b9..5ff6c6e8ba61268a30ca8ee9cfdf0ac0
 +    <value>Tu equipo fijo: {0}.</value>
 +  </data>
 +  <data name="TeamRegularsAtLogin" xml:space="preserve">
-+    <value>Se unirán a ti cada vez que entres en el juego. Para recibir a otro, borra a uno de tu lista de amigos.</value>
++    <value>Se unirán a ti cada vez que entres en el juego. Para recibir a otro, usa /team swap &lt;nombre&gt; &lt;clase&gt;.</value>
 +  </data>
 +  <data name="TeamRegularsHowTo" xml:space="preserve">
-+    <value>Serán los primeros en venir cuando los llames. Para recibir a otro, borra a uno de tu lista de amigos.</value>
++    <value>Serán los primeros en venir cuando los llames. Para recibir a otro, usa /team swap &lt;nombre&gt; &lt;clase&gt;.</value>
 +  </data>
 +  <data name="TeamHowTo" xml:space="preserve">
 +    <value>Te siguen a todas partes. /team status muestra sus niveles y atributos, /bc los lleva a Blood Castle, /ds a Devil Square, /team off los despide.</value>
@@ -1285,7 +1375,7 @@ index d3fe9d83971d5c2f812469a09c5993cd675537b9..5ff6c6e8ba61268a30ca8ee9cfdf0ac0
 +    <value>No hay bots en tu equipo.</value>
 +  </data>
 +  <data name="TeamUsageFormat" xml:space="preserve">
-+    <value>Usa /team para llenar tu grupo con bots, /team 1 a /team {0} para un número determinado, /team status para ver sus niveles y atributos, o /team off para despedirlos.</value>
++    <value>Usa /team para llenar tu grupo con bots, /team 1 a /team {0} para un número determinado, /team status para ver sus niveles y atributos, /team swap &lt;nombre&gt; &lt;clase&gt; para cambiar a uno, o /team off para despedirlos.</value>
 +  </data>
 +  <data name="TeamPlayerIsBusy" xml:space="preserve">
 +    <value>No puedes formar un equipo durante un evento o mientras estás muerto.</value>
@@ -1365,7 +1455,7 @@ index d3fe9d83971d5c2f812469a09c5993cd675537b9..5ff6c6e8ba61268a30ca8ee9cfdf0ac0
    <data name="NotEnoughMoneyToWarp" xml:space="preserve">
      <value>Necesitas {0} zen para usar este warp.</value>
    </data>
-@@ -1378,10 +1606,145 @@ Extensiones de inventario: {18}</value>
+@@ -1378,10 +1606,175 @@ Extensiones de inventario: {18}</value>
    <data name="CastleSiegeMarkRegistrationOpen" xml:space="preserve">
      <value>El registro de marcas para Castle Siege está abierto.</value>
    </data>
@@ -1510,9 +1600,39 @@ index d3fe9d83971d5c2f812469a09c5993cd675537b9..5ff6c6e8ba61268a30ca8ee9cfdf0ac0
 +  <data name="StatName_Leadership" xml:space="preserve">
 +    <value>mando</value>
 +  </data>
++  <data name="TeamSwappedFormat" xml:space="preserve">
++    <value>{0} te deja para siempre, y en su lugar viene {1} (nivel {2}).</value>
++  </data>
++  <data name="TeamMemberUnknownFormat" xml:space="preserve">
++    <value>No hay ningún bot llamado {0} en tu equipo. /team status muestra los nombres.</value>
++  </data>
++  <data name="TeamClassUnknownFormat" xml:space="preserve">
++    <value>No hay ninguna clase llamada {0}. Usa una de estas: {1}.</value>
++  </data>
++  <data name="ClassName_DarkWizard" xml:space="preserve">
++    <value>mago</value>
++  </data>
++  <data name="ClassName_DarkKnight" xml:space="preserve">
++    <value>caballero</value>
++  </data>
++  <data name="ClassName_FairyElf" xml:space="preserve">
++    <value>elfa,arquera</value>
++  </data>
++  <data name="ClassName_MagicGladiator" xml:space="preserve">
++    <value>gladiador</value>
++  </data>
++  <data name="ClassName_DarkLord" xml:space="preserve">
++    <value>señor</value>
++  </data>
++  <data name="ClassName_Summoner" xml:space="preserve">
++    <value>invocadora</value>
++  </data>
++  <data name="ClassName_RageFighter" xml:space="preserve">
++    <value>luchador</value>
++  </data>
  </root>
 diff --git a/src/GameLogic/Properties/PlayerMessage.pt.resx b/src/GameLogic/Properties/PlayerMessage.pt.resx
-index 8a8857bad0e9a3092deba54bda7e948b840150c7..cec1f5ace261a627d3aea23653b0f00621d6799e 100644
+index 8a8857bad0e9a3092deba54bda7e948b840150c7..87d641cf417751d6c4dac460ad777d4bd1e86ba0 100644
 --- a/src/GameLogic/Properties/PlayerMessage.pt.resx
 +++ b/src/GameLogic/Properties/PlayerMessage.pt.resx
 @@ -1327,6 +1327,234 @@ Extensões de inventário: {18}</value>
@@ -1655,10 +1775,10 @@ index 8a8857bad0e9a3092deba54bda7e948b840150c7..cec1f5ace261a627d3aea23653b0f006
 +    <value>A sua equipa fixa: {0}.</value>
 +  </data>
 +  <data name="TeamRegularsAtLogin" xml:space="preserve">
-+    <value>Eles se juntarão a você sempre que entrar no jogo. Para receber outro, apague um da sua lista de amigos.</value>
++    <value>Eles se juntarão a você sempre que entrar no jogo. Para receber outro, use /team swap &lt;nome&gt; &lt;classe&gt;.</value>
 +  </data>
 +  <data name="TeamRegularsHowTo" xml:space="preserve">
-+    <value>Serão os primeiros a vir quando os chamar. Para receber outro, apague um da sua lista de amigos.</value>
++    <value>Serão os primeiros a vir quando os chamar. Para receber outro, use /team swap &lt;nome&gt; &lt;classe&gt;.</value>
 +  </data>
 +  <data name="TeamHowTo" xml:space="preserve">
 +    <value>Eles seguem-no por todo o lado. /team status mostra os seus níveis e atributos, /bc leva-os ao Blood Castle, /ds ao Devil Square, /team off dispensa-os.</value>
@@ -1670,7 +1790,7 @@ index 8a8857bad0e9a3092deba54bda7e948b840150c7..cec1f5ace261a627d3aea23653b0f006
 +    <value>Não há bots na sua equipa.</value>
 +  </data>
 +  <data name="TeamUsageFormat" xml:space="preserve">
-+    <value>Use /team para encher o seu grupo com bots, /team 1 a /team {0} para um certo número, /team status para ver os seus níveis e atributos, ou /team off para os dispensar.</value>
++    <value>Use /team para encher o seu grupo com bots, /team 1 a /team {0} para um certo número, /team status para ver os seus níveis e atributos, /team swap &lt;nome&gt; &lt;classe&gt; para trocar um, ou /team off para os dispensar.</value>
 +  </data>
 +  <data name="TeamPlayerIsBusy" xml:space="preserve">
 +    <value>Não pode formar uma equipa durante um evento ou enquanto está morto.</value>
@@ -1750,7 +1870,7 @@ index 8a8857bad0e9a3092deba54bda7e948b840150c7..cec1f5ace261a627d3aea23653b0f006
    <data name="NotEnoughMoneyToWarp" xml:space="preserve">
      <value>Você precisa de {0} zen para usar este warp.</value>
    </data>
-@@ -1378,10 +1606,145 @@ Extensões de inventário: {18}</value>
+@@ -1378,10 +1606,175 @@ Extensões de inventário: {18}</value>
    <data name="CastleSiegeMarkRegistrationOpen" xml:space="preserve">
      <value>O registro de marcas para o Castle Siege está aberto.</value>
    </data>
@@ -1895,9 +2015,39 @@ index 8a8857bad0e9a3092deba54bda7e948b840150c7..cec1f5ace261a627d3aea23653b0f006
 +  <data name="StatName_Leadership" xml:space="preserve">
 +    <value>comando</value>
 +  </data>
++  <data name="TeamSwappedFormat" xml:space="preserve">
++    <value>{0} deixa você para sempre, e {1} (nível {2}) vem no lugar.</value>
++  </data>
++  <data name="TeamMemberUnknownFormat" xml:space="preserve">
++    <value>Não há nenhum bot chamado {0} na sua equipe. /team status mostra os nomes.</value>
++  </data>
++  <data name="TeamClassUnknownFormat" xml:space="preserve">
++    <value>Não há nenhuma classe chamada {0}. Use uma destas: {1}.</value>
++  </data>
++  <data name="ClassName_DarkWizard" xml:space="preserve">
++    <value>mago</value>
++  </data>
++  <data name="ClassName_DarkKnight" xml:space="preserve">
++    <value>cavaleiro</value>
++  </data>
++  <data name="ClassName_FairyElf" xml:space="preserve">
++    <value>elfa,arqueira</value>
++  </data>
++  <data name="ClassName_MagicGladiator" xml:space="preserve">
++    <value>gladiador</value>
++  </data>
++  <data name="ClassName_DarkLord" xml:space="preserve">
++    <value>senhor</value>
++  </data>
++  <data name="ClassName_Summoner" xml:space="preserve">
++    <value>invocadora</value>
++  </data>
++  <data name="ClassName_RageFighter" xml:space="preserve">
++    <value>lutador</value>
++  </data>
  </root>
 diff --git a/src/GameLogic/Properties/PlayerMessage.resx b/src/GameLogic/Properties/PlayerMessage.resx
-index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..2c2c99c90973ed7d6b5b6159b2232fcf5f4aff60 100644
+index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..f7425ae89421b6e85bd90b70a5ec78122fd82392 100644
 --- a/src/GameLogic/Properties/PlayerMessage.resx
 +++ b/src/GameLogic/Properties/PlayerMessage.resx
 @@ -1327,6 +1327,234 @@ Inventory Extensions: {18}</value>
@@ -2040,10 +2190,10 @@ index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..2c2c99c90973ed7d6b5b6159b2232fcf
 +    <value>Your regular team: {0}.</value>
 +  </data>
 +  <data name="TeamRegularsAtLogin" xml:space="preserve">
-+    <value>They join you whenever you enter the game. To get somebody else, delete one from your friend list.</value>
++    <value>They join you whenever you enter the game. To get somebody else, use /team swap &lt;name&gt; &lt;class&gt;.</value>
 +  </data>
 +  <data name="TeamRegularsHowTo" xml:space="preserve">
-+    <value>They come first at your next calls. To get somebody else, delete one from your friend list.</value>
++    <value>They come first at your next calls. To get somebody else, use /team swap &lt;name&gt; &lt;class&gt;.</value>
 +  </data>
 +  <data name="TeamHowTo" xml:space="preserve">
 +    <value>They follow you everywhere. /team status shows their levels and stats, /bc takes them into Blood Castle, /ds into Devil Square, /team off sends them away.</value>
@@ -2055,7 +2205,7 @@ index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..2c2c99c90973ed7d6b5b6159b2232fcf
 +    <value>There are no bots in your team.</value>
 +  </data>
 +  <data name="TeamUsageFormat" xml:space="preserve">
-+    <value>Use /team to fill your party with bots, /team 1 to /team {0} for a certain number, /team status to see their levels and stats, or /team off to send them away.</value>
++    <value>Use /team to fill your party with bots, /team 1 to /team {0} for a certain number, /team status to see their levels and stats, /team swap &lt;name&gt; &lt;class&gt; to get another one, or /team off to send them away.</value>
 +  </data>
 +  <data name="TeamPlayerIsBusy" xml:space="preserve">
 +    <value>You can't form a team during an event or while you're dead.</value>
@@ -2135,7 +2285,7 @@ index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..2c2c99c90973ed7d6b5b6159b2232fcf
    <data name="NotEnoughMoneyToWarp" xml:space="preserve">
      <value>You need {0} zen in order to warp.</value>
    </data>
-@@ -1378,10 +1606,145 @@ Inventory Extensions: {18}</value>
+@@ -1378,10 +1606,176 @@ Inventory Extensions: {18}</value>
    <data name="CastleSiegeMarkRegistrationOpen" xml:space="preserve">
      <value>Castle Siege mark registration is open.</value>
    </data>
@@ -2280,9 +2430,40 @@ index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..2c2c99c90973ed7d6b5b6159b2232fcf
 +  <data name="StatName_Leadership" xml:space="preserve">
 +    <value>command</value>
 +  </data>
++  <data name="TeamSwappedFormat" xml:space="preserve">
++    <value>{0} leaves you for good, and {1} (level {2}) comes instead.</value>
++  </data>
++  <data name="TeamMemberUnknownFormat" xml:space="preserve">
++    <value>There is no bot called {0} in your team. /team status shows the names.</value>
++  </data>
++  <data name="TeamClassUnknownFormat" xml:space="preserve">
++    <value>There is no class called {0}. Use one of these: {1}.</value>
++  </data>
++  <data name="ClassName_DarkWizard" xml:space="preserve">
++    <value>wizard,mage,dw,sm</value>
++    <comment>What a player can write for this class and the ones after it, without spaces. The first one is shown.</comment>
++  </data>
++  <data name="ClassName_DarkKnight" xml:space="preserve">
++    <value>knight,dk,bk,bm</value>
++  </data>
++  <data name="ClassName_FairyElf" xml:space="preserve">
++    <value>elf,archer,fe,me</value>
++  </data>
++  <data name="ClassName_MagicGladiator" xml:space="preserve">
++    <value>gladiator,mg,dm</value>
++  </data>
++  <data name="ClassName_DarkLord" xml:space="preserve">
++    <value>lord,dl,le</value>
++  </data>
++  <data name="ClassName_Summoner" xml:space="preserve">
++    <value>summoner,sum</value>
++  </data>
++  <data name="ClassName_RageFighter" xml:space="preserve">
++    <value>fighter,rf,fm</value>
++  </data>
  </root>
 diff --git a/src/GameLogic/Properties/PlayerMessage.zh-CN.resx b/src/GameLogic/Properties/PlayerMessage.zh-CN.resx
-index b4d30db1738b4205f691a4b42a83f7671e5fc752..f144fb7876d382445ecc8b39c6f2a84bfdcf781a 100644
+index b4d30db1738b4205f691a4b42a83f7671e5fc752..8daba848a6d4d13640ab1a6a3d588ce47c4cc57e 100644
 --- a/src/GameLogic/Properties/PlayerMessage.zh-CN.resx
 +++ b/src/GameLogic/Properties/PlayerMessage.zh-CN.resx
 @@ -97,7 +97,1307 @@
@@ -2428,10 +2609,10 @@ index b4d30db1738b4205f691a4b42a83f7671e5fc752..f144fb7876d382445ecc8b39c6f2a84b
 +    <value>固定班底：{0}。</value>
 +  </data>
 +  <data name="TeamRegularsAtLogin" xml:space="preserve">
-+    <value>以后你一进游戏，他们就自动归队。想换人就删好友。</value>
++    <value>以后你一进游戏，他们就自动归队。想换人就输入 /team swap 名字 职业。</value>
 +  </data>
 +  <data name="TeamRegularsHowTo" xml:space="preserve">
-+    <value>以后 /team 优先叫回他们，想换人就删好友。</value>
++    <value>以后 /team 优先叫回他们，想换人就输入 /team swap 名字 职业。</value>
 +  </data>
 +  <data name="TeamHowTo" xml:space="preserve">
 +    <value>他们跟着你走。/team status 看等级和加点，/bc 血色城堡，/ds 恶魔广场，/team off 解散。</value>
@@ -2443,7 +2624,7 @@ index b4d30db1738b4205f691a4b42a83f7671e5fc752..f144fb7876d382445ecc8b39c6f2a84b
 +    <value>你的队伍里没有用 /team 叫来的电脑队友。</value>
 +  </data>
 +  <data name="TeamUsageFormat" xml:space="preserve">
-+    <value>输入 /team 叫满一队，/team 1 到 /team {0} 指定人数，/team status 看他们的等级和加点，/team off 让他们离开。</value>
++    <value>输入 /team 叫满一队，/team 1 到 /team {0} 指定人数，/team status 看他们的等级和加点，/team swap 名字 职业 换一个人，/team off 让他们离开。</value>
 +  </data>
 +  <data name="TeamPlayerIsBusy" xml:space="preserve">
 +    <value>活动中或死亡时不能组小队。</value>
@@ -3594,7 +3775,7 @@ index b4d30db1738b4205f691a4b42a83f7671e5fc752..f144fb7876d382445ecc8b39c6f2a84b
    </data>
    <data name="NotEnoughMoneyToWarp" xml:space="preserve">
      <value>传送需要 {0} 金币。</value>
-@@ -139,21 +1439,165 @@
+@@ -139,21 +1439,195 @@
      <value>你的等级至少需要达到 {0} 级</value>
    </data>
    <data name="AlreadyInGuild" xml:space="preserve">
@@ -3760,6 +3941,36 @@ index b4d30db1738b4205f691a4b42a83f7671e5fc752..f144fb7876d382445ecc8b39c6f2a84b
 +  </data>
 +  <data name="StatName_Leadership" xml:space="preserve">
 +    <value>统率</value>
++  </data>
++  <data name="TeamSwappedFormat" xml:space="preserve">
++    <value>{0} 离开了你的队伍，{1}（{2} 级）来接替。</value>
++  </data>
++  <data name="TeamMemberUnknownFormat" xml:space="preserve">
++    <value>你的队伍里没有叫 {0} 的电脑玩家。输入 /team status 看名字。</value>
++  </data>
++  <data name="TeamClassUnknownFormat" xml:space="preserve">
++    <value>没有叫 {0} 的职业。可以写：{1}。</value>
++  </data>
++  <data name="ClassName_DarkWizard" xml:space="preserve">
++    <value>法师,魔法师,魔导师,神导师</value>
++  </data>
++  <data name="ClassName_DarkKnight" xml:space="preserve">
++    <value>剑士,战士,骑士,神骑士</value>
++  </data>
++  <data name="ClassName_FairyElf" xml:space="preserve">
++    <value>弓箭手,精灵,圣射手,神射手</value>
++  </data>
++  <data name="ClassName_MagicGladiator" xml:space="preserve">
++    <value>魔剑士,魔剑,剑圣</value>
++  </data>
++  <data name="ClassName_DarkLord" xml:space="preserve">
++    <value>圣导师,圣导,祭祀</value>
++  </data>
++  <data name="ClassName_Summoner" xml:space="preserve">
++    <value>召唤术士,召唤术师,召唤师,召唤导师,召唤巫师</value>
++  </data>
++  <data name="ClassName_RageFighter" xml:space="preserve">
++    <value>格斗家,格斗大师</value>
 +  </data>
  </root>
 diff --git a/src/GameLogic/Properties/PlugInResources.Designer.cs b/src/GameLogic/Properties/PlugInResources.Designer.cs

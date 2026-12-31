@@ -52,7 +52,7 @@ dotnet build src/Startup/MUnique.OpenMU.Startup.csproj -c Release -p:ci=true
 
 **客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，不能起中文角色名，灵魂宝石只能砸到 +9，卓越宝石、套装宝石和“刷新卓越属性”用不了，商店里不显示“？？？”，看不到普通装备能做成哪几套套装，新套装的单件属性显示成“体力 +5”这种，问号防具画得不对，整组宝石、翅膀、几样药水和材料，还有收购价显示成原版的数字，印章和卷轴这些不能卖回的东西看不到买价。要这些就用 `tools/zh-client/build-client.cmd` 重新编译。
 
-**检查：** 打完补丁后 `git diff --cached --stat` 应该是 405 个文件。
+**检查：** 打完补丁后 `git diff --cached --stat` 应该是 406 个文件。
 
 ```bash
 dotnet build tests/MUnique.OpenMU.Tests -p:ci=true
@@ -67,6 +67,7 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 |---|---|
 | `/team [1-4]`、`/team off` | 召来电脑队友，第一次召来的成为这个角色的固定班底，以后进游戏自动归队 |
 | `/team status` | 列出队员的职业、等级和加点 |
+| `/team swap 名字 [职业]` | 换掉一位队友，可以指定新来的是什么职业 |
 | `/adopt [名字] [老朋友]`、`/adopt off` | 把一位队友接上玩家自己的大模型，还可以让他就是玩家的某位老朋友；不写名字就查看状态 |
 | `/bc [层]`、`/ds [层]`、`/cc [层]` | 随时带队进血色城堡、恶魔广场、赤色要塞，不用门票 |
 | `/siege`、`/siege defend`、`/siege status`、`/siege stop` | 随时开攻城战，攻或守 |
@@ -135,6 +136,9 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
   宝石用自己赚的钱买，系统不补，每次回城至少留一半（`BotOutfitter.GetSavings`）。
   别的电脑玩家还是老规矩：没有幸运的到 +7，有幸运的到 +9，再往上去玛雅哥布林那里合成。
   追加越高，要的力量越多，所以砸宝石以前要算砸完以后还穿不穿得上（`GetCopyWithHigherOption`、`UpgradedCopy`），不能只看现在，否则脱下来就穿不回去。
+- **挑队友：** 先来一位加血的，再从等级接近的人里补队里没有的职业，几种职业谁先来是随机的（`BotTeamPicker.cs`）。加血的精灵和敏捷弓箭手算两种。
+  魔剑士没有特色，别的职业都没有合适的人才来。智力型魔剑士拿法杖放魔法，看着就是法师，队里有他就不再来法师（`BotBuild.GetRole`）。
+  职业的叫法写在 `PlayerMessage` 的 `ClassName_…` 里，一条可以写几个，第一个用来显示。
 - **电脑玩家加点：** 走哪条路线按名字定，一直不变（`BotProgression.GetBuilds`）。升级的点数先补装备要求的力量和敏捷（`BotGearPlanner.cs`），剩下的才按路线分，加过的不收回。
   加血的弓箭手例外：不为弓弩多花一点，只拿现有点数拿得起的，防具也挑省点数的，因为加血、加攻击和加防御都看智力。所以他们的弓弩差一点是正常的。
   手里没有武器时，什么武器都算更好（`BotEquipmentHandler.GetWeapon`）。以前有些弓箭手让盾牌占了弓的位置，再也换不回来。
