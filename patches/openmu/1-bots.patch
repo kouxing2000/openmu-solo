@@ -325,7 +325,7 @@ index 0000000000000000000000000000000000000000..b19baaf9b4c90876f17e911f1042459e
 +    }
 +}
 diff --git a/src/GameLogic/Bots/BotBuild.cs b/src/GameLogic/Bots/BotBuild.cs
-index ccc4b77b3cbeebb06704ad81d91649d2ae92dbe0..9912298d6d2d7542572c4eaabc60c73d7d8f2492 100644
+index ccc4b77b3cbeebb06704ad81d91649d2ae92dbe0..dfaea6788397f1c348a9ed19f7fbd192674614fb 100644
 --- a/src/GameLogic/Bots/BotBuild.cs
 +++ b/src/GameLogic/Bots/BotBuild.cs
 @@ -16,13 +16,18 @@ internal static class BotBuild
@@ -348,7 +348,23 @@ index ccc4b77b3cbeebb06704ad81d91649d2ae92dbe0..9912298d6d2d7542572c4eaabc60c73d
      }
  
      /// <summary>
-@@ -65,6 +70,27 @@ internal static class BotBuild
+@@ -43,6 +48,15 @@ internal static class BotBuild
+         return characterClass.Number is BotClassNumbers.FairyElfNumber or BotClassNumbers.MuseElfNumber or BotClassNumbers.HighElfNumber;
+     }
+ 
++    /// <summary>
++    /// Checks whether the characters of a class are women. The class decides about it: only the elves and the summoners are.
++    /// </summary>
++    /// <param name="characterClass">The character class.</param>
++    internal static bool IsFemale(CharacterClass characterClass)
++    {
++        return GetLine(characterClass) is BotClassNumbers.FairyElfNumber or BotClassNumbers.SummonerNumber;
++    }
++
+     /// <summary>
+     /// Checks for the energy elf buffer build.
+     /// </summary>
+@@ -65,6 +79,27 @@ internal static class BotBuild
          return IsSupportElf(player.SelectedCharacter?.CharacterClass, player.Name);
      }
  
@@ -376,7 +392,7 @@ index ccc4b77b3cbeebb06704ad81d91649d2ae92dbe0..9912298d6d2d7542572c4eaabc60c73d
      /// <summary>
      /// Gets the build key of a bot. One entry per party at most.
      /// </summary>
-@@ -77,19 +103,41 @@ internal static class BotBuild
+@@ -77,19 +112,41 @@ internal static class BotBuild
              return (byte.MaxValue, 0);
          }
  
@@ -423,7 +439,7 @@ index ccc4b77b3cbeebb06704ad81d91649d2ae92dbe0..9912298d6d2d7542572c4eaabc60c73d
      /// <summary>
      /// Gets the build key of a player.
      /// </summary>
-@@ -98,9 +146,4 @@ internal static class BotBuild
+@@ -98,9 +155,4 @@ internal static class BotBuild
      {
          return GetBuildKey(player.SelectedCharacter?.CharacterClass, player.Name);
      }
@@ -1580,7 +1596,7 @@ index 0000000000000000000000000000000000000000..66688c82e34124a846821a840f79073c
 +    }
 +}
 diff --git a/src/GameLogic/Bots/BotConfiguration.cs b/src/GameLogic/Bots/BotConfiguration.cs
-index cb035352acaa6a718818a3ac02d8b3cf3be3b284..08f85fb7067e0387ec5c63ad881a308de8cbb2a8 100644
+index cb035352acaa6a718818a3ac02d8b3cf3be3b284..fefa9e793ee3eadd7935f797a392372a07ce01b1 100644
 --- a/src/GameLogic/Bots/BotConfiguration.cs
 +++ b/src/GameLogic/Bots/BotConfiguration.cs
 @@ -65,6 +65,37 @@ public class BotConfiguration
@@ -1718,17 +1734,30 @@ index cb035352acaa6a718818a3ac02d8b3cf3be3b284..08f85fb7067e0387ec5c63ad881a308d
      /// <summary>
      /// Gets or sets the maps bots never warp to: they don't pick them as hunting grounds, don't follow
      /// a party leader there, don't enter events held on them, and a bot which logs in on one leaves it.
-@@ -131,6 +252,22 @@ public class BotConfiguration
+@@ -131,6 +252,35 @@ public class BotConfiguration
      [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_MapsForbiddenForBots_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_MapsForbiddenForBots_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
      public ICollection<GameMapDefinition> MapsForbiddenForBots { get; set; } = new List<GameMapDefinition>();
  
 +    /// <summary>
 +    /// Gets or sets the names which generated bots get, separated by spaces, commas or line breaks. It allows
 +    /// names in the language of the players. The bots get invented names when it's empty or when all of its
-+    /// names are taken, and names which aren't valid on this server are skipped.
++    /// names are taken, and names which aren't valid on this server are skipped. The names suit men and women, see also
++    /// <see cref="MaleCharacterNames"/> and <see cref="FemaleCharacterNames"/>.
 +    /// </summary>
 +    [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_CharacterNames_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_CharacterNames_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
 +    public string CharacterNames { get; set; } = string.Empty;
++
++    /// <summary>
++    /// Gets or sets the names which only generated bots of the male classes get, in addition to the <see cref="CharacterNames"/>.
++    /// </summary>
++    [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_MaleCharacterNames_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_MaleCharacterNames_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
++    public string MaleCharacterNames { get; set; } = string.Empty;
++
++    /// <summary>
++    /// Gets or sets the names which only generated elves and summoners get, in addition to the <see cref="CharacterNames"/>.
++    /// </summary>
++    [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_FemaleCharacterNames_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotConfiguration_FemaleCharacterNames_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
++    public string FemaleCharacterNames { get; set; } = string.Empty;
 +
 +    /// <summary>
 +    /// Gets or sets the share of the generated bots, in percent, which get one of the <see cref="CharacterNames"/>.
@@ -1741,18 +1770,19 @@ index cb035352acaa6a718818a3ac02d8b3cf3be3b284..08f85fb7067e0387ec5c63ad881a308d
      /// <summary>
      /// Gets or sets a comma separated list of login names of existing accounts to animate as bots.
      /// This is an optional extra hook alongside the generated population (see
-@@ -193,4 +330,15 @@ public class BotConfiguration
+@@ -193,4 +343,16 @@ public class BotConfiguration
              .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
              .Distinct(StringComparer.OrdinalIgnoreCase)
              .ToList();
 +
 +    /// <summary>
-+    /// Parses <see cref="CharacterNames"/> into the distinct names.
++    /// Parses the names which a bot can get into the distinct names: the <see cref="CharacterNames"/>, and the ones for its gender.
 +    /// </summary>
++    /// <param name="isFemale">Whether the bot is a woman, see <see cref="BotBuild.IsFemale"/>.</param>
 +    /// <returns>The list of names.</returns>
 +    /// <remarks>Deliberately a method, like <see cref="ParseProofOfConceptAccounts"/>.</remarks>
-+    public IReadOnlyList<string> ParseCharacterNames()
-+        => this.CharacterNames
++    public IReadOnlyList<string> ParseCharacterNames(bool isFemale)
++        => $"{this.CharacterNames} {(isFemale ? this.FemaleCharacterNames : this.MaleCharacterNames)}"
 +            .Split([' ', ',', '\r', '\n', '\t'], StringSplitOptions.RemoveEmptyEntries)
 +            .Distinct(StringComparer.OrdinalIgnoreCase)
 +            .ToList();
@@ -4123,7 +4153,7 @@ index 4728cdb6a12203762ac4fd7955039494d2065196..0067e265200c4cda3fa0df5ea76a9374
 +    internal sealed record Candidate(ItemDefinition Definition, Dictionary<AttributeDefinition, long> Requirements, int LevelRequirement, Dictionary<AttributeDefinition, long>? TreasureRequirements = null);
  }
 diff --git a/src/GameLogic/Bots/BotGenerator.cs b/src/GameLogic/Bots/BotGenerator.cs
-index c5e0ca0a22fdea5d7c276c47bdaf872f086d04db..689a8c77ab78ec57cee79de57a674674ab5b4c5e 100644
+index c5e0ca0a22fdea5d7c276c47bdaf872f086d04db..027d340814ae662612b72eb04328aceadb95452f 100644
 --- a/src/GameLogic/Bots/BotGenerator.cs
 +++ b/src/GameLogic/Bots/BotGenerator.cs
 @@ -9,6 +9,7 @@ using System.Threading;
@@ -4309,11 +4339,11 @@ index c5e0ca0a22fdea5d7c276c47bdaf872f086d04db..689a8c77ab78ec57cee79de57a674674
          {
              var attribute = character.Attributes.FirstOrDefault(a => a.Definition == stat);
              if (attribute is not null)
-@@ -433,6 +537,20 @@ internal sealed class BotGenerator
-         return highest;
+@@ -434,7 +538,22 @@ internal sealed class BotGenerator
      }
  
-+    /// <summary>
+     /// <summary>
+-    /// Draws a name with the wanted elf variant. Other classes keep any name.
 +    /// Creates the generator of the names, with the valid names of the configuration.
 +    /// </summary>
 +    private static BotNameGenerator CreateNameGenerator(IGameContext gameContext)
@@ -4323,14 +4353,35 @@ index c5e0ca0a22fdea5d7c276c47bdaf872f086d04db..689a8c77ab78ec57cee79de57a674674
 +            return new BotNameGenerator();
 +        }
 +
-+        var names = configuration.ParseCharacterNames().Where(gameContext.Configuration.IsValidCharacterName);
-+        return new BotNameGenerator(names, configuration.CharacterNamesPercent);
++        return new BotNameGenerator(GetNames(false), GetNames(true), configuration.CharacterNamesPercent);
++
++        IEnumerable<string> GetNames(bool isFemale) => configuration.ParseCharacterNames(isFemale).Where(gameContext.Configuration.IsValidCharacterName);
 +    }
 +
-     /// <summary>
-     /// Draws a name with the wanted elf variant. Other classes keep any name.
++    /// <summary>
++    /// Draws a name which suits the gender of the class, for an elf with the wanted variant.
      /// </summary>
-@@ -467,6 +585,45 @@ internal sealed class BotGenerator
+     private async ValueTask<string> GenerateBuildNameAsync(
+         IPlayerContext context,
+@@ -444,14 +563,15 @@ internal sealed class BotGenerator
+         CancellationToken cancellationToken)
+     {
+         var rejected = new List<string>();
+-        var name = await this._nameGenerator.GenerateUniqueAsync(context, reservedNames, cancellationToken).ConfigureAwait(false);
++        var isFemale = BotBuild.IsFemale(characterClass);
++        var name = await this._nameGenerator.GenerateUniqueAsync(context, reservedNames, isFemale, cancellationToken).ConfigureAwait(false);
+         if (BotBuild.IsElf(characterClass))
+         {
+             var wantVariant = BotBuild.WantedVariant(wantSupport);
+             for (var attempt = 0; attempt < 50 && BotBuild.GetVariant(name) != wantVariant; attempt++)
+             {
+                 rejected.Add(name);
+-                name = await this._nameGenerator.GenerateUniqueAsync(context, reservedNames, cancellationToken).ConfigureAwait(false);
++                name = await this._nameGenerator.GenerateUniqueAsync(context, reservedNames, isFemale, cancellationToken).ConfigureAwait(false);
+             }
+         }
+ 
+@@ -467,6 +587,45 @@ internal sealed class BotGenerator
          return name;
      }
  
@@ -4376,7 +4427,7 @@ index c5e0ca0a22fdea5d7c276c47bdaf872f086d04db..689a8c77ab78ec57cee79de57a674674
      /// <summary>
      /// Collects the login names of all bot accounts, ordered by login name.
      /// </summary>
-@@ -527,6 +684,7 @@ internal sealed class BotGenerator
+@@ -527,6 +686,7 @@ internal sealed class BotGenerator
                  return BotAccountDeleteOutcome.NotFound;
              }
  
@@ -4384,7 +4435,7 @@ index c5e0ca0a22fdea5d7c276c47bdaf872f086d04db..689a8c77ab78ec57cee79de57a674674
              var deleteQueued = await context.DeleteAsync(account).ConfigureAwait(false);
  
              // Save per account, so a single failure does not roll back the accounts already deleted.
-@@ -556,6 +714,39 @@ internal sealed class BotGenerator
+@@ -556,6 +716,39 @@ internal sealed class BotGenerator
          }
      }
  
@@ -7508,57 +7559,101 @@ index 499b12a848d76c0df9c111ca66518323a03d1ac8..1a37ebfeac7c2a3bab63603261f26092
      public int BasicSkillId => 0;
  
 diff --git a/src/GameLogic/Bots/BotNameGenerator.cs b/src/GameLogic/Bots/BotNameGenerator.cs
-index 85f0fd5512a070dc2a8d0dfb34df2b70c5e8599c..94706163e93b90a4f6c7cd18136fea9887ed8ba6 100644
+index 85f0fd5512a070dc2a8d0dfb34df2b70c5e8599c..17d0aa44216b9a4f4ec9222ea32b73d20330205b 100644
 --- a/src/GameLogic/Bots/BotNameGenerator.cs
 +++ b/src/GameLogic/Bots/BotNameGenerator.cs
-@@ -20,6 +20,8 @@ using MUnique.OpenMU.Persistence;
+@@ -20,6 +20,10 @@ using MUnique.OpenMU.Persistence;
  /// with another decoration ("Hex", "Hexx", "xHexx"), names a letter or two apart ("Rex", "Vex";
  /// "Brodan", "Broaedan") or compound names sharing a word ("DeadFang", "MadFang") - are rejected
  /// too: they read like the alternative characters of one player.
++/// Most names suit everybody. The ones which don't, like "Vlad", "Freya" or "IronLord", are only drawn for a character
++/// of this gender.
 +/// A server can also define a list of names, e.g. in the language of its players (see
 +/// <see cref="BotConfiguration.CharacterNames"/>). They are taken as they are.
  /// </remarks>
  internal sealed class BotNameGenerator
  {
-@@ -136,6 +138,16 @@ internal sealed class BotNameGenerator
+@@ -134,8 +138,49 @@ internal sealed class BotNameGenerator
+         "Tofu", "Waffle",
+     };
  
++    /// <summary>
++    /// The parts of invented names which only suit a man: endings, words and first names.
++    /// </summary>
++    private static readonly HashSet<string> MaleParts =
++    [
++        "dor", "rik", "gar", "ric", "mir", "dan", "ron", "oth", "ius",
++        "Lord", "King", "Boar", "Stag", "Bull", "Baron", "Brute", "Chief", "Duke", "Monk", "Priest", "Prince", "Wizard", "Warlock",
++        "Kaiser", "Loki", "Odin", "Ronin", "Kenji", "Marco", "Diego", "Lucas", "Ivan", "Sven", "Aiden", "Hugo", "Leon", "Felix",
++        "Oscar", "Ryu", "Max", "Neo", "Tank", "Dante", "Vlad", "Igor", "Hiro", "Shin", "Kai", "Axel", "Bruno", "Cain", "Ezra",
++        "Kato", "Kenzo", "Koda", "Milo", "Niko", "Orion", "Otto", "Pablo", "Rex", "Rocco", "Taro", "Theo", "Zane", "Jester",
++        "Prophet", "Rusty", "Sarge", "Ozzy", "Daiki", "Bjorn", "Erik", "Matteo", "Rafael", "Tiago", "Andre", "Yusuf", "Omar",
++        "Tariq", "Amir", "Dmitri", "Boris", "Cosmo", "Falco", "Hector", "Jasper", "Logan", "Nash", "Otis", "Ruben", "Silas",
++        "Tobias", "Vince", "Diesel", "Ludo",
++    ];
++
++    /// <summary>
++    /// The parts of invented names which only suit a woman.
++    /// </summary>
++    private static readonly HashSet<string> FemaleParts =
++    [
++        "ana", "ella", "ara", "une",
++        "Queen", "Witch",
++        "Kira", "Sakura", "Elena", "Nina", "Luna", "Mia", "Faye", "Gaia", "Hana", "Iris", "Juno", "Lexi", "Lyra", "Maya",
++        "Rhea", "Freya", "Astrid", "Ingrid",
++    ];
++
      private readonly IRandomizer _randomizer;
  
 +    /// <summary>
-+    /// The names which are defined by the server.
++    /// The names which are defined by the server for men, including the ones which suit everybody.
 +    /// </summary>
-+    private readonly IReadOnlyCollection<string> _definedNames;
++    private readonly IReadOnlyCollection<string> _maleNames;
 +
 +    /// <summary>
-+    /// How many percent of the bots get one of the <see cref="_definedNames"/>.
++    /// The names which are defined by the server for women, including the ones which suit everybody.
++    /// </summary>
++    private readonly IReadOnlyCollection<string> _femaleNames;
++
++    /// <summary>
++    /// How many percent of the bots get one of the names which are defined by the server.
 +    /// </summary>
 +    private readonly int _definedNamesPercent;
 +
      /// <summary>
      /// The names which are already in the similarity index below.
      /// </summary>
-@@ -173,9 +185,13 @@ internal sealed class BotNameGenerator
+@@ -173,9 +218,15 @@ internal sealed class BotNameGenerator
      /// <summary>
      /// Initializes a new instance of the <see cref="BotNameGenerator"/> class.
      /// </summary>
-+    /// <param name="definedNames">The names which are defined by the server; <c>null</c>, if there are none.</param>
++    /// <param name="maleNames">The names which are defined by the server for men, including the ones which suit everybody; <c>null</c>, if there are none.</param>
++    /// <param name="femaleNames">The names which are defined by the server for women, including the ones which suit everybody; <c>null</c>, if there are none.</param>
 +    /// <param name="definedNamesPercent">How many percent of the bots get one of the defined names.</param>
      /// <param name="randomizer">The randomizer; the shared one when <c>null</c>.</param>
 -    public BotNameGenerator(IRandomizer? randomizer = null)
-+    public BotNameGenerator(IEnumerable<string>? definedNames = null, int definedNamesPercent = 100, IRandomizer? randomizer = null)
++    public BotNameGenerator(IEnumerable<string>? maleNames = null, IEnumerable<string>? femaleNames = null, int definedNamesPercent = 100, IRandomizer? randomizer = null)
      {
-+        this._definedNames = definedNames?.ToList() ?? [];
++        this._maleNames = maleNames?.ToList() ?? [];
++        this._femaleNames = femaleNames?.ToList() ?? [];
 +        this._definedNamesPercent = definedNamesPercent;
          this._randomizer = randomizer ?? Rand.GetRandomizer();
      }
  
-@@ -210,6 +226,13 @@ internal sealed class BotNameGenerator
+@@ -206,14 +257,23 @@ internal sealed class BotNameGenerator
+     /// </summary>
+     /// <param name="context">The context used to check name availability.</param>
+     /// <param name="reserved">The set of names already handed out in this run; the returned name is added to it.</param>
++    /// <param name="isFemale">Whether the character is a woman.</param>
+     /// <param name="cancellationToken">The cancellation token.</param>
      /// <returns>A unique, valid character name.</returns>
-     public async ValueTask<string> GenerateUniqueAsync(IPlayerContext context, ISet<string> reserved, CancellationToken cancellationToken = default)
+-    public async ValueTask<string> GenerateUniqueAsync(IPlayerContext context, ISet<string> reserved, CancellationToken cancellationToken = default)
++    public async ValueTask<string> GenerateUniqueAsync(IPlayerContext context, ISet<string> reserved, bool isFemale, CancellationToken cancellationToken = default)
      {
-+        if (this._definedNames.Count > 0
++        var definedNames = isFemale ? this._femaleNames : this._maleNames;
++        if (definedNames.Count > 0
 +            && this._randomizer.NextInt(0, 100) < this._definedNamesPercent
-+            && await this.DrawDefinedNameAsync(context, reserved, cancellationToken).ConfigureAwait(false) is { } definedName)
++            && await this.DrawDefinedNameAsync(definedNames, context, reserved, cancellationToken).ConfigureAwait(false) is { } definedName)
 +        {
 +            return definedName;
 +        }
@@ -7566,7 +7661,83 @@ index 85f0fd5512a070dc2a8d0dfb34df2b70c5e8599c..94706163e93b90a4f6c7cd18136fea98
          this.IndexNames(reserved);
          for (var attempt = 0; attempt < 500; attempt++)
          {
-@@ -421,6 +444,28 @@ internal sealed class BotNameGenerator
+-            var name = this.BuildName(attempt);
++            var name = this.BuildName(attempt, isFemale);
+             if ((attempt < SimilarityAttemptLimit && this.IsTooSimilar(name))
+                 || !reserved.Add(name))
+             {
+@@ -234,14 +294,14 @@ internal sealed class BotNameGenerator
+ 
+     /// <summary>
+     /// Gets the root of a name: the name in lower case without the decorations of a handle - "i", "x...x",
+-    /// "The", "Mr" or "Lil" around it, an "x" or "z" appended, or its last letter doubled.
++    /// "The", "Mr", "Miss" or "Lil" around it, an "x" or "z" appended, or its last letter doubled.
+     /// </summary>
+     /// <param name="name">The name.</param>
+     /// <returns>The root, e.g. "hex" for "Hexx", "xHexx" and "MrHex".</returns>
+     internal static string GetRoot(string name)
+     {
+         var root = name;
+-        foreach (var prefix in new[] { "The", "Mr", "Lil", "i", "x" })
++        foreach (var prefix in new[] { "The", "Mr", "Miss", "Lil", "i", "x" })
+         {
+             // Only a decoration when a capitalized word follows - "Ithwyn" and "Xanoth" stay as they are.
+             if (root.Length > prefix.Length + 2
+@@ -271,31 +331,33 @@ internal sealed class BotNameGenerator
+     /// Builds a name candidate for the given attempt.
+     /// </summary>
+     /// <param name="attempt">The number of candidates already rejected for this name.</param>
++    /// <param name="isFemale">Whether the character is a woman.</param>
+     /// <returns>The name candidate.</returns>
+-    internal string BuildName(int attempt)
++    internal string BuildName(int attempt, bool isFemale)
+     {
+         // The compound and handle name spaces are small, so a crowded population falls back to
+         // the widest form instead of appending digits.
+         if (attempt > CrowdedAttemptThreshold)
+         {
+-            return this.BuildCrowdedFantasyName();
++            return this.BuildCrowdedFantasyName(isFemale);
+         }
+ 
+-        return this.BuildName(this.PickStyle());
++        return this.BuildName(this.PickStyle(), isFemale);
+     }
+ 
+     /// <summary>
+     /// Builds a name candidate in the given style.
+     /// </summary>
+     /// <param name="style">The style.</param>
++    /// <param name="isFemale">Whether the character is a woman.</param>
+     /// <returns>The name candidate.</returns>
+-    internal string BuildName(NameStyle style)
++    internal string BuildName(NameStyle style, bool isFemale)
+     {
+         return style switch
+         {
+-            NameStyle.Compound => this.BuildCompoundName(),
+-            NameStyle.Handle => this.BuildHandleName(),
+-            _ => this.BuildFantasyName(),
++            NameStyle.Compound => this.BuildCompoundName(isFemale),
++            NameStyle.Handle => this.BuildHandleName(isFemale),
++            _ => this.BuildFantasyName(isFemale),
+         };
+     }
+ 
+@@ -361,6 +423,12 @@ internal sealed class BotNameGenerator
+         }
+     }
+ 
++    /// <summary>
++    /// Gets the parts of names which suit a character of the gender.
++    /// </summary>
++    private static string[] GetSuitable(IEnumerable<string> parts, bool isFemale)
++        => parts.Where(part => !(isFemale ? MaleParts : FemaleParts).Contains(part)).ToArray();
++
+     /// <summary>
+     /// Gets the first and last three letters of a name of at least six letters, e.g. "fen-lis" of
+     /// "fenelis"; <c>null</c> for a shorter name.
+@@ -421,30 +489,52 @@ internal sealed class BotNameGenerator
          return char.ToUpperInvariant(name[0]) + name[1..].ToLowerInvariant();
      }
  
@@ -7574,9 +7745,9 @@ index 85f0fd5512a070dc2a8d0dfb34df2b70c5e8599c..94706163e93b90a4f6c7cd18136fea98
 +    /// Draws one of the names which are defined by the server and not used yet.
 +    /// </summary>
 +    /// <returns>The name; <c>null</c>, if all of them are used.</returns>
-+    private async ValueTask<string?> DrawDefinedNameAsync(IPlayerContext context, ISet<string> reserved, CancellationToken cancellationToken)
++    private async ValueTask<string?> DrawDefinedNameAsync(IEnumerable<string> definedNames, IPlayerContext context, ISet<string> reserved, CancellationToken cancellationToken)
 +    {
-+        var names = this._definedNames.Where(name => !reserved.Contains(name)).ToList();
++        var names = definedNames.Where(name => !reserved.Contains(name)).ToList();
 +        while (names.Count > 0)
 +        {
 +            var index = this._randomizer.NextInt(0, names.Count);
@@ -7594,7 +7765,48 @@ index 85f0fd5512a070dc2a8d0dfb34df2b70c5e8599c..94706163e93b90a4f6c7cd18136fea98
 +
      private string Pick(string[] values) => values.SelectRandom(this._randomizer)!;
  
-     private string BuildFantasyName()
+-    private string BuildFantasyName()
++    private string BuildFantasyName(bool isFemale)
+     {
+-        return Capitalize(this.Pick(Starts) + this.Pick(Middles) + this.Pick(Ends));
++        return Capitalize(this.Pick(Starts) + this.Pick(Middles) + this.Pick(GetSuitable(Ends, isFemale)));
+     }
+ 
+-    private string BuildCrowdedFantasyName()
++    private string BuildCrowdedFantasyName(bool isFemale)
+     {
+-        return Capitalize(this.Pick(Starts) + this.Pick(CrowdedMiddles) + this.Pick(Ends) + this.Pick(CrowdedTails));
++        return Capitalize(this.Pick(Starts) + this.Pick(CrowdedMiddles) + this.Pick(GetSuitable(Ends, isFemale)) + this.Pick(CrowdedTails));
+     }
+ 
+-    private string BuildCompoundName()
++    private string BuildCompoundName(bool isFemale)
+     {
+         var prefix = this.Pick(CompoundPrefixes);
+ 
+         // Only suffixes which keep the name within the limit, so no word gets cut in half.
+-        var fitting = CompoundSuffixes.Where(s => prefix.Length + s.Length <= MaxNameLength && s != prefix).ToArray();
++        var fitting = GetSuitable(CompoundSuffixes, isFemale).Where(s => prefix.Length + s.Length <= MaxNameLength && s != prefix).ToArray();
+         return prefix + this.Pick(fitting);
+     }
+ 
+-    private string BuildHandleName()
++    private string BuildHandleName(bool isFemale)
+     {
+-        var word = this.Pick(HandleWords);
++        var word = this.Pick(GetSuitable(HandleWords, isFemale));
+ 
+         // Roughly half of the handles stay plain; the rest get a decoration players commonly use.
+         var decorated = this._randomizer.NextInt(0, 16) switch
+@@ -454,7 +544,7 @@ internal sealed class BotNameGenerator
+             2 => word + "z",
+             3 => "i" + word,
+             4 => "The" + word,
+-            5 => "Mr" + word,
++            5 => (isFemale ? "Miss" : "Mr") + word,
+             6 => "Lil" + word,
+             7 => word + char.ToLowerInvariant(word[^1]),
+             _ => word,
 diff --git a/src/GameLogic/Bots/BotNavigator.Formation.cs b/src/GameLogic/Bots/BotNavigator.Formation.cs
 new file mode 100644
 index 0000000000000000000000000000000000000000..3072809af36d39781b741f6994c49816964ccebb

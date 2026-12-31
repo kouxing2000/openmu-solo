@@ -125,10 +125,22 @@ index a91e45ecb6c4e6c418e87c6f81676ebdab5630e3..c2ae7f36786e084cdaf483d170cb86cb
  | `ASPNETCORE_URLS` | Defines the address of the admin panel, e.g. `http://+:80` |
  | `DB_HOST` | Host name/address of the postgres database |
 diff --git a/docs-website/docs/server-features/bots.md b/docs-website/docs/server-features/bots.md
-index 0c0fd900d394325ee385dd5e71a8f0514e26868c..92da86c0cd79595f3448380287418d2672e051a5 100644
+index 0c0fd900d394325ee385dd5e71a8f0514e26868c..87cfae87391e79ddefe3a92dadcb45bab0b6e1ee 100644
 --- a/docs-website/docs/server-features/bots.md
 +++ b/docs-website/docs/server-features/bots.md
-@@ -98,6 +98,16 @@ The *Bots* feature plugin, in the "Feature Plugins" section of the
+@@ -32,7 +32,10 @@ persistence context, so the characters of one account can play at the same time.
+ Names mix the styles players pick — fantasy names, compound names like
+ "DarkBlade" and short handles like "xRavenx" — so the bots don't stand out as
+ one family. Names which look nearly the same, like "Hex" and "Hexx" or "Brodan"
+-and "Broaedan", are drawn again: they would read like one player's alts.
++and "Broaedan", are drawn again: they would read like one player's alts. The
++elves and the summoners are women, and all other classes are men, so names which
++only suit one of them, like "Freya" or "MrVlad", go to the right ones. A server can
++define its own names, too: one list for everybody, one for men and one for women.
+ 
+ **Two ticks make up the mind of a bot.** The offline MU Helper AI runs twice a
+ second and does what it does for a human's offline session: attack, heal, buff,
+@@ -98,6 +101,16 @@ The *Bots* feature plugin, in the "Feature Plugins" section of the
  - **`Potion stock charges`** — how many charges of healing and of mana potions a
    bot restocks to at a merchant. Depends on what the shops sell: a server whose
    potions come in stacks of 255 fills the target in a single purchase.
@@ -145,7 +157,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..92da86c0cd79595f3448380287418d26
  - **`Reset bots`** — deletes the whole population and generates it again, then
    clears itself. With the number of accounts set to zero it deletes without
    generating anything.
-@@ -146,14 +156,16 @@ bot's answer and left the rest of the band deserted. The best map still wins
+@@ -146,14 +159,16 @@ bot's answer and left the rest of the band deserted. The best map still wins
  about a third of the picks and the runners-up split the rest, so the population
  spreads over the maps a player of that band would choose between. Every map in
  the draw is one the bot may legally reach, can afford, and which is better than
@@ -164,7 +176,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..92da86c0cd79595f3448380287418d26
  town for free, so it is never stranded on ground it cannot earn on.
  
  The survival check judges one monster at a time, so ground with dense packs can
-@@ -199,10 +211,13 @@ Level-up points follow a per-class build from the community stat guides,
+@@ -199,10 +214,13 @@ Level-up points follow a per-class build from the community stat guides,
  independent of the server type: the class decides the stats, and on reset
  servers the vitality a character actually receives is capped at a modest,
  per-bot target — shield and agility-based defense tank there, while classic
@@ -182,7 +194,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..92da86c0cd79595f3448380287418d26
  The build's proportions apply to everything a character has invested, not to
  each level-up's handful of points on its own, so the small shares — a wizard's
  strength, a supporter's agility — grow over the levels too, and a character
-@@ -210,26 +225,43 @@ which is off its build (from before this rule, or from a reset which keeps the
+@@ -210,26 +228,43 @@ which is off its build (from before this rule, or from a reset which keeps the
  stats) is evened out over its next level-ups: its stats above their share wait
  until the others caught up.
  
@@ -244,7 +256,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..92da86c0cd79595f3448380287418d26
  reset limit is exhausted — while resets remain, resetting is what players do, so
  the bots do it too.
  
-@@ -256,6 +288,29 @@ weapon. If the engine refuses the equip after all, the old gear goes straight
+@@ -256,6 +291,29 @@ weapon. If the engine refuses the equip after all, the old gear goes straight
  back on. The replaced piece stays in the backpack and is sold on the next trip
  to town, rather than being dropped where the next bot would pick it up again.
  
@@ -274,7 +286,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..92da86c0cd79595f3448380287418d26
  A merchant trip is the only moment a bot can turn loot into anything, so it goes
  whenever it has something to gain there: the backpack is filling with junk, the
  potions are running low, a jewel is waiting to be used, or a surplus is waiting
-@@ -268,6 +323,28 @@ town instead. While the shop dialog visibly occupies it, the bot sells its junk,
+@@ -268,6 +326,28 @@ town instead. While the shop dialog visibly occupies it, the bot sells its junk,
  repairs its gear — which is what earns the NPC's discount — and buys potions and,
  where a shop offers them, jewels.
  
@@ -303,7 +315,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..92da86c0cd79595f3448380287418d26
  Only Jewels of Bless, Soul, Life and Chaos are collected, and only up to the
  configured stock — Chaos only by a bot which wears a lucky piece it can still
  mix: a bot does not trade and uses no other crafting, so any other kind would be
-@@ -418,7 +495,355 @@ one.
+@@ -418,7 +498,355 @@ one.
  
  Over the day, the presence rotation logs bots in and out: fewest in the early
  morning, most in the evening, and never more than one at a time, so the
@@ -660,7 +672,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..92da86c0cd79595f3448380287418d26
  
  ### Talking
  
-@@ -442,12 +867,13 @@ only talks about what it could actually do:
+@@ -442,12 +870,13 @@ only talks about what it could actually do:
  | A player the bot was in a party with before enters the game or invites it again | normal / party chat ("good to see you again"), `{player}` | the bot - it remembers its party companions until the server restarts, and a companion nearby greets first |
  | The bot accepted a player's party invitation | party chat, `{player}` | the bot |
  | An event the bot went through with a player's party ended | party chat, `{event}` | one bot per party |
@@ -675,7 +687,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..92da86c0cd79595f3448380287418d26
  | A player asked the bot for a trade or challenged it to a duel | whisper, 70 % chance, `{player}` — the bot turns it down in any case (no trade window, no duels) | the bot |
  | A player whispered to the bot | whisper back, after a few seconds — answering the whisper's keywords (see below) | the bot |
  
-@@ -502,6 +928,13 @@ line - the first bot's riposte. A player who writes in the normal chat within
+@@ -502,6 +931,13 @@ line - the first bot's riposte. A player who writes in the normal chat within
  bots: a whisper reply when the message matches a keyword, otherwise "right?",
  "haha, exactly" and the like.
  
@@ -689,7 +701,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..92da86c0cd79595f3448380287418d26
  A whisper reply can carry `Keywords`, a comma-separated list of words or
  phrases it answers (`how are you, how r u`). The bot picks among the replies
  whose keyword matches the whisper — whole words, ignoring case and punctuation,
-@@ -581,6 +1014,36 @@ post chances are 30 % by default, so not every opened event or invasion gets a
+@@ -581,6 +1017,36 @@ post chances are 30 % by default, so not every opened event or invasion gets a
  post. Bots post only while the `/post` command is enabled on the server, and
  their messages look exactly like a player's post.
  
@@ -726,7 +738,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..92da86c0cd79595f3448380287418d26
  ### Keeping itself alive
  
  The engine's attribute system is not thread-safe, and a lost race can corrupt a
-@@ -628,6 +1091,10 @@ hash dominates); starting an existing one of 1100 bots takes some 15 seconds.
+@@ -628,6 +1094,10 @@ hash dominates); starting an existing one of 1100 bots takes some 15 seconds.
    it before a restart.** Deliberate: moving a bot between two running servers
    would animate one account from two persistence contexts, which corrupts the
    character.
@@ -1593,10 +1605,10 @@ index 0000000000000000000000000000000000000000..b39cb62f5533803cdfd63085a612e19c
 +}
 diff --git a/tests/MUnique.OpenMU.Tests/BotCompanionTest.cs b/tests/MUnique.OpenMU.Tests/BotCompanionTest.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..9b56b578fe93f93568035a97ff7fcc619759a280
+index 0000000000000000000000000000000000000000..3c6f1726772d212848f0ea8798aaab86afdf18ee
 --- /dev/null
 +++ b/tests/MUnique.OpenMU.Tests/BotCompanionTest.cs
-@@ -0,0 +1,230 @@
+@@ -0,0 +1,234 @@
 +// <copyright file="BotCompanionTest.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -1701,7 +1713,7 @@ index 0000000000000000000000000000000000000000..9b56b578fe93f93568035a97ff7fcc61
 +    }
 +
 +    /// <summary>
-+    /// Tests that the bots get the names of the configuration, if they are valid.
++    /// Tests that the bots get the names of the configuration, if they are valid and suit their gender.
 +    /// </summary>
 +    [Test]
 +    public async ValueTask NamesOfTheConfigurationAreUsedAsync()
@@ -1709,16 +1721,20 @@ index 0000000000000000000000000000000000000000..9b56b578fe93f93568035a97ff7fcc61
 +        await using var scenario = await QuestScenario.CreateAsync(BotClassNumbers.DarkKnightNumber, 1).ConfigureAwait(false);
 +        await CreateGeneratorAsync(scenario).ConfigureAwait(false);
 +        var names = Enumerable.Range(0, 300).Select(i => $"夜{(char)('一' + i)}").ToList();
++        var femaleNames = Enumerable.Range(0, 300).Select(i => $"雪{(char)('一' + i)}").ToList();
 +        scenario.GameContext.Configuration.CharacterNameRegex = "^[a-zA-Z0-9\u4e00-\u9fff]{2,10}$";
 +        scenario.GameContext.FeaturePlugIns.GetPlugIn<BotFeaturePlugIn>()!.Configuration = new BotConfiguration
 +        {
-+            CharacterNames = $"太长的名字 有_线 {string.Join(' ', names)}",
++            CharacterNames = "太长的名字 有_线",
++            MaleCharacterNames = string.Join(' ', names),
++            FemaleCharacterNames = string.Join(' ', femaleNames),
 +            CharacterNamesPercent = 100,
 +        };
 +
 +        var generator = new BotGenerator(scenario.GameContext, NullLogger.Instance);
 +        var bots = await SpawnAsync(scenario.GameContext, await generator.EnsureCompanionsAsync(100, 5).ConfigureAwait(false)).ConfigureAwait(false);
-+        Assert.That(bots.Select(bot => bot.Name), Is.Unique.And.Exactly(10).Items.And.SubsetOf(names));
++        Assert.That(bots.Select(bot => bot.Name), Is.Unique.And.Exactly(10).Items.And.SubsetOf(names.Concat(femaleNames)));
++        Assert.That(bots.Where(bot => bot.Name.StartsWith('雪')), Is.EquivalentTo(bots.Where(bot => BotBuild.IsFemale(bot.SelectedCharacter!.CharacterClass!))).And.Not.Empty);
 +    }
 +
 +    /// <summary>
@@ -4640,10 +4656,110 @@ index 879702885818d0c64f4ea1102877d5914867cab7..87acbbec8202e68f1721b8495035ed82
      {
          var bot = await PlayerTestHelper.CreateOfflineLevelingPlayerAsync(gameContext).ConfigureAwait(false);
 diff --git a/tests/MUnique.OpenMU.Tests/BotNameGeneratorTest.cs b/tests/MUnique.OpenMU.Tests/BotNameGeneratorTest.cs
-index 917088532e30d591aa988acfa6228404d8c12920..1e0dbdd0b51d97ba53663d800219e768f03cd302 100644
+index 917088532e30d591aa988acfa6228404d8c12920..bdc59503e463444e8524818dd32292674298e466 100644
 --- a/tests/MUnique.OpenMU.Tests/BotNameGeneratorTest.cs
 +++ b/tests/MUnique.OpenMU.Tests/BotNameGeneratorTest.cs
-@@ -228,6 +228,56 @@ public class BotNameGeneratorTest
+@@ -6,6 +6,7 @@ namespace MUnique.OpenMU.Tests;
+ 
+ using System.Threading;
+ using Moq;
++using MUnique.OpenMU.DataModel.Configuration;
+ using MUnique.OpenMU.DataModel.Entities;
+ using MUnique.OpenMU.GameLogic.Bots;
+ using MUnique.OpenMU.Persistence;
+@@ -25,15 +26,17 @@ public class BotNameGeneratorTest
+     /// <summary>
+     /// Every style produces names within the character name rules and without digits.
+     /// </summary>
+-    [Test]
+-    public void EveryStyleProducesValidNames()
++    /// <param name="isFemale">Whether the names are for women.</param>
++    [TestCase(false)]
++    [TestCase(true)]
++    public void EveryStyleProducesValidNames(bool isFemale)
+     {
+         var generator = new BotNameGenerator();
+         foreach (var style in Enum.GetValues<BotNameGenerator.NameStyle>())
+         {
+             for (var i = 0; i < 2000; i++)
+             {
+-                Assert.That(generator.BuildName(style), Does.Match(ValidBotName), $"Invalid {style} name");
++                Assert.That(generator.BuildName(style, isFemale), Does.Match(ValidBotName), $"Invalid {style} name");
+             }
+         }
+     }
+@@ -47,10 +50,42 @@ public class BotNameGeneratorTest
+         var generator = new BotNameGenerator();
+         for (var attempt = 0; attempt < 500; attempt++)
+         {
+-            Assert.That(generator.BuildName(attempt), Does.Match(ValidBotName));
++            Assert.That(generator.BuildName(attempt, attempt % 2 == 0), Does.Match(ValidBotName));
+         }
+     }
+ 
++    /// <summary>
++    /// An elf isn't called like a man, and a knight not like a woman.
++    /// </summary>
++    [Test]
++    public void InventedNamesSuitTheGender()
++    {
++        const string male = "^(i|x|The|Lil)?(Vlad|Jasper|Matteo|Silas|Ivan)[a-z]?$|^Mr[A-Z]|(King|Lord|Duke|Monk|gar|rik|dor)$";
++        const string female = "^(i|x|The|Lil)?(Luna|Freya|Sakura|Elena)[a-z]?$|^Miss[A-Z]|(Queen|Witch|ella|ana)$";
++        var generator = new BotNameGenerator();
++        var names = new[] { false, true }.ToDictionary(isFemale => isFemale, isFemale => Enumerable.Range(0, 5000).Select(_ => generator.BuildName(0, isFemale)).ToList());
++
++        Assert.That(names[false], Has.None.Match(female).And.Some.Match(male));
++        Assert.That(names[true], Has.None.Match(male).And.Some.Match(female));
++    }
++
++    /// <summary>
++    /// Only the elves and the summoners are women.
++    /// </summary>
++    /// <param name="classNumber">The number of the class.</param>
++    /// <returns><c>true</c>, if the characters of the class are women.</returns>
++    [TestCase(BotClassNumbers.DarkWizardNumber, ExpectedResult = false)]
++    [TestCase(BotClassNumbers.BladeKnightNumber, ExpectedResult = false)]
++    [TestCase(BotClassNumbers.DuelMasterNumber, ExpectedResult = false)]
++    [TestCase(BotClassNumbers.DarkLordNumber, ExpectedResult = false)]
++    [TestCase(BotClassNumbers.RageFighterNumber, ExpectedResult = false)]
++    [TestCase(BotClassNumbers.FairyElfNumber, ExpectedResult = true)]
++    [TestCase(BotClassNumbers.HighElfNumber, ExpectedResult = true)]
++    [TestCase(BotClassNumbers.SummonerNumber, ExpectedResult = true)]
++    [TestCase(BotClassNumbers.DimensionMasterNumber, ExpectedResult = true)]
++    public bool ClassDecidesAboutGender(byte classNumber)
++        => BotBuild.IsFemale(new CharacterClass { Number = classNumber });
++
+     /// <summary>
+     /// All styles are drawn, roughly with their weights (40 / 30 / 30 %).
+     /// </summary>
+@@ -86,7 +121,7 @@ public class BotNameGeneratorTest
+         var names = new List<string>();
+         for (var i = 0; i < 5000; i++)
+         {
+-            names.Add(await generator.GenerateUniqueAsync(context.Object, reserved).ConfigureAwait(false));
++            names.Add(await generator.GenerateUniqueAsync(context.Object, reserved, false).ConfigureAwait(false));
+         }
+ 
+         Assert.That(names.Distinct(StringComparer.OrdinalIgnoreCase).Count(), Is.EqualTo(names.Count));
+@@ -116,7 +151,7 @@ public class BotNameGeneratorTest
+             });
+         var generator = new BotNameGenerator();
+ 
+-        var name = await generator.GenerateUniqueAsync(context.Object, new HashSet<string>()).ConfigureAwait(false);
++        var name = await generator.GenerateUniqueAsync(context.Object, new HashSet<string>(), false).ConfigureAwait(false);
+ 
+         Assert.That(taken, Does.Not.Contain(name));
+     }
+@@ -204,7 +239,7 @@ public class BotNameGeneratorTest
+         var names = new List<string>();
+         for (var i = 0; i < 350; i++)
+         {
+-            names.Add(await generator.GenerateUniqueAsync(CreateEmptyContext(), reserved).ConfigureAwait(false));
++            names.Add(await generator.GenerateUniqueAsync(CreateEmptyContext(), reserved, false).ConfigureAwait(false));
+         }
+ 
+         Assert.That(names.Select(BotNameGenerator.GetRoot).Distinct().Count(), Is.EqualTo(names.Count));
+@@ -228,6 +263,80 @@ public class BotNameGeneratorTest
          return ValueTask.FromResult(generator);
      }
  
@@ -4654,14 +4770,14 @@ index 917088532e30d591aa988acfa6228404d8c12920..1e0dbdd0b51d97ba53663d800219e768
 +    public async ValueTask DefinedNamesGetTheirShareAsync()
 +    {
 +        var definedNames = Enumerable.Range(0, 1000).Select(i => $"夜{(char)('一' + i)}").ToHashSet();
-+        var generator = new BotNameGenerator(definedNames, 75);
++        var generator = new BotNameGenerator(definedNames, null, 75);
 +        var context = CreateEmptyContext();
 +        var reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 +
 +        var names = new List<string>();
 +        for (var i = 0; i < 1000; i++)
 +        {
-+            names.Add(await generator.GenerateUniqueAsync(context, reserved).ConfigureAwait(false));
++            names.Add(await generator.GenerateUniqueAsync(context, reserved, false).ConfigureAwait(false));
 +        }
 +
 +        Assert.That(names, Is.Unique);
@@ -4682,8 +4798,27 @@ index 917088532e30d591aa988acfa6228404d8c12920..1e0dbdd0b51d97ba53663d800219e768
 +        var generator = new BotNameGenerator(["夜雨", "听风", "小K"]);
 +        var reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "小k" };
 +
-+        Assert.That(await generator.GenerateUniqueAsync(context.Object, reserved).ConfigureAwait(false), Is.EqualTo("听风"));
-+        Assert.That(await generator.GenerateUniqueAsync(context.Object, reserved).ConfigureAwait(false), Does.Match(ValidBotName));
++        Assert.That(await generator.GenerateUniqueAsync(context.Object, reserved, false).ConfigureAwait(false), Is.EqualTo("听风"));
++        Assert.That(await generator.GenerateUniqueAsync(context.Object, reserved, false).ConfigureAwait(false), Does.Match(ValidBotName));
++    }
++
++    /// <summary>
++    /// Men and women get the names of their own list, and invented ones as soon as all of them are taken.
++    /// </summary>
++    [Test]
++    public async ValueTask DefinedNamesSuitTheGenderAsync()
++    {
++        var generator = new BotNameGenerator(["夜雨", "青龙"], ["夜雨", "初雪", "小仙女"]);
++        var reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
++        var women = new List<string>();
++        for (var i = 0; i < 4; i++)
++        {
++            women.Add(await generator.GenerateUniqueAsync(CreateEmptyContext(), reserved, true).ConfigureAwait(false));
++        }
++
++        Assert.That(women.Take(3), Is.EquivalentTo(new[] { "夜雨", "初雪", "小仙女" }));
++        Assert.That(women[3], Does.Match(ValidBotName));
++        Assert.That(await generator.GenerateUniqueAsync(CreateEmptyContext(), reserved, false).ConfigureAwait(false), Is.EqualTo("青龙"));
 +    }
 +
 +    /// <summary>
@@ -4693,8 +4828,13 @@ index 917088532e30d591aa988acfa6228404d8c12920..1e0dbdd0b51d97ba53663d800219e768
 +    public void DefinedNamesAreParsed()
 +    {
 +        var configuration = new BotConfiguration { CharacterNames = " 夜雨, 听风\r\n小K  小k\n阿May,," };
-+        Assert.That(configuration.ParseCharacterNames(), Is.EqualTo(new[] { "夜雨", "听风", "小K", "阿May" }));
-+        Assert.That(new BotConfiguration().ParseCharacterNames(), Is.Empty);
++        Assert.That(configuration.ParseCharacterNames(false), Is.EqualTo(new[] { "夜雨", "听风", "小K", "阿May" }));
++        Assert.That(new BotConfiguration().ParseCharacterNames(false), Is.Empty);
++
++        configuration.MaleCharacterNames = "青龙\n夜雨";
++        configuration.FemaleCharacterNames = "初雪";
++        Assert.That(configuration.ParseCharacterNames(false), Is.EqualTo(new[] { "夜雨", "听风", "小K", "阿May", "青龙" }));
++        Assert.That(configuration.ParseCharacterNames(true), Is.EqualTo(new[] { "夜雨", "听风", "小K", "阿May", "初雪" }));
 +    }
 +
      private static IPlayerContext CreateEmptyContext()

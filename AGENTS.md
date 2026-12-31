@@ -142,6 +142,9 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 - **挑队友：** 先来一位加血的，再从等级接近的人里补队里没有的职业，几种职业谁先来是随机的（`BotTeamPicker.cs`）。加血的精灵和敏捷弓箭手算两种。
   魔剑士没有特色，别的职业都没有合适的人才来。智力型魔剑士拿法杖放魔法，看着就是法师，队里有他就不再来法师（`BotBuild.GetRole`）。
   职业的叫法写在 `PlayerMessage` 的 `ClassName_…` 里，一条可以写几个，第一个用来显示。
+- **电脑玩家的名字：** 精灵和召唤术士是女的，别的职业是男的（`BotBuild.IsFemale`），名字要合适。中文名单在 `server/settings/bot-names`，分通用、男、女三个文件，用 `build.pl` 写进设置；
+  英文名里只适合一种性别的在 `BotNameGenerator.cs` 的 `MaleParts` 和 `FemaleParts`，两处加了新的，`rename.pl` 里也要加。
+  加点路线和穿法都跟着名字走，所以给已有的电脑玩家改名要用 `rename.pl`：它只挑路线和穿法不变的名字，不要直接改数据库。
 - **电脑玩家加点：** 走哪条路线按名字定，一直不变（`BotProgression.GetBuilds`）。升级的点数先补技能要的（`BotSkillPlanner.cs`）和装备要求的力量、敏捷（`BotGearPlanner.cs`），剩下的才按路线分，加过的不收回。
   给技能留的点数，最多比路线本来分的多出全部点数的 15%，要得少的技能先学；只算用得上的技能（拿剑的魔剑士不为魔法加智力），路线的主属性不算，它自己会加到。
   以前没有这一条，圣导师的路线只分 2% 给智力，所以除了一开始就会的斗气，什么都学不到。加新的路线或者新的职业时，用 `BotGearPlannerTests` 里的测试确认技能学得到。

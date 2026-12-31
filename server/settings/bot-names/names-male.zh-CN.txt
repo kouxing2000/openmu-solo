@@ -1,0 +1,30 @@
+# Names for the bots which are men, that's all but the elves and the summoners. See names.zh-CN.txt.
+
+# Like in the martial arts novels
+剑无名 月下客 孤舟客 青衫客 锦衣卫 古道马 烟波客 龙城将 大漠刀 塞北狼 蜀山客 残阳血 冷月刀 寒铁衣
+逍遥子 独孤客 上官飞 欧阳锐 诸葛孔 东方朔 司徒浪 轩辕破 百里奔 令狐醉
+摘星手 追风腿 破军星 七杀刀 贪狼影 无影脚 铁布衫 金钟罩 点苍派 扫地僧 藏经阁 守山人 打更人
+铸剑师 卖酒翁 说书人 小书童 大掌柜 店小二 镖局头 小捕快 赏金客 独行侠 一剑客 双刀客 老剑仙 小道士
+
+# Fierce
+战狂 孤狼 惊雷 狂刀 血影 龙牙 虎啸 鬼手 修罗 赤焰 苍穹 追魂 天狼 雷霆 烈火 黑鸦
+霸天下 屠龙手 斩魔者 狂战士 血饮剑 雷神锤 炎龙骑 暗夜行 黑骑士 银狼王 金刀客 铁血兵 赤兔马 黑旋风 火云掌
+战神 烈焰红 死神镰 猛虎 青龙 玄武 麒麟 饕餮 穷奇 鲲鹏 蛟龙 雄狮 猎鹰 毒蝎 黑豹 战象
+
+# Funny
+小奶狗 煎饼侠 毛肚哥 泡面哥 油条哥 二锅头 老白干 九转肠
+隔壁王 老司机 摸鱼王 搬砖工 背锅侠 挖矿工 捡破烂 土财主 二师兄 三师弟 大师兄 抢怪王 通宵哥 掉线王 键盘侠 大魔王
+修电脑 收废品 看大门 老干部 养生哥 熬夜王 头发呢 秃头侠 发际线 啤酒肚 八块腹 高富帅 矮富帅 叫我哥 老婆喊 逃课王
+一刀砍 两刀半 三板斧 铁憨憨 傻大个 午睡王 垫刀王 摸金手 囤货王
+
+# Names of people, and what friends call each other
+阿强 阿飞 阿杰 阿呆 阿瓜 大壮 二狗 三胖 四喜 老六 铁柱 狗蛋 石头 大熊 胖虎 小明 老王 老张
+张三 李四 王五 赵六 老李头 王大锤 李大嘴 赵铁牛 周小胖 吴老二 郑一刀 冯小刀 沈默然
+江小鱼 蓝胖 顾长风 陆小马 楚留声 花满堂 温如玉 段小誉
+
+# Mixed with Latin letters
+老K 阿Q 大V哥 小Q仔 夜AK 大Boss 狼Wolf 龙Max 雷Leo
+Mr李 Mr王 Mr陈 Dr张 Dr胖 MC大壮 DJ阿飞 K哥 V仔 Joe哥 Tom猫 Ben叔 Sam弟 Leo仔
+Top狂刀 Hi阿珍 PK王 PK小弟 MU老兵 4G老人 3号技师 9527 小强007 老张1980
+Super胖 IT民工 CEO老王 T恤男 Y叔 W杀手 小D哥 阿Ken 阿Sir 阿Ben 李Sir
+剑Blade 刀Dao 法师Zz 魔剑X 圣导X 狂龙X X战神 z孤狼z Kevin张 Jack陈 Tony老师 Sun哥 Bear熊 Lion狮

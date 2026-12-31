@@ -1,0 +1,30 @@
+# Names for the bots which are women: the elves and the summoners. See names.zh-CN.txt.
+
+# Like in the martial arts novels
+慕容雪 上官婉 南宫月 司徒静 欧阳雪 东方晴 白素衣 花想容 云想衣 折柳枝 女飞贼 苏幕遮 月如霜 落霞归 紫烟罗 青黛眉
+碧玉簪 绣花针 醉红颜 玲珑心 琵琶语 霓裳舞 凌波步 踏雪来 采莲曲 浣纱溪 红娘子 白狐 九尾狐 朱雀 青鸾 彩凤 火凤凰
+花木兰 穆桂英 桃花坞 杏花雨 梨花白 红豆思 雪中梅 水中莲 一帘梦 点绛唇 蝶恋花 如梦令 雨霖铃 声声慢
+
+# Lovely
+小橘子 小布丁 软软糖 棉花糖 蜜桃酱 草莓熊 小兔叽 小狐狸 樱桃 可可 团团 圆圆 糖糖 果果 朵朵 妮妮 笑笑 萌萌 云朵 月牙 露珠
+小棉袄 小辣椒 小汤圆 小丸子 小甜心 小酒窝 小月亮 小裙子 小迷糊 小公主 小仙女 小妖精 花仙子 丸子头 双马尾 蝴蝶结 百褶裙
+喵喵 兔兔 奶昔 布丁 草莓 蓝莓 雪梨 桃子 杏仁 绵绵 泡芙 蛋挞 麻薯 抹茶 小鹿 白鸽 夜莺 小麻雀 丑小鸭 灰姑娘
+
+# Flowers
+丁香 茉莉 海棠 芙蓉 牡丹 玫瑰 百合 雏菊 杜鹃 水仙 木槿 蔷薇 紫罗兰 薰衣草 栀子花 樱花落 小野菊 满天星 勿忘我 狗尾草
+
+# Funny
+豆浆妹 女儿红 包租婆 小师妹 小师姐 大师姐 广场舞 万人迷 老板娘 大姐大 女汉子 女侠 女王 村花 班花 母老虎 逛街去 买买买
+没衣服 化妆中 敷面膜 追剧中 织毛衣 减不动 迷路了 不想动
+
+# Names of people, and what friends call each other
+阿珍 翠花 静静 小芳 孙小美 林小鹿 苏小妹 小雅 小雨 小雪 小月 小晴 小燕 小倩 小蝶 小玉 小莲 婷婷 倩倩 莉莉 薇薇 娜娜 媛媛 芊芊
+盈盈 楚楚 依依 阿紫 阿兰 阿梅 阿莲 阿秀 阿香 小丽 小敏 春花 秋月 冬梅 秋香 如花 林晚晴 顾清秋 江采薇 陆知夏 沈听雨 叶小青 白小雪
+
+# Quiet
+初雪 清欢 倾城 白月光 微雨 落雪 轻舞 月光 晚霞 晨露 浅笑 安然 素颜 流萤 青丝 雨蝶 雪舞 花开 海角 晴空
+
+# Mixed with Latin letters
+阿May 小Bee Q宝 Amy酱 Lily妹 Coco糖 Kiki猫 HR姐 小S 弓Bow o糖糖o oO泡泡 AD弓手 奶妈MM Lucy林 Rose花 Snow雪
+Mia喵 Nana酱 Vivi酱 Yoyo糖 Lulu兔 Candy糖 Cherry樱 Angel羽 Lisa姐 Sunny晴 Luna月 May姐 Kitty猫 Judy兔 Ruby红 Tina姐 Elsa雪
+Yuki雪 Mimi猫 Lala酱 Fay霏 Nini兔 x小雪x o兔兔o 小A妹 仙女Zz 小C仔
