@@ -12,10 +12,10 @@ index a21390059a44bb76b20e0fcdbe576e706ac01ab1..1dba11a836543112a777fb5c71087098
  | `ground.scale` | Size of the model on the ground. Without it the item keeps the size all dropped items have. | none |
  
 diff --git a/src/Localization/Game.de.resx b/src/Localization/Game.de.resx
-index be5c29ba7952135409583c04cd63e80871f92581..78694dd89859c49e621913dd82f405f5e11346e7 100644
+index be5c29ba7952135409583c04cd63e80871f92581..5340dc201946251f037ca9efaf661804f6ad3955 100644
 --- a/src/Localization/Game.de.resx
 +++ b/src/Localization/Game.de.resx
-@@ -9263,4 +9263,25 @@ Vollbild stellt den Monitor auf die gewählte Auflösung um.</value>
+@@ -9263,4 +9263,28 @@ Vollbild stellt den Monitor auf die gewählte Auflösung um.</value>
    <data name="Warp resets %d" xml:space="preserve">
      <value>R %d</value>
    </data>
@@ -27,6 +27,9 @@ index be5c29ba7952135409583c04cd63e80871f92581..78694dd89859c49e621913dd82f405f5
 +  </data>
 +  <data name="SetPiecesDWornD" xml:space="preserve">
 +    <value>Teile: %d, angelegt: %d</value>
++  </data>
++  <data name="SetNeedsAnyDPieces" xml:space="preserve">
++    <value>Beliebige %d davon haben alle Boni</value>
 +  </data>
 +  <data name="EquipmentLevelD" xml:space="preserve">
 +    <value>Ausrüstung, Level %d</value>
@@ -42,10 +45,10 @@ index be5c29ba7952135409583c04cd63e80871f92581..78694dd89859c49e621913dd82f405f5
 +  </data>
  </root>
 diff --git a/src/Localization/Game.en.resx b/src/Localization/Game.en.resx
-index 729c6d8662e6280d093407b77d2fcc8df021b2ee..c17f57e3e8cd9de57a04fe6d15b7f09fe88f8641 100644
+index 729c6d8662e6280d093407b77d2fcc8df021b2ee..ac40794b632a0249653878ae6acee89304d5f6ce 100644
 --- a/src/Localization/Game.en.resx
 +++ b/src/Localization/Game.en.resx
-@@ -9690,4 +9690,25 @@ Fullscreen changes the monitor to the chosen resolution.</value>
+@@ -9690,4 +9690,28 @@ Fullscreen changes the monitor to the chosen resolution.</value>
    <data name="Warp resets %d" xml:space="preserve">
      <value>R %d</value>
    </data>
@@ -57,6 +60,9 @@ index 729c6d8662e6280d093407b77d2fcc8df021b2ee..c17f57e3e8cd9de57a04fe6d15b7f09f
 +  </data>
 +  <data name="SetPiecesDWornD" xml:space="preserve">
 +    <value>Pieces: %d, worn: %d</value>
++  </data>
++  <data name="SetNeedsAnyDPieces" xml:space="preserve">
++    <value>Any %d of them have all bonuses</value>
 +  </data>
 +  <data name="EquipmentLevelD" xml:space="preserve">
 +    <value>Equipment, level %d</value>
@@ -72,10 +78,10 @@ index 729c6d8662e6280d093407b77d2fcc8df021b2ee..c17f57e3e8cd9de57a04fe6d15b7f09f
 +  </data>
  </root>
 diff --git a/src/Localization/Game.pl.resx b/src/Localization/Game.pl.resx
-index 66307087257f213b5642450173c91a728629a8b3..d6fe7583219f789275c620ad1d84018bf5789205 100644
+index 66307087257f213b5642450173c91a728629a8b3..0dffc76f743e5854c0076cc03acde3bdac11dd16 100644
 --- a/src/Localization/Game.pl.resx
 +++ b/src/Localization/Game.pl.resx
-@@ -9572,4 +9572,25 @@ Pełny ekran przełącza monitor na wybraną rozdzielczość.</value>
+@@ -9572,4 +9572,28 @@ Pełny ekran przełącza monitor na wybraną rozdzielczość.</value>
    <data name="Warp resets %d" xml:space="preserve">
      <value>R %d</value>
    </data>
@@ -87,6 +93,9 @@ index 66307087257f213b5642450173c91a728629a8b3..d6fe7583219f789275c620ad1d84018b
 +  </data>
 +  <data name="SetPiecesDWornD" xml:space="preserve">
 +    <value>Części: %d, założone: %d</value>
++  </data>
++  <data name="SetNeedsAnyDPieces" xml:space="preserve">
++    <value>Dowolne %d z nich dają wszystkie premie</value>
 +  </data>
 +  <data name="EquipmentLevelD" xml:space="preserve">
 +    <value>Ekwipunek, poziom %d</value>
@@ -1217,23 +1226,43 @@ index 6d643030ffdc3f7a2486996af062d651afd2e4ca..76e9a9e2b506b8454cf673b9b2141d94
          return 0;
      }
 diff --git a/src/source/GameLogic/Items/CSItemOption.cpp b/src/source/GameLogic/Items/CSItemOption.cpp
-index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..deaee2fdd876f8f69857553b4f7a468c193c4afa 100644
+index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..faf18d26727ad37146acc42c5fdc8562420c3172 100644
 --- a/src/source/GameLogic/Items/CSItemOption.cpp
 +++ b/src/source/GameLogic/Items/CSItemOption.cpp
-@@ -279,6 +279,12 @@ std::uint8_t CSItemOption::IsChangeSetItem(const int Type, const int SubType)
+@@ -279,6 +279,32 @@ std::uint8_t CSItemOption::IsChangeSetItem(const int Type, const int SubType)
      return itemSType.byOption[SubType] == EMPTY_OPTION ? 0 : static_cast<std::uint8_t>(SubType + 1);
  }
  
-+bool CSItemOption::CanBelongToSet(int type) const
++int CSItemOption::CountPossibleSets(int type) const
 +{
-+    const auto& sets = m_ItemSetType[type].byOption;
-+    return std::any_of(sets.begin(), sets.end(), [](std::uint8_t set) { return set != EMPTY_OPTION && set != 0; });
++    return static_cast<int>(std::ranges::count_if(
++        m_ItemSetType[type].byOption, [](std::uint8_t set) { return set != EMPTY_OPTION && set != 0; }));
++}
++
++int CSItemOption::CountNeededPieces(const ITEM_SET_OPTION& setOption)
++{
++    const auto isUsed = [](std::uint8_t option) { return option != EMPTY_OPTION; };
++    if (std::ranges::any_of(setOption.byFullOption, isUsed))
++    {
++        return setOption.bySetItemCount;
++    }
++
++    // Two pieces have the first standard options and the ext options, and each further one the next standard options.
++    int needed = 2;
++    for (int o = 0; o < MAX_ITEM_SET_STANDARD_OPTION_COUNT; ++o)
++    {
++        if (std::ranges::any_of(setOption.byStandardOption[o], isUsed))
++        {
++            needed = o + 2;
++        }
++    }
++    return std::min<int>(needed, setOption.bySetItemCount);
 +}
 +
  std::uint16_t CSItemOption::GetMixItemLevel(const int Type) const
  {
      if (Type < 0) return 0;
-@@ -313,6 +319,16 @@ bool CSItemOption::GetSetItemName(wchar_t* strName, const int iType, const int s
+@@ -313,6 +339,16 @@ bool CSItemOption::GetSetItemName(wchar_t* strName, const int iType, const int s
  }
  
  
@@ -1250,7 +1279,7 @@ index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..deaee2fdd876f8f69857553b4f7a468c
  void CSItemOption::checkItemType(SET_SEARCH_RESULT* optionList, const int iType, const int ancientDiscriminator) const
  {
      if (ancientDiscriminator <= 0)
-@@ -861,7 +877,7 @@ bool CSItemOption::BuildSetOptionTooltipModel(UI::Inventory::Tooltip::Model& out
+@@ -861,7 +897,7 @@ bool CSItemOption::BuildSetOptionTooltipModel(UI::Inventory::Tooltip::Model& out
          const auto& set = m_SetSearchResult[i];
  
          // print set name:
@@ -1259,7 +1288,7 @@ index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..deaee2fdd876f8f69857553b4f7a468c
          TextListColor[TextNum] = TEXT_COLOR_YELLOW;
          TextBold[TextNum] = true;
          TextNum++;
-@@ -999,6 +1015,83 @@ void CSItemOption::CheckRenderOptionHelper(const wchar_t* FilterName)
+@@ -999,6 +1035,101 @@ void CSItemOption::CheckRenderOptionHelper(const wchar_t* FilterName)
      m_byRenderOptionList = static_cast<std::uint8_t>(setIndex + 1);
  }
  
@@ -1286,13 +1315,24 @@ index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..deaee2fdd876f8f69857553b4f7a468c
 +        const auto& sets = m_ItemSetType[type].byOption;
 +        if (std::ranges::find(sets, setNumber) != sets.end())
 +        {
-+            pieces.push_back({GetItemNameText(type, 0), IsPieceWorn(type, setNumber)});
++            pieces.push_back({GetItemNameText(type, 0), IsPieceWorn(type, setNumber),
++                              ItemAttribute[type].RequireClass[gCharacterManager.GetBaseClass(Hero->Class)] != 0});
 +        }
 +    }
 +    return pieces;
 +}
 +
-+int CSItemOption::RenderSetPieces(std::span<const SET_PIECE> pieces, int textNum)
++std::vector<SET_PIECE> CSItemOption::SelectSetPieces(std::vector<SET_PIECE> pieces, int neededPieces)
++{
++    const auto usablePieces = std::ranges::count(pieces, true, &SET_PIECE::IsUsable);
++    if (neededPieces < static_cast<int>(pieces.size()) && usablePieces >= neededPieces)
++    {
++        std::erase_if(pieces, [](const SET_PIECE& piece) { return !piece.IsUsable; });
++    }
++    return pieces;
++}
++
++int CSItemOption::RenderSetPieces(std::span<const SET_PIECE> pieces, int neededPieces, int textNum)
 +{
 +    // Several names share a row, because the description of a set is long already.
 +    constexpr int PiecesPerRow = 3;
@@ -1303,6 +1343,13 @@ index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..deaee2fdd876f8f69857553b4f7a468c
 +    TextListColor[textNum] = TEXT_COLOR_WHITE;
 +    TextBold[textNum] = false;
 +    textNum++;
++    if (neededPieces < static_cast<int>(pieces.size()))
++    {
++        mu_swprintf(TextList[textNum], I18N::Game::SetNeedsAnyDPieces, neededPieces);
++        TextListColor[textNum] = TEXT_COLOR_WHITE;
++        TextBold[textNum] = false;
++        textNum++;
++    }
 +
 +    for (const bool isWorn : {true, false})
 +    {
@@ -1343,11 +1390,12 @@ index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..deaee2fdd876f8f69857553b4f7a468c
  int CSItemOption::RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bIsEquippedItem)
  {
      if (ip->AncientDiscriminator == 0)
-@@ -1028,18 +1121,24 @@ int CSItemOption::RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bI
+@@ -1028,18 +1159,25 @@ int CSItemOption::RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bI
      TNum++;
  
      mu_swprintf(TextList[TNum], L"\n"); TNum++;
-+    TNum = RenderSetPieces(GetSetPieces(m_bySelectedItemOption), TNum);
++    const int neededPieces = CountNeededPieces(setOption);
++    TNum = RenderSetPieces(SelectSetPieces(GetSetPieces(m_bySelectedItemOption), neededPieces), neededPieces, TNum);
      mu_swprintf(TextList[TNum], L"\n"); TNum++;
  
 -
@@ -1378,7 +1426,7 @@ index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..deaee2fdd876f8f69857553b4f7a468c
  
      mu_swprintf(TextList[TNum], L"\n"); TNum++;
 diff --git a/src/source/GameLogic/Items/CSItemOption.h b/src/source/GameLogic/Items/CSItemOption.h
-index c8ec680caf2a63b118915876f025cb6257f7412c..51ebd960104b71a9a588cb9599d8f5d693f3a415 100644
+index c8ec680caf2a63b118915876f025cb6257f7412c..e2c9f84220344aaa9b798e89fe272dea59da1152 100644
 --- a/src/source/GameLogic/Items/CSItemOption.h
 +++ b/src/source/GameLogic/Items/CSItemOption.h
 @@ -8,6 +8,8 @@
@@ -1390,7 +1438,7 @@ index c8ec680caf2a63b118915876f025cb6257f7412c..51ebd960104b71a9a588cb9599d8f5d6
  
  struct tagITEM;
  typedef struct tagITEM ITEM;
-@@ -91,6 +93,13 @@ struct SET_SEARCH_RESULT_OPT
+@@ -91,6 +93,14 @@ struct SET_SEARCH_RESULT_OPT
      SET_OPTION SetOption[MAX_OPTIONS_PER_ITEM_SET];
  };
  
@@ -1399,12 +1447,13 @@ index c8ec680caf2a63b118915876f025cb6257f7412c..51ebd960104b71a9a588cb9599d8f5d6
 +{
 +    std::wstring Name;
 +    bool IsWorn;
++    bool IsUsable; // The class of the hero can wear it.
 +};
 +
  class CSItemOption : public Singleton<CSItemOption>
  {
  private:
-@@ -129,6 +138,9 @@ private:
+@@ -129,6 +139,9 @@ private:
  
      int AggregateOptionValue(int optionNumber) const;
  
@@ -1414,12 +1463,12 @@ index c8ec680caf2a63b118915876f025cb6257f7412c..51ebd960104b71a9a588cb9599d8f5d6
  
  public:
      CSItemOption(void) { init(); };
-@@ -144,8 +156,12 @@ public:
+@@ -144,8 +157,12 @@ public:
      bool OpenItemSetScript();
  
      std::uint8_t    IsChangeSetItem(const int Type, const int SubType = -1);
-+    // Whether an item of this type can belong to an ancient set.
-+    bool            CanBelongToSet(int type) const;
++    // To how many ancient sets an item of this type can belong.
++    int             CountPossibleSets(int type) const;
      std::uint16_t    GetMixItemLevel(const int Type) const;
      bool	GetSetItemName(wchar_t* strName, const int iType, const int setType) const;
 +    // The name with the word for a set after it, unless a translated name already ends with this word.
@@ -1427,12 +1476,19 @@ index c8ec680caf2a63b118915876f025cb6257f7412c..51ebd960104b71a9a588cb9599d8f5d6
  
      // The active set options' value of an AT_SET_OPTION_* effect, added up over the worn sets.
      int GetSetOptionValue(int Special) const;
-@@ -186,6 +202,9 @@ public:
+@@ -186,6 +203,16 @@ public:
      // CMyInventory::SyncRmlModel() is the only caller.
      bool    BuildSetOptionTooltipModel(UI::Inventory::Tooltip::Model& outModel);
  
-+    // Writes how many pieces a set has and which ones, the worn ones first, from row `textNum` on; the next free row.
-+    static int RenderSetPieces(std::span<const SET_PIECE> pieces, int textNum);
++    // How many pieces have all options of the set. It can have more pieces than that, e.g. when several classes share it.
++    static int CountNeededPieces(const ITEM_SET_OPTION& setOption);
++
++    // Leaves out the pieces of other classes, if the set has more than it needs and the hero can wear enough of them.
++    static std::vector<SET_PIECE> SelectSetPieces(std::vector<SET_PIECE> pieces, int neededPieces);
++
++    // Writes how many pieces a set has, how many have all options if these are fewer, and which ones, the worn ones first,
++    // from row `textNum` on; the next free row.
++    static int RenderSetPieces(std::span<const SET_PIECE> pieces, int neededPieces, int textNum);
 +
      int     RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bIsEquippedItem = false);
  
@@ -1452,10 +1508,10 @@ index d61710432bb3695b43822cedf36a603f22acf6bd..0d1c2f012844006fe5879ba87638b38c
  
 diff --git a/src/source/GameLogic/Items/JewelTargets.cpp b/src/source/GameLogic/Items/JewelTargets.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..c692877d99eb2e4c3c1c320644ca8867aa7e96ef
+index 0000000000000000000000000000000000000000..8592d465f04957a08becf8fb957858bf5a980fa8
 --- /dev/null
 +++ b/src/source/GameLogic/Items/JewelTargets.cpp
-@@ -0,0 +1,28 @@
+@@ -0,0 +1,30 @@
 +#include "stdafx.h"
 +#include "GameLogic/Items/JewelTargets.h"
 +
@@ -1476,8 +1532,10 @@ index 0000000000000000000000000000000000000000..c692877d99eb2e4c3c1c320644ca8867
 +
 +bool GameLogic::Items::CanBecomeAncient(const ITEM& item)
 +{
-+    return item.ExcellentFlags == 0 && item.AncientDiscriminator == 0 && !g_SocketItemMgr.IsSocketItem(&item) &&
-+           g_csItemOption.CanBelongToSet(item.Type);
++    // An item which belongs to a set already can change to another one.
++    const int currentSets = item.AncientDiscriminator == 0 ? 0 : 1;
++    return item.ExcellentFlags == 0 && !g_SocketItemMgr.IsSocketItem(&item) &&
++           g_csItemOption.CountPossibleSets(item.Type) > currentSets;
 +}
 +
 +bool GameLogic::Items::CanRerollExcellentOptions(const ITEM& item)
@@ -1486,7 +1544,7 @@ index 0000000000000000000000000000000000000000..c692877d99eb2e4c3c1c320644ca8867
 +}
 diff --git a/src/source/GameLogic/Items/JewelTargets.h b/src/source/GameLogic/Items/JewelTargets.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..a5ff7ca10a30bb46899c8050077a08e7a9e1b609
+index 0000000000000000000000000000000000000000..7ca3c63fec2629e0be2211e2bf7890e215716653
 --- /dev/null
 +++ b/src/source/GameLogic/Items/JewelTargets.h
 @@ -0,0 +1,21 @@
@@ -1504,8 +1562,8 @@ index 0000000000000000000000000000000000000000..a5ff7ca10a30bb46899c8050077a08e7
 +    // options, but has none, and is neither ancient nor has sockets. The server decides the same.
 +    bool CanBecomeExcellent(const ITEM& item);
 +
-+    // Whether the Jewel of Ancients makes the item a part of an ancient set: an item which can belong to one,
-+    // but does not, and is neither excellent nor has sockets. The server decides the same.
++    // Whether the Jewel of Ancients makes the item a part of an ancient set, or of another one than now: an item which has
++    // a set to change to, and is neither excellent nor has sockets. The server decides the same.
 +    bool CanBecomeAncient(const ITEM& item);
 +
 +    // Whether the Jewel of Extension replaces the excellent options of the item: only one which has some.
@@ -2555,21 +2613,21 @@ index adfca2ca770480d2d70142b17177518f0604a672..0ca02b1f8206ad06ad317fd1350e42e6
      case RECEIVE_CREATE_CHARACTER_FAIL:
          g_CharMakeWin.Show(true);
 diff --git a/tests/gamelogic/test_ancient_set_options.cpp b/tests/gamelogic/test_ancient_set_options.cpp
-index e59777fca7af74ae443bb44c441e72163b50b29b..e81fef34aec9f14003972cab043405ee35c679ec 100644
+index e59777fca7af74ae443bb44c441e72163b50b29b..d2225ac54ba67ad883278dda1c85b40fc08c7a8f 100644
 --- a/tests/gamelogic/test_ancient_set_options.cpp
 +++ b/tests/gamelogic/test_ancient_set_options.cpp
-@@ -144,6 +144,23 @@ TEST_CASE("Set options 24 to 28 have no description, the others keep theirs [gam
+@@ -144,6 +144,56 @@ TEST_CASE("Set options 24 to 28 have no description, the others keep theirs [gam
      CHECK(CSItemOption::GetSetOptionFormat(0xFF) == nullptr);
  }
  
 +TEST_CASE("A set's description names all of its pieces, the worn ones first [gamelogic][items][sets]")
 +{
 +    EnglishTextsScope english;
-+    const std::vector<SET_PIECE> pieces{{L"Helm", false}, {L"Armor", true}, {L"Pants", false}, {L"Gloves", false},
-+                                        {L"Boots", false}, {L"Ring", true}};
++    const std::vector<SET_PIECE> pieces{{L"Helm", false, true}, {L"Armor", true, true}, {L"Pants", false, true},
++                                        {L"Gloves", false, true}, {L"Boots", false, true}, {L"Ring", true, true}};
 +    ClearTooltipRows();
 +
-+    REQUIRE(CSItemOption::RenderSetPieces(pieces, 1) == 5);
++    REQUIRE(CSItemOption::RenderSetPieces(pieces, 6, 1) == 5);
 +
 +    CHECK(std::wstring(TextList[1]) == L"Pieces: 6, worn: 2");
 +    CHECK(std::wstring(TextList[2]) == L"Armor, Ring");
@@ -2577,6 +2635,39 @@ index e59777fca7af74ae443bb44c441e72163b50b29b..e81fef34aec9f14003972cab043405ee
 +    CHECK(std::wstring(TextList[3]) == L"Helm, Pants, Gloves");
 +    CHECK(TextListColor[3] == TEXT_COLOR_GRAY);
 +    CHECK(std::wstring(TextList[4]) == L"Boots");
++}
++
++TEST_CASE("A set needs all pieces for its full options, or as many as it has standard options [gamelogic][items][sets]")
++{
++    ITEM_SET_OPTION set = EmptySet();
++    set.bySetItemCount = 21;
++    CHECK(CSItemOption::CountNeededPieces(set) == 2);
++    set.byStandardOption[0] = {15, 16};
++    CHECK(CSItemOption::CountNeededPieces(set) == 2);
++    set.byStandardOption[1] = {17, 18};
++    CHECK(CSItemOption::CountNeededPieces(set) == 3);
++    set.byFullOption[0] = 20;
++    CHECK(CSItemOption::CountNeededPieces(set) == 21);
++}
++
++TEST_CASE("A set which several classes share names only the pieces of the hero [gamelogic][items][sets]")
++{
++    EnglishTextsScope english;
++    const std::vector<SET_PIECE> pieces{{L"Gloves", true, true}, {L"Other gloves", false, false}, {L"Boots", false, true},
++                                        {L"Other boots", false, false}, {L"Ring", false, true}, {L"Pendant", true, true}};
++    const auto selected = CSItemOption::SelectSetPieces(pieces, 3);
++    ClearTooltipRows();
++
++    REQUIRE(CSItemOption::RenderSetPieces(selected, 3, 1) == 5);
++
++    CHECK(std::wstring(TextList[1]) == L"Pieces: 4, worn: 2");
++    CHECK(std::wstring(TextList[2]) == L"Any 3 of them have all bonuses");
++    CHECK(std::wstring(TextList[3]) == L"Gloves, Pendant");
++    CHECK(std::wstring(TextList[4]) == L"Boots, Ring");
++
++    // A set of another class keeps all of its pieces, and so does one which needs all of them.
++    CHECK(CSItemOption::SelectSetPieces(pieces, 5).size() == 6);
++    CHECK(CSItemOption::SelectSetPieces(pieces, 6).size() == 6);
 +}
 +
  TEST_CASE("The /SetName table shows each set option with its own value [gamelogic][items][sets]")

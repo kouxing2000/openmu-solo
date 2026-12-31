@@ -200,7 +200,7 @@ const setEffects = ['Total Strength', 'Total Agility', 'Total Energy', 'Total Vi
 const guardianEffects = [undefined, 'Attack Rate (PvP)', 'Final Damage Increase (PvP)', 'Defense Rate (PvP)', 'Defense (PvP)', 'Maximum Health', 'Maximum Shield', 'Shield Recovery Active Everywhere', 'Shield Recovery Multiplier']
 
 function compareSets(sets) {
-  const types = records('ItemSetType.bmd', 4)
+  const types = records('ItemSetType.bmd', 4).slice(0, -1)   // without the checksum
   const perGroup = Math.floor(types.length / 16)
   const shownSets = records('Chs/ItemSetOption_Chs.bmd', 110)
   for (const set of sets) {
@@ -209,14 +209,19 @@ function compareSets(sets) {
     check('sets', `${set.name}: number of the set in the client`, [...ids], 'one', ids.size === 1)
     const record = shownSets[[...ids][0]]
     if (!record) continue
+    // Each effect with its value and the number of parts which it needs.
+    const parts = types.filter(sets => sets[0] === [...ids][0] || sets[1] === [...ids][0]).length
+    check('sets', `${set.name}: number of parts`, parts, ancient.length, parts === ancient.length)
     const shown = []
-    for (let i = 0; i < 12; i++) shown.push([record[64 + i], record[76 + i]])
-    for (let i = 0; i < 2; i++) shown.push([record[88 + i], record[90 + i]])
-    for (let i = 0; i < 5; i++) shown.push([record[93 + i], record[98 + i]])
+    for (let i = 0; i < 12; i++) shown.push([record[64 + i], record[76 + i], Math.min(whole(i / 2) + 2, parts)])
+    for (let i = 0; i < 2; i++) shown.push([record[88 + i], record[90 + i], 2])
+    for (let i = 0; i < 5; i++) shown.push([record[93 + i], record[98 + i], parts])
     const effects = shown.filter(([effect]) => effect !== 255)
     check('sets', `${set.name}: number of effects`, effects.length, set.options.length, effects.length === set.options.length)
-    effects.forEach(([effect, value], i) => {
+    effects.forEach(([effect, value, needed], i) => {
       const powerUp = set.options[i]?.powerUp
+      const really = Math.min(set.options[i]?.number + 1, ancient.length)
+      check('parts for the effects of sets', `${set.name} effect ${i + 1}`, needed, really, needed === really)
       const isSame = powerUp?.attribute.toLowerCase().includes((setEffects[effect] ?? '?').toLowerCase())
       check('sets', `${set.name} (${text(record.subarray(0, 64))}) effect ${i + 1}`, `${setEffects[effect]} ${value}`, valueOf(powerUp), isSame && matches(value, powerUp))
     })

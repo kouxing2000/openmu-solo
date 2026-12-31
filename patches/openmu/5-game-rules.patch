@@ -186,7 +186,7 @@ index 510584d5b019d24706088eba481e60f50e0fe04e..45473b994c5f4921a4311a1826cb9f3d
              return false;
          }
 diff --git a/src/GameLogic/DefaultDropGenerator.cs b/src/GameLogic/DefaultDropGenerator.cs
-index c3893b5d7a97cbcc13baf4998e00db0312250ed0..3db995e82997cabab89b271c812196cd676e24af 100644
+index c3893b5d7a97cbcc13baf4998e00db0312250ed0..e25647fbc182707f5932f709524203cd4c365e78 100644
 --- a/src/GameLogic/DefaultDropGenerator.cs
 +++ b/src/GameLogic/DefaultDropGenerator.cs
 @@ -190,7 +190,7 @@ public class DefaultDropGenerator : IDropGenerator
@@ -194,7 +194,7 @@ index c3893b5d7a97cbcc13baf4998e00db0312250ed0..3db995e82997cabab89b271c812196cd
          item.HasSkill = item.CanHaveSkill(); // every ancient item got skill
  
 -        this.ApplyRandomAncientOption(item);
-+        RandomAncientSet.TryAssign(item, this._randomizer);
++        RandomAncientSet.TryAssign(item, this._randomizer, isAllowed: DropRules.IsDroppableAncientSet);
          item.Durability = item.GetMaximumDurabilityOfOnePiece();
          return item;
      }
@@ -313,12 +313,41 @@ index 3b2314adb49b84dfed2fb8329ad3f5fd47d39192..2ebb418125e5bdc94fb38b150abf74aa
      }
  
      [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "VSTHRD100:Avoid async void methods", Justification = "Catching all Exceptions.")]
+diff --git a/src/GameLogic/Drops/DropRules.cs b/src/GameLogic/Drops/DropRules.cs
+index db142fee1a037f623b2fbdc390cf866eac7d8008..1b793a055e4aa73fe282977ecf37a3d713ff77e2 100644
+--- a/src/GameLogic/Drops/DropRules.cs
++++ b/src/GameLogic/Drops/DropRules.cs
+@@ -106,7 +106,7 @@ internal static class DropRules
+     /// <param name="droppableItems">The items which drop from monsters.</param>
+     /// <returns>The items.</returns>
+     public static List<ItemDefinition> GetAncientItems(IEnumerable<ItemDefinition> droppableItems)
+-        => droppableItems.Where(item => item.PossibleItemSetGroups.Any(HasAncientOption)).ToList();
++        => droppableItems.Where(item => item.PossibleItemSetGroups.Any(IsDroppableAncientSet)).ToList();
+ 
+     /// <summary>
+     /// Determines whether the set has ancient options.
+@@ -115,4 +115,15 @@ internal static class DropRules
+     /// <returns><c>true</c>, if it's an ancient set.</returns>
+     public static bool HasAncientOption(ItemSetGroup itemSet)
+         => itemSet.Options?.PossibleOptions.Any(option => object.Equals(option.OptionType, ItemOptionTypes.AncientOption)) ?? false;
++
++    /// <summary>
++    /// Determines whether the set is one of the ancient sets which drop.
++    /// </summary>
++    /// <param name="itemSet">The item set.</param>
++    /// <returns><c>true</c>, if it's an ancient set which drops.</returns>
++    /// <remarks>
++    /// The parts of the original sets have a bonus option, e.g. +5 vitality. The sets without it are only made with the Jewel of Ancients.
++    /// </remarks>
++    public static bool IsDroppableAncientSet(ItemSetGroup itemSet)
++        => HasAncientOption(itemSet) && itemSet.Items.Any(part => part.BonusOption is not null);
+ }
 diff --git a/src/GameLogic/Drops/RandomAncientSet.cs b/src/GameLogic/Drops/RandomAncientSet.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..83e303c8043336db8df390f91f647f907ace5001
+index 0000000000000000000000000000000000000000..376b038d9d39130dcf5986c02911b9b5d946fad6
 --- /dev/null
 +++ b/src/GameLogic/Drops/RandomAncientSet.cs
-@@ -0,0 +1,54 @@
+@@ -0,0 +1,55 @@
 +// <copyright file="RandomAncientSet.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -339,10 +368,11 @@ index 0000000000000000000000000000000000000000..83e303c8043336db8df390f91f647f90
 +    /// <param name="randomizer">The randomizer.</param>
 +    /// <param name="createOptionLink">The function which creates the link to the bonus option. It has to be specified for an item of a persistence context.</param>
 +    /// <param name="characterClasses">The character classes for which the set should be. Without them, every set of the item is possible.</param>
-+    /// <returns><c>true</c>, if the item is ancient now; <c>false</c>, if no ancient set contains such an item.</returns>
-+    public static bool TryAssign(Item item, IRandomizer randomizer, Func<ItemOptionLink>? createOptionLink = null, ICollection<CharacterClass>? characterClasses = null)
++    /// <param name="isAllowed">The condition for the ancient sets. Without it, every set of the item is possible.</param>
++    /// <returns><c>true</c>, if the item is ancient now; <c>false</c>, if no allowed ancient set contains such an item.</returns>
++    public static bool TryAssign(Item item, IRandomizer randomizer, Func<ItemOptionLink>? createOptionLink = null, ICollection<CharacterClass>? characterClasses = null, Func<ItemSetGroup, bool>? isAllowed = null)
 +    {
-+        var ancientSets = item.Definition?.PossibleItemSetGroups.Where(DropRules.HasAncientOption) ?? [];
++        var ancientSets = item.Definition?.PossibleItemSetGroups.Where(set => DropRules.HasAncientOption(set) && isAllowed?.Invoke(set) is not false) ?? [];
 +        if (characterClasses is { Count: > 0 })
 +        {
 +            // Everyone can wear the rings and pendants, but not the armor of the same set. Some classes can wear no complete
@@ -1564,10 +1594,10 @@ index 48e29d7a07adec8fdc1ccc241756800830e2cdc2..e63dd6a69709c28a70cbcafdaa6b7a22
          var playerReference = new WeakReference<Player>(guildPlayer);
 diff --git a/src/GameLogic/PlayerActions/ItemConsumeActions/AncientJewelConsumeHandlerPlugIn.cs b/src/GameLogic/PlayerActions/ItemConsumeActions/AncientJewelConsumeHandlerPlugIn.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..870dbc694bb05db9c586a9792641547ecad2cb03
+index 0000000000000000000000000000000000000000..d018c312205d504c309b4e038419d6a5b163e458
 --- /dev/null
 +++ b/src/GameLogic/PlayerActions/ItemConsumeActions/AncientJewelConsumeHandlerPlugIn.cs
-@@ -0,0 +1,41 @@
+@@ -0,0 +1,81 @@
 +// -----------------------------------------------------------------------
 +// <copyright file="AncientJewelConsumeHandlerPlugIn.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
@@ -1577,12 +1607,14 @@ index 0000000000000000000000000000000000000000..870dbc694bb05db9c586a9792641547e
 +namespace MUnique.OpenMU.GameLogic.PlayerActions.ItemConsumeActions;
 +
 +using System.Runtime.InteropServices;
++using MUnique.OpenMU.DataModel.Configuration.Items;
 +using MUnique.OpenMU.GameLogic.Drops;
 +using MUnique.OpenMU.Persistence;
 +using MUnique.OpenMU.PlugIns;
 +
 +/// <summary>
 +/// Consume handler for the Jewel of Ancients, which makes a normal item ancient: it becomes a part of a random one of its possible ancient sets.
++/// An item which is ancient already changes to another one of its possible sets, if there is one.
 +/// The original game doesn't have this jewel.
 +/// </summary>
 +[Guid("5B0E7C94-6A1D-4F38-8E25-93C4D1A7F06B")]
@@ -1593,20 +1625,58 @@ index 0000000000000000000000000000000000000000..870dbc694bb05db9c586a9792641547e
 +    /// <inheritdoc />
 +    public override ItemIdentifier Key => ItemConstants.JewelOfAncients;
 +
++    /// <inheritdoc />
++    public override async ValueTask<bool> ConsumeItemAsync(Player player, Item item, Item? targetItem, FruitUsage fruitUsage)
++    {
++        var previousLinks = targetItem is null ? [] : GetBonusLinks(targetItem);
++        if (!await base.ConsumeItemAsync(player, item, targetItem, fruitUsage).ConfigureAwait(false))
++        {
++            return false;
++        }
++
++        foreach (var removedLink in previousLinks)
++        {
++            await player.PersistenceContext.DeleteAsync(removedLink).ConfigureAwait(false);
++        }
++
++        return true;
++    }
++
 +    /// <inheritdoc/>
 +    protected override bool ModifyItem(Item item, IContext persistenceContext, bool isSuccessGuaranteed)
 +    {
 +        // Ancient items are never excellent, and don't have sockets.
-+        if (!item.IsWearable() || item.IsExcellent() || item.IsAncient() || item.SocketCount > 0
-+            || !RandomAncientSet.TryAssign(item, Rand.GetRandomizer(), () => persistenceContext.CreateNew<ItemOptionLink>()))
++        var previousParts = item.ItemSetGroups.Where(part => part.AncientSetDiscriminator > 0).ToList();
++        var previousLinks = GetBonusLinks(item);
++        if (!item.IsWearable() || item.IsExcellent() || item.SocketCount > 0
++            || !RandomAncientSet.TryAssign(
++                item,
++                Rand.GetRandomizer(),
++                () => persistenceContext.CreateNew<ItemOptionLink>(),
++                isAllowed: set => !set.Items.Any(previousParts.Contains)))
 +        {
 +            return false;
++        }
++
++        foreach (var part in previousParts)
++        {
++            item.ItemSetGroups.Remove(part);
++        }
++
++        foreach (var link in previousLinks)
++        {
++            item.ItemOptions.Remove(link);
 +        }
 +
 +        // Every ancient item has its skill, like the ones which are dropped.
 +        item.HasSkill |= item.CanHaveSkill();
 +        item.Durability = item.GetMaximumDurabilityOfOnePiece();
 +        return true;
++    }
++
++    private static List<ItemOptionLink> GetBonusLinks(Item item)
++    {
++        return item.ItemOptions.Where(link => link.ItemOption?.OptionType == ItemOptionTypes.AncientBonus).ToList();
 +    }
 +}
 diff --git a/src/GameLogic/PlayerActions/ItemConsumeActions/BlessJewelConsumeHandlerPlugIn.cs b/src/GameLogic/PlayerActions/ItemConsumeActions/BlessJewelConsumeHandlerPlugIn.cs

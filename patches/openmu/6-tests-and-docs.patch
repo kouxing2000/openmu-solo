@@ -10037,6 +10037,63 @@ index 0000000000000000000000000000000000000000..0f03be31cecde3d268b1ce959be55a5d
 +        return quest;
 +    }
 +}
+diff --git a/tests/MUnique.OpenMU.Tests/DropGeneratorTest.cs b/tests/MUnique.OpenMU.Tests/DropGeneratorTest.cs
+index 294f1424f74d1ff097aeab7aacd1803d61276c44..c1cd10b8836f1a0ff6fc8f50a8ff9923f628312f 100644
+--- a/tests/MUnique.OpenMU.Tests/DropGeneratorTest.cs
++++ b/tests/MUnique.OpenMU.Tests/DropGeneratorTest.cs
+@@ -372,6 +372,26 @@ public class DropGeneratorTest
+         Assert.That(item.SocketCount, Is.GreaterThan(0));
+     }
+ 
++    /// <summary>
++    /// Tests that the ancient sets without bonus options, which are only made with the Jewel of Ancients, never drop:
++    /// neither items which have no other set, nor as the set of an item which also belongs to a normal one.
++    /// </summary>
++    [Test]
++    public async ValueTask TestAncientDropSkipsSetsOfJewelAsync()
++    {
++        var itemOfJewelSet = this.CreateItemDefinition(8, 17, 100);
++        AddAncientSet(itemOfJewelSet, false);
++        var itemOfBothSets = this.CreateItemDefinition(13, 8, 100);
++        AddAncientSet(itemOfBothSets, false);
++        var droppingSet = AddAncientSet(itemOfBothSets, true);
++
++        var item = await this.GenerateSpecialMapDropAsync(SpecialItemType.Ancient, itemOfJewelSet, itemOfBothSets).ConfigureAwait(false);
++
++        Assert.That(item, Is.Not.Null);
++        Assert.That(item!.Definition, Is.EqualTo(itemOfBothSets));
++        Assert.That(item.ItemSetGroups.Single(), Is.SameAs(droppingSet));
++    }
++
+     /// <summary>
+     /// Tests that ExcellentItemDropLevelDelta property exists and has correct default.
+     /// </summary>
+@@ -466,6 +486,25 @@ public class DropGeneratorTest
+         Assert.That(item.SocketCount, Is.EqualTo(0));
+     }
+ 
++    private static ItemOfItemSet AddAncientSet(ItemDefinition definition, bool hasBonusOption)
++    {
++        var options = new BasicModel.ItemOptionDefinition { Id = Guid.NewGuid() };
++        options.PossibleOptions.Add(new BasicModel.IncreasableItemOption { Id = Guid.NewGuid(), OptionType = ItemOptionTypes.AncientOption });
++        var itemOfSet = new BasicModel.ItemOfItemSet { Id = Guid.NewGuid(), AncientSetDiscriminator = 1, ItemDefinition = definition };
++        if (hasBonusOption)
++        {
++            var bonusOption = new BasicModel.IncreasableItemOption { Id = Guid.NewGuid(), OptionType = ItemOptionTypes.AncientBonus };
++            bonusOption.LevelDependentOptions.Add(new BasicModel.ItemOptionOfLevel { Id = Guid.NewGuid(), Level = 1 });
++            itemOfSet.BonusOption = bonusOption;
++        }
++
++        var set = new Mock<ItemSetGroup>();
++        set.Setup(s => s.Options).Returns(options);
++        set.Setup(s => s.Items).Returns(new List<ItemOfItemSet> { itemOfSet });
++        definition.PossibleItemSetGroups.Add(set.Object);
++        return itemOfSet;
++    }
++
+     private async ValueTask<Item?> GenerateExcellentMapDropAsync(params ItemDefinition[] possibleItems)
+     {
+         var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
 diff --git a/tests/MUnique.OpenMU.Tests/FeaturePlugInContainerTest.cs b/tests/MUnique.OpenMU.Tests/FeaturePlugInContainerTest.cs
 new file mode 100644
 index 0000000000000000000000000000000000000000..19c44fb911f2c51d294bc64e9097d22b89ffa21a
@@ -10639,10 +10696,10 @@ index 0000000000000000000000000000000000000000..d06b8348b53c3497f47c37278aba966a
 +    }
 +}
 diff --git a/tests/MUnique.OpenMU.Tests/ItemConsumptionTest.cs b/tests/MUnique.OpenMU.Tests/ItemConsumptionTest.cs
-index 888bafedc1913a121c0ef730e2c8ebeead008fe8..31f28517955fd58fd8b63fdaf1c400f83c2ef220 100644
+index 888bafedc1913a121c0ef730e2c8ebeead008fe8..84cceba1ef7c195d89d62db37bcddb9580ba9e9a 100644
 --- a/tests/MUnique.OpenMU.Tests/ItemConsumptionTest.cs
 +++ b/tests/MUnique.OpenMU.Tests/ItemConsumptionTest.cs
-@@ -147,6 +147,271 @@ public class ItemConsumptionTest
+@@ -147,6 +147,278 @@ public class ItemConsumptionTest
          Assert.That(upgradeableItem.Level, Is.EqualTo(expectedItemLevel));
      }
  
@@ -10850,14 +10907,17 @@ index 888bafedc1913a121c0ef730e2c8ebeead008fe8..31f28517955fd58fd8b63fdaf1c400f8
 +    }
 +
 +    /// <summary>
-+    /// Tests that the jewel of ancients makes a normal item a part of one of its ancient sets, and that it isn't used up on an ancient one.
++    /// Tests that the jewel of ancients makes a normal item a part of one of its ancient sets. A second jewel changes it to the
++    /// other set, and isn't used up if there is none.
 +    /// </summary>
-+    [Test]
-+    public async ValueTask JewelOfAncientsMakesItemAncientAsync()
++    /// <param name="setCount">The number of ancient sets with such an item.</param>
++    [TestCase(1)]
++    [TestCase(2)]
++    public async ValueTask JewelOfAncientsMakesItemAncientAsync(int setCount)
 +    {
 +        var player = await this.GetPlayerAsync().ConfigureAwait(false);
 +        var item = this.GetItemWithPossibleOption();
-+        var sets = new[] { AddAncientSet(item, 1), AddAncientSet(item, 2) };
++        var sets = Enumerable.Range(1, setCount).Select(discriminator => AddAncientSet(item, discriminator)).ToList();
 +        item.Level = 11;
 +        await player.Inventory!.AddItemAsync((byte)(ItemSlot + 1), item).ConfigureAwait(false);
 +        var consumeHandler = new AncientJewelConsumeHandlerPlugIn();
@@ -10872,10 +10932,14 @@ index 888bafedc1913a121c0ef730e2c8ebeead008fe8..31f28517955fd58fd8b63fdaf1c400f8
 +        Assert.That(item.Level, Is.EqualTo(11));
 +        Assert.That(jewel.Durability, Is.Zero);
 +
++        var firstSet = item.ItemSetGroups.Single();
 +        var secondJewel = this.GetItem();
-+        Assert.That(await consumeHandler.ConsumeItemAsync(player, secondJewel, item, FruitUsage.Undefined).ConfigureAwait(false), Is.False);
-+        Assert.That(item.ItemSetGroups, Has.Count.EqualTo(1));
-+        Assert.That(secondJewel.Durability, Is.EqualTo(1));
++        await player.Inventory.AddItemAsync(ItemSlot, secondJewel).ConfigureAwait(false);
++        var hasOtherSet = setCount > 1;
++        Assert.That(await consumeHandler.ConsumeItemAsync(player, secondJewel, item, FruitUsage.Undefined).ConfigureAwait(false), Is.EqualTo(hasOtherSet));
++        Assert.That(item.ItemSetGroups.Single(), hasOtherSet ? Is.Not.SameAs(firstSet) : Is.SameAs(firstSet));
++        Assert.That(item.ItemOptions.Single().ItemOption, Is.SameAs(item.ItemSetGroups.Single().BonusOption));
++        Assert.That(secondJewel.Durability, Is.EqualTo(hasOtherSet ? 0 : 1));
 +    }
 +
 +    /// <summary>
@@ -10914,7 +10978,7 @@ index 888bafedc1913a121c0ef730e2c8ebeead008fe8..31f28517955fd58fd8b63fdaf1c400f8
      /// <summary>
      /// Test if the jewel of life consumption increases the item option level by 1 until the maximum level is reached.
      /// </summary>
-@@ -756,6 +1021,37 @@ public class ItemConsumptionTest
+@@ -756,6 +1028,37 @@ public class ItemConsumptionTest
          };
      }
  
@@ -10952,7 +11016,7 @@ index 888bafedc1913a121c0ef730e2c8ebeead008fe8..31f28517955fd58fd8b63fdaf1c400f8
      private Item GetItem()
      {
          return new()
-@@ -786,6 +1082,7 @@ public class ItemConsumptionTest
+@@ -786,6 +1089,7 @@ public class ItemConsumptionTest
          var definition = new Mock<ItemDefinition>();
          definition.SetupAllProperties();
          definition.Setup(d => d.PossibleItemOptions).Returns(new List<ItemOptionDefinition>());

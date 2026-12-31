@@ -52,7 +52,7 @@ dotnet build src/Startup/MUnique.OpenMU.Startup.csproj -c Release -p:ci=true
 
 **客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，不能起中文角色名，灵魂宝石只能砸到 +9，卓越宝石、套装宝石和“刷新卓越属性”用不了，商店里不显示“？？？”，问号防具画得不对，整组宝石、翅膀、几样药水和材料，还有收购价显示成原版的数字，印章和卷轴这些不能卖回的东西看不到买价。要这些就用 `tools/zh-client/build-client.cmd` 重新编译。
 
-**检查：** 打完补丁后 `git diff --cached --stat` 应该是 402 个文件。
+**检查：** 打完补丁后 `git diff --cached --stat` 应该是 404 个文件。
 
 ```bash
 dotnet build tests/MUnique.OpenMU.Tests -p:ci=true
@@ -87,7 +87,7 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
   `2026-12-27-quest-items-only-in-the-shop.sql` 和 `make-shops.pl` 要一起用，否则任务做不完。
 - **宝石：** 灵魂宝石一级一级升到 +15，生命宝石升到追 28，卓越宝石（原来没用的 14 组 161 号）把普通装备变成卓越，
   “刷新卓越属性”（14 组 160 号）把卓越属性重新随机，都是 1 到 3 条，戒指和项链是 3 到 6 条（`RandomExcellentOptions.cs`，6 条是一件装备能有的全部）。
-  套装宝石是新加的 14 组 200 号，把普通装备变成远古套装的一件；哪些装备能成套，服务端看数据库，客户端看自己的 `ItemSetType` 文件。
+  套装宝石是新加的 14 组 200 号，把普通装备变成远古套装的一件，能属于两套的再砸一颗换成另一套；哪些装备能成套，服务端看数据库，客户端看自己的 `ItemSetType` 文件。
   上限在 `2026-12-27-upgrades.sql` 里。客户端自己也检查，要一起改 `client-items.pl` 和 `JewelTargets.h`。
 - **买下才揭晓：** 商店里的卓越首饰带一条固定的卓越属性，只用来定价，买下时换成随机的 3 到 6 条（`UnknownExcellentOptionsPlugIn.cs`），客户端在商店里只显示“？？？”。
   所以商人的货里只要是卓越的，买到的属性都会变。摩斯的货、价格和机会都在 `2026-12-28-unknown-excellent-items.sql`，不要改代码里的默认值，原版的测试会查。
@@ -96,6 +96,9 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
   首饰是 270 到 283 号，编号是 270 + 2 × 职业 + 部位（0 戒指，1 项链，召唤术士没有项链）。有些首饰同时属于两套，服务端看问号首饰的职业，选这个职业穿得了的那套（`RandomAncientSet.cs`）。
   重新执行 `2026-12-28-unknown-excellent-items.sql` 会清掉这些奖励组，之后要按顺序再执行 `2026-12-28-unknown-set-items.sql`、`2026-12-29-unknown-set-jewelry.sql`、`2026-12-29-merchants-further-apart.sql`（第一个会把商人放回原来的位置）和 `2026-12-30-better-unknown-set-armor.sql`（防具的机会和装备的等级成正比，首饰不变）。
   客户端和服务端按编号认同一套：原版数据里有一套（Karis）两边编号不同，这个 SQL 改过来了。套装的中文名在 `tools/zh-client/legacy.tsv` 的 `set` 行，要和服务端的一样，手册的表也用这些名字。
+- **新套装：** 自己设计的 11 套，客户端的套装编号 50 到 60，为什么这样设计见 [新套装](docs/新套装方案.md)。部件和加成写在两处，要一起改：`2026-12-30-new-sets.sql` 和 `client-items.pl`，改完用 `effects/compare.sh` 核对。
+  只能用套装宝石做。服务端看部件有没有单件的加成（`BonusOption`），整套都没有的就不掉落，也不从赤色要塞给（`DropRules.IsDroppableAncientSet`），所以不要给它们补。
+  重新执行 `2026-12-28-unknown-set-items.sql` 也会把它们放进“远古套装”那里赌。
 - **传承的套装：** 7 到 11 组的 62 到 72 号，客户端的套装编号 39 到 49，都在 `2026-12-30-inherited-sets.sql`。原版是商城租的装备，不能升级，坏了就没了；现在照着样子相同的那套（62 对 6，67 对 1……）补成普通装备。
   客户端看到 `luckyItem` 这个标记就当成租的：没有价格，不能砸宝石。去掉标记的是 `client-items.pl`，SQL、它和 `make-shops.pl` 三个要一起运行。
   它们不打开 `DropsFromMonsters`，电脑玩家就不会买。重新执行 `2026-12-28-unknown-set-items.sql` 会把它们也放进“远古套装”那里赌。

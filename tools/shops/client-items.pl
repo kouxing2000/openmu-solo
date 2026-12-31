@@ -3,7 +3,7 @@
 # 2026-12-27-upgrades.sql, 2026-12-27-jewel-prices.sql, 2026-12-28-cheaper-jewels.sql,
 # 2026-12-28-unknown-excellent-items.sql, 2026-12-28-unknown-set-items.sql, 2026-12-29-fairer-shop-prices.sql,
 # 2026-12-29-panda-and-sphere-prices.sql, 2026-12-29-sell-worn-shop-goods.sql, 2026-12-29-unknown-set-jewelry.sql,
-# 2026-12-30-seal-prices.sql and 2026-12-30-inherited-sets.sql.
+# 2026-12-30-seal-prices.sql, 2026-12-30-inherited-sets.sql and 2026-12-30-new-sets.sql.
 # It also corrects some descriptions which promise something else than the item does, e.g. those of the seals.
 # That is the values of the additional option up to level 7 (+28), the texts of the
 # Jewel of Soul and the Jewel of Life, the two jewels for excellent options, the new jewel for the ancient sets, the
@@ -13,6 +13,8 @@
 # The original client also has another price than the server for the seeds and spheres of the sockets, the scrolls of the
 # fighter and the last set of the summoner. The server decides what is paid, so they get what it takes. To compare all
 # prices: .claude/skills/test-in-game/scripts/prices/compare.sh
+#
+# The 11 new sets are in Data/Local: which items belong to them in ItemSetType.bmd, names and bonuses in ItemSetOption_*.bmd.
 #
 #   perl client-items.pl <client>/Data/Items
 #
@@ -95,9 +97,9 @@ change('Group14_Potion.json', sub {
     });
     for my $jewel (
         [200, 3_000_000, 'Jewel of Ancients', 'Juwel der Antike', '套装宝石',
-            'Makes a normal item a part of an ancient set. Not for excellent items',
-            'Macht einen normalen Gegenstand zum Teil eines antiken Sets. Nicht für exzellente Gegenstände',
-            '砸在普通装备上，变成远古套装的一件；卓越装备不能用'],
+            'Makes a normal item a part of an ancient set, or changes it to its other set. Not for excellent items',
+            'Macht einen normalen Gegenstand zum Teil eines antiken Sets oder wechselt zu seinem anderen Set. Nicht für exzellente Gegenstände',
+            '砸在普通装备上，变成远古套装的一件；有两套可选的，再砸一颗换成另一套；卓越装备不能用'],
         [161, 2_500_000, 'Jewel of Excellence', 'Juwel der Exzellenz', '卓越宝石',
             'Makes a normal item excellent, with 1 to 3 random options, or 3 to 6 on rings and pendants',
             'Macht einen normalen Gegenstand exzellent, mit 1 bis 3 zufälligen Optionen, bei Schmuck 3 bis 6',
@@ -223,6 +225,82 @@ change('Models/Group14_Potion.json', sub { write_item(200, <<'MODEL') });
       "renderStyle": "socketSeed",
       "renderStyleValues": {"color": [0.3, 1, 0.6]}
 MODEL
+
+# The new sets: number, names, and the items by the place which the set has on them (the first or the second one). Then the
+# bonuses: those from two parts on, with one part more for each group, and those of the complete set. A bonus is the number
+# of its effect (see setEffects in .claude/skills/test-in-game/scripts/effects/compare.js) and its value.
+my %armor = (attack => [], defense => []);
+for my $number (17, 18, 19, 42, 27, 20, 61) {   # 20 has no helm, so the gloves count for the attack. 61 has no gloves.
+    push @{$armor{attack}}, map { [$_, $number] } $number == 20 ? (8, 9, 10) : (7, 8, 9);
+    push @{$armor{defense}}, map { [$_, $number] } $number == 20 || $number == 61 ? 11 : (10, 11);
+}
+my @complete = ([20, 10], [15, 15], [17, 15], [21, 5]);   # double damage, critical and excellent chance, ignored defense
+my @sets = (
+    [50, 'Assault', '强攻套装', [$armor{attack}, []], [[[19, 30]], [[20, 10]]], []],
+    [51, 'Precision', '会心套装', [[], $armor{attack}], [[[15, 20], [16, 20]], [[17, 20], [18, 30]]], []],
+    [52, 'Bulwark', '铁壁套装', [$armor{defense}, [[13, 8], [13, 12], [13, 13]]], [[[10, 100]], [[10, 150]]], []],
+    [53, 'Vigor', '生机套装', [[], [@{$armor{defense}}, [13, 23], [13, 26], [13, 27]]], [[[11, 250]], [[3, 100], [21, 5]]], []],
+    [54, 'Ares', '汉斯的暗黑斗神套装', whole(29, 7 .. 11), [[[11, 150]], [[19, 30]], [[10, 50]]], \@complete],
+    [55, 'Hecate', '帕希的法魂玄灵套装', whole(30, 7 .. 11), [[[2, 40]], [[7, 10]], [[10, 50]]], \@complete],
+    [56, 'Artemis', '安吉拉的紫灵套装', whole(31, 7 .. 11), [[[1, 40]], [[19, 30]], [[10, 50]]], \@complete],
+    [57, 'Janus', '凯文的天魔斗神套装', whole(32, 8 .. 11), [[[0, 30], [2, 30]], [[10, 50]]], [[19, 30], @complete]],
+    [58, 'Helios', '阿莱斯的宙斯套装', whole(33, 7 .. 11), [[[0, 30], [4, 30]], [[19, 30]], [[10, 60]]], \@complete],
+    [59, 'Eos', '露茜的风影套装', whole(43, 7 .. 11), [[[2, 40]], [[7, 10]], [[10, 60]]], \@complete],
+    [60, 'Talos', '贝加的凤魂套装', whole(73, 7 .. 9, 11), [[[3, 50]], [[10, 50]]], [[19, 30], @complete]],
+);
+sub whole { my ($number, @groups) = @_; return [[map { [$_, $number] } @groups], []] }
+
+change_records('ItemSetType.bmd', 4, 0xE5F1, sub {
+    my ($records) = @_;
+    for my $set (@sets) {
+        for my $place (0, 1) {
+            for my $item (@{$set->[3][$place]}) {
+                my $record = \$records->[$item->[0] * 512 + $item->[1]];
+                my $current = ord substr $$record, $place, 1;
+                die "item $item->[0]/$item->[1] belongs to the set $current" if $current && $current != 255 && $current != $set->[0];
+                substr($$record, $place, 1) = chr $set->[0];
+            }
+        }
+    }
+});
+for my $name (map { m{([^/]+/ItemSetOption_\w+\.bmd)$}i } glob qq{"$folder/../Local/*/*.bmd"}) {
+    change_records($name, 110, 0xA2F1, sub {
+        my ($records) = @_;
+        for my $set (@sets) {
+            my ($number, $english, $chinese, undef, $steps, $complete) = @$set;
+            my @step = (255) x 12; my @stepValues = (255) x 12; my @full = (255) x 5; my @fullValues = (255) x 5;
+            my $count = @$complete;
+            for my $step (0 .. $#$steps) {
+                for my $i (0 .. $#{$steps->[$step]}) { ($step[$step * 2 + $i], $stepValues[$step * 2 + $i]) = @{$steps->[$step][$i]}; $count++ }
+            }
+            ($full[$_], $fullValues[$_]) = @{$complete->[$_]} for 0 .. $#$complete;
+            my $title = $name =~ /_chs/i ? $chinese : $english; utf8::encode($title);
+            $records->[$number] = pack 'a64 C46', $title, @step, @stepValues, (255) x 4, $count, @full, @fullValues, (0) x 7;
+        }
+    });
+}
+
+# Changes the records of a file in Data/Local. Each one is encoded by itself, and a checksum follows them.
+sub change_records {
+    my ($name, $size, $key, $edit) = @_;
+    my $file = "$folder/../Local/$name";
+    open my $in, '<:raw', $file or die "$file: $!";
+    my $before = do { local $/; <$in> }; close $in;
+    my $mask = substr "\xFC\xCF\xAB" x $size, 0, $size;
+    my $end = length($before) - 4;
+    my @records = map { substr($before, $_ * $size, $size) ^ $mask } 0 .. $end / $size - 1;
+    $edit->(\@records);
+    my $after = join '', map { $_ ^ $mask } @records;
+    my ($sum, $at) = ($key << 9, 0);
+    for my $value (unpack 'V*', $after) {
+        $sum = ($at + $key) % 2 == 0 ? $sum ^ $value : ($sum + $value) & 0xFFFFFFFF;
+        $sum ^= (($key + $sum) & 0xFFFFFFFF) >> ($at % 8 + 1) if $at % 4 == 0;
+        $at++;
+    }
+    $after .= pack 'V', $sum;
+    return if $after eq $before;
+    open my $out, '>:raw', $file or die "$file: $!"; print $out $after; close $out;
+}
 
 # Writes an entry with a number which the original data don't have. They come after the others.
 sub write_item {

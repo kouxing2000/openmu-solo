@@ -11,6 +11,7 @@ using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Attributes;
+using MUnique.OpenMU.Persistence;
 using MUnique.OpenMU.Persistence.EntityFramework;
 
 await new ConfigFileDatabaseConnectionStringProvider(args[0]).InitializeAsync(default);
@@ -124,6 +125,6 @@ foreach (var set in configuration.ItemSetGroups.Where(s => s.Items.Any(i => i.An
         type = "set",
         name = NameOf(set.Name),
         items = set.Items.Where(i => i.ItemDefinition is not null).Select(i => new { group = i.ItemDefinition!.Group, number = i.ItemDefinition.Number, discriminator = i.AncientSetDiscriminator }).ToList(),
-        options = set.Options?.PossibleOptions.OrderBy(o => o.Number).Select(o => new { number = o.Number, powerUp = Describe(o.PowerUpDefinition) }).ToList(),
+        options = set.Options?.PossibleOptions.OrderBy(o => o.Number).ThenBy(o => o.GetId()).Select(o => new { number = o.Number, powerUp = Describe(o.PowerUpDefinition) }).ToList(),
     });
 }

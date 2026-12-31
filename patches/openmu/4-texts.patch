@@ -4511,7 +4511,7 @@ index aee0f5773686b42b2585d1b9154cf8c477cc0fa6..1b2bb9d424d8e5e5ac2c870b25b19b93
      <value>Chaos-Castle-Regeln</value>
    </data>
 diff --git a/src/GameLogic/Properties/PlugInResources.resx b/src/GameLogic/Properties/PlugInResources.resx
-index ccfc3a52358decb9f236ddbb85395c1db1736708..607812e14d6351c8e43de377c6c430429ba5cd49 100644
+index ccfc3a52358decb9f236ddbb85395c1db1736708..85a35af4199efa4c28dca1c103b48ee0a505a485 100644
 --- a/src/GameLogic/Properties/PlugInResources.resx
 +++ b/src/GameLogic/Properties/PlugInResources.resx
 @@ -897,7 +897,7 @@
@@ -4823,7 +4823,7 @@ index ccfc3a52358decb9f236ddbb85395c1db1736708..607812e14d6351c8e43de377c6c43042
 +    <value>Chat command: change the class</value>
 +  </data>
 +  <data name="AncientJewelConsumeHandlerPlugIn_Description" xml:space="preserve">
-+    <value>Makes a normal item ancient when a Jewel of Ancients is used on it. The item becomes a part of a random one of its possible ancient sets.</value>
++    <value>Makes a normal item ancient when a Jewel of Ancients is used on it. The item becomes a part of a random one of its possible ancient sets. Another jewel changes it to its other set.</value>
 +  </data>
 +  <data name="AncientJewelConsumeHandlerPlugIn_Name" xml:space="preserve">
 +    <value>Jewel of Ancients Consume Handler</value>
@@ -5188,7 +5188,7 @@ index ccfc3a52358decb9f236ddbb85395c1db1736708..607812e14d6351c8e43de377c6c43042
 +  </data>
  </root>
 diff --git a/src/GameLogic/Properties/PlugInResources.zh-CN.resx b/src/GameLogic/Properties/PlugInResources.zh-CN.resx
-index 1ea7644421432dcd49303953e60a6bb58fbf4c87..8c896efbea1ab08dc632420e2d3aade312f9bb16 100644
+index 1ea7644421432dcd49303953e60a6bb58fbf4c87..c58dd1223262e617db51bafca7051cabeb325af3 100644
 --- a/src/GameLogic/Properties/PlugInResources.zh-CN.resx
 +++ b/src/GameLogic/Properties/PlugInResources.zh-CN.resx
 @@ -1855,6 +1855,24 @@
@@ -5533,7 +5533,7 @@ index 1ea7644421432dcd49303953e60a6bb58fbf4c87..8c896efbea1ab08dc632420e2d3aade3
 +    <value>聊天命令：直接转职</value>
 +  </data>
 +  <data name="AncientJewelConsumeHandlerPlugIn_Description" xml:space="preserve">
-+    <value>把套装宝石用在能成套的普通装备上，装备变成远古套装的一件；能属于几套时随机选一套。</value>
++    <value>把套装宝石用在能成套的普通装备上，装备变成远古套装的一件；能属于几套时随机选一套，再用一颗就换成另一套。</value>
 +  </data>
 +  <data name="AncientJewelConsumeHandlerPlugIn_Name" xml:space="preserve">
 +    <value>套装宝石使用</value>
