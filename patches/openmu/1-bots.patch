@@ -3453,7 +3453,7 @@ index 0000000000000000000000000000000000000000..04367c124858eff61dab0394a0c4d43a
 +/// <param name="Busy">The number of bots which stay behind, because they are in an event, wait for it, or sell their goods.</param>
 +internal sealed record BotGatheringResult(bool IsPossible, int Coming, int AtWar, int InPlayerParty, int Busy);
 diff --git a/src/GameLogic/Bots/BotGearPlanner.cs b/src/GameLogic/Bots/BotGearPlanner.cs
-index 4728cdb6a12203762ac4fd7955039494d2065196..e1dc6fa1ca301ebb68a3acc0ca50db3412ed1f39 100644
+index 4728cdb6a12203762ac4fd7955039494d2065196..3dd479933f52f977e319b8039e533d0b9c01213b 100644
 --- a/src/GameLogic/Bots/BotGearPlanner.cs
 +++ b/src/GameLogic/Bots/BotGearPlanner.cs
 @@ -26,22 +26,32 @@ using MUnique.OpenMU.GameLogic.Attributes;
@@ -3523,7 +3523,18 @@ index 4728cdb6a12203762ac4fd7955039494d2065196..e1dc6fa1ca301ebb68a3acc0ca50db34
      /// <summary>The item groups of the armor pieces: 7 helm, 8 armor, 9 pants, 10 gloves, 11 boots.</summary>
      private static readonly byte[] ArmorGroups = [7, 8, 9, 10, 11];
  
-@@ -93,8 +108,17 @@ internal static class BotGearPlanner
+@@ -75,8 +90,8 @@ internal static class BotGearPlanner
+     private static readonly ConditionalWeakTable<GameConfiguration, ConcurrentDictionary<(CharacterClass Class, int Variant), Candidate[]>> CandidatesByConfiguration = new();
+ 
+     /// <summary>
+-    /// Plans the points the bot keeps per stat for its gear: the invested points (above the class base)
+-    /// each stat should at least have.
++    /// Plans the points the bot keeps per stat for its gear and its skills (see <see cref="BotSkillPlanner"/>): the
++    /// invested points (above the class base) each stat should at least have.
+     /// </summary>
+     /// <param name="configuration">The game configuration which defines the items.</param>
+     /// <param name="characterClass">The bot's character class.</param>
+@@ -93,8 +108,18 @@ internal static class BotGearPlanner
          IEnumerable<Item> equippedItems,
          long totalPoints)
      {
@@ -3531,6 +3542,7 @@ index 4728cdb6a12203762ac4fd7955039494d2065196..e1dc6fa1ca301ebb68a3acc0ca50db34
 -        foreach (var candidate in ChooseCandidates(configuration, characterClass, characterName, characterLevel, totalPoints, minimums))
 +        var isHealer = BotBuild.IsSupportElf(characterClass, characterName);
 +        var minimums = GetWornMinimums(configuration, characterClass, equippedItems.Where(item => !isHealer || item.Definition?.Group > LastWeaponGroup));
++        Merge(minimums, BotSkillPlanner.GetStatMinimums(configuration, characterClass, characterName, characterLevel, totalPoints));
 +
 +        // What the bot likes doesn't depend on what it wears, so that it still wants the same after it bought a part of it.
 +        var wanted = ChooseCandidates(configuration, characterClass, characterName, characterLevel, totalPoints);
@@ -3543,7 +3555,7 @@ index 4728cdb6a12203762ac4fd7955039494d2065196..e1dc6fa1ca301ebb68a3acc0ca50db34
          {
              Merge(minimums, candidate.Requirements);
          }
-@@ -108,9 +132,11 @@ internal static class BotGearPlanner
+@@ -108,16 +133,18 @@ internal static class BotGearPlanner
      /// requirement the character meets and whose stat requirements, together with what is planned
      /// already, still fit the budget (see the remarks of the class) - and the bot's points at all: the
      /// minimums of all planned gear together must not need more points than the bot has. Of those, the
@@ -3557,8 +3569,20 @@ index 4728cdb6a12203762ac4fd7955039494d2065196..e1dc6fa1ca301ebb68a3acc0ca50db34
      /// </summary>
      /// <param name="configuration">The game configuration which defines the items.</param>
      /// <param name="characterClass">The bot's character class.</param>
-@@ -140,37 +166,126 @@ internal static class BotGearPlanner
-         var chosenMinimums = new Dictionary<AttributeDefinition, long>(planned ?? new Dictionary<AttributeDefinition, long>());
+     /// <param name="characterName">The character name; decides the build and its weapon style.</param>
+     /// <param name="characterLevel">The level which the level requirement of items is held against.</param>
+     /// <param name="totalPoints">All the points of the bot: those already invested and those to split now.</param>
+-    /// <param name="planned">The minimums planned already (the worn gear); null means none.</param>
++    /// <param name="planned">The minimums planned already (the worn gear and the skills); null means only the skills.</param>
+     /// <returns>The chosen candidates with their requirements as invested points of the base stats.</returns>
+     internal static IReadOnlyList<Candidate> ChooseCandidates(
+         GameConfiguration configuration,
+@@ -137,40 +164,129 @@ internal static class BotGearPlanner
+         long CostOf(IReadOnlyDictionary<AttributeDefinition, long> minimums)
+             => minimums.Sum(m => Math.Max(0, m.Value - BuildShare(m.Key)));
+ 
+-        var chosenMinimums = new Dictionary<AttributeDefinition, long>(planned ?? new Dictionary<AttributeDefinition, long>());
++        var chosenMinimums = new Dictionary<AttributeDefinition, long>(planned ?? BotSkillPlanner.GetStatMinimums(configuration, characterClass, characterName, characterLevel, totalPoints));
          var baseCost = CostOf(chosenMinimums);
          var chosen = new List<Candidate>();
 -        var kinds = GetCandidates(configuration, characterClass, characterName)
@@ -3579,7 +3603,8 @@ index 4728cdb6a12203762ac4fd7955039494d2065196..e1dc6fa1ca301ebb68a3acc0ca50db34
 +        {
 +            Choose(weapons, budget);
 +        }
-+
+ 
+-        foreach (var kind in kinds)
 +        if (style != BotOutfitStyle.Set || !Choose(GetSets(reachable, partsPerSet), budget))
 +        {
 +            foreach (var kind in armor)
@@ -3594,8 +3619,7 @@ index 4728cdb6a12203762ac4fd7955039494d2065196..e1dc6fa1ca301ebb68a3acc0ca50db34
 +        }
 +
 +        return chosen;
- 
--        foreach (var kind in kinds)
++
 +        bool Choose(IEnumerable<Candidate[]> options, long maximumCost)
          {
              // The worn gear is kept whatever it costs; only what the candidates add counts against the budget.
@@ -3701,10 +3725,47 @@ index 4728cdb6a12203762ac4fd7955039494d2065196..e1dc6fa1ca301ebb68a3acc0ca50db34
      /// <summary>
      /// Whether the item is gear whose stat requirements the planner looks at: weapons, armor pieces and -
      /// if asked for - shields; never ammunition.
-@@ -224,6 +339,20 @@ internal static class BotGearPlanner
+@@ -224,6 +340,57 @@ internal static class BotGearPlanner
          return copy;
      }
  
++    /// <summary>
++    /// The item's stat requirements as invested points of the base stats: the requirement minus the class
++    /// base. The requirement is checked against the total stat, which item and buff bonuses raise - not
++    /// counting them keeps the planned value on the safe side.
++    /// </summary>
++    /// <param name="item">The item.</param>
++    /// <param name="configuration">The game configuration.</param>
++    /// <param name="characterClass">The character class.</param>
++    /// <param name="levelRequirement">The character level which the item requires.</param>
++    /// <returns>The requirements; stats without one are missing.</returns>
++    internal static Dictionary<AttributeDefinition, long> GetBaseStatRequirements(Item item, GameConfiguration configuration, CharacterClass characterClass, out int levelRequirement)
++    {
++        levelRequirement = 0;
++        var result = new Dictionary<AttributeDefinition, long>();
++        foreach (var (attribute, value) in item.GetRequirements(configuration))
++        {
++            if (attribute == configuration.GetLevelRequirementAttribute())
++            {
++                levelRequirement = Math.Max(levelRequirement, value);
++                continue;
++            }
++
++            if (value <= 0 || BotProgression.TotalToBaseStat(attribute) is not { } baseStat)
++            {
++                continue;
++            }
++
++            var classBase = (long)(characterClass.StatAttributes.FirstOrDefault(a => a.Attribute == baseStat)?.BaseValue ?? 0f);
++            if (value - classBase > 0)
++            {
++                result[baseStat] = Math.Max(result.GetValueOrDefault(baseStat), value - classBase);
++            }
++        }
++
++        return result;
++    }
++
 +    /// <summary>
 +    /// Groups the parts of the armor to sets. The parts of a set have the same number. Only complete sets are
 +    /// returned.
@@ -3722,7 +3783,7 @@ index 4728cdb6a12203762ac4fd7955039494d2065196..e1dc6fa1ca301ebb68a3acc0ca50db34
      /// <summary>
      /// All the gear a bot of the class and build could ever plan for - monster drops of its weapon style
      /// and the armor pieces it is qualified for - with their requirements as dropped (cached, see
-@@ -234,20 +363,38 @@ internal static class BotGearPlanner
+@@ -234,20 +401,38 @@ internal static class BotGearPlanner
          var byBuild = CandidatesByConfiguration.GetValue(configuration, _ => new ConcurrentDictionary<(CharacterClass Class, int Variant), Candidate[]>());
          return byBuild.GetOrAdd(
              (characterClass, BotBuild.GetVariant(characterName)),
@@ -3739,7 +3800,9 @@ index 4728cdb6a12203762ac4fd7955039494d2065196..e1dc6fa1ca301ebb68a3acc0ca50db34
 -    /// <summary>The candidate as it would drop at its lowest: +0, without options.</summary>
 -    private static Candidate ToCandidate(ItemDefinition definition, GameConfiguration configuration, CharacterClass characterClass)
 +    private static Candidate[] CreateCandidates(GameConfiguration configuration, CharacterClass characterClass, string characterName)
-+    {
+     {
+-        var requirements = GetBaseStatRequirements(new TemporaryItem { Definition = definition }, configuration, characterClass, out var levelRequirement);
+-        return new Candidate(definition, requirements, levelRequirement);
 +        var offers = configuration.Monsters
 +            .Where(m => m is { ObjectKind: NpcObjectKind.PassiveNpc, MerchantStore: not null })
 +            .SelectMany(m => m.MerchantStore!.Items)
@@ -3760,9 +3823,7 @@ index 4728cdb6a12203762ac4fd7955039494d2065196..e1dc6fa1ca301ebb68a3acc0ca50db34
 +    /// can count on them. If nobody sells it, as it would drop at its lowest: +0, without options.
 +    /// </summary>
 +    private static Candidate ToCandidate(ItemDefinition definition, IEnumerable<Item> offers, GameConfiguration configuration, CharacterClass characterClass)
-     {
--        var requirements = GetBaseStatRequirements(new TemporaryItem { Definition = definition }, configuration, characterClass, out var levelRequirement);
--        return new Candidate(definition, requirements, levelRequirement);
++    {
 +        return offers
 +            .DefaultIfEmpty(new TemporaryItem { Definition = definition })
 +            .Select(item => new Candidate(definition, GetBaseStatRequirements(item, configuration, characterClass, out var levelRequirement), levelRequirement))
@@ -3772,6 +3833,45 @@ index 4728cdb6a12203762ac4fd7955039494d2065196..e1dc6fa1ca301ebb68a3acc0ca50db34
      }
  
      /// <summary>The minimums of the worn gear: its requirements one item level up.</summary>
+@@ -282,38 +467,6 @@ internal static class BotGearPlanner
+         }
+     }
+ 
+-    /// <summary>
+-    /// The item's stat requirements as invested points of the base stats: the requirement minus the class
+-    /// base. The requirement is checked against the total stat, which item and buff bonuses raise - not
+-    /// counting them keeps the planned value on the safe side.
+-    /// </summary>
+-    private static Dictionary<AttributeDefinition, long> GetBaseStatRequirements(Item item, GameConfiguration configuration, CharacterClass characterClass, out int levelRequirement)
+-    {
+-        levelRequirement = 0;
+-        var result = new Dictionary<AttributeDefinition, long>();
+-        foreach (var (attribute, value) in item.GetRequirements(configuration))
+-        {
+-            if (attribute == configuration.GetLevelRequirementAttribute())
+-            {
+-                levelRequirement = Math.Max(levelRequirement, value);
+-                continue;
+-            }
+-
+-            if (value <= 0 || BotProgression.TotalToBaseStat(attribute) is not { } baseStat)
+-            {
+-                continue;
+-            }
+-
+-            var classBase = (long)(characterClass.StatAttributes.FirstOrDefault(a => a.Attribute == baseStat)?.BaseValue ?? 0f);
+-            if (value - classBase > 0)
+-            {
+-                result[baseStat] = Math.Max(result.GetValueOrDefault(baseStat), value - classBase);
+-            }
+-        }
+-
+-        return result;
+-    }
+-
+     /// <summary>
+     /// A piece of gear the bot could find at its level, with what it requires as dropped.
+     /// </summary>
 diff --git a/src/GameLogic/Bots/BotGenerator.cs b/src/GameLogic/Bots/BotGenerator.cs
 index c5e0ca0a22fdea5d7c276c47bdaf872f086d04db..ee7659e0fdda12198cfdeaf92be65ea7dd7041ec 100644
 --- a/src/GameLogic/Bots/BotGenerator.cs
@@ -7178,10 +7278,10 @@ index 85f0fd5512a070dc2a8d0dfb34df2b70c5e8599c..94706163e93b90a4f6c7cd18136fea98
      private string BuildFantasyName()
 diff --git a/src/GameLogic/Bots/BotNavigator.Formation.cs b/src/GameLogic/Bots/BotNavigator.Formation.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..b9e00e92d523f190ee0776955c0d959e4c3f5a16
+index 0000000000000000000000000000000000000000..3072809af36d39781b741f6994c49816964ccebb
 --- /dev/null
 +++ b/src/GameLogic/Bots/BotNavigator.Formation.cs
-@@ -0,0 +1,116 @@
+@@ -0,0 +1,144 @@
 +// <copyright file="BotNavigator.Formation.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -7213,6 +7313,12 @@ index 0000000000000000000000000000000000000000..b9e00e92d523f190ee0776955c0d959e
 +    private const double CrowdedDistance = 1.5;
 +
 +    /// <summary>
++    /// How long a follower waits before it makes room. Otherwise, a player who walks up to a bot to click on it
++    /// would see it walk away at once.
++    /// </summary>
++    private static readonly TimeSpan MakeRoomDelay = TimeSpan.FromSeconds(15);
++
++    /// <summary>
 +    /// The places around the leader, one for each other member of a full party.
 +    /// </summary>
 +    private static readonly (int X, int Y)[] FormationPlaces = [(-4, 0), (4, 0), (0, -4), (0, 4)];
@@ -7227,6 +7333,9 @@ index 0000000000000000000000000000000000000000..b9e00e92d523f190ee0776955c0d959e
 +        [(-2, 0), (2, 0), (0, -2), (0, 2)],
 +        [(-1, -1), (1, 1), (1, -1), (-1, 1)],
 +    ];
++
++    private DateTimeOffset? _tooCloseSinceUtc;
++    private Point _leaderPositionWhenTooClose;
 +
 +    /// <summary>
 +    /// Gets the place of the bot around its leader.
@@ -7281,11 +7390,30 @@ index 0000000000000000000000000000000000000000..b9e00e92d523f190ee0776955c0d959e
 +
 +    /// <summary>
 +    /// Determines whether the bot should go to its own place, because it stands too close to its leader or to
-+    /// another member of the party. As long as the leader walks, it doesn't matter.
++    /// another member of the party for a while. Each step of the leader starts this time again.
 +    /// </summary>
 +    private bool ShouldMakeRoom(Player leader, Point place)
 +    {
-+        if (leader.IsWalking || this._player.Position == place || place == leader.Position)
++        if (leader.IsWalking || !this.IsTooClose(leader, place))
++        {
++            this._tooCloseSinceUtc = null;
++            return false;
++        }
++
++        var now = this._timeProvider.GetUtcNow();
++        if (this._tooCloseSinceUtc is not { } since || this._leaderPositionWhenTooClose != leader.Position)
++        {
++            this._tooCloseSinceUtc = now;
++            this._leaderPositionWhenTooClose = leader.Position;
++            return false;
++        }
++
++        return now - since >= MakeRoomDelay;
++    }
++
++    private bool IsTooClose(Player leader, Point place)
++    {
++        if (this._player.Position == place || place == leader.Position)
 +        {
 +            return false;
 +        }
@@ -8597,7 +8725,7 @@ index 0000000000000000000000000000000000000000..35679e541155d48219663795396c45e0
 +    }
 +}
 diff --git a/src/GameLogic/Bots/BotNavigator.cs b/src/GameLogic/Bots/BotNavigator.cs
-index 485acd99e3434d4b5f39b5a23569e8fb13826151..ae6d9f66b6f1d80b6f234aca32042235a9ef452e 100644
+index 485acd99e3434d4b5f39b5a23569e8fb13826151..54f6110ec749457ef4e42fdd6acf8aab4e91525f 100644
 --- a/src/GameLogic/Bots/BotNavigator.cs
 +++ b/src/GameLogic/Bots/BotNavigator.cs
 @@ -9,6 +9,7 @@ using System.Collections.Concurrent;
@@ -8804,7 +8932,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ae6d9f66b6f1d80b6f234aca32042235
      /// independent hunting grounds - the leader decides where the party hunts.
      /// </summary>
      /// <remarks>
-@@ -1208,17 +1279,20 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1208,17 +1279,21 @@ internal sealed class BotNavigator : AsyncDisposable
      internal async ValueTask EvaluateFollowerHuntingAsync(GameMap map, Player leader, bool inSafezone, CancellationToken cancellationToken)
      {
          // Tether combat to the leader, so the bot fights what is near him instead of wandering off.
@@ -8812,7 +8940,8 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ae6d9f66b6f1d80b6f234aca32042235
          this._player.HuntingOrigin = leader.Position;
          var distanceToLeader = this._player.GetDistanceTo(leader.Position);
 +        var isTooFarAway = distanceToLeader > MaximumFollowerDistance;
-+        var isOutOfPlace = isTooFarAway || this.ShouldMakeRoom(leader, place);
++        var shouldMakeRoom = this.ShouldMakeRoom(leader, place);
++        var isOutOfPlace = isTooFarAway || shouldMakeRoom;
  
          if (inSafezone)
          {
@@ -8827,7 +8956,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ae6d9f66b6f1d80b6f234aca32042235
                  return;
              }
  
-@@ -1227,10 +1301,11 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1227,10 +1302,11 @@ internal sealed class BotNavigator : AsyncDisposable
              return;
          }
  
@@ -8842,7 +8971,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ae6d9f66b6f1d80b6f234aca32042235
          {
              // Something fightable near the leader: hold position and let the combat handler engage,
              // even when drifted out to hunting range - walking back now would interrupt the fight.
-@@ -1241,16 +1316,30 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1241,16 +1317,30 @@ internal sealed class BotNavigator : AsyncDisposable
  
          // Nothing to fight around the leader, or the bot fell so far behind that no fight explains it
          // (e.g. it holds for a monster it cannot reach while the leader runs on): close back into formation.
@@ -8877,7 +9006,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ae6d9f66b6f1d80b6f234aca32042235
      }
  
      /// <summary>
-@@ -1375,14 +1464,42 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1375,14 +1465,42 @@ internal sealed class BotNavigator : AsyncDisposable
          base.Dispose(disposing);
      }
  
@@ -8926,7 +9055,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ae6d9f66b6f1d80b6f234aca32042235
      }
  
      private static ConcurrentBag<PathFinder> CreateTravelPathFinderPool()
-@@ -1584,15 +1701,28 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1584,15 +1702,28 @@ internal sealed class BotNavigator : AsyncDisposable
              return;
          }
  
@@ -8955,7 +9084,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ae6d9f66b6f1d80b6f234aca32042235
          // Party bookkeeping: answer a pending invitation from a player once its human-like delay
          // passed (see BotPartyHandler).
          await BotPartyHandler.ProcessAsync(this._player).ConfigureAwait(false);
-@@ -1623,6 +1753,8 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1623,6 +1754,8 @@ internal sealed class BotNavigator : AsyncDisposable
              // they are earned at the classic level milestones instead (see BotWingHandler). Queued
              // for the same reason: equipping mount item power-ups.
              this._player.PendingBotActions.Enqueue(() => BotWingHandler.TryAdvanceWingsAsync(this._player));
@@ -8964,7 +9093,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ae6d9f66b6f1d80b6f234aca32042235
          }
  
          // Keep the combat centre on the bot's current position, so the combat handler always engages
-@@ -1638,7 +1770,7 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1638,7 +1771,7 @@ internal sealed class BotNavigator : AsyncDisposable
          // A follower which can't pay the fare to its leader stays in the party and hunts where it
          // stands, like a bot without a party - but without warps of its own, which would spend what
          // it is saving - until it can afford the trip.
@@ -8973,7 +9102,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ae6d9f66b6f1d80b6f234aca32042235
          if (isSavingForFollowFare)
          {
              leaderToFollow = null;
-@@ -1677,7 +1809,7 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1677,7 +1810,7 @@ internal sealed class BotNavigator : AsyncDisposable
          // nor suppresses the stuck watchdog.
          var monstersNearby = map.GetAttackablesInRange(this._player.Position, TravelStopRange)
              .OfType<Monster>()
@@ -8982,7 +9111,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ae6d9f66b6f1d80b6f234aca32042235
  
          // The bot counts as stuck when it has been frozen on the spot: quickly when there is nothing to
          // fight (a wedged walk or blocked path), and after a much longer grace when huntable monsters are
-@@ -1685,6 +1817,38 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1685,6 +1818,38 @@ internal sealed class BotNavigator : AsyncDisposable
          // frozen well beyond that, something is wedged (e.g. a monster in range that cannot be reached).
          var stuckTimeout = monstersNearby > 0 ? StuckWithMonstersTimeout : StuckTimeout;
          var stuck = DateTime.UtcNow - this._lastMoveUtc > stuckTimeout;
@@ -9021,7 +9150,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ae6d9f66b6f1d80b6f234aca32042235
          if (stuck)
          {
              // Break free: pick a fresh hunting ground and walk to it now. Issuing the walk resets the wedged
-@@ -1724,11 +1888,15 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1724,11 +1889,15 @@ internal sealed class BotNavigator : AsyncDisposable
              return;
          }
  
@@ -9038,7 +9167,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ae6d9f66b6f1d80b6f234aca32042235
          {
              return;
          }
-@@ -1745,7 +1913,7 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1745,7 +1914,7 @@ internal sealed class BotNavigator : AsyncDisposable
          // A shopping trip (selling junk loot, restocking potions with Zen) runs before everything else,
          // so it completes even for party members - the follow logic below would otherwise pull them
          // back to the leader mid-trade.
@@ -9047,7 +9176,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ae6d9f66b6f1d80b6f234aca32042235
          {
              return;
          }
-@@ -1753,14 +1921,14 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1753,14 +1922,14 @@ internal sealed class BotNavigator : AsyncDisposable
          // A buff trip (claiming the free defense/damage buff a dialog NPC like the Elf Soldier offers)
          // is an errand like shopping - it also completes even for party members, and does not mix with
          // the follow logic below pulling the bot back to the leader mid-visit.
@@ -9064,7 +9193,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ae6d9f66b6f1d80b6f234aca32042235
          {
              return;
          }
-@@ -1770,7 +1938,7 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1770,7 +1939,7 @@ internal sealed class BotNavigator : AsyncDisposable
          // the place of its death. A leader on a revenge march still drags its followers along - the
          // posse a wronged player would bring. Once the revenge is spent or times out, the bot falls
          // back into the routine (and a follower rejoins its group).
@@ -9073,7 +9202,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ae6d9f66b6f1d80b6f234aca32042235
          {
              return;
          }
-@@ -1971,7 +2139,7 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1971,7 +2140,7 @@ internal sealed class BotNavigator : AsyncDisposable
  
      /// <summary>
      /// The trade at the merchant, as it runs inside the MU Helper tick: sell the junk, restock the
@@ -9082,7 +9211,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ae6d9f66b6f1d80b6f234aca32042235
      /// looted jewels on the own gear, the player-like moment for it (see <see cref="BotJewelHandler"/>).
      /// </summary>
      /// <param name="map">The current map.</param>
-@@ -1981,6 +2149,7 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1981,6 +2150,7 @@ internal sealed class BotNavigator : AsyncDisposable
      {
          if (await BotShoppingHandler.TryTradeAsync(this._player, map, merchantPosition, this._shoppingFareReserve).ConfigureAwait(false))
          {
@@ -9090,7 +9219,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ae6d9f66b6f1d80b6f234aca32042235
              await BotJewelHandler.TryUpgradeGearAsync(this._player).ConfigureAwait(false);
          }
  
-@@ -2441,6 +2610,13 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -2441,6 +2611,13 @@ internal sealed class BotNavigator : AsyncDisposable
          // Keep the drinking supplies topped up - an event without potions ends quickly.
          this._player.PendingBotActions.Enqueue(() => this.EnsurePotionsAsync());
  
@@ -9104,7 +9233,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ae6d9f66b6f1d80b6f234aca32042235
          // Fight from wherever the bot stands; the combat handler engages the targets around it.
          this._player.HuntingOrigin = this._player.Position;
  
-@@ -2459,8 +2635,9 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -2459,8 +2636,9 @@ internal sealed class BotNavigator : AsyncDisposable
          }
  
          // ... and otherwise close in on the nearest opposition instead of idling at the entrance
@@ -9116,7 +9245,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ae6d9f66b6f1d80b6f234aca32042235
              && this.TryFindNearestEventTargetGround(map, out var ground))
          {
              await this.TravelTowardAsync(map, ground, cancellationToken).ConfigureAwait(false);
-@@ -2526,7 +2703,8 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -2526,7 +2704,8 @@ internal sealed class BotNavigator : AsyncDisposable
              || ReferenceEquals(leader, this._player)
              || !leader.IsAlive
              || leader.CurrentMap is null
@@ -9126,7 +9255,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ae6d9f66b6f1d80b6f234aca32042235
          {
              return null;
          }
-@@ -2633,10 +2811,12 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -2633,10 +2812,12 @@ internal sealed class BotNavigator : AsyncDisposable
          // A map can pass every check above and still pay the bot nothing: the safe monsters are a rare
          // kind among ones it must refuse, or stronger bots empty the grounds before it arrives. The bot
          // notices the way a player would - it has not landed a hit in minutes - and steps DOWN to easier
@@ -9141,7 +9270,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ae6d9f66b6f1d80b6f234aca32042235
              || this.IsInWarpCooldown())
          {
              return false;
-@@ -2651,11 +2831,10 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -2651,11 +2832,10 @@ internal sealed class BotNavigator : AsyncDisposable
          ExitGate targetGate;
          GameMapDefinition? targetMap;
          int targetLevel;
@@ -9156,7 +9285,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ae6d9f66b6f1d80b6f234aca32042235
          }
          else if ((mustEscape || mapIsBarren)
                   && this.TryGetHomeEscapeGate(out var homeGate, out targetMap, out targetLevel))
-@@ -2807,107 +2986,12 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -2807,107 +2987,12 @@ internal sealed class BotNavigator : AsyncDisposable
      /// </summary>
      private async ValueTask EnsurePotionsAsync()
      {
@@ -9269,7 +9398,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ae6d9f66b6f1d80b6f234aca32042235
      }
  
      /// <summary>
-@@ -3196,6 +3280,11 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -3196,6 +3281,11 @@ internal sealed class BotNavigator : AsyncDisposable
              && map.GetObject(death.KillerId) is Monster { SummonedBy: null })
          {
              this.RegisterMonsterDeath(map.Definition, this._player.Position);
@@ -9281,7 +9410,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ae6d9f66b6f1d80b6f234aca32042235
          }
      }
  
-@@ -3259,7 +3348,8 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -3259,7 +3349,8 @@ internal sealed class BotNavigator : AsyncDisposable
      /// EASIER than where it stands now - one step down, not a retreat to the starter map. Used when the
      /// current map pays nothing (see <see cref="BarrenMapDuration"/>): the bot keeps stepping down every
      /// barren stretch until it finds ground it can actually farm, and the regular map choice carries it
@@ -9291,7 +9420,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ae6d9f66b6f1d80b6f234aca32042235
      /// </summary>
      /// <param name="warp">The warp info of the chosen map.</param>
      /// <param name="mapDefinition">The chosen map.</param>
-@@ -3280,6 +3370,7 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -3280,6 +3371,7 @@ internal sealed class BotNavigator : AsyncDisposable
              currentLevel = int.MaxValue;
          }
  
@@ -9299,7 +9428,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ae6d9f66b6f1d80b6f234aca32042235
          foreach (var candidate in this._player.GameContext.Configuration.Maps)
          {
              // The whole map is an upper bound for every part of it, and cheap to judge.
-@@ -3294,7 +3385,13 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -3294,7 +3386,13 @@ internal sealed class BotNavigator : AsyncDisposable
  
              foreach (var (candidateWarp, best) in this.GetHuntingWarps(candidate, 0))
              {
@@ -9314,7 +9443,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ae6d9f66b6f1d80b6f234aca32042235
                  {
                      warp = candidateWarp;
                      mapDefinition = candidate;
-@@ -3303,7 +3400,7 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -3303,7 +3401,7 @@ internal sealed class BotNavigator : AsyncDisposable
              }
          }
  
@@ -9323,7 +9452,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..ae6d9f66b6f1d80b6f234aca32042235
      }
  
      /// <summary>
-@@ -3408,7 +3505,9 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -3408,7 +3506,9 @@ internal sealed class BotNavigator : AsyncDisposable
          // of bots on Vulcanus while Tarkan, Karutan and Kanturu, which their level opens, see nobody. The
          // strongest map still wins most of the picks (see BestCandidateShare); the runners-up share the
          // rest, so the population spreads over the maps a player of that band would choose between.
@@ -11120,7 +11249,7 @@ index 0000000000000000000000000000000000000000..ce695c8fc302f7cfc5e87437345ff477
 +    }
 +}
 diff --git a/src/GameLogic/Bots/BotProgression.cs b/src/GameLogic/Bots/BotProgression.cs
-index 318f1049e0bc4ff061576b4436653f9519c6265d..94138dfb3d105e9bbddedb596146bfc6b5292bc8 100644
+index 318f1049e0bc4ff061576b4436653f9519c6265d..cc84ac754c1cde97031668d906694e63adfd31ed 100644
 --- a/src/GameLogic/Bots/BotProgression.cs
 +++ b/src/GameLogic/Bots/BotProgression.cs
 @@ -114,9 +114,11 @@ internal static class BotProgression
@@ -11295,6 +11424,31 @@ index 318f1049e0bc4ff061576b4436653f9519c6265d..94138dfb3d105e9bbddedb596146bfc6
      }
  
      /// <summary>
+@@ -594,6 +666,14 @@ internal static class BotProgression
+         return itemGroup <= maxMeleeGroup;
+     }
+ 
++    /// <summary>
++    /// Determines whether the item is an orb or a scroll, which teaches its skill when it is consumed.
++    /// </summary>
++    /// <param name="item">The item which grants a skill.</param>
++    /// <returns><c>true</c>, if it is. Otherwise, the skill is only available while the item is worn.</returns>
++    internal static bool IsConsumableSkillGrant(ItemDefinition item)
++        => item.Group == SkillOrbItemGroup || item.Group == SkillScrollItemGroup;
++
+     /// <summary>
+     /// The points of a character all told: those invested above the class base into the stats a player
+     /// can raise, plus the ones to split now. The budget of the gear planning is a share of it.
+@@ -609,9 +689,6 @@ internal static class BotProgression
+             .OfType<AttributeDefinition>()
+             .Sum(a => Math.Max(0, investedOf(a)));
+ 
+-    private static bool IsConsumableSkillGrant(ItemDefinition item)
+-        => item.Group == SkillOrbItemGroup || item.Group == SkillScrollItemGroup;
+-
+     private static bool IsObtainableGrantingItem(
+         ItemDefinition item,
+         CharacterClass characterClass,
 diff --git a/src/GameLogic/Bots/BotPvpRules.cs b/src/GameLogic/Bots/BotPvpRules.cs
 index c70034bbe11e538af56925e82f837e9016a55d66..ba8f887e63719d361c8134214ce75385475f58a3 100644
 --- a/src/GameLogic/Bots/BotPvpRules.cs
@@ -13721,6 +13875,219 @@ index 505c8c3adde1a123bed151c0dd86b475b475e203..a6d02fe76f2a7361936e07b7f32a0f20
              var slot = item.ItemSlot;
  
              // No target item: skill orbs and scrolls are consumed on their own. Byte.MaxValue addresses
+diff --git a/src/GameLogic/Bots/BotSkillPlanner.cs b/src/GameLogic/Bots/BotSkillPlanner.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..3910a6e0c4b46f8fcb93159e780c3b7ac94ec30e
+--- /dev/null
++++ b/src/GameLogic/Bots/BotSkillPlanner.cs
+@@ -0,0 +1,148 @@
++// <copyright file="BotSkillPlanner.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots;
++
++using System.Collections.Concurrent;
++using System.Runtime.CompilerServices;
++using MUnique.OpenMU.AttributeSystem;
++using MUnique.OpenMU.DataModel.Configuration.Items;
++using MUnique.OpenMU.GameLogic.Attributes;
++
++/// <summary>
++/// Plans how many stat points a bot needs to learn the skills of its class. The shares of its build alone don't
++/// care about that: a Dark Lord who puts 2 % of its points into energy never learns more than its first skill.
++/// </summary>
++/// <remarks>
++/// Only the stats besides the main one of the build are planned. A skill which needs more of the main stat is learned
++/// when the build gets there, so that a wizard who likes agility doesn't become one like all others.
++/// </remarks>
++internal static class BotSkillPlanner
++{
++    /// <summary>
++    /// The highest share of all a bot's points which it spends for skills, beyond what the build invests into the
++    /// stats anyway. The cheapest skills come first, the others when the bot has more points.
++    /// </summary>
++    private const int BudgetPercent = 15;
++
++    /// <summary>
++    /// The requirements of the skills of each class. They are weakly keyed by the configuration, like the
++    /// candidates of the <see cref="BotGearPlanner"/>.
++    /// </summary>
++    private static readonly ConditionalWeakTable<GameConfiguration, ConcurrentDictionary<CharacterClass, LearnableSkill[]>> SkillsByConfiguration = new();
++
++    /// <summary>
++    /// Plans the points which the bot keeps for its skills: the invested points (above the class base) which each stat
++    /// should at least have.
++    /// </summary>
++    /// <param name="configuration">The game configuration which defines the skills.</param>
++    /// <param name="characterClass">The class of the bot.</param>
++    /// <param name="characterName">The name of the bot; decides the build.</param>
++    /// <param name="characterLevel">The level of the bot.</param>
++    /// <param name="totalPoints">All the points of the bot: those already invested and those to split now.</param>
++    /// <returns>The minimum invested points per base stat.</returns>
++    public static Dictionary<AttributeDefinition, long> GetStatMinimums(
++        GameConfiguration configuration,
++        CharacterClass characterClass,
++        string characterName,
++        int characterLevel,
++        long totalPoints)
++    {
++        var minimums = new Dictionary<AttributeDefinition, long>();
++        var weights = BotProgression.GetStatWeights(characterClass, characterName);
++        var mainStat = weights[0].Stat;
++        var totalWeight = weights.Sum(weight => weight.Weight);
++        var budget = totalPoints * BudgetPercent / 100;
++
++        var suitableSkills = GetSkills(configuration, characterClass)
++            .Where(skill => skill.LevelRequirement <= characterLevel
++                            && IsSuitable(skill.Skill, mainStat)
++                            && skill.Requirements.GetValueOrDefault(mainStat) <= GetShare(mainStat))
++            .OrderBy(skill => GetCost(skill.Requirements));
++        foreach (var skill in suitableSkills)
++        {
++            var combined = new Dictionary<AttributeDefinition, long>(minimums);
++            foreach (var (stat, value) in skill.Requirements.Where(requirement => requirement.Key != mainStat))
++            {
++                combined[stat] = Math.Max(combined.GetValueOrDefault(stat), value);
++            }
++
++            if (GetCost(combined) <= budget && combined.Values.Sum() <= totalPoints)
++            {
++                minimums = combined;
++            }
++        }
++
++        return minimums;
++
++        long GetShare(AttributeDefinition stat) => totalPoints * weights.FirstOrDefault(weight => weight.Stat == stat).Weight / totalWeight;
++
++        long GetCost(IReadOnlyDictionary<AttributeDefinition, long> requirements)
++            => requirements.Sum(requirement => Math.Max(0, requirement.Value - GetShare(requirement.Key)));
++    }
++
++    /// <summary>
++    /// Determines whether the skill is of use for the build. A Magic Gladiator with a sword gets nothing out of spells, and
++    /// one with a staff nothing out of the skills of a sword.
++    /// </summary>
++    private static bool IsSuitable(Skill skill, AttributeDefinition mainStat)
++        => !BotProgression.IsAttackSkill(skill)
++           || (skill.DamageType is DamageType.Wizardry or DamageType.Curse) == (mainStat == Stats.BaseEnergy);
++
++    private static LearnableSkill[] GetSkills(GameConfiguration configuration, CharacterClass characterClass)
++        => SkillsByConfiguration
++            .GetValue(configuration, _ => new ConcurrentDictionary<CharacterClass, LearnableSkill[]>())
++            .GetOrAdd(characterClass, _ => CreateSkills(configuration, characterClass).ToArray());
++
++    private static IEnumerable<LearnableSkill> CreateSkills(GameConfiguration configuration, CharacterClass characterClass)
++    {
++        var grantingItems = BotProgression.GetGrantingItems(configuration);
++        foreach (var skill in configuration.Skills)
++        {
++            // The monsters of the Orbs of Summoning are left to the shares of the build. There is always a stronger one.
++            if (skill.SkillType == SkillType.SummonMonster
++                || !skill.QualifiedCharacters.Contains(characterClass)
++                || !BotProgression.MayBotOwnSkill(skill))
++            {
++                continue;
++            }
++
++            // The orb or scroll can require more than the skill itself.
++            var item = grantingItems.GetValueOrDefault(skill.Number)?
++                .FirstOrDefault(definition => BotProgression.IsConsumableSkillGrant(definition) && definition.QualifiedCharacters.Contains(characterClass));
++            var requirements = new Dictionary<AttributeDefinition, long>();
++            var levelRequirement = 0;
++            if (item is not null)
++            {
++                requirements = BotGearPlanner.GetBaseStatRequirements(new TemporaryItem { Definition = item }, configuration, characterClass, out levelRequirement);
++            }
++
++            foreach (var requirement in skill.Requirements)
++            {
++                if (requirement.Attribute == Stats.Level)
++                {
++                    levelRequirement = Math.Max(levelRequirement, requirement.MinimumValue);
++                }
++                else if (requirement.Attribute is { } attribute && BotProgression.TotalToBaseStat(attribute) is { } stat)
++                {
++                    var classBase = (long)(characterClass.StatAttributes.FirstOrDefault(a => a.Attribute == stat)?.BaseValue ?? 0f);
++                    requirements[stat] = Math.Max(requirements.GetValueOrDefault(stat), requirement.MinimumValue - classBase);
++                }
++            }
++
++            if (requirements.Values.Any(value => value > 0))
++            {
++                yield return new LearnableSkill(skill, requirements, levelRequirement);
++            }
++        }
++    }
++
++    /// <summary>
++    /// A skill which the bot could learn.
++    /// </summary>
++    /// <param name="Skill">The skill.</param>
++    /// <param name="Requirements">The requirements as invested points of the base stats.</param>
++    /// <param name="LevelRequirement">The required level.</param>
++    private sealed record LearnableSkill(Skill Skill, Dictionary<AttributeDefinition, long> Requirements, int LevelRequirement);
++}
+diff --git a/src/GameLogic/Bots/BotSkillProgressionPlugIn.cs b/src/GameLogic/Bots/BotSkillProgressionPlugIn.cs
+index 19fd7f33aea0cd78b52c82d1807e4f4b8d7742a6..7161c46123779d194f536f45e8f1996aed274644 100644
+--- a/src/GameLogic/Bots/BotSkillProgressionPlugIn.cs
++++ b/src/GameLogic/Bots/BotSkillProgressionPlugIn.cs
+@@ -8,8 +8,10 @@ using System.Runtime.InteropServices;
+ using Microsoft.Extensions.Logging;
+ using MUnique.OpenMU.AttributeSystem;
+ using MUnique.OpenMU.DataModel.Configuration;
++using MUnique.OpenMU.DataModel.Configuration.Quests;
+ using MUnique.OpenMU.GameLogic.Attributes;
+ using MUnique.OpenMU.GameLogic.PlayerActions.Character;
++using MUnique.OpenMU.GameLogic.PlayerActions.Quests;
+ using MUnique.OpenMU.GameLogic.PlugIns;
+ using MUnique.OpenMU.PlugIns;
+ 
+@@ -78,11 +80,43 @@ public class BotSkillProgressionPlugIn : ICharacterLevelUpPlugIn
+         return (int)(player.Attributes?[player.GameContext.Configuration.GetLevelRequirementAttribute()] ?? 0);
+     }
+ 
++    /// <summary>
++    /// Gives the bot the rewards of the quest 'Gain Hero Status' when it has the level for it, like it changes its class
++    /// without the quest for that. A knight can't learn Strike of Destruction without it.
++    /// </summary>
++    /// <param name="player">The bot's player.</param>
++    internal static async ValueTask CompleteHeroQuestIfDueAsync(Player player)
++    {
++        var character = player.SelectedCharacter!;
++        if (character.Attributes.Any(attribute => attribute.Definition == Stats.GainHeroStatusQuestCompleted && attribute.Value > 0))
++        {
++            return;
++        }
++
++        // The quest is made for the second generation of the class. The bot may be a master already.
++        var quest = player.GameContext.Configuration.Monsters
++            .SelectMany(monster => monster.Quests)
++            .FirstOrDefault(q => q.QualifiedCharacter is { } questClass
++                                 && (questClass == character.CharacterClass || questClass.NextGenerationClass == character.CharacterClass)
++                                 && q.MinimumCharacterLevel <= player.Level
++                                 && q.Rewards.Any(reward => reward.AttributeReward == Stats.GainHeroStatusQuestCompleted));
++        if (quest is null)
++        {
++            return;
++        }
++
++        foreach (var reward in quest.Rewards.Where(reward => reward.RewardType == QuestRewardType.Attribute))
++        {
++            await QuestCompletionAction.AddRewardAsync(player, reward, quest).ConfigureAwait(false);
++        }
++    }
++
+     private async Task ProgressAsync(Player player)
+     {
+         try
+         {
+             this.EvolveClassIfDue(player);
++            await CompleteHeroQuestIfDueAsync(player).ConfigureAwait(false);
+             await this.SpendStatPointsAsync(player).ConfigureAwait(false);
+             await this.LearnNewSkillsAsync(player).ConfigureAwait(false);
+         }
 diff --git a/src/GameLogic/Bots/BotSoccerHandler.cs b/src/GameLogic/Bots/BotSoccerHandler.cs
 new file mode 100644
 index 0000000000000000000000000000000000000000..6f1391bb68443de74fed29544c0436f5d6227f32

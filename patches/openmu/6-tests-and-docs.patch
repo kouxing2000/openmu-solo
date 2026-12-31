@@ -125,7 +125,7 @@ index a91e45ecb6c4e6c418e87c6f81676ebdab5630e3..c2ae7f36786e084cdaf483d170cb86cb
  | `ASPNETCORE_URLS` | Defines the address of the admin panel, e.g. `http://+:80` |
  | `DB_HOST` | Host name/address of the postgres database |
 diff --git a/docs-website/docs/server-features/bots.md b/docs-website/docs/server-features/bots.md
-index 0c0fd900d394325ee385dd5e71a8f0514e26868c..fea67de07cb7668e11b4797c7a92b1152748decd 100644
+index 0c0fd900d394325ee385dd5e71a8f0514e26868c..5950462c38d2a384547eca1368547b346e99c4a0 100644
 --- a/docs-website/docs/server-features/bots.md
 +++ b/docs-website/docs/server-features/bots.md
 @@ -98,6 +98,16 @@ The *Bots* feature plugin, in the "Feature Plugins" section of the
@@ -182,16 +182,60 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..fea67de07cb7668e11b4797c7a92b115
  The build's proportions apply to everything a character has invested, not to
  each level-up's handful of points on its own, so the small shares — a wizard's
  strength, a supporter's agility — grow over the levels too, and a character
-@@ -215,7 +230,7 @@ agility, energy or vitality its worn weapon, shield and armor require one item
- level up — it takes a piece off to apply a jewel and has to be able to put it
- back on — and plans for the best weapon and armor it can find at its level:
- monster drops whose drop level and level requirement it reaches. Of those, it
+@@ -210,26 +225,34 @@ which is off its build (from before this rule, or from a reset which keeps the
+ stats) is evened out over its next level-ups: its stats above their share wait
+ until the others caught up.
+ 
+-Before the build gets its points, the gear does. A bot keeps the strength,
+-agility, energy or vitality its worn weapon, shield and armor require one item
+-level up — it takes a piece off to apply a jewel and has to be able to put it
+-back on — and plans for the best weapon and armor it can find at its level:
+-monster drops whose drop level and level requirement it reaches. Of those, it
 -takes the one which costs its build the least among the nearly best, and none
-+takes what fits its [personal style](#items-and-money), and none
- which would take more than half of all its points beyond what the build invests
- anyway, or more points than it has. That is why a supporter Elf invests the
- agility of an armor set, and why a top set out of reach (a Titan Armor at level
-@@ -256,6 +271,21 @@ weapon. If the engine refuses the equip after all, the old gear goes straight
+-which would take more than half of all its points beyond what the build invests
+-anyway, or more points than it has. That is why a supporter Elf invests the
+-agility of an armor set, and why a top set out of reach (a Titan Armor at level
+-150) doesn't swallow a knight's build. Wings, pets and jewelry need only a level
+-and play no part in it.
++Before the build gets its points, the skills and the gear do. A build with 2 %
++energy, like that of a Dark Lord, would never learn more than the first skill of
++its class. So a bot first keeps the energy, leadership and so on which its
++skills and their orbs and scrolls require, the cheapest ones first, as long as
++that takes no more than 15 % of all its points beyond what the build invests
++anyway. Only skills which suit the build count (no spells for a Magic Gladiator
++with a sword), and the main stat of the build is left to the build. Then comes
++the gear. A bot keeps the strength, agility, energy or vitality its worn weapon,
++shield and armor require one item level up — it takes a piece off to apply a
++jewel and has to be able to put it back on — and plans for the best weapon and
++armor it can find at its level: monster drops whose drop level and level
++requirement it reaches. Of those, it takes what fits its [personal
++style](#items-and-money), and none which would take more than half of all its
++points beyond what the build invests anyway, or more points than it has. That is
++why a supporter Elf invests the agility of an armor set, and why a top set out
++of reach (a Titan Armor at level 150) doesn't swallow a knight's build. Wings,
++pets and jewelry need only a level and play no part in it.
+ 
+ Bots evolve like players do. The second-generation class change happens at level
+-200 — the same assignment the class-change quest performs — and the master class
+-at the game's maximum level, followed by a relog, because the master attributes
+-only mount when a character enters the world. Master points go into the master
+-skill tree through the regular action, with its rank gates and skill
+-requirements, preferring passives which boost a stat and strengtheners of skills
+-the bot actually uses; a bonus tied to a weapon type the bot does not fight with
+-is never bought. On a server with the reset feature, a bot only masters once its
++200 — the same assignment the class-change quest performs — the rewards of the
++quest 'Gain Hero Status' come at level 220 (another point for each level, and
++the permission to learn Strike of Destruction), and the master class at the
++game's maximum level, followed by a relog, because the master attributes only
++mount when a character enters the world. Master points go into the master skill
++tree through the regular action, with its rank gates and skill requirements,
++preferring passives which boost a stat and strengtheners of skills the bot
++actually uses; a bonus tied to a weapon type the bot does not fight with is
++never bought. On a server with the reset feature, a bot only masters once its
+ reset limit is exhausted — while resets remain, resetting is what players do, so
+ the bots do it too.
+ 
+@@ -256,6 +279,21 @@ weapon. If the engine refuses the equip after all, the old gear goes straight
  back on. The replaced piece stays in the backpack and is sold on the next trip
  to town, rather than being dropped where the next bot would pick it up again.
  
@@ -213,7 +257,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..fea67de07cb7668e11b4797c7a92b115
  A merchant trip is the only moment a bot can turn loot into anything, so it goes
  whenever it has something to gain there: the backpack is filling with junk, the
  potions are running low, a jewel is waiting to be used, or a surplus is waiting
-@@ -268,6 +298,28 @@ town instead. While the shop dialog visibly occupies it, the bot sells its junk,
+@@ -268,6 +306,28 @@ town instead. While the shop dialog visibly occupies it, the bot sells its junk,
  repairs its gear — which is what earns the NPC's discount — and buys potions and,
  where a shop offers them, jewels.
  
@@ -242,7 +286,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..fea67de07cb7668e11b4797c7a92b115
  Only Jewels of Bless, Soul, Life and Chaos are collected, and only up to the
  configured stock — Chaos only by a bot which wears a lucky piece it can still
  mix: a bot does not trade and uses no other crafting, so any other kind would be
-@@ -418,7 +470,353 @@ one.
+@@ -418,7 +478,355 @@ one.
  
  Over the day, the presence rotation logs bots in and out: fewest in the early
  morning, most in the evening, and never more than one at a time, so the
@@ -293,12 +337,14 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..fea67de07cb7668e11b4797c7a92b115
 +companions among them are replaced in the pool, so that the next character finds its team as
 +well. By default, the setting is off: then each call takes the bots which fit best at the moment.
 +
-+Unlike a bot which was just invited, a member of the team goes wherever the player
-+goes: three seconds after the player arrived on another map, it stands next to the
-+player, without a fare and no matter how strong the map is. The same applies when the
-+player warps on the same map. The followers of a party stay three to five tiles away from
-+their leader, each at its own place, and don't share a spot when they fight the same
-+monster. Where the terrain leaves no room for that, they come closer.
++Unlike a bot which was just invited, a member of the team goes wherever the
++player goes: three seconds after the player arrived on another map, it stands
++next to the player, without a fare and no matter how strong the map is. The same
++applies when the player warps on the same map. The followers of a party stay
++three to five tiles away from their leader, each at its own place, and don't
++share a spot when they fight the same monster. Where the terrain leaves no room
++for that, they come closer. When the leader walks up to one of them, it stays
++for 15 seconds before it makes room, so that the player can click on it.
 +
 +The player decides where the team hunts, so the team fights every monster within eight
 +tiles of the player, even one which is too strong for a bot on its own, and collects the
@@ -597,7 +643,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..fea67de07cb7668e11b4797c7a92b115
  
  ### Talking
  
-@@ -442,12 +840,13 @@ only talks about what it could actually do:
+@@ -442,12 +850,13 @@ only talks about what it could actually do:
  | A player the bot was in a party with before enters the game or invites it again | normal / party chat ("good to see you again"), `{player}` | the bot - it remembers its party companions until the server restarts, and a companion nearby greets first |
  | The bot accepted a player's party invitation | party chat, `{player}` | the bot |
  | An event the bot went through with a player's party ended | party chat, `{event}` | one bot per party |
@@ -612,7 +658,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..fea67de07cb7668e11b4797c7a92b115
  | A player asked the bot for a trade or challenged it to a duel | whisper, 70 % chance, `{player}` — the bot turns it down in any case (no trade window, no duels) | the bot |
  | A player whispered to the bot | whisper back, after a few seconds — answering the whisper's keywords (see below) | the bot |
  
-@@ -502,6 +901,13 @@ line - the first bot's riposte. A player who writes in the normal chat within
+@@ -502,6 +911,13 @@ line - the first bot's riposte. A player who writes in the normal chat within
  bots: a whisper reply when the message matches a keyword, otherwise "right?",
  "haha, exactly" and the like.
  
@@ -626,7 +672,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..fea67de07cb7668e11b4797c7a92b115
  A whisper reply can carry `Keywords`, a comma-separated list of words or
  phrases it answers (`how are you, how r u`). The bot picks among the replies
  whose keyword matches the whisper — whole words, ignoring case and punctuation,
-@@ -581,6 +987,36 @@ post chances are 30 % by default, so not every opened event or invasion gets a
+@@ -581,6 +997,36 @@ post chances are 30 % by default, so not every opened event or invasion gets a
  post. Bots post only while the `/post` command is enabled on the server, and
  their messages look exactly like a player's post.
  
@@ -663,7 +709,7 @@ index 0c0fd900d394325ee385dd5e71a8f0514e26868c..fea67de07cb7668e11b4797c7a92b115
  ### Keeping itself alive
  
  The engine's attribute system is not thread-safe, and a lost race can corrupt a
-@@ -628,6 +1064,10 @@ hash dominates); starting an existing one of 1100 bots takes some 15 seconds.
+@@ -628,6 +1074,10 @@ hash dominates); starting an existing one of 1100 bots takes some 15 seconds.
    it before a restart.** Deliberate: moving a bot between two running servers
    would animate one account from two persistence contexts, which corrupts the
    character.
@@ -2385,23 +2431,22 @@ index b49b139a2b78e3bb4f5435ba8d7e5cba7a130cb4..bf98a5ea4cf2908843647bb24c664002
      /// Without a shield in the way, the same two-handed weapon is a welcome upgrade.
      /// </summary>
 diff --git a/tests/MUnique.OpenMU.Tests/BotFollowMovementTest.cs b/tests/MUnique.OpenMU.Tests/BotFollowMovementTest.cs
-index a13cb3ba10c16e728008b630c490f281afc35b2f..468dd5ee52a0d207e3d5d56d670ccbb70ef83f2c 100644
+index a13cb3ba10c16e728008b630c490f281afc35b2f..f911682fdee75ce04c1336f95bb844a1bbe2a097 100644
 --- a/tests/MUnique.OpenMU.Tests/BotFollowMovementTest.cs
 +++ b/tests/MUnique.OpenMU.Tests/BotFollowMovementTest.cs
-@@ -86,17 +86,24 @@ public class BotFollowMovementTest
+@@ -86,17 +86,51 @@ public class BotFollowMovementTest
      }
  
      /// <summary>
 -    /// A follower next to its leader in the safezone stays where it is.
-+    /// A follower in the safezone stays where it is, as long as it's neither too far away from its leader nor
-+    /// too close.
++    /// A follower in the safezone stays where it is, as long as it isn't too far away from its leader. When the leader
++    /// walks up to it, it doesn't walk away at once, so that the player can click on it.
      /// </summary>
 -    [Test]
 -    public async ValueTask FollowerNextToLeaderInSafezoneStaysAsync()
 +    /// <param name="distance">The distance to the leader.</param>
 +    /// <param name="isExpectedToWalk">Whether the follower walks to its place.</param>
-+    [TestCase(1, true)]
-+    [TestCase(2, true)]
++    [TestCase(1, false)]
 +    [TestCase(3, false)]
 +    [TestCase(5, false)]
 +    [TestCase(6, true)]
@@ -2415,6 +2460,34 @@ index a13cb3ba10c16e728008b630c490f281afc35b2f..468dd5ee52a0d207e3d5d56d670ccbb7
  
 -        Assert.That(bot.IsWalking, Is.False);
 +        Assert.That(bot.IsWalking, Is.EqualTo(isExpectedToWalk));
++    }
++
++    /// <summary>
++    /// A follower which stands too close to its leader makes room after a while. Each step of the leader starts this time again.
++    /// </summary>
++    [Test]
++    public async ValueTask FollowerMakesRoomAfterAWhileAsync()
++    {
++        var (bot, leader, map) = await CreatePartyOnOpenMapAsync(new Point(20, 10), new Point(22, 10), safezone: true).ConfigureAwait(false);
++        var now = Start;
++        var time = new Mock<TimeProvider>();
++        time.Setup(provider => provider.GetUtcNow()).Returns(() => now);
++        var navigator = new BotNavigator(bot, time.Object);
++
++        Assert.That(await WalksAsync(0).ConfigureAwait(false), Is.False, "the leader just came");
++        Assert.That(await WalksAsync(14).ConfigureAwait(false), Is.False, "the leader didn't stand there for long");
++
++        leader.Position = new Point(21, 10);
++        Assert.That(await WalksAsync(16).ConfigureAwait(false), Is.False, "the leader came closer");
++        Assert.That(await WalksAsync(30).ConfigureAwait(false), Is.False);
++        Assert.That(await WalksAsync(31).ConfigureAwait(false), Is.True);
++
++        async ValueTask<bool> WalksAsync(int seconds)
++        {
++            now = Start.AddSeconds(seconds);
++            await navigator.EvaluateFollowerHuntingAsync(map, leader, true, CancellationToken.None).ConfigureAwait(false);
++            return bot.IsWalking;
++        }
      }
  
      /// <summary>
@@ -8167,10 +8240,10 @@ index 0000000000000000000000000000000000000000..e6d02de95980bbe120901b2c3d5dff79
 +}
 diff --git a/tests/MUnique.OpenMU.Tests/BotTeamFightTest.cs b/tests/MUnique.OpenMU.Tests/BotTeamFightTest.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..b50062c5bd1905e9a4b15c8d8a7362aa142df4d4
+index 0000000000000000000000000000000000000000..e189fb5033f93dc536ee8df05fcc7927371f1eee
 --- /dev/null
 +++ b/tests/MUnique.OpenMU.Tests/BotTeamFightTest.cs
-@@ -0,0 +1,265 @@
+@@ -0,0 +1,271 @@
 +// <copyright file="BotTeamFightTest.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -8348,7 +8421,8 @@ index 0000000000000000000000000000000000000000..b50062c5bd1905e9a4b15c8d8a7362aa
 +    }
 +
 +    /// <summary>
-+    /// Tests that a bot of the team stays where it is as long as it's three to five tiles away from the player.
++    /// Tests that a bot of the team stays where it is as long as it's three to five tiles away from the player, and
++    /// makes room some time after the player came closer.
 +    /// </summary>
 +    /// <param name="distance">The distance to the player.</param>
 +    /// <param name="isMoving">Whether the bot should go to its place.</param>
@@ -8364,8 +8438,13 @@ index 0000000000000000000000000000000000000000..b50062c5bd1905e9a4b15c8d8a7362aa
 +        await JoinPartyAsync(player, bot).ConfigureAwait(false);
 +        bot.IsTeamMember = true;
 +        await bot.MoveAsync(new Point(player.Position.X, (byte)(player.Position.Y + distance))).ConfigureAwait(false);
-+        await using var navigator = new BotNavigator(bot);
++        var now = DateTimeOffset.UtcNow;
++        var time = new Mock<TimeProvider>();
++        time.Setup(provider => provider.GetUtcNow()).Returns(() => now);
++        await using var navigator = new BotNavigator(bot, time.Object);
 +
++        await navigator.TryFollowTeamLeaderAsync(environment.Map, false, false, CancellationToken.None).ConfigureAwait(false);
++        now += TimeSpan.FromMinutes(1);
 +        await navigator.TryFollowTeamLeaderAsync(environment.Map, false, false, CancellationToken.None).ConfigureAwait(false);
 +
 +        Assert.That(bot.IsWalking, Is.EqualTo(isMoving));
@@ -8438,10 +8517,10 @@ index 0000000000000000000000000000000000000000..b50062c5bd1905e9a4b15c8d8a7362aa
 +}
 diff --git a/tests/MUnique.OpenMU.Tests/BotTeamTest.cs b/tests/MUnique.OpenMU.Tests/BotTeamTest.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..92c9b31b0825f8ea772125f16b0095eee785ccd2
+index 0000000000000000000000000000000000000000..eb64c7579ab28e00d3e70ec18954f71558e50766
 --- /dev/null
 +++ b/tests/MUnique.OpenMU.Tests/BotTeamTest.cs
-@@ -0,0 +1,476 @@
+@@ -0,0 +1,481 @@
 +// <copyright file="BotTeamTest.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -8793,11 +8872,16 @@ index 0000000000000000000000000000000000000000..92c9b31b0825f8ea772125f16b0095ee
 +        var team = (await BotTeamHandler.FormAsync(player, null).ConfigureAwait(false)).Members;
 +        Assert.That(team, Has.Count.EqualTo(4));
 +
++        var now = DateTimeOffset.UtcNow;
++        var time = new Mock<TimeProvider>();
++        time.Setup(provider => provider.GetUtcNow()).Returns(() => now);
 +        var places = new List<Point>();
 +        foreach (var bot in team)
 +        {
 +            await bot.MoveAsync(player.Position).ConfigureAwait(false);
-+            await using var navigator = new BotNavigator(bot);
++            await using var navigator = new BotNavigator(bot, time.Object);
++            await navigator.TryFollowTeamLeaderAsync(environment.Map, false, false, CancellationToken.None).ConfigureAwait(false);
++            now += TimeSpan.FromMinutes(1);
 +            await navigator.TryFollowTeamLeaderAsync(environment.Map, false, false, CancellationToken.None).ConfigureAwait(false);
 +            Assert.That(bot.IsWalking, Is.True);
 +            places.Add(bot.WalkTarget);
@@ -12684,7 +12768,7 @@ index 520639bd3fc5127b26d3c1c1c4c9393ae2981bf9..ade97c9cea4fa7afee604916d180ea31
  
      /// <summary>
 diff --git a/tests/MUnique.OpenMU.Tests/Offline/BotGearPlannerTests.cs b/tests/MUnique.OpenMU.Tests/Offline/BotGearPlannerTests.cs
-index a68eb7dd1391e7bf6d6a9691e8b73961ef4b492b..a5a786560616b591c72c31ec7e075bf1716fde55 100644
+index a68eb7dd1391e7bf6d6a9691e8b73961ef4b492b..cc8b608a9a7206aa297dd6ca2dcfb9c31db61b58 100644
 --- a/tests/MUnique.OpenMU.Tests/Offline/BotGearPlannerTests.cs
 +++ b/tests/MUnique.OpenMU.Tests/Offline/BotGearPlannerTests.cs
 @@ -24,6 +24,7 @@ using MUnique.OpenMU.PlugIns;
@@ -12776,7 +12860,98 @@ index a68eb7dd1391e7bf6d6a9691e8b73961ef4b492b..a5a786560616b591c72c31ec7e075bf1
      /// <summary>
      /// Tests that a shield counts only while it is worn - many builds have no hand for one.
      /// </summary>
-@@ -265,8 +333,9 @@ public class BotGearPlannerTests
+@@ -233,6 +301,90 @@ public class BotGearPlannerTests
+         Assert.That(with[Stats.BaseStrength], Is.GreaterThan(0));
+     }
+ 
++    /// <summary>
++    /// Tests that every Dark Lord has the energy and leadership for the skills of its class, whatever else it likes.
++    /// </summary>
++    /// <param name="level">The level.</param>
++    /// <param name="skillNumbers">The numbers of the skills which it should be able to learn.</param>
++    [TestCase(80, 61)]
++    [TestCase(200, 61, 64)]
++    [TestCase(230, 61, 64, 65, 78, 238)]
++    [TestCase(400, 61, 64, 65, 78, 238)]
++    public void DarkLordsHaveThePointsForTheirSkills(int level, params int[] skillNumbers)
++    {
++        var lord = this.GetClass(BotClassNumbers.DarkLordNumber);
++        foreach (var name in Enumerable.Range(0, 60).Select(i => $"Lord{i}"))
++        {
++            var invested = this.Split(lord, name, level, [], level * 7);
++            foreach (var skill in skillNumbers.Select(number => this._configuration.Skills.Single(s => s.Number == number)))
++            {
++                Assert.That(this.MissingPoints(skill, lord, invested), Is.Zero, $"{name}, level {level}: {skill.Name}");
++            }
++        }
++    }
++
++    /// <summary>
++    /// Tests that the points for the skills don't change what a build is about.
++    /// </summary>
++    /// <param name="classNumber">The number of the class.</param>
++    [TestCase(BotClassNumbers.DarkLordNumber)]
++    [TestCase(BotClassNumbers.MuseElfNumber)]
++    [TestCase(BotClassNumbers.RageFighterNumber)]
++    [TestCase(BotClassNumbers.MagicGladiatorNumber)]
++    [TestCase(BotClassNumbers.BladeKnightNumber)]
++    [TestCase(BotClassNumbers.SoulMasterNumber)]
++    [TestCase(BotClassNumbers.BloodySummonerNumber)]
++    public void SkillsTakeOnlyAFewPointsFromTheBuild(byte classNumber)
++    {
++        var characterClass = this.GetClass(classNumber);
++        foreach (var name in Enumerable.Range(0, 60).Select(i => $"Bot{i}"))
++        {
++            var weights = BotProgression.GetStatWeights(characterClass, name);
++            foreach (var level in new[] { 50, 100, 200, 300, 400 })
++            {
++                var points = level * 5;
++                var minimums = BotSkillPlanner.GetStatMinimums(this._configuration, characterClass, name, level, points);
++                Assert.That(minimums.Keys, Does.Not.Contain(weights[0].Stat));
++                Assert.That(minimums.Sum(m => Math.Max(0, m.Value - (points * weights.FirstOrDefault(w => w.Stat == m.Key).Weight / 100))), Is.LessThanOrEqualTo(points * 15 / 100), $"{name}, level {level}");
++            }
++        }
++    }
++
++    /// <summary>
++    /// Tests that a Magic Gladiator with a sword spends nothing for spells, which would do hardly any damage.
++    /// </summary>
++    [Test]
++    public void SwordsmanDoesNotSpendPointsForSpells()
++    {
++        var gladiator = this.GetClass(BotClassNumbers.MagicGladiatorNumber);
++
++        var minimums = BotSkillPlanner.GetStatMinimums(this._configuration, gladiator, NameOfVariant(0), 400, 2800);
++
++        Assert.That(minimums, Is.Empty);
++    }
++
++    /// <summary>
++    /// Tests that a knight completes the hero quest at its level, which the orb of Strike of Destruction requires, and gets
++    /// the same points as a player for it.
++    /// </summary>
++    /// <param name="level">The level.</param>
++    /// <param name="points">The points which it should get.</param>
++    [TestCase(219, 0)]
++    [TestCase(230, 10)]
++    public async ValueTask KnightCompletesTheHeroQuestAsync(int level, int points)
++    {
++        var player = await PlayerTestHelper.CreatePlayerAsync(this._gameContext).ConfigureAwait(false);
++        player.SelectedCharacter!.CharacterClass = this.GetClass(BotClassNumbers.BladeKnightNumber);
++        player.SelectedCharacter.LevelUpPoints = 0;
++        player.Attributes![Stats.Level] = level;
++
++        await BotSkillProgressionPlugIn.CompleteHeroQuestIfDueAsync(player).ConfigureAwait(false);
++        await BotSkillProgressionPlugIn.CompleteHeroQuestIfDueAsync(player).ConfigureAwait(false);
++
++        Assert.That(player.SelectedCharacter.LevelUpPoints, Is.EqualTo(points));
++        Assert.That(player.Attributes[Stats.GainHeroStatusQuestCompleted], Is.EqualTo(points > 0 ? 1 : 0));
++    }
++
+     /// <summary>
+     /// Tests that a Jewel of Bless is not spent on a worn piece the bot could not put back on one level up
+     /// (it takes the piece off for the jewel) - and is, once the stats are there.
+@@ -265,8 +417,9 @@ public class BotGearPlannerTests
          Assert.That(BotJewelHandler.PlanNextUse(player, 1, 0, 0), Is.EqualTo(((Item, Item)?)(bless, armor)));
      }
  
@@ -12787,6 +12962,20 @@ index a68eb7dd1391e7bf6d6a9691e8b73961ef4b492b..a5a786560616b591c72c31ec7e075bf1
 +        => Enumerable.Range(0, 1000).Select(i => $"Bot{i}").First(name => BotBuild.GetVariant(name) == variant && BotStyle.GetOutfitStyle(name) == style);
  
      private static Item Wear(ItemDefinition definition, byte level) => new TemporaryItem { Definition = definition, Level = level };
+ 
+@@ -300,6 +453,13 @@ public class BotGearPlannerTests
+         return Math.Max(0, requirement - BaseValue(characterClass, baseStat));
+     }
+ 
++    /// <summary>The points which are missing for the requirements of the skill.</summary>
++    private long MissingPoints(Skill skill, CharacterClass characterClass, IReadOnlyDictionary<AttributeDefinition, long> invested)
++        => skill.Requirements
++            .Select(requirement => (Stat: BotProgression.TotalToBaseStat(requirement.Attribute!), requirement.MinimumValue))
++            .Where(requirement => requirement.Stat is not null && requirement.Stat != Stats.Level)
++            .Sum(requirement => Math.Max(0, requirement.MinimumValue - BaseValue(characterClass, requirement.Stat!) - invested.GetValueOrDefault(requirement.Stat!)));
++
+     private int StrengthRequirement(Item item)
+         => item.GetRequirements(this._configuration).Where(r => r.Attr == Stats.TotalStrength).Select(r => r.Value).DefaultIfEmpty(0).Max();
  
 diff --git a/tests/MUnique.OpenMU.Tests/Offline/BotProgressionTests.cs b/tests/MUnique.OpenMU.Tests/Offline/BotProgressionTests.cs
 index f648c3d3ade3caa19be00788020ab5e8f0430dce..43374e154abe7303d178ba46e485de592f6a9d3c 100644
