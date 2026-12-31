@@ -70,7 +70,7 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 |---|---|
 | `/team [1-4]`、`/team off` | 召来电脑队友，第一次召来的成为这个角色的固定班底，以后进游戏自动归队 |
 | `/team status` | 列出队员的职业、等级和加点 |
-| `/team swap 名字 [职业]` | 换掉一位队友，可以指定新来的是什么职业 |
+| `/team swap 名字 [职业]` | 换掉一位队友，可以指定新来的是什么职业，也能写“纯智力精灵” |
 | `/adopt [名字] [老朋友]`、`/adopt off` | 把一位队友接上玩家自己的大模型，还可以让他就是玩家的某位老朋友；不写名字就查看状态 |
 | `/bc [层]`、`/ds [层]`、`/cc [层]` | 随时带队进血色城堡、恶魔广场、赤色要塞，不用门票 |
 | `/siege`、`/siege defend`、`/siege status`、`/siege stop` | 随时开攻城战，攻或守 |
@@ -86,7 +86,7 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 
 ## 容易弄错的规则
 
-- **电脑玩家不作弊：** 技能、加血和药水都要付和真人一样的代价。出手的间隔等于客户端里那个动作的长度（`AttackPace.cs`），新技能有自己的动作就加进那张表。有些技能在客户端里还要等几秒才能再用（`skill_eng.bmd` 的 `Delay`），服务端的数据里没有，也写在那个文件的 `Cooldowns` 里。已知的例外：队友买东西缺钱时补足，跟着玩家换地图不花钱，箭自动补，药水喝光又没钱时白送。
+- **电脑玩家不作弊：** 技能、加血和药水都要付和真人一样的代价。出手的间隔等于客户端里那个动作的长度（`AttackPace.cs`），新技能有自己的动作就加进那张表。有些技能在客户端里还要等几秒才能再用（`skill_eng.bmd` 的 `Delay`），服务端的数据里没有，也写在那个文件的 `Cooldowns` 里。已知的例外：队友买东西缺钱时补足，刚进固定班底时白送一身点好的装备，跟着玩家换地图不花钱，箭自动补，药水喝光又没钱时白送。
 - **转职：** 电脑玩家不做任务，到 200 级和 400 级自动转职，220 级的英雄任务也自动算完成（每级多 1 点，骑士才能学毁灭一击），和 `/evolve` 给玩家的一样。真人玩家做任务，或者用 `/evolve`，任务物品只在商店卖。
   `2026-12-27-quest-items-only-in-the-shop.sql` 和 `make-shops.pl` 要一起用，否则任务做不完。
 - **宝石：** 灵魂宝石一级一级升到 +15，生命宝石升到追 28，卓越宝石（原来没用的 14 组 161 号）把普通装备变成卓越，
@@ -139,6 +139,7 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
   几位队友都想要一件，先给最合适的那位 10 秒（`IsLeftToTeammate`、`BotEquipmentHandler.SuitsBetter`）：共用的装备先给法师、剑士、弓箭手和召唤术士，再给魔剑士、圣导师和格斗家，然后看谁身上的差。
 - **队友点装备：** 只有玩家的队友和固定班底会接着点（`BotJewelHandler.PerfectGearAsync`），而且要开着“必定成功”。点到多高看等级（`GetGoal`）：200 级以下 +7、追 12，400 级以下 +9、追 16，再往上 +15、追 28。30 级以内就要换代的停在 +6，也不砸生命宝石（`BotUpgradePlanner.IsSoonOutgrown`）。
   宝石用自己赚的钱买，系统不补，每次回城至少留一半（`BotOutfitter.GetSavings`）。
+  刚进固定班底的例外（`OfflinePlayer.IsNewRegular`）：照同样的规则买一轮、点到底，全部白送，自己的钱不动，只送这一次。所以新来的和一直跟着玩家的差不多强，纯智力的弓箭手也直接穿着整套来。以前就在班底里的不补。
   别的电脑玩家只为捡来的卓越装备买宝石，点到比身上强就停。身上的还是老规矩：没有幸运的到 +7，有幸运的到 +9，再往上去玛雅哥布林那里合成。
   追加越高，要的力量越多，所以砸宝石以前要算砸完以后还穿不穿得上（`GetCopyWithHigherOption`、`UpgradedCopy`），不能只看现在，否则脱下来就穿不回去。
 - **加血和攻击的技能：** 弓箭手有两个同一类型的恢复技能：治疗术补生命，220 级学的防护值恢复只补防护值。看它恢复的是哪个属性（`HealingHandler.FindRegenerationSkill`），不要只看类型，否则生命一直补不上来。

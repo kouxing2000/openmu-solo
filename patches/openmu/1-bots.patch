@@ -877,10 +877,10 @@ index 0000000000000000000000000000000000000000..eb4f23ed72143581c5597c97158feea6
 +}
 diff --git a/src/GameLogic/Bots/BotCandidate.cs b/src/GameLogic/Bots/BotCandidate.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..cbb1426c1283436f98cb7f3c7a0fb0f14ead8d36
+index 0000000000000000000000000000000000000000..1862086cb3fb6e02183c3919ec69d1682440389e
 --- /dev/null
 +++ b/src/GameLogic/Bots/BotCandidate.cs
-@@ -0,0 +1,58 @@
+@@ -0,0 +1,63 @@
 +// <copyright file="BotCandidate.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -915,6 +915,11 @@ index 0000000000000000000000000000000000000000..cbb1426c1283436f98cb7f3c7a0fb0f1
 +    /// Gets a value indicating whether it's an elf who heals.
 +    /// </summary>
 +    public bool IsHealer => BotBuild.IsSupportElf(this.CharacterClass, this.Name);
++
++    /// <summary>
++    /// Gets a value indicating whether it's an elf who spends nearly all of her points for energy, see <see cref="BotBuild.IsPureSupporter(CharacterClass?, string?)"/>.
++    /// </summary>
++    public bool IsPureSupporter => BotBuild.IsPureSupporter(this.CharacterClass, this.Name);
 +
 +    /// <summary>
 +    /// Gets the line of the class and the build.
@@ -6382,7 +6387,7 @@ index 0000000000000000000000000000000000000000..7cb63cb1b3f54777093150024921ba2d
 +    }
 +}
 diff --git a/src/GameLogic/Bots/BotJewelHandler.cs b/src/GameLogic/Bots/BotJewelHandler.cs
-index 374101abf125aef19763ede659855313aa1ae9ca..d1a600915013413aa4ed9f2ef42270bc583484b8 100644
+index 374101abf125aef19763ede659855313aa1ae9ca..e4165e1f571970d03669d088338f87b9c17b7ab7 100644
 --- a/src/GameLogic/Bots/BotJewelHandler.cs
 +++ b/src/GameLogic/Bots/BotJewelHandler.cs
 @@ -5,6 +5,7 @@
@@ -6402,7 +6407,7 @@ index 374101abf125aef19763ede659855313aa1ae9ca..d1a600915013413aa4ed9f2ef42270bc
  /// </summary>
  internal static class BotJewelHandler
  {
-@@ -105,13 +106,14 @@ internal static class BotJewelHandler
+@@ -105,26 +106,28 @@ internal static class BotJewelHandler
      private static readonly MoveItemAction MoveAction = new();
  
      /// <summary>
@@ -6415,11 +6420,13 @@ index 374101abf125aef19763ede659855313aa1ae9ca..d1a600915013413aa4ed9f2ef42270bc
      /// <param name="player">The bot player.</param>
 -    public static async ValueTask TryUpgradeGearAsync(OfflinePlayer player)
 +    /// <param name="maximumBless">The highest number of Jewels of Bless to use.</param>
-+    public static async ValueTask TryUpgradeGearAsync(OfflinePlayer player, int maximumBless = MaxBlessPerTrip)
++    /// <returns>The number of used jewels.</returns>
++    public static async ValueTask<int> TryUpgradeGearAsync(OfflinePlayer player, int maximumBless = MaxBlessPerTrip)
      {
          if (player.Inventory is null)
          {
-@@ -119,12 +121,12 @@ internal static class BotJewelHandler
+-            return;
++            return 0;
          }
  
          var uses = 0;
@@ -6435,13 +6442,15 @@ index 374101abf125aef19763ede659855313aa1ae9ca..d1a600915013413aa4ed9f2ef42270bc
              {
                  break;
              }
-@@ -146,17 +148,134 @@ internal static class BotJewelHandler
+@@ -146,19 +149,138 @@ internal static class BotJewelHandler
  
          if (uses > 0)
          {
 -            try
 +            await SaveAsync(player).ConfigureAwait(false);
 +        }
++
++        return uses;
 +    }
 +
 +    /// <summary>
@@ -6511,9 +6520,9 @@ index 374101abf125aef19763ede659855313aa1ae9ca..d1a600915013413aa4ed9f2ef42270bc
 +
 +            var kind = item.Level <= BlessMaxTargetLevel ? ItemConstants.JewelOfBless : ItemConstants.JewelOfSoul;
 +            return player.Inventory!.Items.FirstOrDefault(jewel => IsJewel(jewel, kind)) ?? await buyJewelAsync(kind).ConfigureAwait(false);
-+        }
-+    }
-+
+         }
+     }
+ 
 +    /// <summary>
 +    /// Gets how far it's worth to upgrade the gear. A character replaces what it wears at a low level soon, so only the
 +    /// gear of the highest level gets everything. What it replaces very soon, doesn't get any of it (see <see cref="BotUpgradePlanner.IsSoonOutgrown"/>).
@@ -6542,7 +6551,7 @@ index 374101abf125aef19763ede659855313aa1ae9ca..d1a600915013413aa4ed9f2ef42270bc
 +               && StaysWearable(player, item))
 +        {
 +            item = BotGearPlanner.UpgradedCopy(item);
-         }
++        }
 +
 +        return item;
 +    }
@@ -6573,10 +6582,12 @@ index 374101abf125aef19763ede659855313aa1ae9ca..d1a600915013413aa4ed9f2ef42270bc
 +            .Where(item => item.ItemSlot >= InventoryConstants.HelmSlot && item.ItemSlot <= InventoryConstants.BootsSlot && CanImprove(player, item, jewel))
 +            .OrderBy(item => item.ItemSlot)
 +            .Select(item => (item, jewel));
-     }
- 
++    }
++
      /// <summary>
-@@ -194,6 +313,11 @@ internal static class BotJewelHandler
+     /// Picks the next (jewel, equipped target item) pair according to the player-like policy, or
+     /// <c>null</c> when nothing sensible is left to do. Pure decision logic - exposed for unit tests.
+@@ -194,6 +316,11 @@ internal static class BotJewelHandler
              return (blessStock[0], blessTarget);
          }
  
@@ -6588,7 +6599,7 @@ index 374101abf125aef19763ede659855313aa1ae9ca..d1a600915013413aa4ed9f2ef42270bc
          // 2. Soul - risky: only with a spare in stock, and only where the possible loss is bearable -
          // items without luck stop at +6 -> +7 (see SoulMaxTargetLevelPlain), lucky ones may go for +9.
          if (soulLeft > 0
-@@ -209,17 +333,16 @@ internal static class BotJewelHandler
+@@ -209,17 +336,16 @@ internal static class BotJewelHandler
              return (soulStock[0], soulTarget);
          }
  
@@ -6612,7 +6623,7 @@ index 374101abf125aef19763ede659855313aa1ae9ca..d1a600915013413aa4ed9f2ef42270bc
                  .OrderByDescending(i => i.Level)
                  .FirstOrDefault() is { } lifeTarget)
          {
-@@ -336,6 +459,40 @@ internal static class BotJewelHandler
+@@ -336,6 +462,40 @@ internal static class BotJewelHandler
      internal static int CountInStock(Player player, ItemIdentifier identifier)
          => player.Inventory?.Items.Count(i => IsJewel(i, identifier)) ?? 0;
  
@@ -6653,7 +6664,7 @@ index 374101abf125aef19763ede659855313aa1ae9ca..d1a600915013413aa4ed9f2ef42270bc
      /// <summary>
      /// Whether the item carries the luck option.
      /// </summary>
-@@ -347,13 +504,13 @@ internal static class BotJewelHandler
+@@ -347,13 +507,13 @@ internal static class BotJewelHandler
      }
  
      /// <summary>
@@ -6671,7 +6682,7 @@ index 374101abf125aef19763ede659855313aa1ae9ca..d1a600915013413aa4ed9f2ef42270bc
      {
          var inventory = player.Inventory!;
          var equipSlot = target.ItemSlot;
-@@ -363,21 +520,20 @@ internal static class BotJewelHandler
+@@ -363,21 +523,20 @@ internal static class BotJewelHandler
          if (inventory.CheckInvSpace(target) is not { } freeSlot
              || freeSlot <= InventoryConstants.LastEquippableItemSlotIndex)
          {
@@ -6697,7 +6708,7 @@ index 374101abf125aef19763ede659855313aa1ae9ca..d1a600915013413aa4ed9f2ef42270bc
          }
          finally
          {
-@@ -388,16 +544,39 @@ internal static class BotJewelHandler
+@@ -388,16 +547,39 @@ internal static class BotJewelHandler
          if (inventory.GetItem(equipSlot) != target)
          {
              // The planner only picks pieces the bot can wear, so this points to a gap in its checks.
@@ -6742,7 +6753,7 @@ index 374101abf125aef19763ede659855313aa1ae9ca..d1a600915013413aa4ed9f2ef42270bc
                  target,
                  levelBefore,
                  target.Level);
-@@ -406,6 +585,107 @@ internal static class BotJewelHandler
+@@ -406,6 +588,107 @@ internal static class BotJewelHandler
          return consumed;
      }
  
@@ -10029,10 +10040,10 @@ index 0000000000000000000000000000000000000000..6ceeb430425b54486645ebc6f3de30fa
 +}
 diff --git a/src/GameLogic/Bots/BotOutfitter.cs b/src/GameLogic/Bots/BotOutfitter.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..03f0aa9dbbbaee1f462883ff0047ee7780609f7c
+index 0000000000000000000000000000000000000000..f4717ade75e0a2787f1c97402c066d0240c6b23b
 --- /dev/null
 +++ b/src/GameLogic/Bots/BotOutfitter.cs
-@@ -0,0 +1,726 @@
+@@ -0,0 +1,733 @@
 +// <copyright file="BotOutfitter.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -10052,6 +10063,7 @@ index 0000000000000000000000000000000000000000..03f0aa9dbbbaee1f462883ff0047ee77
 +/// A bot pays with its own money. The members of the team of a player and the companions get what is missing,
 +/// and their new gear is upgraded already, because they have to keep pace with the player, no matter how much
 +/// they earned on the way. Of what they earned beyond that, they spend up to a half per visit on jewels for their gear.
++/// Who joins the regular team of a player gets all of it once for free, so that it's ready for its level.
 +/// </remarks>
 +internal static class BotOutfitter
 +{
@@ -10067,7 +10079,8 @@ index 0000000000000000000000000000000000000000..03f0aa9dbbbaee1f462883ff0047ee77
 +    private const int MaximumPurchases = 30;
 +
 +    /// <summary>
-+    /// A safety net for a pure supporter, who spends points between her upgrades: the item levels from +6 to +15, and one more.
++    /// A safety net for those who repeat their upgrades. A pure supporter spends points between them, so she needs one for
++    /// each of the item levels from +6 to +15, and one more.
 +    /// </summary>
 +    private const int MaximumRounds = 10;
 +
@@ -10103,7 +10116,7 @@ index 0000000000000000000000000000000000000000..03f0aa9dbbbaee1f462883ff0047ee77
 +    /// </summary>
 +    /// <param name="bot">The bot.</param>
 +    /// <returns><c>true</c>, if the bot belongs to the team of a player, or is a companion.</returns>
-+    public static bool IsSupported(OfflinePlayer bot) => bot.IsTeamMember || BotCompanions.IsCompanion(bot);
++    public static bool IsSupported(OfflinePlayer bot) => bot.IsTeamMember || bot.IsNewRegular || BotCompanions.IsCompanion(bot);
 +
 +    /// <summary>
 +    /// Finds the merchant who sells what the bot would buy next.
@@ -10148,7 +10161,8 @@ index 0000000000000000000000000000000000000000..03f0aa9dbbbaee1f462883ff0047ee77
 +
 +    /// <summary>
 +    /// Buys everything the bot needs and can pay for. It has to run inside the tick of the bot, like everything
-+    /// which changes its inventory (see <see cref="OfflinePlayer.PendingBotActions"/>).
++    /// which changes its inventory (see <see cref="OfflinePlayer.PendingBotActions"/>). A new member of a regular team (see
++    /// <see cref="OfflinePlayer.IsNewRegular"/>) also gets the jewels, and keeps its money.
 +    /// </summary>
 +    /// <param name="bot">The bot.</param>
 +    /// <returns>The number of bought items.</returns>
@@ -10159,6 +10173,8 @@ index 0000000000000000000000000000000000000000..03f0aa9dbbbaee1f462883ff0047ee77
 +            return 0;
 +        }
 +
++        var isNewRegular = bot.IsNewRegular;
++        var money = bot.Money;
 +        var savings = GetSavings(bot);
 +        var isPureSupporter = BotBuild.IsPureSupporter(bot);
 +        if (isPureSupporter)
@@ -10191,13 +10207,16 @@ index 0000000000000000000000000000000000000000..03f0aa9dbbbaee1f462883ff0047ee77
 +                await BotSkillProgressionPlugIn.SpendStatPointsAsync(bot).ConfigureAwait(false);
 +            }
 +
-+            if (IsSupported(bot))
-+            {
-+                await BlessGearAsync(bot).ConfigureAwait(false);
-+            }
++            var uses = IsSupported(bot) ? await BlessGearAsync(bot).ConfigureAwait(false) : 0;
++            uses += await BotJewelHandler.PerfectGearAsync(bot, jewel => BuyJewelAsync(bot, jewel, savings)).ConfigureAwait(false);
++            isImproving = (isPureSupporter || isNewRegular) && uses > 0;
++        }
 +
-+            var uses = await BotJewelHandler.PerfectGearAsync(bot, jewel => BuyJewelAsync(bot, jewel, savings)).ConfigureAwait(false);
-+            isImproving = isPureSupporter && uses > 0;
++        if (isNewRegular)
++        {
++            bot.IsNewRegular = false;
++            ProvideMoney(bot, money);
++            bot.Logger.LogInformation("Bot '{Name}' ({Class}, level {Level}) joined the regular team of '{Leader}' with {Items}.", bot.Name, bot.SelectedCharacter?.CharacterClass?.Name, bot.Level, bot.RegularLeaderName, string.Join(", ", bot.Inventory.Items.Where(item => item.ItemSlot < InventoryConstants.EquippableSlotsCount).OrderBy(item => item.ItemSlot)));
 +        }
 +
 +        if (bought.Count > 0)
@@ -10665,12 +10684,13 @@ index 0000000000000000000000000000000000000000..03f0aa9dbbbaee1f462883ff0047ee77
 +    /// <summary>
 +    /// Buys Jewels of Bless, if there is a merchant who sells them, and upgrades the worn gear with them.
 +    /// </summary>
-+    private static async ValueTask BlessGearAsync(OfflinePlayer bot)
++    /// <returns>The number of used jewels.</returns>
++    private static async ValueTask<int> BlessGearAsync(OfflinePlayer bot)
 +    {
 +        var bless = ItemConstants.JewelOfBless;
 +        if (FindJewel(bot, bless) is not { } offer)
 +        {
-+            return;
++            return 0;
 +        }
 +
 +        var needed = bot.Inventory!.Items
@@ -10683,10 +10703,7 @@ index 0000000000000000000000000000000000000000..03f0aa9dbbbaee1f462883ff0047ee77
 +            stock++;
 +        }
 +
-+        if (needed > 0)
-+        {
-+            await BotJewelHandler.TryUpgradeGearAsync(bot, needed).ConfigureAwait(false);
-+        }
++        return needed > 0 ? await BotJewelHandler.TryUpgradeGearAsync(bot, needed).ConfigureAwait(false) : 0;
 +    }
 +
 +    /// <summary>
@@ -10709,9 +10726,10 @@ index 0000000000000000000000000000000000000000..03f0aa9dbbbaee1f462883ff0047ee77
 +
 +    /// <summary>
 +    /// Buys a jewel with the money which the bot earned itself. A supported bot gets the money for the Jewels of Bless, like for new gear.
++    /// A new member of a regular team gets it for all jewels.
 +    /// </summary>
 +    private static async ValueTask<Item?> BuyJewelAsync(OfflinePlayer bot, ItemIdentifier jewel, int savings)
-+        => (jewel == ItemConstants.JewelOfBless && IsSupported(bot) ? FindJewel(bot, jewel) : FindAffordableJewel(bot, jewel, savings)) is { } offer
++        => (bot.IsNewRegular || (jewel == ItemConstants.JewelOfBless && IsSupported(bot)) ? FindJewel(bot, jewel) : FindAffordableJewel(bot, jewel, savings)) is { } offer
 +            ? await AddAsync(bot, offer).ConfigureAwait(false)
 +            : null;
 +
@@ -12293,10 +12311,10 @@ index 0000000000000000000000000000000000000000..50545de241e922b340116ffb97235afa
 +}
 diff --git a/src/GameLogic/Bots/BotRegularTeam.cs b/src/GameLogic/Bots/BotRegularTeam.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..7e26852e3d5f938b2e70a45a1143bd2e93fe6e55
+index 0000000000000000000000000000000000000000..4a9403f56218dedc12038d5cb8f04cf4fe5b3462
 --- /dev/null
 +++ b/src/GameLogic/Bots/BotRegularTeam.cs
-@@ -0,0 +1,123 @@
+@@ -0,0 +1,125 @@
 +// <copyright file="BotRegularTeam.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -12342,7 +12360,7 @@ index 0000000000000000000000000000000000000000..7e26852e3d5f938b2e70a45a1143bd2e
 +
 +    /// <summary>
 +    /// Adds bots to the regular team of the player, as long as there is room. The ones which already belong to
-+    /// somebody are left out.
++    /// somebody are left out. The new ones get the gear for their level.
 +    /// </summary>
 +    /// <param name="leader">The player who leads the team.</param>
 +    /// <param name="team">The bots which are in the team now.</param>
@@ -12371,6 +12389,8 @@ index 0000000000000000000000000000000000000000..7e26852e3d5f938b2e70a45a1143bd2e
 +
 +                await friendServer.FriendResponseAsync(bot.Name, character.Name, true).ConfigureAwait(false);
 +                bot.RegularLeaderName = character.Name;
++                bot.IsNewRegular = true;
++                bot.PendingBotActions.Enqueue(async () => await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false));
 +                added.Add(bot);
 +            }
 +        }
@@ -16157,10 +16177,10 @@ index 0000000000000000000000000000000000000000..58e601efd44547ec976f0d2e3573c499
 +}
 diff --git a/src/GameLogic/Bots/BotTeamHandler.cs b/src/GameLogic/Bots/BotTeamHandler.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..293574038fb823ffaa439ce545bfd8f85cb78184
+index 0000000000000000000000000000000000000000..64be42b86c159b54676638b7bb68c67122fda9ba
 --- /dev/null
 +++ b/src/GameLogic/Bots/BotTeamHandler.cs
-@@ -0,0 +1,250 @@
+@@ -0,0 +1,252 @@
 +// <copyright file="BotTeamHandler.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -16272,8 +16292,9 @@ index 0000000000000000000000000000000000000000..293574038fb823ffaa439ce545bfd8f8
 +    /// <param name="leader">The player who leads the team.</param>
 +    /// <param name="name">The name of the bot which should leave.</param>
 +    /// <param name="line">The class of the new one, see <see cref="BotBuild.GetLine"/>; <c>null</c>, if it doesn't matter.</param>
++    /// <param name="onlyPureSupporter">If set to <c>true</c>, only an elf comes who spends nearly all of her points for energy.</param>
 +    /// <returns>The result. Nobody leaves unless there is somebody to come.</returns>
-+    public static async ValueTask<BotTeamResult> SwapAsync(Player leader, string name, byte? line)
++    public static async ValueTask<BotTeamResult> SwapAsync(Player leader, string name, byte? line, bool onlyPureSupporter = false)
 +    {
 +        if (!leader.IsAlive
 +            || leader.PlayerState.CurrentState != PlayerState.EnteredWorld
@@ -16300,7 +16321,8 @@ index 0000000000000000000000000000000000000000..293574038fb823ffaa439ce545bfd8f8
 +            .Where(bot => bot.RegularLeaderName is null
 +                          && bot.FormerRegularLeaderName != leader.Name
 +                          && bot.Name != leaving.Name
-+                          && (line is null || bot.BuildKey.Line == line));
++                          && (line is null || bot.BuildKey.Line == line)
++                          && (!onlyPureSupporter || bot.IsPureSupporter));
 +        var picked = BotTeamPicker.Pick(leader, members, [], candidates, camps, MaximumSwapAttempts);
 +        if (picked.Count == 0)
 +        {
@@ -20671,7 +20693,7 @@ index 9f15e4950209a869f0ed358f4b022016e93cdea6..2f5fd83fa07b3a2c269eb9375bc1b89c
      /// Walks the player to the specified target position.
      /// </summary>
 diff --git a/src/GameLogic/Offline/OfflinePlayer.cs b/src/GameLogic/Offline/OfflinePlayer.cs
-index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..026094c3cb88a8dc6fbcde3488f0421daaae7c45 100644
+index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..815e0cafbeadc500c1968b4fb27c7f96f13a4b39 100644
 --- a/src/GameLogic/Offline/OfflinePlayer.cs
 +++ b/src/GameLogic/Offline/OfflinePlayer.cs
 @@ -4,6 +4,7 @@
@@ -20694,7 +20716,7 @@ index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..026094c3cb88a8dc6fbcde3488f0421d
      /// <summary>
      /// The pending (not yet armed, <see cref="RevengeState.ExpiresAtUtc"/> is null) or armed revenge.
      /// The state object is immutable and the field is written atomically, so the death plugin and the
-@@ -181,6 +187,71 @@ public class OfflinePlayer : Player
+@@ -181,6 +187,77 @@ public class OfflinePlayer : Player
      /// </summary>
      internal Bots.BotMarketShift? MarketShift { get; set; }
  
@@ -20742,6 +20764,12 @@ index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..026094c3cb88a8dc6fbcde3488f0421d
 +    internal string? FormerRegularLeaderName { get; set; }
 +
 +    /// <summary>
++    /// Gets or sets a value indicating whether the bot just joined the regular team of a player, and still has to get the
++    /// gear for its level, see <see cref="Bots.BotOutfitter.SupplyAsync"/>.
++    /// </summary>
++    internal bool IsNewRegular { get; set; }
++
++    /// <summary>
 +    /// Gets the least range in which the bot looks for monsters, no matter what its settings say.
 +    /// </summary>
 +    internal byte MinimumHuntingRange => this.IsTeamMember ? (byte)Bots.BotMuHelperSettings.TeamHuntingRange : (byte)0;
@@ -20766,7 +20794,7 @@ index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..026094c3cb88a8dc6fbcde3488f0421d
      /// <summary>
      /// Gets or sets the earliest time at which the bot may start its next market shift.
      /// </summary>
-@@ -227,6 +298,7 @@ public class OfflinePlayer : Player
+@@ -227,6 +304,7 @@ public class OfflinePlayer : Player
                  return false;
              }
  
@@ -20774,7 +20802,7 @@ index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..026094c3cb88a8dc6fbcde3488f0421d
              this.Account = account;
  
              await this.AdvanceToCharacterSelectionStateAsync().ConfigureAwait(false);
-@@ -263,14 +335,36 @@ public class OfflinePlayer : Player
+@@ -263,14 +341,36 @@ public class OfflinePlayer : Player
      }
  
      /// <summary>
@@ -20788,8 +20816,8 @@ index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..026094c3cb88a8dc6fbcde3488f0421d
      {
          this._aggression = new Aggression(aggressor, DateTime.UtcNow);
 +        this._lastPlayerHit = this._aggression;
-     }
- 
++    }
++
 +    /// <summary>
 +    /// Forgets the player who attacked this bot, so that it stays out of the fight.
 +    /// </summary>
@@ -20797,8 +20825,8 @@ index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..026094c3cb88a8dc6fbcde3488f0421d
 +    {
 +        this._aggression = null;
 +        this._lastPlayerHit = null;
-+    }
-+
+     }
+ 
 +    /// <summary>
 +    /// Determines whether the player hit this bot, or fought against its team, within the given time. Unlike
 +    /// the <see cref="RecentAggressor"/>, a pending revenge doesn't count: the bot has the right to defend
@@ -20813,7 +20841,7 @@ index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..026094c3cb88a8dc6fbcde3488f0421d
      /// <summary>
      /// Gets how often the player killed this bot recently (within the memory of the revenge logic).
      /// </summary>
-@@ -341,7 +435,7 @@ public class OfflinePlayer : Player
+@@ -341,7 +441,7 @@ public class OfflinePlayer : Player
          }
  
          this._revenge = revenge with { ExpiresAtUtc = DateTime.UtcNow + RevengeDuration };
@@ -20822,7 +20850,7 @@ index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..026094c3cb88a8dc6fbcde3488f0421d
          this.Logger.LogInformation("Bot '{Name}' returns to avenge its death against '{Killer}'.", this.Name, revenge.Killer.Name);
      }
  
-@@ -430,6 +524,16 @@ public class OfflinePlayer : Player
+@@ -430,6 +530,16 @@ public class OfflinePlayer : Player
          }
      }
  

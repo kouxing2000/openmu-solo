@@ -28,10 +28,10 @@ index f5af86ef3bf7b4350925d2e0818289df577d02d8..563d46e338a88b1d7ee0595e2cab68d4
      {
          public static readonly IReadOnlyList<CultureInfo> Cultures =
 diff --git a/src/GameLogic/Properties/PlayerMessage.Designer.cs b/src/GameLogic/Properties/PlayerMessage.Designer.cs
-index 46bb6e776d8fa5fef6c6ee233f27dd959ce83145..6333039ee4f0a41e5a950f9bf705700bb86d9509 100644
+index 46bb6e776d8fa5fef6c6ee233f27dd959ce83145..c5c2807c3efe13ea25fb0725bd29389280a776dd 100644
 --- a/src/GameLogic/Properties/PlayerMessage.Designer.cs
 +++ b/src/GameLogic/Properties/PlayerMessage.Designer.cs
-@@ -3780,5 +3780,1184 @@ namespace MUnique.OpenMU.GameLogic.Properties {
+@@ -3780,5 +3780,1193 @@ namespace MUnique.OpenMU.GameLogic.Properties {
                  return ResourceManager.GetString("TestRunInvalidDelayFormat", resourceCulture);
              }
          }
@@ -1214,10 +1214,19 @@ index 46bb6e776d8fa5fef6c6ee233f27dd959ce83145..6333039ee4f0a41e5a950f9bf705700b
 +                return ResourceManager.GetString("ClassName_RageFighter", resourceCulture);
 +            }
 +        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to energyelf,ee,pureelf.
++        /// </summary>
++        public static string ClassName_PureSupporter {
++            get {
++                return ResourceManager.GetString("ClassName_PureSupporter", resourceCulture);
++            }
++        }
      }
  }
 diff --git a/src/GameLogic/Properties/PlayerMessage.es.resx b/src/GameLogic/Properties/PlayerMessage.es.resx
-index d3fe9d83971d5c2f812469a09c5993cd675537b9..e4bca1b7cc4caaadbc13593fe7de0d34d2c78ad9 100644
+index d3fe9d83971d5c2f812469a09c5993cd675537b9..7ac32986c6102117102f3503c177f031394f1e17 100644
 --- a/src/GameLogic/Properties/PlayerMessage.es.resx
 +++ b/src/GameLogic/Properties/PlayerMessage.es.resx
 @@ -1327,6 +1327,234 @@ Extensiones de inventario: {18}</value>
@@ -1455,7 +1464,7 @@ index d3fe9d83971d5c2f812469a09c5993cd675537b9..e4bca1b7cc4caaadbc13593fe7de0d34
    <data name="NotEnoughMoneyToWarp" xml:space="preserve">
      <value>Necesitas {0} zen para usar este warp.</value>
    </data>
-@@ -1378,10 +1606,175 @@ Extensiones de inventario: {18}</value>
+@@ -1378,10 +1606,178 @@ Extensiones de inventario: {18}</value>
    <data name="CastleSiegeMarkRegistrationOpen" xml:space="preserve">
      <value>El registro de marcas para Castle Siege está abierto.</value>
    </data>
@@ -1630,9 +1639,12 @@ index d3fe9d83971d5c2f812469a09c5993cd675537b9..e4bca1b7cc4caaadbc13593fe7de0d34
 +  <data name="ClassName_RageFighter" xml:space="preserve">
 +    <value>luchador</value>
 +  </data>
++  <data name="ClassName_PureSupporter" xml:space="preserve">
++    <value>elfaenergía,elfaenergia</value>
++  </data>
  </root>
 diff --git a/src/GameLogic/Properties/PlayerMessage.pt.resx b/src/GameLogic/Properties/PlayerMessage.pt.resx
-index 8a8857bad0e9a3092deba54bda7e948b840150c7..87d641cf417751d6c4dac460ad777d4bd1e86ba0 100644
+index 8a8857bad0e9a3092deba54bda7e948b840150c7..3fb36674f077219b38029e4078e580eb1e6849e1 100644
 --- a/src/GameLogic/Properties/PlayerMessage.pt.resx
 +++ b/src/GameLogic/Properties/PlayerMessage.pt.resx
 @@ -1327,6 +1327,234 @@ Extensões de inventário: {18}</value>
@@ -1870,7 +1882,7 @@ index 8a8857bad0e9a3092deba54bda7e948b840150c7..87d641cf417751d6c4dac460ad777d4b
    <data name="NotEnoughMoneyToWarp" xml:space="preserve">
      <value>Você precisa de {0} zen para usar este warp.</value>
    </data>
-@@ -1378,10 +1606,175 @@ Extensões de inventário: {18}</value>
+@@ -1378,10 +1606,178 @@ Extensões de inventário: {18}</value>
    <data name="CastleSiegeMarkRegistrationOpen" xml:space="preserve">
      <value>O registro de marcas para o Castle Siege está aberto.</value>
    </data>
@@ -2045,9 +2057,12 @@ index 8a8857bad0e9a3092deba54bda7e948b840150c7..87d641cf417751d6c4dac460ad777d4b
 +  <data name="ClassName_RageFighter" xml:space="preserve">
 +    <value>lutador</value>
 +  </data>
++  <data name="ClassName_PureSupporter" xml:space="preserve">
++    <value>elfaenergia</value>
++  </data>
  </root>
 diff --git a/src/GameLogic/Properties/PlayerMessage.resx b/src/GameLogic/Properties/PlayerMessage.resx
-index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..f7425ae89421b6e85bd90b70a5ec78122fd82392 100644
+index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..7accfa81cd95c809686b06f18986339210b6e428 100644
 --- a/src/GameLogic/Properties/PlayerMessage.resx
 +++ b/src/GameLogic/Properties/PlayerMessage.resx
 @@ -1327,6 +1327,234 @@ Inventory Extensions: {18}</value>
@@ -2285,7 +2300,7 @@ index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..f7425ae89421b6e85bd90b70a5ec7812
    <data name="NotEnoughMoneyToWarp" xml:space="preserve">
      <value>You need {0} zen in order to warp.</value>
    </data>
-@@ -1378,10 +1606,176 @@ Inventory Extensions: {18}</value>
+@@ -1378,10 +1606,179 @@ Inventory Extensions: {18}</value>
    <data name="CastleSiegeMarkRegistrationOpen" xml:space="preserve">
      <value>Castle Siege mark registration is open.</value>
    </data>
@@ -2461,9 +2476,12 @@ index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..f7425ae89421b6e85bd90b70a5ec7812
 +  <data name="ClassName_RageFighter" xml:space="preserve">
 +    <value>fighter,rf,fm</value>
 +  </data>
++  <data name="ClassName_PureSupporter" xml:space="preserve">
++    <value>energyelf,ee,pureelf</value>
++  </data>
  </root>
 diff --git a/src/GameLogic/Properties/PlayerMessage.zh-CN.resx b/src/GameLogic/Properties/PlayerMessage.zh-CN.resx
-index b4d30db1738b4205f691a4b42a83f7671e5fc752..8daba848a6d4d13640ab1a6a3d588ce47c4cc57e 100644
+index b4d30db1738b4205f691a4b42a83f7671e5fc752..53d22230cba8a34bad533707c16238dd7af5da0a 100644
 --- a/src/GameLogic/Properties/PlayerMessage.zh-CN.resx
 +++ b/src/GameLogic/Properties/PlayerMessage.zh-CN.resx
 @@ -97,7 +97,1307 @@
@@ -3775,7 +3793,7 @@ index b4d30db1738b4205f691a4b42a83f7671e5fc752..8daba848a6d4d13640ab1a6a3d588ce4
    </data>
    <data name="NotEnoughMoneyToWarp" xml:space="preserve">
      <value>传送需要 {0} 金币。</value>
-@@ -139,21 +1439,195 @@
+@@ -139,21 +1439,198 @@
      <value>你的等级至少需要达到 {0} 级</value>
    </data>
    <data name="AlreadyInGuild" xml:space="preserve">
@@ -3971,6 +3989,9 @@ index b4d30db1738b4205f691a4b42a83f7671e5fc752..8daba848a6d4d13640ab1a6a3d588ce4
 +  </data>
 +  <data name="ClassName_RageFighter" xml:space="preserve">
 +    <value>格斗家,格斗大师</value>
++  </data>
++  <data name="ClassName_PureSupporter" xml:space="preserve">
++    <value>纯智力精灵,智力精灵,纯智精灵,纯智力</value>
 +  </data>
  </root>
 diff --git a/src/GameLogic/Properties/PlugInResources.Designer.cs b/src/GameLogic/Properties/PlugInResources.Designer.cs
@@ -4734,7 +4755,7 @@ index aee0f5773686b42b2585d1b9154cf8c477cc0fa6..1b2bb9d424d8e5e5ac2c870b25b19b93
      <value>Chaos-Castle-Regeln</value>
    </data>
 diff --git a/src/GameLogic/Properties/PlugInResources.resx b/src/GameLogic/Properties/PlugInResources.resx
-index ccfc3a52358decb9f236ddbb85395c1db1736708..a861aa06c7d6a115e94f75285c3a6869c30d8b09 100644
+index ccfc3a52358decb9f236ddbb85395c1db1736708..06f0c5ce0754da272207ca03e93589f1536c0461 100644
 --- a/src/GameLogic/Properties/PlugInResources.resx
 +++ b/src/GameLogic/Properties/PlugInResources.resx
 @@ -897,7 +897,7 @@
@@ -5154,7 +5175,7 @@ index ccfc3a52358decb9f236ddbb85395c1db1736708..a861aa06c7d6a115e94f75285c3a6869
 +    <value>Bots per '/gather'</value>
 +  </data>
 +  <data name="BotConfiguration_RegularTeams_Description" xml:space="preserve">
-+    <value>The bots which came when a character called a team for the first time come first at its next calls, too, and grow together with it. They are in the friend list of the character and don't join the team of another one. After deleting one there, somebody else comes.</value>
++    <value>The bots which came when a character called a team for the first time come first at its next calls, too, and grow together with it. They are in the friend list of the character and don't join the team of another one. After deleting one there, somebody else comes. Who joins gets the gear for its level once, upgraded with jewels.</value>
 +  </data>
 +  <data name="BotConfiguration_RegularTeams_Name" xml:space="preserve">
 +    <value>Regular teams</value>
@@ -5423,7 +5444,7 @@ index ccfc3a52358decb9f236ddbb85395c1db1736708..a861aa06c7d6a115e94f75285c3a6869
 +  </data>
  </root>
 diff --git a/src/GameLogic/Properties/PlugInResources.zh-CN.resx b/src/GameLogic/Properties/PlugInResources.zh-CN.resx
-index 1ea7644421432dcd49303953e60a6bb58fbf4c87..358d76a08d78e3f5d62102c371f2dff631dbc4ec 100644
+index 1ea7644421432dcd49303953e60a6bb58fbf4c87..8e4498559afeb8c3e970580c40d297e29dd6369d 100644
 --- a/src/GameLogic/Properties/PlugInResources.zh-CN.resx
 +++ b/src/GameLogic/Properties/PlugInResources.zh-CN.resx
 @@ -1855,6 +1855,24 @@
@@ -5876,7 +5897,7 @@ index 1ea7644421432dcd49303953e60a6bb58fbf4c87..358d76a08d78e3f5d62102c371f2dff6
 +    <value>/gather 叫来多少电脑玩家</value>
 +  </data>
 +  <data name="BotConfiguration_RegularTeams_Description" xml:space="preserve">
-+    <value>每个角色第一次用 /team 叫来的电脑玩家就是它的固定班底：以后优先叫回他们，跟这个角色一起升级，不会加入别的角色的小队。他们会出现在好友列表里，删掉一个，下次就换一个新的。</value>
++    <value>每个角色第一次用 /team 叫来的电脑玩家就是它的固定班底：以后优先叫回他们，跟这个角色一起升级，不会加入别的角色的小队。他们会出现在好友列表里，删掉一个，下次就换一个新的。刚加入的会得到一身适合自己等级、点好宝石的装备，只送一次。</value>
 +  </data>
 +  <data name="BotConfiguration_RegularTeams_Name" xml:space="preserve">
 +    <value>固定班底</value>

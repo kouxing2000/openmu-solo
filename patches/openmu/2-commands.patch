@@ -533,10 +533,10 @@ index 0000000000000000000000000000000000000000..d4b018f501a7ba264392c071128461bb
 +}
 diff --git a/src/GameLogic/PlugIns/ChatCommands/Arguments/TeamChatCommandArgs.cs b/src/GameLogic/PlugIns/ChatCommands/Arguments/TeamChatCommandArgs.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..a09968a6055cfecc698e6ed7913f70d6930edd42
+index 0000000000000000000000000000000000000000..576af85afd1d4cf5a4759c28207ed2180734c3a6
 --- /dev/null
 +++ b/src/GameLogic/PlugIns/ChatCommands/Arguments/TeamChatCommandArgs.cs
-@@ -0,0 +1,30 @@
+@@ -0,0 +1,31 @@
 +// <copyright file="TeamChatCommandArgs.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -563,6 +563,7 @@ index 0000000000000000000000000000000000000000..a09968a6055cfecc698e6ed7913f70d6
 +
 +    /// <summary>
 +    /// Gets or sets the class of the bot which should come instead, for "swap", see <see cref="CharacterClassNames"/>.
++    /// It can also be the elf who spends nearly all of her points for energy.
 +    /// </summary>
 +    [Argument("class", false)]
 +    public string? ClassName { get; set; }
@@ -662,10 +663,10 @@ index 0000000000000000000000000000000000000000..1b8ba0ff16c1e7c5acee750090d1f26a
 +}
 diff --git a/src/GameLogic/PlugIns/ChatCommands/CharacterClassNames.cs b/src/GameLogic/PlugIns/ChatCommands/CharacterClassNames.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..c1992e80ee5a4fec79ca67c7b48b5757016fe305
+index 0000000000000000000000000000000000000000..a51282a8c5254a735053c9e9dcd0e19a01653a73
 --- /dev/null
 +++ b/src/GameLogic/PlugIns/ChatCommands/CharacterClassNames.cs
-@@ -0,0 +1,62 @@
+@@ -0,0 +1,75 @@
 +﻿// <copyright file="CharacterClassNames.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -696,6 +697,8 @@ index 0000000000000000000000000000000000000000..c1992e80ee5a4fec79ca67c7b48b5757
 +
 +    private static readonly FrozenDictionary<string, byte> Lines = CreateLines();
 +
++    private static readonly FrozenSet<string> PureSupporterNames = GetNamesOfAllLanguages(nameof(PlayerMessage.ClassName_PureSupporter)).ToFrozenSet(StringComparer.OrdinalIgnoreCase);
++
 +    /// <summary>
 +    /// Finds the class by one of its names.
 +    /// </summary>
@@ -704,18 +707,26 @@ index 0000000000000000000000000000000000000000..c1992e80ee5a4fec79ca67c7b48b5757
 +    public static byte? Find(string name) => Lines.TryGetValue(name, out var line) ? line : null;
 +
 +    /// <summary>
-+    /// Gets one name of each class.
++    /// Determines whether the name stands for the elves who spend nearly all of their points for energy.
++    /// </summary>
++    /// <param name="name">The name.</param>
++    /// <returns><see langword="true"/>, if it does. Then, it isn't the name of a class.</returns>
++    public static bool IsPureSupporter(string name) => PureSupporterNames.Contains(name);
++
++    /// <summary>
++    /// Gets one name of each class, and of the elves who spend nearly all of their points for energy.
 +    /// </summary>
 +    /// <param name="culture">The language of the names.</param>
 +    /// <returns>The names.</returns>
-+    public static IEnumerable<string> GetAll(CultureInfo culture) => Classes.Select(entry => GetNames(entry.ResourceKey, culture).First());
++    public static IEnumerable<string> GetAll(CultureInfo culture)
++        => Classes.Select(entry => entry.ResourceKey).Append(nameof(PlayerMessage.ClassName_PureSupporter)).Select(resourceKey => GetNames(resourceKey, culture).First());
 +
 +    private static FrozenDictionary<string, byte> CreateLines()
 +    {
 +        var result = new Dictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
 +        foreach (var (resourceKey, line) in Classes)
 +        {
-+            foreach (var name in CultureHelper.GetAvailableCultures<PlayerMessage>().SelectMany(culture => GetNames(resourceKey, culture)))
++            foreach (var name in GetNamesOfAllLanguages(resourceKey))
 +            {
 +                // Languages can share a name.
 +                result.TryAdd(name, line);
@@ -724,6 +735,9 @@ index 0000000000000000000000000000000000000000..c1992e80ee5a4fec79ca67c7b48b5757
 +
 +        return result.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 +    }
++
++    private static IEnumerable<string> GetNamesOfAllLanguages(string resourceKey)
++        => CultureHelper.GetAvailableCultures<PlayerMessage>().SelectMany(culture => GetNames(resourceKey, culture));
 +
 +    private static string[] GetNames(string resourceKey, CultureInfo culture)
 +        => PlayerMessage.ResourceManager.GetString(resourceKey, culture)?.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries) ?? [];
@@ -1766,10 +1780,10 @@ index 0000000000000000000000000000000000000000..e1cdca9f9ebdadd4556d5b01c0dedd84
 +}
 diff --git a/src/GameLogic/PlugIns/ChatCommands/TeamChatCommandPlugIn.cs b/src/GameLogic/PlugIns/ChatCommands/TeamChatCommandPlugIn.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..be2b310756348231078d6e76b578284e6ea1cfb4
+index 0000000000000000000000000000000000000000..fceb0f8a31df565280f5013c04320321a11ba992
 --- /dev/null
 +++ b/src/GameLogic/PlugIns/ChatCommands/TeamChatCommandPlugIn.cs
-@@ -0,0 +1,142 @@
+@@ -0,0 +1,144 @@
 +// <copyright file="TeamChatCommandPlugIn.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -1871,9 +1885,11 @@ index 0000000000000000000000000000000000000000..be2b310756348231078d6e76b578284e
 +    private static async ValueTask SwapAsync(Player player, string leavingName, string? className)
 +    {
 +        byte? line = null;
++        var isPureSupporter = false;
 +        if (!string.IsNullOrWhiteSpace(className))
 +        {
-+            line = CharacterClassNames.Find(className);
++            isPureSupporter = CharacterClassNames.IsPureSupporter(className);
++            line = isPureSupporter ? BotClassNumbers.FairyElfNumber : CharacterClassNames.Find(className);
 +            if (line is null)
 +            {
 +                await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamClassUnknownFormat), className, string.Join(", ", CharacterClassNames.GetAll(player.Culture))).ConfigureAwait(false);
@@ -1881,7 +1897,7 @@ index 0000000000000000000000000000000000000000..be2b310756348231078d6e76b578284e
 +            }
 +        }
 +
-+        var result = await BotTeamHandler.SwapAsync(player, leavingName, line).ConfigureAwait(false);
++        var result = await BotTeamHandler.SwapAsync(player, leavingName, line, isPureSupporter).ConfigureAwait(false);
 +        if (result.Status == BotTeamStatus.NotInTeam)
 +        {
 +            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TeamMemberUnknownFormat), leavingName).ConfigureAwait(false);

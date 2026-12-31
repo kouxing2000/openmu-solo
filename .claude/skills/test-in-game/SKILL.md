@@ -64,6 +64,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/test-in-game/
 - **改了客户端：** `status.ps1` 看不出客户端是不是最新的。运行 `tools/zh-client/build-client.cmd`（改动还没进补丁时后面加 `as-is`），退出游戏，先把 `MuMain` 里的 `Main.exe` 和 `MUnique.Client.Library.dll` 另存一份，
   再从 `MuMainSrc/out/build/windows-x64/src/Release` 把新的复制过去。不这样做，测的还是旧客户端。
 - **会动到存档的测试**（删除、改设置、换新的数据库结构），先备份：`bash .claude/skills/test-in-game/scripts/db.sh backup before-某事`，某事用英文小写。恢复用 `restore.ps1`。
+  `/team` 会改测试账号的班底，电脑玩家也会花钱换装备。不想动存档，就另外开一个 PostgreSQL（写法见 before-commit），把备份恢复进去，停掉平时的服务端，在 `bin/Release` 里带着
+  `DB_HOST=localhost:端口`、`LISTEN_IP=127.0.0.1`、`ASPNETCORE_URLS=http://localhost:8099` 和 `OPENMU_ACTOR_PORT=55999` 启动它。先看两个数据库的 `pg_stat_activity`，确认它没连上真的存档。
 - 用自带的测试账号，见 [OpenMU 的说明](../../../OpenMU/docs-website/docs/getting-started/test-accounts.md)。不要用用户自己的角色，汇报里也不要写密码。
 - 要写真人的地方，比如老朋友档案，用编出来的人。
 
