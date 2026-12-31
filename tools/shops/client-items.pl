@@ -3,8 +3,8 @@
 # 2026-12-27-upgrades.sql, 2026-12-27-jewel-prices.sql, 2026-12-28-cheaper-jewels.sql,
 # 2026-12-28-unknown-excellent-items.sql, 2026-12-28-unknown-set-items.sql, 2026-12-29-fairer-shop-prices.sql,
 # 2026-12-29-panda-and-sphere-prices.sql, 2026-12-29-sell-worn-shop-goods.sql, 2026-12-29-unknown-set-jewelry.sql,
-# 2026-12-30-seal-prices.sql, 2026-12-30-inherited-sets.sql, 2026-12-30-new-sets.sql
-# and 2026-12-30-set-weapons.sql.
+# 2026-12-30-seal-prices.sql, 2026-12-30-inherited-sets.sql, 2026-12-30-new-sets.sql,
+# 2026-12-30-set-armor.sql and 2026-12-30-set-weapons.sql.
 # It also corrects some descriptions which promise something else than the item does, e.g. those of the seals.
 # That is the values of the additional option up to level 7 (+28), the texts of the
 # Jewel of Soul and the Jewel of Life, the two jewels for excellent options, the new jewel for the ancient sets, the
@@ -231,9 +231,10 @@ MODEL
 # bonuses: those from two parts on, with one part more for each group, and those of the complete set. A bonus is the number
 # of its effect (see setEffects in .claude/skills/test-in-game/scripts/effects/compare.js) and its value.
 my %armor = (attack => [], defense => []);
-for my $number (17, 18, 19, 42, 27, 20, 61) {   # 20 has no helm, so the gloves count for the attack. 61 has no gloves.
-    push @{$armor{attack}}, map { [$_, $number] } $number == 20 ? (8, 9, 10) : (7, 8, 9);
-    push @{$armor{defense}}, map { [$_, $number] } $number == 20 || $number == 61 ? 11 : (10, 11);
+for my $number (17, 18, 19, 42, 27, 20, 61, 21, 22, 24, 28, 23) {   # 20 and 23 have no helm, so the gloves count for the attack. 61 has no gloves.
+    my $no_helm = $number == 20 || $number == 23;
+    push @{$armor{attack}}, map { [$_, $number] } $no_helm ? (8, 9, 10) : (7, 8, 9);
+    push @{$armor{defense}}, map { [$_, $number] } $no_helm || $number == 61 ? 11 : (10, 11);
 }
 # A weapon of each class is the fourth part for the attack, with the last group of bonuses.
 push @{$armor{attack}}, [0, 20], [5, 11], [4, 20], [5, 18], [0, 21], [2, 12], [0, 34];

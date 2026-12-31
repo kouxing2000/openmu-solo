@@ -96,7 +96,7 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
   首饰是 270 到 283 号，编号是 270 + 2 × 职业 + 部位（0 戒指，1 项链，召唤术士没有项链）。有些首饰同时属于两套，服务端看问号首饰的职业，选这个职业穿得了的那套（`RandomAncientSet.cs`）。
   重新执行 `2026-12-28-unknown-excellent-items.sql` 会清掉这些奖励组，之后要按顺序再执行 `2026-12-28-unknown-set-items.sql`、`2026-12-29-unknown-set-jewelry.sql`、`2026-12-29-merchants-further-apart.sql`（第一个会把商人放回原来的位置）和 `2026-12-30-better-unknown-set-armor.sql`（防具的机会和装备的等级成正比，首饰不变）。
   客户端和服务端按编号认同一套：原版数据里有一套（Karis）两边编号不同，这个 SQL 改过来了。套装的中文名在 `tools/zh-client/legacy.tsv` 的 `set` 行，要和服务端的一样，手册的表也用这些名字。
-- **新套装：** 自己设计的 11 套，客户端的套装编号 50 到 60，为什么这样设计见 [新套装](docs/新套装方案.md)。部件和加成写在两处，要一起改：`2026-12-30-new-sets.sql`（第 4 件的武器在 `2026-12-30-set-weapons.sql`）和 `client-items.pl`，改完用 `effects/compare.sh` 核对。
+- **新套装：** 自己设计的 11 套，客户端的套装编号 50 到 60，为什么这样设计见 [新套装](docs/新套装方案.md)。部件和加成写在两处，要一起改：`2026-12-30-new-sets.sql`（龙炎那一档防具在 `2026-12-30-set-armor.sql`，第 4 件的武器在 `2026-12-30-set-weapons.sql`）和 `client-items.pl`，改完用 `effects/compare.sh` 核对。
   只能用套装宝石做。服务端看部件有没有单件的加成（`BonusOption`），整套都没有的就不掉落，也不从赤色要塞给（`DropRules.IsDroppableAncientSet`），所以不要给它们补。
   重新执行 `2026-12-28-unknown-set-items.sql` 也会把它们放进“远古套装”那里赌。
 - **传承的套装：** 7 到 11 组的 62 到 72 号，客户端的套装编号 39 到 49，都在 `2026-12-30-inherited-sets.sql`。原版是商城租的装备，不能升级，坏了就没了；现在照着样子相同的那套（62 对 6，67 对 1……）补成普通装备。
