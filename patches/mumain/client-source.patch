@@ -12,10 +12,10 @@ index a21390059a44bb76b20e0fcdbe576e706ac01ab1..1dba11a836543112a777fb5c71087098
  | `ground.scale` | Size of the model on the ground. Without it the item keeps the size all dropped items have. | none |
  
 diff --git a/src/Localization/Game.de.resx b/src/Localization/Game.de.resx
-index be5c29ba7952135409583c04cd63e80871f92581..fa854d454807db1bc6935dd2632c9870c1424c0c 100644
+index be5c29ba7952135409583c04cd63e80871f92581..b908fd8bcc8c60ef3c128d208fa7f6ecd82b564a 100644
 --- a/src/Localization/Game.de.resx
 +++ b/src/Localization/Game.de.resx
-@@ -9263,4 +9263,31 @@ Vollbild stellt den Monitor auf die gewählte Auflösung um.</value>
+@@ -9263,4 +9263,37 @@ Vollbild stellt den Monitor auf die gewählte Auflösung um.</value>
    <data name="Warp resets %d" xml:space="preserve">
      <value>R %d</value>
    </data>
@@ -31,8 +31,14 @@ index be5c29ba7952135409583c04cd63e80871f92581..fa854d454807db1bc6935dd2632c9870
 +  <data name="SetNeedsAnyDPieces" xml:space="preserve">
 +    <value>Beliebige %d davon haben alle Boni</value>
 +  </data>
-+  <data name="JewelOfAncientsMakesS" xml:space="preserve">
-+    <value>Das Juwel der Antike macht daraus: %ls</value>
++  <data name="JewelOfAncientsMakes" xml:space="preserve">
++    <value>Ein Juwel der Antike macht daraus:</value>
++  </data>
++  <data name="JewelOfAncientsChanges" xml:space="preserve">
++    <value>Ein weiteres Juwel der Antike ändert es in:</value>
++  </data>
++  <data name="JewelOfAncientsOrS" xml:space="preserve">
++    <value>oder %ls</value>
 +  </data>
 +  <data name="EquipmentLevelD" xml:space="preserve">
 +    <value>Ausrüstung, Level %d</value>
@@ -48,10 +54,10 @@ index be5c29ba7952135409583c04cd63e80871f92581..fa854d454807db1bc6935dd2632c9870
 +  </data>
  </root>
 diff --git a/src/Localization/Game.en.resx b/src/Localization/Game.en.resx
-index 729c6d8662e6280d093407b77d2fcc8df021b2ee..302cd4dd2d9b926cd5587a85671a1ba78aa6b285 100644
+index 729c6d8662e6280d093407b77d2fcc8df021b2ee..99981436b87466e22435dc1cfe5c6b0ae39c48a9 100644
 --- a/src/Localization/Game.en.resx
 +++ b/src/Localization/Game.en.resx
-@@ -9690,4 +9690,31 @@ Fullscreen changes the monitor to the chosen resolution.</value>
+@@ -9690,4 +9690,37 @@ Fullscreen changes the monitor to the chosen resolution.</value>
    <data name="Warp resets %d" xml:space="preserve">
      <value>R %d</value>
    </data>
@@ -67,8 +73,14 @@ index 729c6d8662e6280d093407b77d2fcc8df021b2ee..302cd4dd2d9b926cd5587a85671a1ba7
 +  <data name="SetNeedsAnyDPieces" xml:space="preserve">
 +    <value>Any %d of them have all bonuses</value>
 +  </data>
-+  <data name="JewelOfAncientsMakesS" xml:space="preserve">
-+    <value>The Jewel of Ancients makes it: %ls</value>
++  <data name="JewelOfAncientsMakes" xml:space="preserve">
++    <value>A Jewel of Ancients makes it:</value>
++  </data>
++  <data name="JewelOfAncientsChanges" xml:space="preserve">
++    <value>Another Jewel of Ancients changes it to:</value>
++  </data>
++  <data name="JewelOfAncientsOrS" xml:space="preserve">
++    <value>or %ls</value>
 +  </data>
 +  <data name="EquipmentLevelD" xml:space="preserve">
 +    <value>Equipment, level %d</value>
@@ -84,10 +96,10 @@ index 729c6d8662e6280d093407b77d2fcc8df021b2ee..302cd4dd2d9b926cd5587a85671a1ba7
 +  </data>
  </root>
 diff --git a/src/Localization/Game.pl.resx b/src/Localization/Game.pl.resx
-index 66307087257f213b5642450173c91a728629a8b3..1ebe3819ebebe810f578aff17277171e31cfd8a5 100644
+index 66307087257f213b5642450173c91a728629a8b3..7fcf4ed91006389041cab355cbe6c23821d8d1c2 100644
 --- a/src/Localization/Game.pl.resx
 +++ b/src/Localization/Game.pl.resx
-@@ -9572,4 +9572,31 @@ Pełny ekran przełącza monitor na wybraną rozdzielczość.</value>
+@@ -9572,4 +9572,37 @@ Pełny ekran przełącza monitor na wybraną rozdzielczość.</value>
    <data name="Warp resets %d" xml:space="preserve">
      <value>R %d</value>
    </data>
@@ -103,8 +115,14 @@ index 66307087257f213b5642450173c91a728629a8b3..1ebe3819ebebe810f578aff17277171e
 +  <data name="SetNeedsAnyDPieces" xml:space="preserve">
 +    <value>Dowolne %d z nich dają wszystkie premie</value>
 +  </data>
-+  <data name="JewelOfAncientsMakesS" xml:space="preserve">
-+    <value>Klejnot Starożytnych zmieni w: %ls</value>
++  <data name="JewelOfAncientsMakes" xml:space="preserve">
++    <value>Klejnot Starożytnych zmieni w:</value>
++  </data>
++  <data name="JewelOfAncientsChanges" xml:space="preserve">
++    <value>Kolejny Klejnot Starożytnych zmieni w:</value>
++  </data>
++  <data name="JewelOfAncientsOrS" xml:space="preserve">
++    <value>lub %ls</value>
 +  </data>
 +  <data name="EquipmentLevelD" xml:space="preserve">
 +    <value>Ekwipunek, poziom %d</value>
@@ -1327,7 +1345,7 @@ index 6d643030ffdc3f7a2486996af062d651afd2e4ca..76e9a9e2b506b8454cf673b9b2141d94
          return 0;
      }
 diff --git a/src/source/GameLogic/Items/CSItemOption.cpp b/src/source/GameLogic/Items/CSItemOption.cpp
-index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..54accc0da4f845012897af177bd5d666ea3f3297 100644
+index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..d4bdc70a46d77359748df323792410ae65fe77b9 100644
 --- a/src/source/GameLogic/Items/CSItemOption.cpp
 +++ b/src/source/GameLogic/Items/CSItemOption.cpp
 @@ -18,6 +18,8 @@
@@ -1427,7 +1445,7 @@ index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..54accc0da4f845012897af177bd5d666
          TextListColor[TextNum] = TEXT_COLOR_YELLOW;
          TextBold[TextNum] = true;
          TextNum++;
-@@ -999,8 +1048,132 @@ void CSItemOption::CheckRenderOptionHelper(const wchar_t* FilterName)
+@@ -999,8 +1048,146 @@ void CSItemOption::CheckRenderOptionHelper(const wchar_t* FilterName)
      m_byRenderOptionList = static_cast<std::uint8_t>(setIndex + 1);
  }
  
@@ -1533,24 +1551,38 @@ index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..54accc0da4f845012897af177bd5d666
 +        return textNum;
 +    }
 +
++    const auto addRow = [&textNum](const wchar_t* text, int color)
++    {
++        if (textNum >= MaxTextListRows)
++        {
++            return;
++        }
++        std::wcsncpy(TextList[textNum], text, std::size(TextList[textNum]) - 1);
++        TextList[textNum][std::size(TextList[textNum]) - 1] = L'\0';
++        TextListColor[textNum] = color;
++        TextBold[textNum] = false;
++        ++textNum;
++    };
++
++    addRow(item.AncientDiscriminator == 0 ? I18N::Game::JewelOfAncientsMakes : I18N::Game::JewelOfAncientsChanges,
++           TEXT_COLOR_WHITE);
 +    const int currentSet = GetSetNumber(item.Type, item.AncientDiscriminator);
-+    std::wstring names;
++    bool isFirst = true;
 +    for (const std::uint8_t set : m_ItemSetType[item.Type].byOption)
 +    {
 +        if (set == EMPTY_OPTION || set == 0 || set == currentSet)
 +        {
 +            continue;
 +        }
-+        names.append(names.empty() ? L"" : L" / ").append(m_ItemSetOption[set].strSetName);
++        // The same words as in the title of the item which the jewel makes.
++        const std::wstring result = std::wstring(m_ItemSetOption[set].strSetName) + L" " + ItemAttribute[item.Type].Name;
++        // A row is shorter than two long names can be, and mu_swprintf doesn't know its size.
++        std::array<wchar_t, 512> line{};
++        mu_swprintf(line.data(), isFirst ? L"%ls" : I18N::Game::JewelOfAncientsOrS, result.c_str());
++        addRow(line.data(), TEXT_COLOR_GREEN);
++        isFirst = false;
 +    }
-+    // A row is shorter than two names can be, and mu_swprintf doesn't know its size.
-+    std::array<wchar_t, 512> line{};
-+    mu_swprintf(line.data(), I18N::Game::JewelOfAncientsMakesS, names.c_str());
-+    std::wcsncpy(TextList[textNum], line.data(), std::size(TextList[textNum]) - 1);
-+    TextList[textNum][std::size(TextList[textNum]) - 1] = L'\0';
-+    TextListColor[textNum] = TEXT_COLOR_WHITE;
-+    TextBold[textNum] = false;
-+    return textNum + 1;
++    return textNum;
 +}
 +
  int CSItemOption::RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bIsEquippedItem)
@@ -1560,7 +1592,7 @@ index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..54accc0da4f845012897af177bd5d666
      if (ip->AncientDiscriminator == 0)
      {
          return TextNum;
-@@ -1028,18 +1201,25 @@ int CSItemOption::RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bI
+@@ -1028,18 +1215,25 @@ int CSItemOption::RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bI
      TNum++;
  
      mu_swprintf(TextList[TNum], L"\n"); TNum++;
@@ -1596,7 +1628,7 @@ index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..54accc0da4f845012897af177bd5d666
  
      mu_swprintf(TextList[TNum], L"\n"); TNum++;
 diff --git a/src/source/GameLogic/Items/CSItemOption.h b/src/source/GameLogic/Items/CSItemOption.h
-index c8ec680caf2a63b118915876f025cb6257f7412c..4e06b46b2d09a17a86a528e6633d6000d95043e8 100644
+index c8ec680caf2a63b118915876f025cb6257f7412c..113e408b4476cb953686864ad41eaf22a3fc9061 100644
 --- a/src/source/GameLogic/Items/CSItemOption.h
 +++ b/src/source/GameLogic/Items/CSItemOption.h
 @@ -8,6 +8,8 @@
@@ -1672,7 +1704,7 @@ index c8ec680caf2a63b118915876f025cb6257f7412c..4e06b46b2d09a17a86a528e6633d6000
 +    // from row `textNum` on; the next free row.
 +    static int RenderSetPieces(std::span<const SET_PIECE> pieces, int neededPieces, int textNum);
 +
-+    // Writes into row `textNum` which sets the Jewel of Ancients can give the item, without the one it has; the next free row.
++    // Writes what the Jewel of Ancients can make of the item, without the set it has, from row `textNum` on; the next free row.
 +    int     RenderPossibleSets(const ITEM& item, int textNum) const;
 +
      int     RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bIsEquippedItem = false);

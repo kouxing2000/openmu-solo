@@ -444,7 +444,9 @@ MaximumMasterLevelReached	你已经达到最高大师等级。
 MasterExperienceNeedsStrongerMonsters	打更强的怪物才能获得大师经验。
 SetPiecesDWornD	一共 %d 件，已穿 %d 件
 SetNeedsAnyDPieces	穿其中任意 %d 件，就有全部属性
-JewelOfAncientsMakesS	套装宝石可以做成：%ls
+JewelOfAncientsMakes	砸一颗套装宝石，会变成：
+JewelOfAncientsChanges	再砸一颗套装宝石，会换成：
+JewelOfAncientsOrS	或 %ls
 WarningContinuedAttemptsAtHackingWill	警告！！！继续尝试使用外挂，账号（%s）将被永久封停！！
 FindHack file is damaged. Please reinstall MU client.	FindHack 文件已损坏，请重新安装 MU 客户端。
 You have been disconnected from the server.	你已和服务器断开连接。
