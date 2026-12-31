@@ -13849,6 +13849,50 @@ index 0000000000000000000000000000000000000000..659cdabe73fa49321ba1493dacd95361
 +        Assert.That(player.SelectedCharacter.LevelUpPoints, Is.EqualTo(5));
 +    }
 +}
+diff --git a/tests/MUnique.OpenMU.Tests/TestActors/ScriptedPlayerTests.cs b/tests/MUnique.OpenMU.Tests/TestActors/ScriptedPlayerTests.cs
+index b2310da61b0a2851ff61ae8f40ca1b5d1cac9f5c..8e477d1c862296e0bab12b59067e56fe111a12bd 100644
+--- a/tests/MUnique.OpenMU.Tests/TestActors/ScriptedPlayerTests.cs
++++ b/tests/MUnique.OpenMU.Tests/TestActors/ScriptedPlayerTests.cs
+@@ -5,10 +5,12 @@
+ namespace MUnique.OpenMU.Tests.TestActors;
+ 
+ using System.Threading.Tasks;
++using MUnique.OpenMU.DataModel.Configuration;
+ using MUnique.OpenMU.GameLogic.TestActors;
+ using MUnique.OpenMU.GameLogic.Views.World;
+ using MUnique.OpenMU.GameLogic.Views;
+ using MUnique.OpenMU.GameLogic;
++using MUnique.OpenMU.Pathfinding;
+ 
+ /// <summary>
+ /// Tests for the actor itself: its login sequence and its recording views.
+@@ -53,6 +55,26 @@ public class ScriptedPlayerTests
+         Assert.That(spawned!.Fields.First(f => f.Name == "character").Value, Is.EqualTo("Actor1"));
+     }
+ 
++    /// <summary>
++    /// An area skill has no target, so it is recorded as an event of its own.
++    /// </summary>
++    /// <returns>The task.</returns>
++    [Test]
++    public async Task AreaSkillIsRecordedAsync()
++    {
++        var gameContext = ActorTestHelper.CreateGameContext();
++        await using var actor = await ActorTestHelper.CreateActorAsync(gameContext, "test1", "Actor1").ConfigureAwait(false);
++
++        await actor.ViewPlugIns.GetPlugIn<IShowAreaSkillAnimationPlugIn>()!
++            .ShowAreaSkillAnimationAsync(actor, new Skill { Number = 78 }, new Point(12, 34), 0).ConfigureAwait(false);
++
++        var fields = actor.EventLog.Since(0).Single(e => e.Type == "area_skill").Fields.ToDictionary(f => f.Name, f => f.Value);
++        Assert.That(fields["skill"], Is.EqualTo((short)78));
++        Assert.That(fields["attacker"], Is.EqualTo("Actor1"));
++        Assert.That(fields["x"], Is.EqualTo((byte)12));
++        Assert.That(fields["y"], Is.EqualTo((byte)34));
++    }
++
+     /// <summary>
+     /// The recording container answers the views the actor records, and <c>null</c> for everything
+     /// else - the way the offline player's container does.
 diff --git a/tests/MUnique.OpenMU.Tests/UnknownExcellentOptionsPlugInTest.cs b/tests/MUnique.OpenMU.Tests/UnknownExcellentOptionsPlugInTest.cs
 new file mode 100644
 index 0000000000000000000000000000000000000000..4fcd512bd3f7034f7e3b9ddbd8dbdb068ac2fb0e

@@ -3590,6 +3590,48 @@ index 3becd3fea193f9a4208a1ed26aa65c8e84496cac..7997e68014a8b1a984a241a415b1d919
          }
          catch (Exception ex)
          {
+diff --git a/src/GameLogic/TestActors/RecordingViewPlugInContainer.cs b/src/GameLogic/TestActors/RecordingViewPlugInContainer.cs
+index 81b382cef52059a138f0bfd56dda978bdfa6b8ba..d843a83918a382831804e040bd22470b8ae4aaf4 100644
+--- a/src/GameLogic/TestActors/RecordingViewPlugInContainer.cs
++++ b/src/GameLogic/TestActors/RecordingViewPlugInContainer.cs
+@@ -12,6 +12,7 @@ using MUnique.OpenMU.GameLogic.Views;
+ using MUnique.OpenMU.GameLogic.Views.Character;
+ using MUnique.OpenMU.GameLogic.Views.World;
+ using MUnique.OpenMU.Interfaces;
++using MUnique.OpenMU.Pathfinding;
+ using MUnique.OpenMU.PlugIns;
+ 
+ /// <summary>
+@@ -39,7 +40,8 @@ public sealed class RecordingViewPlugInContainer :
+     IObjectsOutOfScopePlugIn,
+     IObjectMovedPlugIn,
+     IShowMessagePlugIn,
+-    IShowSkillAnimationPlugIn
++    IShowSkillAnimationPlugIn,
++    IShowAreaSkillAnimationPlugIn
+ {
+     /// <summary>
+     /// The attributes whose changes are recorded as <c>stat</c> events. The engine pushes an update
+@@ -269,6 +271,19 @@ public sealed class RecordingViewPlugInContainer :
+         return ValueTask.CompletedTask;
+     }
+ 
++    /// <inheritdoc />
++    public ValueTask ShowAreaSkillAnimationAsync(Player player, Skill skill, Point point, byte rotation)
++    {
++        this.Log.Append(
++            "area_skill",
++            new ActorEventField("skill", skill.Number),
++            new ActorEventField("attacker_id", ActorObjects.GetId(player)),
++            new ActorEventField("attacker", ActorObjects.GetName(player)),
++            new ActorEventField("x", point.X),
++            new ActorEventField("y", point.Y));
++        return ValueTask.CompletedTask;
++    }
++
+     private ValueTask AppendSkillAsync(IAttacker attacker, IAttackable? target, short skillNumber, bool effectApplied)
+     {
+         this.Log.Append(
 diff --git a/src/GameServer/GameServer.cs b/src/GameServer/GameServer.cs
 index 7246a4a3b48ed22146c381a1c265cde21d9a2f30..2daaaaaa3facc50ad87f34737889077adff53b3c 100644
 --- a/src/GameServer/GameServer.cs

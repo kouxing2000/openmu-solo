@@ -48,7 +48,7 @@ const events = connect(e => {
     const drop = onGround[e.id];
     delete onGround[e.id];
     taken.push({ name: drop.name, seconds: (now - drop.now) / 1000, killer: drop.killer });
-  } else if (e.type === 'skill' && team.includes(e.attacker)) {
+  } else if ((e.type === 'skill' || e.type === 'area_skill') && team.includes(e.attacker)) {
     ((casts[e.attacker] ??= {})[e.skill] ??= []).push(now);
   } else if (e.type === 'message' || e.type === 'chat') {
     messages.push(`${time()} ${e.sender ? e.sender + ': ' : ''}${e.message}`);
