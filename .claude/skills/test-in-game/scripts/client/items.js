@@ -159,6 +159,8 @@ const commands = {
       await wait(500);
       await click('inventory', item.slot);
       await wait(1200);
+      await click('inventory', +slot); // a refused jewel is still on the pointer
+      await wait(500);
       state = await ask('state');
       console.log(`${jewel.name}: ${state.inventory.find(other => other.slot === item.slot)?.name}, ${state.inventory.some(other => other.slot === +slot) ? 'NOT used' : 'used'}`);
     }

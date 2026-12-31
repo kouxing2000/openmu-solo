@@ -2,6 +2,8 @@
 rem Builds and runs tests of the client, from the source as it is in MuMainSrc.
 rem   .claude\skills\before-commit\scripts\test-client.cmd                          the tests of what we changed
 rem   .claude\skills\before-commit\scripts\test-client.cmd test_skill_aim           other ones, by the names in MuMainSrc\tests
+rem set TEST_ARGS=-tc=*Jewel* before it runs only the cases with this in their name. test_item_database_files needs that:
+rem other cases of it need files of the game which the source doesn't have, and wait behind an error window.
 rem Needs the build of tools\zh-client\build-client.cmd, and not at the same time. The first time takes a few minutes.
 setlocal
 for %%i in ("%~dp0..\..\..\..") do set "ROOT=%%~fi"
@@ -16,6 +18,7 @@ if not exist "%OUT%\CMakeCache.txt" (
 )
 rem The clone of setup.ps1 leaves these files out, but the tests can't be configured without them.
 if not exist tests\render\fixtures git sparse-checkout add /tests/render/fixtures/ || exit /b 1
+if not exist src\bin\Data\Items git sparse-checkout add /src/bin/Data/Items/ /src/bin/Data/Local/Eng/ || exit /b 1
 set RESULT=1
 call "%ENV%" cmake -S . -B %OUT% -DBUILD_TESTING=ON > nul || goto :end
 call "%ENV%" cmake --build %OUT% --config Release --target %TESTS% --parallel 4 || goto :end
@@ -36,5 +39,5 @@ if not defined PROGRAM (
   exit /b
 )
 echo == %1
-"%PROGRAM%" || set RESULT=1
+"%PROGRAM%" %TEST_ARGS% || set RESULT=1
 exit /b
