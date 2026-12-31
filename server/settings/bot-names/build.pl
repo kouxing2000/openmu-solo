@@ -2,7 +2,10 @@
 # Creates the SQL which lets new bots take their names from the text files next to this script.
 #   perl build.pl [percent] > ../<date>-bot-names.sql
 # Restart the server afterwards. The bots which exist already keep their names, see rename.pl.
-use strict; use warnings; use utf8; use FindBin; use lib $FindBin::Bin; use names;
+use strict; use warnings; use utf8;
+# The folder of this script. FindBin of the perl of Git doesn't understand a path like C:\game\rename.pl.
+BEGIN { (my $folder = $0) =~ tr!\\!/!; unshift @INC, $folder =~ m!^(.*)/! ? $1 : '.' }
+use names;
 binmode STDOUT, ':encoding(UTF-8)';
 my $percent = $ARGV[0] // 75;
 my ($all, $male, $female) = map { join ' ', read_names($_) } 'names', 'names-male', 'names-female';

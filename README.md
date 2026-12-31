@@ -81,6 +81,7 @@ powershell -ExecutionPolicy Bypass -File setup.ps1
 ```
 
 它会下载并装好数据库、服务端和客户端，再把快捷方式放到桌面。存档可以随时备份和恢复。
+已经装好、想换上新版的，运行 `update.ps1`，角色、等级和装备都保留，见 [安装说明](docs/安装说明.md) 的「更新」。
 详细步骤、声音、汉化和常见问题见 [安装说明](docs/安装说明.md)，游戏里的命令见 [命令手册](命令手册.html)。
 改了什么、怎么一步步重现，见 [AGENTS.md](AGENTS.md)，编程助手也能照着做。
 
@@ -210,6 +211,7 @@ powershell -ExecutionPolicy Bypass -File setup.ps1
 | 位置 | 内容 |
 |---|---|
 | `setup.ps1` | 一键安装 |
+| `update.ps1` | 把已经装好的游戏换成新版，角色和装备都保留 |
 | `setup-client.ps1` | 只装客户端，给来你这里玩的朋友用 |
 | `friends.ps1` | 让朋友加入，写邀请；默认关着 |
 | `start-brain.cmd`、`tools/brain` | AI 队友的示例大脑，把游戏接到你自己的大模型 |

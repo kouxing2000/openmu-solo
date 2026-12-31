@@ -1,0 +1,133 @@
+﻿# What setup.ps1 (a new installation) and update.ps1 (one which exists) have in common: database, server, settings and shops.
+# Both load it with a dot, after setup-common.ps1. It uses $root, $work, $perl and $ServerRepository of the script which loads it.
+$envFile = Join-Path $root 'server\db.env'
+$server = Join-Path $root 'OpenMU'
+$client = Join-Path $root 'MuMain'
+$renamer = 'bot-names/rename.pl'
+
+function Find-Psql {
+    Get-ChildItem "$env:ProgramFiles\PostgreSQL\*\bin\psql.exe" -ErrorAction SilentlyContinue |
+        Sort-Object { [int]$_.Directory.Parent.Name } -Descending | Select-Object -First 1 -ExpandProperty FullName
+}
+
+# Reads how to reach the database from server\db.env.
+function Connect-Database {
+    $script:psql = Find-Psql
+    if (-not $script:psql) { throw '没有找到 PostgreSQL。' }
+    foreach ($line in Get-Content $envFile) { if ($line -match '^\s*([A-Z_]+)=(.*)$') { Set-Item "env:$($Matches[1])" $Matches[2].Trim() } }
+    $env:PGPASSWORD = $env:DB_ADMIN_PW
+    $env:PGCLIENTENCODING = 'UTF8'
+    $env:PGOPTIONS = '-c client_min_messages=warning'
+    $script:databaseHost, $script:databasePort = 'localhost', '5432'
+    if ($env:DB_HOST) { $script:databaseHost, $script:databasePort = ($env:DB_HOST + ':5432').Split(':')[0, 1] }
+}
+
+function Invoke-Sql([string]$Database, [string[]]$Arguments) {
+    Invoke-Program $psql (@('-h', $databaseHost, '-p', $databasePort, '-U', $env:DB_ADMIN_USER, '-d', $Database, '-w', '-q', '-v', 'ON_ERROR_STOP=1') + $Arguments)
+}
+
+# For SQL with double quotes, which Windows PowerShell 5.1 doesn't pass to a program as they are.
+function Invoke-SqlText([string]$Sql) {
+    $file = Join-Path $work 'query.sql'
+    [IO.File]::WriteAllText($file, $Sql)
+    Invoke-Sql 'openmu' @('-A', '-t', '-f', $file)
+}
+
+# The same files have the same version, also when Git or a ZIP file changed their line ends.
+function Get-FilesVersion([string[]]$Paths) {
+    $text = ($Paths | Sort-Object | ForEach-Object { [IO.File]::ReadAllText($_) -replace "`r", '' }) -join "`n"
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { return [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($text))).Replace('-', '').Substring(0, 16) }
+    finally { $sha.Dispose() }
+}
+
+function Get-ServerVersion { Get-FilesVersion @(Get-ChildItem (Join-Path $root 'patches\openmu') -File | Select-Object -ExpandProperty FullName) }
+function Get-ShopsVersion { Get-FilesVersion @(Get-ChildItem (Join-Path $root 'tools\shops\*'), (Join-Path $root 'tools\zh-client\server-texts.*') -File | Select-Object -ExpandProperty FullName) }
+function Get-Stamp([string]$File) { if (Test-Path $File) { [IO.File]::ReadAllText($File).Trim() } }
+function Get-ServerStampFile([string]$Folder) { Join-Path $Folder '.git\solo-version' }
+$clientStampFile = Join-Path $client 'solo-shops-version.txt'
+
+# The original server at the version which our patches were made for, and then the patches.
+function New-Server([string]$Folder) {
+    $changes = Join-Path $root 'patches\openmu'
+    $base = (Get-Content "$changes\base.txt").Trim()
+    # An update rarely changes the original version, so the server which is there has it already.
+    $source = $ServerRepository
+    if (Test-Path (Join-Path $server '.git')) {
+        & git -C $server rev-parse --verify --quiet "$base^{commit}" | Out-Null
+        if ($LASTEXITCODE -eq 0) { $source = $server }
+    }
+
+    if (Test-Path $Folder) { Remove-Item $Folder -Recurse -Force }
+    Invoke-Program 'git' @('init', '-q', $Folder)
+    Invoke-Program 'git' @('-C', $Folder, 'config', 'core.longpaths', 'true')
+    Invoke-Program 'git' @('-C', $Folder, 'remote', 'add', 'origin', $ServerRepository)
+    Invoke-Program 'git' @('-C', $Folder, 'fetch', '-q', '--depth', '1', $source, $base)
+    Invoke-Program 'git' @('-C', $Folder, 'checkout', '-q', '-B', 'main', 'FETCH_HEAD')
+    Invoke-Program 'git' (@('-C', $Folder, 'apply', '--index', '--whitespace=nowarn') + @(Get-ChildItem "$changes\*.patch" | Sort-Object Name | Select-Object -ExpandProperty FullName))
+    [IO.File]::WriteAllText((Get-ServerStampFile $Folder), (Get-ServerVersion))
+}
+
+function Get-ServerProgram([string]$Folder) { Join-Path $Folder 'src\Startup\bin\Release\MUnique.OpenMU.Startup.dll' }
+
+function Build-Server([string]$Folder) {
+    Invoke-Program 'dotnet' @('build', (Join-Path $Folder 'src\Startup\MUnique.OpenMU.Startup.csproj'), '-c', 'Release', '-p:ci=true', '-v:q', '-nologo', '-clp:ErrorsOnly;Summary')
+}
+
+# Starts the server without opening the game. It creates the tables, or changes them for the new version, and it adds the
+# settings of new plugins, which our files need.
+function Start-ServerOnce([int]$AdminPort) {
+    $program = Get-ServerProgram $server
+    $env:ASPNETCORE_URLS = "http://localhost:$AdminPort"
+    $env:LISTEN_IP = '127.0.0.1'
+    $log = Join-Path $root 'server\first-start.log'
+    $process = Start-Process dotnet -ArgumentList 'MUnique.OpenMU.Startup.dll', '-resolveIP:loopback' -WorkingDirectory (Split-Path $program) -WindowStyle Hidden -RedirectStandardOutput $log -PassThru
+    try {
+        $watch = [Diagnostics.Stopwatch]::StartNew()
+        while (-not (Select-String -Path $log -Pattern 'Host started' -Quiet -ErrorAction SilentlyContinue)) {
+            if ($process.HasExited -or $watch.Elapsed.TotalMinutes -gt 8) { throw "服务端第一次启动失败，原因见 $log" }
+            Start-Sleep 2
+        }
+    }
+    finally { if (-not $process.HasExited) { Stop-Process -Id $process.Id; $process.WaitForExit() } }
+}
+
+# The save itself remembers which settings it has. So a backup which is brought back still knows what it needs.
+function Initialize-Applied {
+    Invoke-Sql 'openmu' @('-c', 'create schema if not exists solo; create table if not exists solo.applied (name text primary key, version text not null, at timestamptz not null default now())')
+}
+
+function Add-Applied([string]$Name, [string]$Version = '') {
+    Invoke-Sql 'openmu' @('-c', "insert into solo.applied (name, version) values ('$Name', '$Version') on conflict (name) do update set version=excluded.version, at=now()")
+}
+
+function Get-SettingsFiles { Get-ChildItem (Join-Path $root 'server\settings\*.sql') | Sort-Object Name }
+
+function Write-Settings([IO.FileInfo[]]$Files) {
+    foreach ($file in $Files) {
+        Write-Host "  $($file.Name)"
+        # The tables which the files show are for those who write them. Errors still appear.
+        Invoke-Sql 'openmu' @('-f', $file.FullName, '-o', (Join-Path $work 'settings.txt'))
+        Add-Applied $file.Name
+    }
+}
+
+# The merchants and their goods, what the client knows about items, and the Chinese announcements.
+function Write-Shops {
+    $items, $shops, $texts, $textSql = 'items.txt', 'shops.sql', 'texts.txt', 'texts.sql' | ForEach-Object { Join-Path $work $_ }
+    Invoke-Sql 'openmu' @('-A', '-t', '-F', '|', '-f', (Join-Path $root 'tools\shops\items.sql'), '-o', $items)
+    Invoke-Program $perl @((Join-Path $root 'tools\shops\make-shops.pl'), $items, $shops, (Join-Path $client 'Data\Monsters\Monsters.json')) | Out-Null
+    Invoke-Program $perl @((Join-Path $root 'tools\shops\client-items.pl'), (Join-Path $client 'Data\Items')) | Out-Null
+    Invoke-Sql 'openmu' @('-f', $shops)
+
+    # Only the line breaks are removed. The type jsonb would sort the properties, but the server needs "$id" as the first one.
+    $query = Join-Path $work 'texts-query.sql'
+    [IO.File]::WriteAllText($query, "select `"Id`"||E'\t'||translate(`"CustomConfiguration`", E'\r\n', '') from config.`"PlugInConfiguration`" where `"CustomConfiguration`" like '{%';")
+    Invoke-Sql 'openmu' @('-A', '-t', '-f', $query, '-o', $texts)
+    $zh = Join-Path $root 'tools\zh-client'
+    Invoke-Program $perl @("$zh\server-texts.pl", "$zh\server-texts.tsv", $texts, $textSql) | Out-Null
+    Invoke-Sql 'openmu' @('-f', $textSql)
+
+    Add-Applied 'shops' (Get-ShopsVersion)
+    [IO.File]::WriteAllText($clientStampFile, (Get-ShopsVersion))
+}

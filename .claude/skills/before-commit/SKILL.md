@@ -25,6 +25,8 @@ bash .claude/skills/before-commit/scripts/run-tests.sh bots     # 写代码时�
   SQL 先在另外恢复出来的数据库上试（`restore.ps1 -Backup 文件 -Database 别的名字`）；要动真的存档，先停服务端并备份。
   新装的玩家是从空的数据库开始的。改动多的时候也试一次：复制 `OpenMU/src/Startup/bin/Release`，把里面 `ConnectionSettings.xml` 的库名全部换掉，
   用别的端口和 `LISTEN_IP=127.0.0.2` 启动一次，再照 `setup.ps1` 的顺序执行设置。完了删掉这个库和复制出来的文件夹，里面有数据库密码。
+  已经在玩的人用 `update.ps1` 拿到改动，所以也要对着一份旧存档试：另外开一个 PostgreSQL，把仓库的文件放进单独的文件夹，在它的 `server/db.env` 里写 `DB_HOST=localhost:端口`，
+  再运行 `update.ps1 -Separate -AdminPort 8099`，`-Separate` 让它不去停这台电脑上的服务端。更新后的 `config` 表应该和全新安装的一样，只有安装时间不同。
 - 改了客户端的代码（`MuMainSrc`），还要跑客户端的测试。先用 `tools/zh-client/build-client.cmd as-is` 编译好，再运行 `.claude\skills\before-commit\scripts\test-client.cmd`。
   它默认只跑我们改过的那几个，别的把名字写在后面；和服务端的测试分开跑，不要同时编译。
   宝石的规则在 `test_item_database_files` 里，运行前先 `set TEST_ARGS=-tc=*Jewel*`：它的其他测试要读源码里没有的游戏文件，会弹出一个错误窗口一直等着。

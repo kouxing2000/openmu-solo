@@ -234,6 +234,15 @@ $figure      "repairShop": true,
     }
 JSON
 }
+# The merchants take back all jewelry, pets and small wings which they sell, see 2026-12-29-sell-worn-shop-goods.sql. In a
+# new installation that file finds no goods yet, because the shops come after the settings. The client has the same rule in
+# client-items.pl.
+print $sql <<'SQL';
+update config."ItemDefinition" d set "IsSellableToNpc"=true
+where not d."IsSellableToNpc" and d."ItemSlotId" is not null and exists (
+  select from data."Item" i join config."MonsterDefinition" m on m."MerchantStoreId"=i."ItemStorageId"
+  where i."DefinitionId"=d."Id");
+SQL
 print $sql "commit;\n";
 close $sql;
 push @client, <<"JSON";

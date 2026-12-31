@@ -12,6 +12,9 @@
 
 # Has its own git repository (https://github.com/MUnique/OpenMU); commit server code there.
 /OpenMU/
+# update.ps1 builds the next version there, and keeps the last one.
+/OpenMU.new/
+/OpenMU.old*/
 
 # Downloaded game client (about 3 GB) and its archives.
 /MuMain/

@@ -20,6 +20,7 @@
 | `server/settings/*.sql` | 数据库设置：倍率、掉落、电脑玩家数量、台词和名字。每个文件开头写了用途 |
 | `friends.ps1` | 让别的电脑能加入游戏，或者关掉。默认关着，`start-server.cmd` 用 `LISTEN_IP` 只监听本机。`invite` 用 `docs/邀请模板.md` 写一份给朋友的 AI 助手的邀请 |
 | `setup-client.ps1`、`tools/setup-common.ps1` | 只装客户端，邀请里用的就是它；和 `setup.ps1` 共用下载、校验和扫描 |
+| `update.ps1`、`tools/server-common.ps1` | 把已经装好的游戏换成这里的版本，存档保留；和 `setup.ps1` 共用编译、写设置和商店 |
 | `start-brain.cmd`、`tools/brain` | AI 队友的示例大脑：游戏通过 MCP 找它，它再去问玩家自己的大模型 |
 | `tools/shops` | 生成勇者大陆的 30 个商人和他们的货，改客户端的物品数据（摩斯、“远古套装”和拆宝石的塞尔维斯在设置里） |
 | `tools/zh-client` | 客户端汉化的词表和编译脚本 |
@@ -30,6 +31,8 @@
 ## 重现
 
 **一键安装：** 在 Windows 10 或 11 上运行 `setup.ps1`，步骤和要求见 [安装说明](docs/安装说明.md)。
+
+**更新已经装好的：** 运行 `update.ps1`，见安装说明的「更新」。存档的 `solo.applied` 表记着执行过哪些设置，它只补缺的；更早的存档没有这张表，由 `tools/old-saves.sql` 认出来。
 
 **只要服务端代码：** 在仓库根目录用 Git Bash 执行。
 
@@ -122,7 +125,8 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
   服务端的防御力（`DefenseFinal`）是说明里数字的一半：说明写 +60，数据库里是 30。
   攻城药水只对城门和石像多打 20%，用的是 `GateAndStatueDamageBonus`，不是 `AttackDamageIncrease`。
 - **能不能卖：** 服务端看数据库的 `IsSellableToNpc`，客户端看自己的 `Data/Items`，两边要一起改，否则玩家卖不掉又没有提示。商店里卖原版的商城物品时要检查这一条：
-  能戴、能骑的在 `2026-12-29-sell-worn-shop-goods.sql` 和 `client-items.pl` 的 `allow_selling` 里打开了。
+  能戴、能骑的在 `2026-12-29-sell-worn-shop-goods.sql`、`make-shops.pl` 的最后和 `client-items.pl` 的 `allow_selling` 里打开了。
+  看商人在卖什么的设置要写在 `make-shops.pl` 里：新安装时，商店在所有的设置之后才建好。
 - **经验：** 255 级以后原版多要的经验去掉了，做法是打怪多给经验（`HighLevelExperiencePlugIn.cs`，`2026-12-27-high-level-experience.sql`）。
   不要改经验公式：客户端按原版公式自己算经验条，改了会显示错，现有角色的等级也对不上。
 - **地上的钱：** 组队时按经验分，每个人看到的是自己那份（`DroppedMoney.GetAmountFor`）。改分钱的规则，显示的数要一起变。
@@ -188,11 +192,12 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
   1. 在 `OpenMU` 和 `MuMainSrc` 的 `main` 里合并官方的新代码，解决冲突，跑测试。客户端取正式版的那个提交。
   2. 更新两个 `base.txt`、`tools/setup-common.ps1` 里客户端的下载地址和校验值，以及 README 里的版本表，重新生成补丁。
   3. 从头装一遍，进游戏试登录、商店、宝石、`/team`、`/look` 和攻城。
-  4. 在安装说明里写清楚已经装好的玩家怎么换上新版。`setup.ps1` 只在建新数据库时改客户端的商店和物品数据，
-     所以老玩家换了客户端以后，`make-shops.pl` 和 `client-items.pl` 要再运行一次。
+  4. 用旧版的存档试一次 `update.ps1`。它还不会换客户端程序：官方的客户端换了版本，就要在这里加上，或者在安装说明里写清楚怎么换。
   5. 两个 fork 和这个仓库一起推送，保持同一个版本。
 - 文字写进 `.resx`，不写死在代码里：`PlayerMessage` 要补英、中、西、葡四种，`PlugInResources` 要补英、中两种。`*.Designer.cs` 要手动改。
-- 改数据库前先停服务端（`tools/stop-server.ps1`）并备份。恢复用 `restore.ps1 -Backup 文件`，它会先另存现在的状态。改设置就新建一个带日期的 SQL 文件，不要改旧的。
+- **改存档要让别人也能用：** 用户说“把我的队友改成……”这类话，先想别人会不会也需要。会的话，写成规则（代码），再加一个能重复执行、按条件找人、不写死角色名的 SQL，然后用到这份存档上。
+  只有个人喜好（自己的角色叫什么、这次换谁进队）才直接改，这种不放进仓库。
+- 改数据库前先停服务端（`tools/stop-server.ps1`）并备份。恢复用 `restore.ps1 -Backup 文件`，它会先另存现在的状态。改设置就新建一个带日期的 SQL 文件，不要改旧的：别人的存档已经执行过，改了也不会再执行。
 - 插件设置是 JSON 文本，不要转成 `jsonb`：它会打乱顺序，而服务端要求 `$id` 排第一。
 - `.ps1` 和 `.cmd` 用 CRLF 换行；含中文的 `.ps1` 要带 BOM，否则 Windows PowerShell 5.1 读成乱码。
 - 编译会改动 `BasicModelConverter.Generated.cs` 和 `src/Web/Map/wwwroot/js`，不要提交。

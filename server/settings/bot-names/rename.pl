@@ -1,14 +1,17 @@
 #!/usr/bin/perl
 # Creates the SQL which gives the names of the text files next to this script to bots which exist already: to those whose
 # name doesn't suit their gender, and to as many others with an English name that the wanted share has a Chinese one.
-#   psql -d openmu -At -F' ' -c "select c.\"Name\", cc.\"Number\" from data.\"Character\" c join data.\"Account\" a on a.\"Id\"=c.\"AccountId\" join config.\"CharacterClass\" cc on cc.\"Id\"=c.\"CharacterClassId\" where a.\"IsBot\" order by 1" > bots.txt
+#   psql -d openmu -At -F' ' -f bots.sql > bots.txt
 #   perl rename.pl bots.txt [percent] [seed] > rename.sql
-# Run it for a stopped server, and make a backup before.
+# Run it for a stopped server, and make a backup before. update.ps1 does all of this once, with 0 percent.
 #
 # The build and the style of a bot follow from its name (BotBuild.cs, BotStyle.cs, BotProgression.cs). So a bot only gets
 # a name with the same build, outfit style and number of weapons; an elf who heals still heals afterwards. One who spends
 # nearly everything for energy keeps her light set, too, and whether it should be an ancient or an excellent one.
-use strict; use warnings; use utf8; use FindBin; use lib $FindBin::Bin; use names;
+use strict; use warnings; use utf8;
+# The folder of this script. FindBin of the perl of Git doesn't understand a path like C:\game\rename.pl.
+BEGIN { (my $folder = $0) =~ tr!\\!/!; unshift @INC, $folder =~ m!^(.*)/! ? $1 : '.' }
+use names;
 binmode STDOUT, ':encoding(UTF-8)'; binmode STDERR, ':encoding(UTF-8)';
 my ($file, $percent, $seed) = ($ARGV[0], $ARGV[1] // 75, $ARGV[2] // 1);
 srand $seed;
@@ -60,6 +63,7 @@ sub shuffle { my @l = @_; for my $i (reverse 1 .. $#l) { my $j = int rand($i + 1
 open my $in, '<:encoding(UTF-8)', $file or die "$file: $!";
 my @bots = map { s/\s+$//; [split / /] } grep { /\S/ } <$in>; close $in;
 my %used = map { lc $_->[0] => 1 } @bots;
+@bots = grep { $_->[1] ne '-' } @bots; # The others are no bots, or they keep their name.
 my (%only_for, %names);
 $only_for{$_} = 0 for read_names('names-male');
 $only_for{$_} = 1 for read_names('names-female');
@@ -93,11 +97,11 @@ for my $bot (shuffle(@unsuitable), shuffle(grep { !$is_unsuitable{$_->[0]} && $_
     if (!defined $new) { $missing++; print STDERR "There was no fitting name for $old ($key).\n"; next }
     push @pairs, [$old, $new];
 }
-printf STDERR "%d of %d bots get a new name, there was no fitting name for %d.\n", scalar @pairs, scalar @bots, $missing // 0;
+exit if !@pairs;
 my $values = join ",\n", map { "    ('$_->[0]', '$_->[1]')" } sort { $a->[0] cmp $b->[0] } @pairs;
 my $total = @pairs;
 print <<"SQL";
--- Gives bots Chinese names. Created by bot-names/rename.pl, for a stopped server.
+-- Gives $total of @{[scalar @bots]} bots Chinese names. Created by bot-names/rename.pl, for a stopped server.
 \\set ON_ERROR_STOP on
 begin;
 create temporary table bot_names(old text primary key, new text unique) on commit drop;
