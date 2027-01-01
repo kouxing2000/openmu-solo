@@ -70,4 +70,14 @@ while IFS= read -r file; do
 done < <(git -c core.quotepath=off ls-files -co --exclude-standard '*.ps1' '*.cmd')
 [ -z "$wrong" ] && ok 'line ends and BOM of .ps1 and .cmd' || bad "scripts:$wrong"
 
+if command -v powershell.exe > /dev/null; then
+  wrong=$(git -c core.quotepath=off ls-files -co --exclude-standard '*.ps1' | powershell.exe -NoProfile -Command '
+    $input | Where-Object { Test-Path -LiteralPath $_ } | ForEach-Object { $name = $_; $errors = $null
+      [void][Management.Automation.Language.Parser]::ParseFile((Convert-Path -LiteralPath $name), [ref]$null, [ref]$errors)
+      $errors | ForEach-Object { "${name}:$($_.Extent.StartLineNumber): $($_.Message)" } }')
+  [ -z "$wrong" ] && ok 'Windows PowerShell can read every .ps1' || bad "scripts:"$'\n'"$wrong"
+else
+  skipped 'Windows PowerShell is not here, so whether it can read every .ps1'
+fi
+
 exit $failed

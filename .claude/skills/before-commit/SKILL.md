@@ -27,8 +27,7 @@ bash .claude/skills/before-commit/scripts/run-tests.sh bots     # 写代码时�
   SQL 先在另外恢复出来的数据库上试（`restore.ps1 -Backup 文件 -Database 别的名字`）；要动真的存档，先停服务端并备份。
   新装的玩家是从空的数据库开始的。改动多的时候也试一次：复制 `OpenMU/src/Startup/bin/Release`，把里面 `ConnectionSettings.xml` 的库名全部换掉，
   用别的端口和 `LISTEN_IP=127.0.0.2` 启动一次，再照 `setup.ps1` 的顺序执行设置。完了删掉这个库和复制出来的文件夹，里面有数据库密码。
-  已经在玩的人用 `update.ps1` 拿到改动，所以也要对着一份旧存档试：另外开一个 PostgreSQL，把仓库的文件放进单独的文件夹，在它的 `server/db.env` 里写 `DB_HOST=localhost:端口`，
-  再运行 `update.ps1 -Separate -AdminPort 8099`，`-Separate` 让它不去停这台电脑上的服务端。更新后的 `config` 表应该和全新安装的一样，只有安装时间不同。
+  已经在玩的人用 `update.ps1` 拿到改动，所以也要对着一份旧存档试，步骤见下面的「像新电脑一样试安装和更新」。
 - 改了客户端的代码（`MuMainSrc`），还要跑客户端的测试。先用 `tools/zh-client/build-client.cmd as-is` 编译好，再运行 `.claude\skills\before-commit\scripts\test-client.cmd`。
   它默认只跑我们改过的那几个，别的把名字写在后面；和服务端的测试分开跑，不要同时编译。
   宝石的规则在 `test_item_database_files` 里，运行前先 `set TEST_ARGS=-tc=*Jewel*`：它的其他测试要读源码里没有的游戏文件，会弹出一个错误窗口一直等着。
@@ -40,6 +39,17 @@ bash .claude/skills/before-commit/scripts/run-tests.sh bots     # 写代码时�
 - 只在 GitHub 上失败的，多半是前面的测试留下了东西：那边所有测试在同一个进程里依次跑，这里是分开跑的。用 `--filter` 把可疑的几个类和它放在一起跑就能重现。
   所有情景共用一份游戏设置，测试里要给商人加货就用 `QuestScenario.AddGoodsToMerchant`，它用完会拿掉；改别的设置也要自己改回去。
 - 测试通过只说明代码没坏。玩家看得到的改动，还要用 `test-in-game` 进游戏看一眼。
+
+### 像新电脑一样试安装和更新
+
+改了 `setup.ps1`、`update.ps1`、`zh-client.ps1` 或它们用到的东西，还有升级到新的原版以后，都试一次。用单独的文件夹和另外开的 PostgreSQL，不碰玩家的游戏和存档：
+
+1. `bash .claude/skills/before-commit/scripts/export.sh /c/mu-test/openmu-solo` 写出别人从 GitHub 下载到的样子，没提交的改动也算。
+2. 用 `initdb` 和 `pg_ctl` 在别的端口开一个数据库，在那个文件夹的 `server/db.env` 里写 `DB_HOST=localhost:端口`、用户名和密码。`pg_ctl start` 的输出要写进文件，接管道会一直等。
+3. `.claude\skills\before-commit\scripts\test-install.ps1 C:\mu-test\openmu-solo setup.ps1 -Yes -NoShortcuts -AdminPort 8099`，放在后台。
+   它不用这台电脑上已有的工具、git 设置和下载过的包。试更新就把 `setup.ps1` 换成 `update.ps1`，参数是 `-Yes -Separate -AdminPort 8099`：`-Separate` 让它不去停这台电脑上的服务端。
+4. `bash .claude/skills/before-commit/scripts/compare-config.sh /c/mu-test/openmu-solo` 比两边的游戏设置。只有安装时间和玩家自己改过的设置可以不同。
+5. 停掉那个数据库，删掉文件夹和旁边的 `.cache`：里面有密码，而且一份就有好几 GB。
 
 ## 2. 更新说明
 
