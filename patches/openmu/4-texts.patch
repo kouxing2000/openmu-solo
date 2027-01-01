@@ -28,10 +28,10 @@ index f5af86ef3bf7b4350925d2e0818289df577d02d8..563d46e338a88b1d7ee0595e2cab68d4
      {
          public static readonly IReadOnlyList<CultureInfo> Cultures =
 diff --git a/src/GameLogic/Properties/PlayerMessage.Designer.cs b/src/GameLogic/Properties/PlayerMessage.Designer.cs
-index 46bb6e776d8fa5fef6c6ee233f27dd959ce83145..c5c2807c3efe13ea25fb0725bd29389280a776dd 100644
+index 46bb6e776d8fa5fef6c6ee233f27dd959ce83145..be09079e83858358d12d4426b3adcac0fcf32b86 100644
 --- a/src/GameLogic/Properties/PlayerMessage.Designer.cs
 +++ b/src/GameLogic/Properties/PlayerMessage.Designer.cs
-@@ -3780,5 +3780,1193 @@ namespace MUnique.OpenMU.GameLogic.Properties {
+@@ -3780,5 +3780,1229 @@ namespace MUnique.OpenMU.GameLogic.Properties {
                  return ResourceManager.GetString("TestRunInvalidDelayFormat", resourceCulture);
              }
          }
@@ -568,6 +568,33 @@ index 46bb6e776d8fa5fef6c6ee233f27dd959ce83145..c5c2807c3efe13ea25fb0725bd293892
 +        }
 +        
 +        /// <summary>
++        ///   Looks up a localized string similar to {0} opponents came: {1}..
++        /// </summary>
++        public static string TempleRivalsFormat {
++            get {
++                return ResourceManager.GetString("TempleRivalsFormat", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to Bring the sacred relic from the stone statue to the Alliance Item Storage. 7 points win. You may also just hunt..
++        /// </summary>
++        public static string TempleHowToWin {
++            get {
++                return ResourceManager.GetString("TempleHowToWin", resourceCulture);
++            }
++        }
++        
++        /// <summary>
++        ///   Looks up a localized string similar to No opponents have time now. The monsters are there anyway..
++        /// </summary>
++        public static string TempleWithoutRivals {
++            get {
++                return ResourceManager.GetString("TempleWithoutRivals", resourceCulture);
++            }
++        }
++        
++        /// <summary>
 +        ///   Looks up a localized string similar to {0} bots come to you..
 +        /// </summary>
 +        public static string BotsGatheringFormat {
@@ -816,6 +843,15 @@ index 46bb6e776d8fa5fef6c6ee233f27dd959ce83145..c5c2807c3efe13ea25fb0725bd293892
 +        public static string SiegeLineBrokenFormat {
 +            get {
 +                return ResourceManager.GetString("SiegeLineBrokenFormat", resourceCulture);
++            }
++        }
++
++        /// <summary>
++        ///   Looks up a localized string similar to There are no bots which could be your opponents in a guild war right now..
++        /// </summary>
++        public static string GuildWarWithoutOpponents {
++            get {
++                return ResourceManager.GetString("GuildWarWithoutOpponents", resourceCulture);
 +            }
 +        }
 +
@@ -1226,10 +1262,10 @@ index 46bb6e776d8fa5fef6c6ee233f27dd959ce83145..c5c2807c3efe13ea25fb0725bd293892
      }
  }
 diff --git a/src/GameLogic/Properties/PlayerMessage.es.resx b/src/GameLogic/Properties/PlayerMessage.es.resx
-index d3fe9d83971d5c2f812469a09c5993cd675537b9..7ac32986c6102117102f3503c177f031394f1e17 100644
+index d3fe9d83971d5c2f812469a09c5993cd675537b9..1adb14d5f9b2a072c313e0d8e9b828abaa4fec40 100644
 --- a/src/GameLogic/Properties/PlayerMessage.es.resx
 +++ b/src/GameLogic/Properties/PlayerMessage.es.resx
-@@ -1327,6 +1327,234 @@ Extensiones de inventario: {18}</value>
+@@ -1327,6 +1327,243 @@ Extensiones de inventario: {18}</value>
    <data name="MossMerchantRareReward" xml:space="preserve">
      <value>¡{0} ha ganado un objeto raro de Moss el Jugador!</value>
    </data>
@@ -1410,6 +1446,15 @@ index d3fe9d83971d5c2f812469a09c5993cd675537b9..7ac32986c6102117102f3503c177f031
 +  <data name="PrivateEventEnteredFormat" xml:space="preserve">
 +    <value>{0} solo para tu grupo, rango de nivel {1}-{2}. Empieza en {3} min.</value>
 +  </data>
++  <data name="TempleRivalsFormat" xml:space="preserve">
++    <value>Han venido {0} rivales: {1}.</value>
++  </data>
++  <data name="TempleHowToWin" xml:space="preserve">
++    <value>Lleva la reliquia sagrada de la estatua de piedra al Alliance Item Storage. Ganan 7 puntos. También puedes solo cazar.</value>
++  </data>
++  <data name="TempleWithoutRivals" xml:space="preserve">
++    <value>Ahora ningún rival tiene tiempo. Los monstruos están ahí de todos modos.</value>
++  </data>
 +  <data name="BotsGatheringFormat" xml:space="preserve">
 +    <value>{0} bots vienen hacia ti.</value>
 +  </data>
@@ -1464,7 +1509,7 @@ index d3fe9d83971d5c2f812469a09c5993cd675537b9..7ac32986c6102117102f3503c177f031
    <data name="NotEnoughMoneyToWarp" xml:space="preserve">
      <value>Necesitas {0} zen para usar este warp.</value>
    </data>
-@@ -1378,10 +1606,178 @@ Extensiones de inventario: {18}</value>
+@@ -1378,10 +1615,181 @@ Extensiones de inventario: {18}</value>
    <data name="CastleSiegeMarkRegistrationOpen" xml:space="preserve">
      <value>El registro de marcas para Castle Siege está abierto.</value>
    </data>
@@ -1500,6 +1545,9 @@ index d3fe9d83971d5c2f812469a09c5993cd675537b9..7ac32986c6102117102f3503c177f031
 +  </data>
 +  <data name="SiegeLineBrokenFormat" xml:space="preserve">
 +    <value>¡La línea {0} de {1} ha caído!</value>
++  </data>
++  <data name="GuildWarWithoutOpponents" xml:space="preserve">
++    <value>Ahora mismo no hay bots que puedan ser tus rivales en una guerra de guilds.</value>
 +  </data>
 +  <data name="SiegeNoOpponents" xml:space="preserve">
 +    <value>Ahora mismo no hay ninguna alianza de bots que pueda ser tu oponente.</value>
@@ -1644,10 +1692,10 @@ index d3fe9d83971d5c2f812469a09c5993cd675537b9..7ac32986c6102117102f3503c177f031
 +  </data>
  </root>
 diff --git a/src/GameLogic/Properties/PlayerMessage.pt.resx b/src/GameLogic/Properties/PlayerMessage.pt.resx
-index 8a8857bad0e9a3092deba54bda7e948b840150c7..3fb36674f077219b38029e4078e580eb1e6849e1 100644
+index 8a8857bad0e9a3092deba54bda7e948b840150c7..84981d9488782d2a00a4ac1e2ce28d3d5d0254df 100644
 --- a/src/GameLogic/Properties/PlayerMessage.pt.resx
 +++ b/src/GameLogic/Properties/PlayerMessage.pt.resx
-@@ -1327,6 +1327,234 @@ Extensões de inventário: {18}</value>
+@@ -1327,6 +1327,243 @@ Extensões de inventário: {18}</value>
    <data name="MossMerchantRareReward" xml:space="preserve">
      <value>{0} ganhou um item raro de Moss, o Apostador!</value>
    </data>
@@ -1828,6 +1876,15 @@ index 8a8857bad0e9a3092deba54bda7e948b840150c7..3fb36674f077219b38029e4078e580eb
 +  <data name="PrivateEventEnteredFormat" xml:space="preserve">
 +    <value>{0} só para o seu grupo, níveis {1}-{2}. Começa em {3} min.</value>
 +  </data>
++  <data name="TempleRivalsFormat" xml:space="preserve">
++    <value>Vieram {0} adversários: {1}.</value>
++  </data>
++  <data name="TempleHowToWin" xml:space="preserve">
++    <value>Leve a relíquia sagrada da estátua de pedra ao Alliance Item Storage. Ganham 7 pontos. Também pode só caçar.</value>
++  </data>
++  <data name="TempleWithoutRivals" xml:space="preserve">
++    <value>Nenhum adversário tem tempo agora. Os monstros estão lá na mesma.</value>
++  </data>
 +  <data name="BotsGatheringFormat" xml:space="preserve">
 +    <value>{0} bots estão vindo até você.</value>
 +  </data>
@@ -1882,7 +1939,7 @@ index 8a8857bad0e9a3092deba54bda7e948b840150c7..3fb36674f077219b38029e4078e580eb
    <data name="NotEnoughMoneyToWarp" xml:space="preserve">
      <value>Você precisa de {0} zen para usar este warp.</value>
    </data>
-@@ -1378,10 +1606,178 @@ Extensões de inventário: {18}</value>
+@@ -1378,10 +1615,181 @@ Extensões de inventário: {18}</value>
    <data name="CastleSiegeMarkRegistrationOpen" xml:space="preserve">
      <value>O registro de marcas para o Castle Siege está aberto.</value>
    </data>
@@ -1918,6 +1975,9 @@ index 8a8857bad0e9a3092deba54bda7e948b840150c7..3fb36674f077219b38029e4078e580eb
 +  </data>
 +  <data name="SiegeLineBrokenFormat" xml:space="preserve">
 +    <value>A linha {0} de {1} caiu!</value>
++  </data>
++  <data name="GuildWarWithoutOpponents" xml:space="preserve">
++    <value>De momento não há bots que possam ser teus adversários numa guerra de guilds.</value>
 +  </data>
 +  <data name="SiegeNoOpponents" xml:space="preserve">
 +    <value>De momento não há nenhuma aliança de bots que possa ser tua adversária.</value>
@@ -2062,10 +2122,10 @@ index 8a8857bad0e9a3092deba54bda7e948b840150c7..3fb36674f077219b38029e4078e580eb
 +  </data>
  </root>
 diff --git a/src/GameLogic/Properties/PlayerMessage.resx b/src/GameLogic/Properties/PlayerMessage.resx
-index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..7accfa81cd95c809686b06f18986339210b6e428 100644
+index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..4bd806574b2201b539216208b9de2ff75b9fe54c 100644
 --- a/src/GameLogic/Properties/PlayerMessage.resx
 +++ b/src/GameLogic/Properties/PlayerMessage.resx
-@@ -1327,6 +1327,234 @@ Inventory Extensions: {18}</value>
+@@ -1327,6 +1327,243 @@ Inventory Extensions: {18}</value>
    <data name="MossMerchantRareReward" xml:space="preserve">
      <value>{0} won a rare item from Moss the Gambler!</value>
    </data>
@@ -2246,6 +2306,15 @@ index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..7accfa81cd95c809686b06f189863392
 +  <data name="PrivateEventEnteredFormat" xml:space="preserve">
 +    <value>{0} for your party only, level range {1}-{2}. It starts in {3} min.</value>
 +  </data>
++  <data name="TempleRivalsFormat" xml:space="preserve">
++    <value>{0} opponents came: {1}.</value>
++  </data>
++  <data name="TempleHowToWin" xml:space="preserve">
++    <value>Bring the sacred relic from the stone statue to the Alliance Item Storage. 7 points win. You may also just hunt.</value>
++  </data>
++  <data name="TempleWithoutRivals" xml:space="preserve">
++    <value>No opponents have time now. The monsters are there anyway.</value>
++  </data>
 +  <data name="BotsGatheringFormat" xml:space="preserve">
 +    <value>{0} bots come to you.</value>
 +  </data>
@@ -2300,7 +2369,7 @@ index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..7accfa81cd95c809686b06f189863392
    <data name="NotEnoughMoneyToWarp" xml:space="preserve">
      <value>You need {0} zen in order to warp.</value>
    </data>
-@@ -1378,10 +1606,179 @@ Inventory Extensions: {18}</value>
+@@ -1378,10 +1615,182 @@ Inventory Extensions: {18}</value>
    <data name="CastleSiegeMarkRegistrationOpen" xml:space="preserve">
      <value>Castle Siege mark registration is open.</value>
    </data>
@@ -2336,6 +2405,9 @@ index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..7accfa81cd95c809686b06f189863392
 +  </data>
 +  <data name="SiegeLineBrokenFormat" xml:space="preserve">
 +    <value>Line {0} of {1} is broken!</value>
++  </data>
++  <data name="GuildWarWithoutOpponents" xml:space="preserve">
++    <value>There are no bots which could be your opponents in a guild war right now.</value>
 +  </data>
 +  <data name="SiegeNoOpponents" xml:space="preserve">
 +    <value>There is no alliance of bots which could be your opponent right now.</value>
@@ -2481,10 +2553,10 @@ index 7ba038f6c9173bed9edbd5986e0c0336662f4c26..7accfa81cd95c809686b06f189863392
 +  </data>
  </root>
 diff --git a/src/GameLogic/Properties/PlayerMessage.zh-CN.resx b/src/GameLogic/Properties/PlayerMessage.zh-CN.resx
-index b4d30db1738b4205f691a4b42a83f7671e5fc752..53d22230cba8a34bad533707c16238dd7af5da0a 100644
+index b4d30db1738b4205f691a4b42a83f7671e5fc752..25509bd154d66de21710d6d18894b438c787d4c8 100644
 --- a/src/GameLogic/Properties/PlayerMessage.zh-CN.resx
 +++ b/src/GameLogic/Properties/PlayerMessage.zh-CN.resx
-@@ -97,7 +97,1307 @@
+@@ -97,7 +97,1316 @@
      <value>商人现在没有适合你的奖励。</value>
    </data>
    <data name="MossMerchantRareReward" xml:space="preserve">
@@ -2667,6 +2739,15 @@ index b4d30db1738b4205f691a4b42a83f7671e5fc752..53d22230cba8a34bad533707c16238dd
 +  </data>
 +  <data name="PrivateEventEnteredFormat" xml:space="preserve">
 +    <value>{0}：等级范围 {1}-{2}，只有你和你的队伍，{3} 分钟后开始。</value>
++  </data>
++  <data name="TempleRivalsFormat" xml:space="preserve">
++    <value>对面来了 {0} 个人：{1}。</value>
++  </data>
++  <data name="TempleHowToWin" xml:space="preserve">
++    <value>从石像那里拿到圣物，送到“盟军物品仓库”，先得 7 分的赢。只打怪也可以。</value>
++  </data>
++  <data name="TempleWithoutRivals" xml:space="preserve">
++    <value>现在没有对手有空，怪物照样有，可以放心刷。</value>
 +  </data>
 +  <data name="BotsGatheringFormat" xml:space="preserve">
 +    <value>{0} 名电脑玩家正赶来你身边。</value>
@@ -3793,7 +3874,7 @@ index b4d30db1738b4205f691a4b42a83f7671e5fc752..53d22230cba8a34bad533707c16238dd
    </data>
    <data name="NotEnoughMoneyToWarp" xml:space="preserve">
      <value>传送需要 {0} 金币。</value>
-@@ -139,21 +1439,198 @@
+@@ -139,21 +1448,201 @@
      <value>你的等级至少需要达到 {0} 级</value>
    </data>
    <data name="AlreadyInGuild" xml:space="preserve">
@@ -3842,6 +3923,9 @@ index b4d30db1738b4205f691a4b42a83f7671e5fc752..53d22230cba8a34bad533707c16238dd
 +  </data>
 +  <data name="SiegeLineBrokenFormat" xml:space="preserve">
 +    <value>第 {0} 层城门被打破了！（共 {1} 层）</value>
++  </data>
++  <data name="GuildWarWithoutOpponents" xml:space="preserve">
++    <value>现在没有可以和你打盟战的电脑战盟。</value>
 +  </data>
 +  <data name="SiegeNoOpponents" xml:space="preserve">
 +    <value>目前没有可以当对手的电脑联盟。</value>
@@ -3995,7 +4079,7 @@ index b4d30db1738b4205f691a4b42a83f7671e5fc752..53d22230cba8a34bad533707c16238dd
 +  </data>
  </root>
 diff --git a/src/GameLogic/Properties/PlugInResources.Designer.cs b/src/GameLogic/Properties/PlugInResources.Designer.cs
-index cfea3b545f07b4e20b2a33b7bac151abec155bcc..3dea6dd6ca5e4ab981fea819d36cf55c15155639 100644
+index cfea3b545f07b4e20b2a33b7bac151abec155bcc..da89bea3a92d4befaf00aea77466c2ba945a8c16 100644
 --- a/src/GameLogic/Properties/PlugInResources.Designer.cs
 +++ b/src/GameLogic/Properties/PlugInResources.Designer.cs
 @@ -600,6 +600,24 @@ namespace MUnique.OpenMU.GameLogic.Properties {
@@ -4023,6 +4107,33 @@ index cfea3b545f07b4e20b2a33b7bac151abec155bcc..3dea6dd6ca5e4ab981fea819d36cf55c
          /// <summary>
          ///   Looks up a localized string similar to Exchanges of two bots near a player, like the townsfolk of a role-playing game: one says the opener, the other answers. Drawn without repetition. Placeholders: {map}, {location}, {level}, {class} of the speaking bot, {partner} (the other bot)..
          /// </summary>
+@@ -853,7 +871,7 @@ namespace MUnique.OpenMU.GameLogic.Properties {
+         }
+         
+         /// <summary>
+-        ///   Looks up a localized string similar to Said instead of the &quot;Killed by a player&quot; lines when the same player killed the bot again within a short time. Placeholders: {player}, {level}, {map}, {location}..
++        ///   Looks up a localized string similar to Said instead of the &quot;Killed by a player&quot; lines when the same player killed the bot so often within a short time that it gives up its revenge. Placeholders: {player}, {level}, {map}, {location}..
+         /// </summary>
+         public static string BotChatConfiguration_KilledAgainLines_Description {
+             get {
+@@ -2959,7 +2977,7 @@ namespace MUnique.OpenMU.GameLogic.Properties {
+         }
+         
+         /// <summary>
+-        ///   Looks up a localized string similar to Makes server-side bots return to their death site and take revenge on the player who killed them..
++        ///   Looks up a localized string similar to Makes server-side bots return to their death site, look for the player who killed them and take revenge. They give up when the same player killed them too often..
+         /// </summary>
+         public static string BotRevengePlugIn_Description {
+             get {
+@@ -4642,7 +4660,7 @@ namespace MUnique.OpenMU.GameLogic.Properties {
+         }
+         
+         /// <summary>
+-        ///   Looks up a localized string similar to Handles the chat command &apos;/war &lt;guild&gt;&apos;. Sends a request to the guild master of the requested guild..
++        ///   Looks up a localized string similar to Handles the chat command &apos;/war [guild]&apos;. Sends a request to the guild master of the requested guild. Without a name, the war is against the bots of the enemy camp, and a player who is no guild master takes over the ally guild before..
+         /// </summary>
+         public static string GuildWarChatCommandPlugIn_Description {
+             get {
 @@ -4902,6 +4920,60 @@ namespace MUnique.OpenMU.GameLogic.Properties {
              }
          }
@@ -4135,7 +4246,7 @@ index cfea3b545f07b4e20b2a33b7bac151abec155bcc..3dea6dd6ca5e4ab981fea819d36cf55c
          /// <summary>Gets the localized InitialItem_CharacterClass_Name text.</summary>
          public static string InitialItem_CharacterClass_Name => ResourceManager.GetString("InitialItem_CharacterClass_Name", resourceCulture)!;
  
-@@ -9708,6 +9810,369 @@ namespace MUnique.OpenMU.GameLogic.Properties {
+@@ -9708,6 +9810,375 @@ namespace MUnique.OpenMU.GameLogic.Properties {
          /// <summary>Gets the localized InitialItem_Duration_Description text.</summary>
          public static string InitialItem_Duration_Description => ResourceManager.GetString("InitialItem_Duration_Description", resourceCulture)!;
  
@@ -4303,6 +4414,12 @@ index cfea3b545f07b4e20b2a33b7bac151abec155bcc..3dea6dd6ca5e4ab981fea819d36cf55c
 +
 +        /// <summary>Gets the localized DevilSquareChatCommandPlugIn_Description text.</summary>
 +        public static string DevilSquareChatCommandPlugIn_Description => ResourceManager.GetString("DevilSquareChatCommandPlugIn_Description", resourceCulture)!;
++
++        /// <summary>Gets the localized IllusionTempleChatCommandPlugIn_Name text.</summary>
++        public static string IllusionTempleChatCommandPlugIn_Name => ResourceManager.GetString("IllusionTempleChatCommandPlugIn_Name", resourceCulture)!;
++
++        /// <summary>Gets the localized IllusionTempleChatCommandPlugIn_Description text.</summary>
++        public static string IllusionTempleChatCommandPlugIn_Description => ResourceManager.GetString("IllusionTempleChatCommandPlugIn_Description", resourceCulture)!;
 +
 +        /// <summary>Gets the localized ChaosCastleChatCommandPlugIn_Name text.</summary>
 +        public static string ChaosCastleChatCommandPlugIn_Name => ResourceManager.GetString("ChaosCastleChatCommandPlugIn_Name", resourceCulture)!;
@@ -4505,7 +4622,7 @@ index cfea3b545f07b4e20b2a33b7bac151abec155bcc..3dea6dd6ca5e4ab981fea819d36cf55c
          /// <summary>Gets the localized ChaosCastleContextFactoryPlugIn_Name text.</summary>
          public static string ChaosCastleContextFactoryPlugIn_Name => ResourceManager.GetString("ChaosCastleContextFactoryPlugIn_Name", resourceCulture)!;
  
-@@ -9749,5 +10214,212 @@ namespace MUnique.OpenMU.GameLogic.Properties {
+@@ -9749,5 +10220,212 @@ namespace MUnique.OpenMU.GameLogic.Properties {
  
          /// <summary>Gets the localized ImperialGuardianContextFactoryPlugIn_Description text.</summary>
          public static string ImperialGuardianContextFactoryPlugIn_Description => ResourceManager.GetString("ImperialGuardianContextFactoryPlugIn_Description", resourceCulture)!;
@@ -4755,9 +4872,18 @@ index aee0f5773686b42b2585d1b9154cf8c477cc0fa6..1b2bb9d424d8e5e5ac2c870b25b19b93
      <value>Chaos-Castle-Regeln</value>
    </data>
 diff --git a/src/GameLogic/Properties/PlugInResources.resx b/src/GameLogic/Properties/PlugInResources.resx
-index ccfc3a52358decb9f236ddbb85395c1db1736708..06f0c5ce0754da272207ca03e93589f1536c0461 100644
+index ccfc3a52358decb9f236ddbb85395c1db1736708..7d0d61ffeaa48204e8eedd44821564e449dd71a0 100644
 --- a/src/GameLogic/Properties/PlugInResources.resx
 +++ b/src/GameLogic/Properties/PlugInResources.resx
+@@ -685,7 +685,7 @@
+     <value>Guild war chat command</value>
+   </data>
+   <data name="GuildWarChatCommandPlugIn_Description" xml:space="preserve">
+-    <value>Handles the chat command '/war &lt;guild&gt;'. Sends a request to the guild master of the requested guild.</value>
++    <value>Handles the chat command '/war [guild]'. Sends a request to the guild master of the requested guild. Without a name, the war is against the bots of the enemy camp, and a player who is no guild master takes over the ally guild before.</value>
+   </data>
+   <data name="HelpCommand_Name" xml:space="preserve">
+     <value>Help command</value>
 @@ -897,7 +897,7 @@
    <data name="RedDragonInvasionPlugIn_Description" xml:space="preserve">
      <value>Handle red dragon invasion event</value>
@@ -4767,6 +4893,24 @@ index ccfc3a52358decb9f236ddbb85395c1db1736708..06f0c5ce0754da272207ca03e93589f1
      <value>Durability Decay</value>
    </data>
    <data name="DurabilityDecayPlugIn_Description" xml:space="preserve">
+@@ -1445,7 +1445,7 @@
+   <data name="BotSelfDefensePlugIn_Name" xml:space="preserve"><value>Bot self defense</value></data>
+   <data name="BotSelfDefensePlugIn_Description" xml:space="preserve"><value>Makes server-side bots fight back when a player attacks them.</value></data>
+   <data name="BotRevengePlugIn_Name" xml:space="preserve"><value>Bot revenge</value></data>
+-  <data name="BotRevengePlugIn_Description" xml:space="preserve"><value>Makes server-side bots return to their death site and take revenge on the player who killed them.</value></data>
++  <data name="BotRevengePlugIn_Description" xml:space="preserve"><value>Makes server-side bots return to their death site, look for the player who killed them and take revenge. They give up when the same player killed them too often.</value></data>
+   <data name="BotSkillProgressionPlugIn_Name" xml:space="preserve"><value>Bot skill progression</value></data>
+   <data name="BotSkillProgressionPlugIn_Description" xml:space="preserve"><value>Invests level-up stat points and teaches server-side bots new class- and level-appropriate skills as they level up.</value></data>
+   <data name="BotFeaturePlugIn_Name" xml:space="preserve"><value>Bots</value></data>
+@@ -2023,7 +2023,7 @@
+   <data name="BotChatConfiguration_KilledLines_Name" xml:space="preserve"><value>Killed by a player</value></data>
+   <data name="BotChatConfiguration_KilledLines_Description" xml:space="preserve"><value>Said in the normal chat when a player killed the bot outside of an event. Placeholders: {player} (the killer), {level}, {map}, {location} (the bot's map and coordinates, e.g. "Devias 215, 40").</value></data>
+   <data name="BotChatConfiguration_KilledAgainLines_Name" xml:space="preserve"><value>Killed again</value></data>
+-  <data name="BotChatConfiguration_KilledAgainLines_Description" xml:space="preserve"><value>Said instead of the "Killed by a player" lines when the same player killed the bot again within a short time. Placeholders: {player}, {level}, {map}, {location}.</value></data>
++  <data name="BotChatConfiguration_KilledAgainLines_Description" xml:space="preserve"><value>Said instead of the "Killed by a player" lines when the same player killed the bot so often within a short time that it gives up its revenge. Placeholders: {player}, {level}, {map}, {location}.</value></data>
+   <data name="BotChatConfiguration_PartyVolunteerCount_Name" xml:space="preserve"><value>Party search: answering bots</value></data>
+   <data name="BotChatConfiguration_PartyVolunteerCount_Description" xml:space="preserve"><value>How many bots whisper to a player who searches party members with /post, e.g. "/post party 300-350 bk dw". The same search posted again is answered by other bots. 0 = off.</value></data>
+   <data name="BotChatConfiguration_PartyRequestKeywords_Name" xml:space="preserve"><value>Party search: keywords</value></data>
 @@ -2058,6 +2058,8 @@
    <data name="BotChatConfiguration_ConversationInterval_Description" xml:space="preserve"><value>How often a player may overhear two bots near them talking. Counts per player: everyone who stands next to two bots hears them talk about once per interval.</value></data>
    <data name="BotChatConfiguration_ConversationChancePercent_Name" xml:space="preserve"><value>Conversation chance (%)</value></data>
@@ -4849,7 +4993,7 @@ index ccfc3a52358decb9f236ddbb85395c1db1736708..06f0c5ce0754da272207ca03e93589f1
    <data name="InitialItem_CharacterClass_Name" xml:space="preserve">
      <value>Character class</value>
    </data>
-@@ -2663,6 +2703,363 @@
+@@ -2663,6 +2703,369 @@
    <data name="InitialItem_Duration_Description" xml:space="preserve">
      <value>The time for which the item is usable, starting when the character is created. 0 means that the item doesn't expire. A time-limited item can't be traded or stored, and it stays in the inventory without effect when it expired.</value>
    </data>
@@ -5023,6 +5167,12 @@ index ccfc3a52358decb9f236ddbb85395c1db1736708..06f0c5ce0754da272207ca03e93589f1
 +  </data>
 +  <data name="DevilSquareChatCommandPlugIn_Description" xml:space="preserve">
 +    <value>Handles the chat command '/ds [level]'. Brings the player and the bots of the party into a private Devil Square at any time, without a ticket.</value>
++  </data>
++  <data name="IllusionTempleChatCommandPlugIn_Name" xml:space="preserve">
++    <value>Illusion Temple chat command</value>
++  </data>
++  <data name="IllusionTempleChatCommandPlugIn_Description" xml:space="preserve">
++    <value>Handles the chat command '/it [level]'. Brings the player and the bots of the party into a private Illusion Temple at any time, without a ticket. The party stays together, and as many bots are the opponents.</value>
 +  </data>
 +  <data name="ChaosCastleChatCommandPlugIn_Name" xml:space="preserve">
 +    <value>Chaos Castle chat command</value>
@@ -5213,7 +5363,7 @@ index ccfc3a52358decb9f236ddbb85395c1db1736708..06f0c5ce0754da272207ca03e93589f1
    <data name="ChaosCastleContextFactoryPlugIn_Name" xml:space="preserve">
      <value>Chaos Castle rules</value>
    </data>
-@@ -2705,4 +3102,229 @@
+@@ -2705,4 +3108,229 @@
    <data name="ImperialGuardianContextFactoryPlugIn_Description" xml:space="preserve">
      <value>Hosts the Imperial Guardian event with its own rules. When it's deactivated, and no other plugin replaces it, the event runs without these rules.</value>
    </data>
@@ -5444,9 +5594,27 @@ index ccfc3a52358decb9f236ddbb85395c1db1736708..06f0c5ce0754da272207ca03e93589f1
 +  </data>
  </root>
 diff --git a/src/GameLogic/Properties/PlugInResources.zh-CN.resx b/src/GameLogic/Properties/PlugInResources.zh-CN.resx
-index 1ea7644421432dcd49303953e60a6bb58fbf4c87..8e4498559afeb8c3e970580c40d297e29dd6369d 100644
+index 1ea7644421432dcd49303953e60a6bb58fbf4c87..80b2beced7d8dbb3a2f8ac2c5fb262b26e4e5c9d 100644
 --- a/src/GameLogic/Properties/PlugInResources.zh-CN.resx
 +++ b/src/GameLogic/Properties/PlugInResources.zh-CN.resx
+@@ -599,7 +599,7 @@
+     <value>战盟宣战命令</value>
+   </data>
+   <data name="GuildWarChatCommandPlugIn_Description" xml:space="preserve">
+-    <value>处理 /war &lt;guild&gt;，向目标战盟盟主发送战盟战邀请。</value>
++    <value>处理 /war [guild]，向目标战盟盟主发送战盟战邀请。不写名字就和电脑的敌方阵营开战，还不是盟主的玩家会先接管友方战盟。</value>
+   </data>
+   <data name="HelpCommand_Name" xml:space="preserve">
+     <value>命令帮助</value>
+@@ -1388,7 +1388,7 @@
+     <value>机器人复仇</value>
+   </data>
+   <data name="BotRevengePlugIn_Description" xml:space="preserve">
+-    <value>服务器机器人返回死亡地点，向击杀自己的玩家复仇。</value>
++    <value>服务器机器人返回死亡地点，寻找击杀自己的玩家并复仇。被同一个玩家杀了太多次就放弃。</value>
+   </data>
+   <data name="BotSkillProgressionPlugIn_Name" xml:space="preserve">
+     <value>机器人成长</value>
 @@ -1855,6 +1855,24 @@
    <data name="GladiatorsHonorConsumeHandlerPlugIn_Description" xml:space="preserve">
      <value>应用角斗士的荣耀的效果，该物品只能在囚禁之岛使用。</value>
@@ -5553,7 +5721,7 @@ index 1ea7644421432dcd49303953e60a6bb58fbf4c87..8e4498559afeb8c3e970580c40d297e2
    </data>
    <data name="MossMerchantConfiguration_Defaults_Caption" xml:space="preserve">
      <value>默认值</value>
-@@ -2122,6 +2152,381 @@
+@@ -2122,6 +2152,387 @@
    <data name="KalimaGateOnKundunKilledPlugInConfiguration_WarpDelay_Name" xml:space="preserve">
      <value>入口开始传送前的延迟</value>
    </data>
@@ -5733,6 +5901,12 @@ index 1ea7644421432dcd49303953e60a6bb58fbf4c87..8e4498559afeb8c3e970580c40d297e2
 +  </data>
 +  <data name="DevilSquareChatCommandPlugIn_Description" xml:space="preserve">
 +    <value>处理聊天命令“/ds [等级]”。随时把玩家和队伍里的电脑玩家带进单独的一场恶魔广场，不用门票。</value>
++  </data>
++  <data name="IllusionTempleChatCommandPlugIn_Name" xml:space="preserve">
++    <value>幻影寺院聊天命令</value>
++  </data>
++  <data name="IllusionTempleChatCommandPlugIn_Description" xml:space="preserve">
++    <value>处理聊天命令“/it [等级]”。随时把玩家和队伍里的电脑玩家带进单独的一场幻影寺院，不用门票，队伍不会被拆开，对面来同样多的电脑玩家。</value>
 +  </data>
 +  <data name="ChaosCastleChatCommandPlugIn_Name" xml:space="preserve">
 +    <value>赤色要塞聊天命令</value>
@@ -5935,7 +6109,7 @@ index 1ea7644421432dcd49303953e60a6bb58fbf4c87..8e4498559afeb8c3e970580c40d297e2
    <data name="ChaosCastleContextFactoryPlugIn_Name" xml:space="preserve">
      <value>赤色要塞规则</value>
    </data>
-@@ -2164,4 +2569,229 @@
+@@ -2164,4 +2575,229 @@
    <data name="ImperialGuardianContextFactoryPlugIn_Description" xml:space="preserve">
      <value>按照帝国军要塞活动自身的规则运行该活动。如果停用且没有其他插件替代，活动将在没有这些规则的情况下运行。</value>
    </data>

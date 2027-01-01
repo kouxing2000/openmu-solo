@@ -2846,10 +2846,10 @@ index 4c7cead36b69d06204baccfe2998c0a53e826c33..7fa722356918680cb38ae1e7f05e5c2e
  }
 diff --git a/src/GameLogic/Bots/BotFight.cs b/src/GameLogic/Bots/BotFight.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..34c41da1eeee0a69513f7fd026eacb30653ceb9d
+index 0000000000000000000000000000000000000000..c4f3756ec1ce98c2f8845f3c4da58cf71e3152cc
 --- /dev/null
 +++ b/src/GameLogic/Bots/BotFight.cs
-@@ -0,0 +1,194 @@
+@@ -0,0 +1,219 @@
 +// <copyright file="BotFight.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -2920,6 +2920,31 @@ index 0000000000000000000000000000000000000000..34c41da1eeee0a69513f7fd026eacb30
 +        var (member, other) = IsOnSideOfPlayer(first) ? (first, second) : (second, first);
 +        return other is OfflinePlayer bot
 +               && Fights.GetValue((object?)member.Party ?? member, _ => new BotFight(member.GameContext.LoggerFactory.CreateLogger<BotFight>())).RegisterHit(bot, member, now);
++    }
++
++    /// <summary>
++    /// Determines whether the bot could take part in a fight against the player, so that it doesn't have to start
++    /// it with a hit for which there is no room.
++    /// </summary>
++    /// <param name="bot">The bot.</param>
++    /// <param name="opponent">The player.</param>
++    /// <param name="now">The current time.</param>
++    /// <returns><c>true</c>, if it's fighting already or may join the fight.</returns>
++    public static bool HasRoomFor(OfflinePlayer bot, Player opponent, DateTime now)
++    {
++        if (!IsApplicable(opponent, bot) || !Fights.TryGetValue((object?)opponent.Party ?? opponent, out var fight))
++        {
++            return true;
++        }
++
++        lock (fight._lock)
++        {
++            var others = fight._fighters.Count(fighter => !ReferenceEquals(fighter.Key, bot)
++                                                          && now - fighter.Value < InactivityTimeout
++                                                          && fighter.Key.IsAlive
++                                                          && ReferenceEquals(fighter.Key.CurrentMap, opponent.CurrentMap));
++            return others < GetTeam(opponent).Count;
++        }
 +    }
 +
 +    /// <summary>
@@ -7433,7 +7458,7 @@ index 8a7cb92e442af577f90ffc4668b41e88a964ffbe..aafec3cad40886692329ce6448cd1a27
      /// Determines the price class of an item.
      /// </summary>
 diff --git a/src/GameLogic/Bots/BotMiniGameHandler.cs b/src/GameLogic/Bots/BotMiniGameHandler.cs
-index 1328cef22d8550c18d981b2297d07c8db61853db..db8b0c8af195c96a0985e816afe9d75375d9ab82 100644
+index 1328cef22d8550c18d981b2297d07c8db61853db..6dbc90ec563c9990549d827b612742b3d29bba56 100644
 --- a/src/GameLogic/Bots/BotMiniGameHandler.cs
 +++ b/src/GameLogic/Bots/BotMiniGameHandler.cs
 @@ -8,6 +8,7 @@ using MUnique.OpenMU.DataModel.Configuration;
@@ -7462,7 +7487,46 @@ index 1328cef22d8550c18d981b2297d07c8db61853db..db8b0c8af195c96a0985e816afe9d753
      /// <summary>
      /// Takes the snapshot of the bots which would follow the given player into a mini game.
      /// Must be called BEFORE the player actually enters: entering an event which disallows
-@@ -68,7 +72,8 @@ internal static class BotMiniGameHandler
+@@ -63,12 +67,47 @@ internal static class BotMiniGameHandler
+         {
+             bot.PendingBotActions.Enqueue(() => TryEnterAsync(bot, leader, definition, miniGame));
+         }
++
++        if (miniGame is IllusionTempleContext { IsPrivateRunOfPlayer: true } temple && leader is not OfflinePlayer)
++        {
++            BotTempleHandler.InviteRivals(leader, bots, temple);
++        }
++    }
++
++    /// <summary>
++    /// Lets the bot enter the event. It mirrors the way of a player in <see cref="EnterMiniGameAction"/>, without ticket
++    /// and entrance fee. Has to run in the MuHelper tick of the bot.
++    /// </summary>
++    /// <param name="bot">The bot.</param>
++    /// <param name="miniGame">The event.</param>
++    /// <param name="entrance">The place where the bot appears.</param>
++    /// <returns>The result. The bot stays where it is if it's not a success.</returns>
++    internal static async ValueTask<EnterResult> EnterAsync(OfflinePlayer bot, MiniGameContext miniGame, ExitGate entrance)
++    {
++        await StowMountAsync(bot, miniGame).ConfigureAwait(false);
++        var result = await miniGame.TryEnterAsync(bot).ConfigureAwait(false);
++        if (result != EnterResult.Success)
++        {
++            await MountAgainAsync(bot).ConfigureAwait(false);
++            return result;
++        }
++
++        if (!miniGame.Definition.AllowParty && bot.Party is { } party)
++        {
++            await party.KickMySelfAsync(bot).ConfigureAwait(false);
++        }
++
++        await bot.MagicEffectList.ClearEffectsAfterDeathAsync().ConfigureAwait(false);
++        await bot.RemoveSummonAsync().ConfigureAwait(false);
++        await bot.WarpToAsync(entrance).ConfigureAwait(false);
++        return result;
+     }
+ 
      /// <summary>
      /// Determines whether the bot passes the same entry restrictions <c>EnterMiniGameAction</c>
      /// checks for a player: the event's character level bracket, the master class requirement and
@@ -7472,7 +7536,7 @@ index 1328cef22d8550c18d981b2297d07c8db61853db..db8b0c8af195c96a0985e816afe9d753
      /// </summary>
      /// <param name="bot">The bot which wants to follow its leader in.</param>
      /// <param name="definition">The mini game definition.</param>
-@@ -85,13 +90,15 @@ internal static class BotMiniGameHandler
+@@ -85,13 +124,15 @@ internal static class BotMiniGameHandler
          var minimumLevel = isSpecialCharacter ? definition.MinimumSpecialCharacterLevel : definition.MinimumCharacterLevel;
          var maximumLevel = isSpecialCharacter ? definition.MaximumSpecialCharacterLevel : definition.MaximumCharacterLevel;
  
@@ -7490,7 +7554,7 @@ index 1328cef22d8550c18d981b2297d07c8db61853db..db8b0c8af195c96a0985e816afe9d753
          {
              reason = $"level {level} is above the maximum of {maximumLevel}";
              return false;
-@@ -103,7 +110,7 @@ internal static class BotMiniGameHandler
+@@ -103,7 +144,7 @@ internal static class BotMiniGameHandler
              return false;
          }
  
@@ -7499,7 +7563,7 @@ index 1328cef22d8550c18d981b2297d07c8db61853db..db8b0c8af195c96a0985e816afe9d753
          {
              reason = "it has not evolved into a master class yet";
              return false;
-@@ -119,6 +126,39 @@ internal static class BotMiniGameHandler
+@@ -119,6 +160,39 @@ internal static class BotMiniGameHandler
          return true;
      }
  
@@ -7539,19 +7603,31 @@ index 1328cef22d8550c18d981b2297d07c8db61853db..db8b0c8af195c96a0985e816afe9d753
      private static async ValueTask TryEnterAsync(OfflinePlayer bot, Player leader, MiniGameDefinition definition, MiniGameContext miniGame)
      {
          if (bot.PlayerState.CurrentState != PlayerState.EnteredWorld
-@@ -151,9 +191,12 @@ internal static class BotMiniGameHandler
+@@ -151,7 +225,7 @@ internal static class BotMiniGameHandler
              return;
          }
  
-+        await StowMountAsync(bot, miniGame).ConfigureAwait(false);
-         var enterResult = await miniGame.TryEnterAsync(bot).ConfigureAwait(false);
+-        var enterResult = await miniGame.TryEnterAsync(bot).ConfigureAwait(false);
++        var enterResult = await EnterAsync(bot, miniGame, entrance).ConfigureAwait(false);
          if (enterResult != EnterResult.Success)
          {
-+            await MountAgainAsync(bot).ConfigureAwait(false);
-+
              // Full or already closed - not the bot's fault; it stays in the party and waits for
-             // the leader outside, hunting normally.
-             bot.Logger.LogDebug(
+@@ -165,15 +239,6 @@ internal static class BotMiniGameHandler
+             return;
+         }
+ 
+-        // Mirror of the player entry flow in EnterMiniGameAction, without ticket and entrance fee.
+-        if (!definition.AllowParty && bot.Party is { } noPartyEventParty)
+-        {
+-            await noPartyEventParty.KickMySelfAsync(bot).ConfigureAwait(false);
+-        }
+-
+-        await bot.MagicEffectList.ClearEffectsAfterDeathAsync().ConfigureAwait(false);
+-        await bot.RemoveSummonAsync().ConfigureAwait(false);
+-        await bot.WarpToAsync(entrance).ConfigureAwait(false);
+         bot.Logger.LogDebug(
+             "Bot '{Name}' follows '{Leader}' into {Event}.",
+             bot.Name,
 diff --git a/src/GameLogic/Bots/BotMuHelperSettings.cs b/src/GameLogic/Bots/BotMuHelperSettings.cs
 index 499b12a848d76c0df9c111ca66518323a03d1ac8..1a37ebfeac7c2a3bab63603261f26092a4a52a69 100644
 --- a/src/GameLogic/Bots/BotMuHelperSettings.cs
@@ -8196,6 +8272,205 @@ index 0000000000000000000000000000000000000000..7113b50e9b0e0589a06c7935a1b689c3
 +            .Select(player => player.Position)
 +            .ToList();
 +        return BotStandingPlace.TryFind(map, center, minimumDistance, maximumDistance, map.Terrain.SafezoneMap[center.X, center.Y], takenPlaces);
++    }
++}
+diff --git a/src/GameLogic/Bots/BotNavigator.Revenge.cs b/src/GameLogic/Bots/BotNavigator.Revenge.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..bec1a95d0918bbeab32a1be92b4b29378e0266c2
+--- /dev/null
++++ b/src/GameLogic/Bots/BotNavigator.Revenge.cs
+@@ -0,0 +1,193 @@
++// <copyright file="BotNavigator.Revenge.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots;
++
++using System.Threading;
++using MUnique.OpenMU.GameLogic.Offline;
++using MUnique.OpenMU.GameLogic.PlayerActions;
++using MUnique.OpenMU.Pathfinding;
++
++/// <content>
++/// The way of a bot back to the player who killed it, see <see cref="BotRevengePlugIn"/>.
++/// </content>
++internal sealed partial class BotNavigator
++{
++    /// <summary>
++    /// How far away the bot notices its killer. A player sees about as far.
++    /// </summary>
++    private const int RevengeSightRange = 15;
++
++    /// <summary>
++    /// At how many places around the place of its death the bot looks for its killer, before it gives up.
++    /// </summary>
++    private const int RevengeSearchPlaces = 4;
++
++    /// <summary>
++    /// The highest distance of these places to the place of the death.
++    /// </summary>
++    private const int RevengeSearchRange = 20;
++
++    private BotRevenge? _revenge;
++    private Point? _revengeSearchPlace;
++    private int _revengeSearches;
++
++    /// <summary>
++    /// Gets the place to which the bot goes, if there is one.
++    /// </summary>
++    internal Point? Destination => this._hasDestination ? this._destination : null;
++
++    /// <summary>
++    /// Brings the bot back to the place of its death, by the same warps as a player when it can't walk there, and lets it
++    /// look for its killer there. When it meets the killer, it attacks, as soon as there is room in the fight
++    /// (see <see cref="BotFight"/>) and the rules of the game allow it (see <see cref="BotPvpRules"/>).
++    /// Monsters along the route do not stop the march (self-defense still engages ones right
++    /// next to the bot); a bot that stopped to farm would never arrive within the revenge time.
++    /// </summary>
++    /// <param name="map">The current map.</param>
++    /// <param name="inSafezone">Indicates whether the bot currently is in the safezone of the map.</param>
++    /// <param name="cancellationToken">The token which aborts the travel wait on shutdown.</param>
++    /// <returns>True, if the revenge consumed this tick.</returns>
++    internal async ValueTask<bool> TryRevengeAsync(GameMap map, bool inSafezone, CancellationToken cancellationToken)
++    {
++        if (this._player.GetRunningRevenge() is not { } revenge)
++        {
++            this._revenge = null;
++            return false;
++        }
++
++        if (!ReferenceEquals(this._revenge, revenge))
++        {
++            this._revenge = revenge;
++            this._revengeSearchPlace = null;
++            this._revengeSearches = 0;
++        }
++
++        if (!object.Equals(map.Definition, revenge.DeathMap))
++        {
++            return await this.TryWarpForRevengeAsync(revenge, cancellationToken).ConfigureAwait(false);
++        }
++
++        if (ReferenceEquals(revenge.Killer.CurrentMap, map)
++            && !revenge.Killer.IsAtSafezone()
++            && this._player.GetDistanceTo(revenge.Killer.Position) <= RevengeSightRange
++            && await this.TryFaceKillerAsync(map, revenge.Killer, inSafezone, cancellationToken).ConfigureAwait(false))
++        {
++            return true;
++        }
++
++        if (this._player.GetRunningRevenge() is null)
++        {
++            return false;
++        }
++
++        var place = this._revengeSearchPlace ?? revenge.DeathPosition;
++        if (this._player.GetDistanceTo(place) <= HuntingRange)
++        {
++            if (this._revengeSearches >= RevengeSearchPlaces
++                || BotStandingPlace.TryFind(map, revenge.DeathPosition, HuntingRange, RevengeSearchRange, mayBeInSafezone: false) is not { } nextPlace)
++            {
++                this._player.ExpireRevenge("the killer is gone");
++                return false;
++            }
++
++            this._revengeSearches++;
++            this._revengeSearchPlace = place = nextPlace;
++        }
++
++        if (await this.TravelTowardAsync(map, place, cancellationToken).ConfigureAwait(false))
++        {
++            this._destination = place;
++            this._hasDestination = true;
++            return true;
++        }
++
++        if (this._revengeSearches > 0)
++        {
++            // It is where it died, just this one place can't be reached.
++            this._revengeSearchPlace = revenge.DeathPosition;
++            return true;
++        }
++
++        return await this.TryWarpForRevengeAsync(revenge, cancellationToken).ConfigureAwait(false);
++    }
++
++    /// <summary>
++    /// Goes for the killer in sight.
++    /// </summary>
++    /// <returns><c>true</c>, if the bot fights, waits or walks; <c>false</c>, if it can't get to the killer.</returns>
++    private async ValueTask<bool> TryFaceKillerAsync(GameMap map, Player killer, bool inSafezone, CancellationToken cancellationToken)
++    {
++        if (DateTime.UtcNow - this._player.LastAttackUtc < StuckTimeout)
++        {
++            // It stands still because it fights.
++            this._lastMoveUtc = DateTime.UtcNow;
++        }
++
++        if (!inSafezone)
++        {
++            if (!BotFight.HasRoomFor(this._player, killer, DateTime.UtcNow))
++            {
++                // Somebody else fights the killer right now. This bot is the next one.
++                this._lastMoveUtc = DateTime.UtcNow;
++                this._hasDestination = false;
++                return true;
++            }
++
++            this._player.RegisterAggressor(killer);
++            if (!BotPvpRules.IsLegalPvpTarget(this._player, killer))
++            {
++                this._player.ForgetAggressor();
++                this._player.ExpireRevenge("the bot must not attack its killer");
++                return false;
++            }
++
++            if (this._player.GetDistanceTo(killer.Position) <= TravelStopRange)
++            {
++                // The combat handler does the rest.
++                this._hasDestination = false;
++                return true;
++            }
++        }
++
++        if (!await this.TravelTowardAsync(map, killer.Position, cancellationToken).ConfigureAwait(false))
++        {
++            return false;
++        }
++
++        this._destination = killer.Position;
++        this._hasDestination = true;
++        return true;
++    }
++
++    /// <summary>
++    /// Warps to the map or the floor of the death. That's how a bot gets there when it came back to life somewhere else,
++    /// e.g. on the first floor of the Lost Tower.
++    /// </summary>
++    private async ValueTask<bool> TryWarpForRevengeAsync(BotRevenge revenge, CancellationToken cancellationToken)
++    {
++        if (this._timeProvider.GetUtcNow() - this._lastWarpUtc < FollowWarpCooldown
++            || revenge.Killer.CurrentMap is not { } deathMap)
++        {
++            // It warped a moment ago, or the killer is changing the floor right now.
++            return true;
++        }
++
++        if (this.FindBestReachableLegalWarp(deathMap, revenge.DeathPosition, cancellationToken) is not { } warp)
++        {
++            this._player.ExpireRevenge("no way back to the place of the death");
++            return false;
++        }
++
++        this._lastWarpUtc = this._timeProvider.GetUtcNow();
++        this._hasDestination = false;
++        this._travelPath = null;
++        this._player.Logger.LogInformation("Bot '{Name}' warps to {Warp} to avenge its death.", this._player.Name, warp.Name);
++
++        // Paid like a player's warp, which also checks every requirement the game checks.
++        await WarpAction.WarpToAsync(this._player, warp).ConfigureAwait(false);
++        await this.TryPersistCurrentMapAsync(this._player.CurrentMap?.Definition ?? deathMap.Definition).ConfigureAwait(false);
++        return true;
 +    }
 +}
 diff --git a/src/GameLogic/Bots/BotNavigator.Siege.cs b/src/GameLogic/Bots/BotNavigator.Siege.cs
@@ -9056,6 +9331,71 @@ index 0000000000000000000000000000000000000000..e2c3522a99a335f13bbc22d16b5e9c4a
 +        }
 +    }
 +}
+diff --git a/src/GameLogic/Bots/BotNavigator.Temple.cs b/src/GameLogic/Bots/BotNavigator.Temple.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..72752827732c21254a0473787303e3118b328281
+--- /dev/null
++++ b/src/GameLogic/Bots/BotNavigator.Temple.cs
+@@ -0,0 +1,59 @@
++// <copyright file="BotNavigator.Temple.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots;
++
++using System.Threading;
++using MUnique.OpenMU.GameLogic.MiniGames;
++
++/// <content>
++/// The behavior of a bot in the Illusion Temple, see <see cref="BotTempleHandler"/>.
++/// </content>
++internal sealed partial class BotNavigator
++{
++    /// <summary>
++    /// Lets the bot fetch the relic, bring it to the storage of its team, or go after the opponent who carries it.
++    /// </summary>
++    /// <param name="map">The map of the event.</param>
++    /// <param name="cancellationToken">The token which aborts the travel wait on shutdown.</param>
++    /// <returns><c>true</c>, if the bot is busy with the relic; otherwise, <c>false</c>.</returns>
++    internal async ValueTask<bool> TryPlayTempleAsync(GameMap map, CancellationToken cancellationToken)
++    {
++        if (this._player.CurrentMiniGame is not IllusionTempleContext { IsEventRunning: true } temple
++            || BotTempleHandler.GetGoal(this._player, temple) is not { } goal)
++        {
++            this._player.ErrandInEvent = null;
++            return false;
++        }
++
++        // A bot which is on its way with the relic, or to it, doesn't stop for a fight.
++        this._player.ErrandInEvent = goal is Player ? null : temple;
++        this._player.HuntingOrigin = this._player.Position;
++        if (this._player.IsWalking)
++        {
++            return true;
++        }
++
++        if (goal is not Player && this._player.IsInRange(goal.Position, BotTempleHandler.RelicDistance))
++        {
++            var player = this._player;
++            player.PendingBotActions.Enqueue(() => BotTempleHandler.HandleRelicAsync(player, temple));
++            return true;
++        }
++
++        if (goal is Player && this._player.IsInRange(goal.Position, HuntingRange))
++        {
++            // The combat handler attacks from here, and comes closer if it has to.
++            return true;
++        }
++
++        if (await this.TravelTowardAsync(map, goal.Position, cancellationToken).ConfigureAwait(false))
++        {
++            return true;
++        }
++
++        this._player.ErrandInEvent = null;
++        return false;
++    }
++}
 diff --git a/src/GameLogic/Bots/BotNavigator.War.cs b/src/GameLogic/Bots/BotNavigator.War.cs
 new file mode 100644
 index 0000000000000000000000000000000000000000..35679e541155d48219663795396c45e021b4cb3d
@@ -9268,7 +9608,7 @@ index 0000000000000000000000000000000000000000..35679e541155d48219663795396c45e0
 +    }
 +}
 diff --git a/src/GameLogic/Bots/BotNavigator.cs b/src/GameLogic/Bots/BotNavigator.cs
-index 485acd99e3434d4b5f39b5a23569e8fb13826151..54f6110ec749457ef4e42fdd6acf8aab4e91525f 100644
+index 485acd99e3434d4b5f39b5a23569e8fb13826151..1414e73de53be8a7d81214c5c785cdff3aac9697 100644
 --- a/src/GameLogic/Bots/BotNavigator.cs
 +++ b/src/GameLogic/Bots/BotNavigator.cs
 @@ -9,6 +9,7 @@ using System.Collections.Concurrent;
@@ -9719,7 +10059,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..54f6110ec749457ef4e42fdd6acf8aab
          {
              return;
          }
-@@ -1753,14 +1922,14 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -1753,24 +1922,24 @@ internal sealed class BotNavigator : AsyncDisposable
          // A buff trip (claiming the free defense/damage buff a dialog NPC like the Elf Soldier offers)
          // is an errand like shopping - it also completes even for party members, and does not mix with
          // the follow logic below pulling the bot back to the leader mid-visit.
@@ -9736,12 +10076,17 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..54f6110ec749457ef4e42fdd6acf8aab
          {
              return;
          }
-@@ -1770,7 +1939,7 @@ internal sealed class BotNavigator : AsyncDisposable
+ 
+-        // Armed revenge (a player killed this bot; it respawned on the same map) overrides the
+-        // whole normal routine below, including following the party leader: the bot marches back to
++        // Armed revenge (a player killed this bot, and it respawned) overrides the
++        // whole normal routine below, including following the party leader: the bot goes back to
          // the place of its death. A leader on a revenge march still drags its followers along - the
-         // posse a wronged player would bring. Once the revenge is spent or times out, the bot falls
+-        // posse a wronged player would bring. Once the revenge is spent or times out, the bot falls
++        // posse a wronged player would bring. Once the revenge is over, the bot falls
          // back into the routine (and a follower rejoins its group).
 -        if (await this.TryRevengeMarchAsync(map, cancellationToken).ConfigureAwait(false))
-+        if (!isAtWar && await this.TryRevengeMarchAsync(map, cancellationToken).ConfigureAwait(false))
++        if (!isAtWar && await this.TryRevengeAsync(map, inSafezone, cancellationToken).ConfigureAwait(false))
          {
              return;
          }
@@ -9762,11 +10107,69 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..54f6110ec749457ef4e42fdd6acf8aab
              await BotJewelHandler.TryUpgradeGearAsync(this._player).ConfigureAwait(false);
          }
  
-@@ -2441,6 +2611,13 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -2378,56 +2548,6 @@ internal sealed class BotNavigator : AsyncDisposable
+         return warp is not null;
+     }
+ 
+-    /// <summary>
+-    /// Marches the bot back to the place of its death while revenge is armed (see
+-    /// <see cref="OfflinePlayer.TryGetRevengeDestination"/>). The single attempt is spent as soon as
+-    /// the bot arrives or runs into its killer on the way - no extra combat logic is needed here,
+-    /// because the re-armed aggressor memory already keeps the combat handler prioritizing the
+-    /// killer, struck only when legal (see <see cref="BotPvpRules"/>).
+-    /// Monsters along the route do not stop the march (self-defense still engages ones right
+-    /// next to the bot); a bot that stopped to farm would never arrive within the revenge time.
+-    /// </summary>
+-    /// <param name="map">The current map.</param>
+-    /// <param name="cancellationToken">The token which aborts the travel wait on shutdown.</param>
+-    /// <returns>True, if the revenge march consumed this tick.</returns>
+-    private async ValueTask<bool> TryRevengeMarchAsync(GameMap map, CancellationToken cancellationToken)
+-    {
+-        if (!this._player.TryGetRevengeDestination(map.Definition, out var deathSite))
+-        {
+-            return false;
+-        }
+-
+-        if (this._player.RecentAggressor is { } aggressor
+-            && ReferenceEquals(aggressor.CurrentMap, map)
+-            && this._player.GetDistanceTo(aggressor.Position) <= TravelStopRange)
+-        {
+-            // Ran into the killer before reaching the site - that is who we came for. Stop travelling
+-            // and let the combat handler (which already prioritizes the aggressor) take over.
+-            this._player.ExpireRevenge("the bot caught up with its killer");
+-            return true;
+-        }
+-
+-        if (this._player.GetDistanceTo(deathSite) <= HuntingRange)
+-        {
+-            // Arrived. If the killer still stands here, the armed aggressor memory makes the combat
+-            // handler engage; otherwise the bot simply hunts on normally from this spot.
+-            this._player.ExpireRevenge("the bot arrived at the death site");
+-            return false;
+-        }
+-
+-        this._destination = deathSite;
+-        this._hasDestination = true;
+-        if (!await this.TravelTowardAsync(map, deathSite, cancellationToken).ConfigureAwait(false))
+-        {
+-            // No walkable route back (e.g. the respawn gate is across a river) - drop the attempt
+-            // instead of re-issuing an impossible walk every tick.
+-            this._player.ExpireRevenge("no route back to the death site");
+-            return false;
+-        }
+-
+-        return true;
+-    }
+-
+     /// <summary>
+     /// The bot's routine while it takes part in a mini-game event (Blood Castle, Devil Square,
+     /// Chaos Castle): fight whatever the event throws at it, keep up with the party leader on the
+@@ -2441,6 +2561,14 @@ internal sealed class BotNavigator : AsyncDisposable
          // Keep the drinking supplies topped up - an event without potions ends quickly.
          this._player.PendingBotActions.Enqueue(() => this.EnsurePotionsAsync());
  
-+        if (await this.TryRetreatFromFallingGroundAsync(map, cancellationToken).ConfigureAwait(false)
++        if (await this.TryPlayTempleAsync(map, cancellationToken).ConfigureAwait(false)
++            || await this.TryRetreatFromFallingGroundAsync(map, cancellationToken).ConfigureAwait(false)
 +            || await this.TryChargeWithTeamLeaderAsync(map, cancellationToken).ConfigureAwait(false)
 +            || await this.TryAdvanceWithTeamLeaderAsync(map, cancellationToken).ConfigureAwait(false))
 +        {
@@ -9776,7 +10179,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..54f6110ec749457ef4e42fdd6acf8aab
          // Fight from wherever the bot stands; the combat handler engages the targets around it.
          this._player.HuntingOrigin = this._player.Position;
  
-@@ -2459,8 +2636,9 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -2459,8 +2587,9 @@ internal sealed class BotNavigator : AsyncDisposable
          }
  
          // ... and otherwise close in on the nearest opposition instead of idling at the entrance
@@ -9788,7 +10191,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..54f6110ec749457ef4e42fdd6acf8aab
              && this.TryFindNearestEventTargetGround(map, out var ground))
          {
              await this.TravelTowardAsync(map, ground, cancellationToken).ConfigureAwait(false);
-@@ -2526,7 +2704,8 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -2526,7 +2655,8 @@ internal sealed class BotNavigator : AsyncDisposable
              || ReferenceEquals(leader, this._player)
              || !leader.IsAlive
              || leader.CurrentMap is null
@@ -9798,7 +10201,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..54f6110ec749457ef4e42fdd6acf8aab
          {
              return null;
          }
-@@ -2633,10 +2812,12 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -2633,10 +2763,12 @@ internal sealed class BotNavigator : AsyncDisposable
          // A map can pass every check above and still pay the bot nothing: the safe monsters are a rare
          // kind among ones it must refuse, or stronger bots empty the grounds before it arrives. The bot
          // notices the way a player would - it has not landed a hit in minutes - and steps DOWN to easier
@@ -9813,7 +10216,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..54f6110ec749457ef4e42fdd6acf8aab
              || this.IsInWarpCooldown())
          {
              return false;
-@@ -2651,11 +2832,10 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -2651,11 +2783,10 @@ internal sealed class BotNavigator : AsyncDisposable
          ExitGate targetGate;
          GameMapDefinition? targetMap;
          int targetLevel;
@@ -9828,7 +10231,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..54f6110ec749457ef4e42fdd6acf8aab
          }
          else if ((mustEscape || mapIsBarren)
                   && this.TryGetHomeEscapeGate(out var homeGate, out targetMap, out targetLevel))
-@@ -2807,107 +2987,12 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -2807,107 +2938,12 @@ internal sealed class BotNavigator : AsyncDisposable
      /// </summary>
      private async ValueTask EnsurePotionsAsync()
      {
@@ -9855,9 +10258,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..54f6110ec749457ef4e42fdd6acf8aab
 -            {
 -                ammo.Durability = Math.Max((byte)1, ammoDefinition.Durability);
 -            }
-+        await EnsurePotionStackAsync(this._player, HealPotionNumber).ConfigureAwait(false);
-+        await EnsurePotionStackAsync(this._player, ManaPotionNumber).ConfigureAwait(false);
- 
+-
 -            return;
 -        }
 -
@@ -9906,7 +10307,9 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..54f6110ec749457ef4e42fdd6acf8aab
 -        {
 -            return;
 -        }
--
++        await EnsurePotionStackAsync(this._player, HealPotionNumber).ConfigureAwait(false);
++        await EnsurePotionStackAsync(this._player, ManaPotionNumber).ConfigureAwait(false);
+ 
 -        // Only ever up to the emergency amount, never a full stack: a Large Healing Potion holds 255
 -        // charges, four times what a bot stocks at a merchant, so handing out whole stacks here made the
 -        // fallback the bot's normal potion supply and the shopping trip never had a reason to restock.
@@ -9941,7 +10344,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..54f6110ec749457ef4e42fdd6acf8aab
      }
  
      /// <summary>
-@@ -3196,6 +3281,11 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -3196,6 +3232,11 @@ internal sealed class BotNavigator : AsyncDisposable
              && map.GetObject(death.KillerId) is Monster { SummonedBy: null })
          {
              this.RegisterMonsterDeath(map.Definition, this._player.Position);
@@ -9953,7 +10356,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..54f6110ec749457ef4e42fdd6acf8aab
          }
      }
  
-@@ -3259,7 +3349,8 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -3259,7 +3300,8 @@ internal sealed class BotNavigator : AsyncDisposable
      /// EASIER than where it stands now - one step down, not a retreat to the starter map. Used when the
      /// current map pays nothing (see <see cref="BarrenMapDuration"/>): the bot keeps stepping down every
      /// barren stretch until it finds ground it can actually farm, and the regular map choice carries it
@@ -9963,7 +10366,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..54f6110ec749457ef4e42fdd6acf8aab
      /// </summary>
      /// <param name="warp">The warp info of the chosen map.</param>
      /// <param name="mapDefinition">The chosen map.</param>
-@@ -3280,6 +3371,7 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -3280,6 +3322,7 @@ internal sealed class BotNavigator : AsyncDisposable
              currentLevel = int.MaxValue;
          }
  
@@ -9971,7 +10374,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..54f6110ec749457ef4e42fdd6acf8aab
          foreach (var candidate in this._player.GameContext.Configuration.Maps)
          {
              // The whole map is an upper bound for every part of it, and cheap to judge.
-@@ -3294,7 +3386,13 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -3294,7 +3337,13 @@ internal sealed class BotNavigator : AsyncDisposable
  
              foreach (var (candidateWarp, best) in this.GetHuntingWarps(candidate, 0))
              {
@@ -9986,7 +10389,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..54f6110ec749457ef4e42fdd6acf8aab
                  {
                      warp = candidateWarp;
                      mapDefinition = candidate;
-@@ -3303,7 +3401,7 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -3303,7 +3352,7 @@ internal sealed class BotNavigator : AsyncDisposable
              }
          }
  
@@ -9995,7 +10398,7 @@ index 485acd99e3434d4b5f39b5a23569e8fb13826151..54f6110ec749457ef4e42fdd6acf8aab
      }
  
      /// <summary>
-@@ -3408,7 +3506,9 @@ internal sealed class BotNavigator : AsyncDisposable
+@@ -3408,7 +3457,9 @@ internal sealed class BotNavigator : AsyncDisposable
          // of bots on Vulcanus while Tarkan, Karutan and Kanturu, which their level opens, see nobody. The
          // strongest map still wins most of the picks (see BestCandidateShare); the runners-up share the
          // rest, so the population spreads over the maps a player of that band would choose between.
@@ -12145,7 +12548,7 @@ index 318f1049e0bc4ff061576b4436653f9519c6265d..4773e9725de5955f57a9312081e61abc
          ItemDefinition item,
          CharacterClass characterClass,
 diff --git a/src/GameLogic/Bots/BotPvpRules.cs b/src/GameLogic/Bots/BotPvpRules.cs
-index c70034bbe11e538af56925e82f837e9016a55d66..ba8f887e63719d361c8134214ce75385475f58a3 100644
+index c70034bbe11e538af56925e82f837e9016a55d66..eefbca351260508534ca91d1752de74f47a378c9 100644
 --- a/src/GameLogic/Bots/BotPvpRules.cs
 +++ b/src/GameLogic/Bots/BotPvpRules.cs
 @@ -4,6 +4,10 @@
@@ -12159,7 +12562,7 @@ index c70034bbe11e538af56925e82f837e9016a55d66..ba8f887e63719d361c8134214ce75385
  /// <summary>
  /// The single source of truth for when a server-side bot may attack a player.
  /// </summary>
-@@ -12,8 +16,10 @@ namespace MUnique.OpenMU.GameLogic.Bots;
+@@ -12,8 +16,11 @@ namespace MUnique.OpenMU.GameLogic.Bots;
  /// is a broken toy - it can be killed penalty-free forever, loses the warp command, and visibly
  /// marks itself as a misbehaving AI. The game escalates the killer's hero state (see
  /// <c>PlayerKillerStatePlugIn</c>) unless the victim is already an outlaw or the kill happened
@@ -12167,12 +12570,13 @@ index c70034bbe11e538af56925e82f837e9016a55d66..ba8f887e63719d361c8134214ce75385
 -/// so those two cases are exactly what this rule allows.
 +/// in active self-defense, so those two cases are what this rule allows. On top of that come the kills
 +/// which are free by agreement: opponents of a guild war (see <see cref="BotWarRules"/>), and members of
-+/// a rival guild - but a bot strikes a rival only to defend itself or to help the player in its party (see
-+/// <see cref="BotSelfDefensePlugIn"/>), it never starts such a fight.
++/// a rival guild - but a bot strikes a rival only to defend itself, to help the player in its party (see
++/// <see cref="BotSelfDefensePlugIn"/>) or to avenge its own death (see <see cref="BotRevengePlugIn"/>),
++/// it never starts such a fight without a reason.
  /// If the server doesn't allow the fight at all (see <see cref="PvpExtensions.IsPvpAllowedAgainst"/>),
  /// none of them applies.
  /// The bot's grudge memory (<see cref="Offline.OfflinePlayer.RecentAggressor"/>, ~5 minutes, and the
-@@ -32,6 +38,12 @@ public static class BotPvpRules
+@@ -32,6 +39,12 @@ public static class BotPvpRules
      /// </summary>
      private static readonly TimeSpan SelfDefenseSafetyMargin = TimeSpan.FromSeconds(3);
  
@@ -12185,7 +12589,7 @@ index c70034bbe11e538af56925e82f837e9016a55d66..ba8f887e63719d361c8134214ce75385
      /// <summary>
      /// Determines whether the bot may legally attack the given player, i.e. without any risk of
      /// escalating the bot's own <see cref="HeroState"/>.
-@@ -48,16 +60,35 @@ public static class BotPvpRules
+@@ -48,16 +61,42 @@ public static class BotPvpRules
          }
  
          // A running mini game with free player killing (Chaos Castle): every fellow participant
@@ -12200,6 +12604,13 @@ index c70034bbe11e538af56925e82f837e9016a55d66..ba8f887e63719d361c8134214ce75385
 +            && !miniGame.AreAllies(bot, target))
 +        {
 +            return true;
++        }
++
++        // Before the start and after the end of such an event, its participants leave each other alone.
++        if (bot.CurrentMiniGame is { AllowPlayerKilling: true, IsEventRunning: false } waiting
++            && ReferenceEquals(target.CurrentMiniGame, waiting))
++        {
++            return false;
 +        }
 +
 +        // Opponents of a guild war - such kills only count for the score of the war.
@@ -12223,7 +12634,7 @@ index c70034bbe11e538af56925e82f837e9016a55d66..ba8f887e63719d361c8134214ce75385
          // Outlaws are fair game for everyone - killing them never escalates the killer's state.
          if (target.SelectedCharacter?.State >= HeroState.PlayerKiller1stStage)
          {
-@@ -79,6 +110,27 @@ public static class BotPvpRules
+@@ -79,6 +118,27 @@ public static class BotPvpRules
              return true;
          }
  
@@ -12440,10 +12851,45 @@ index 0000000000000000000000000000000000000000..4a9403f56218dedc12038d5cb8f04cf4
 +        return friends.Except(humans.Select(human => human.CharacterName).OfType<string>()).Count();
 +    }
 +}
+diff --git a/src/GameLogic/Bots/BotRevenge.cs b/src/GameLogic/Bots/BotRevenge.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..d1958eb0f4366d5e68a7df7e02ed30f559d69f9e
+--- /dev/null
++++ b/src/GameLogic/Bots/BotRevenge.cs
+@@ -0,0 +1,18 @@
++// <copyright file="BotRevenge.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots;
++
++using MUnique.OpenMU.DataModel.Configuration;
++using MUnique.OpenMU.Pathfinding;
++
++/// <summary>
++/// The revenge of a bot for its death by the hand of a player: pending while <see cref="ExpiresAtUtc"/> is <c>null</c>
++/// (the bot has not respawned yet), running once it is set.
++/// </summary>
++/// <param name="Killer">The player who killed the bot.</param>
++/// <param name="DeathPosition">The place of the death.</param>
++/// <param name="DeathMap">The map of the death.</param>
++/// <param name="ExpiresAtUtc">The time at which the bot gives up.</param>
++internal sealed record BotRevenge(Player Killer, Point DeathPosition, GameMapDefinition DeathMap, DateTime? ExpiresAtUtc);
 diff --git a/src/GameLogic/Bots/BotRevengePlugIn.cs b/src/GameLogic/Bots/BotRevengePlugIn.cs
-index 4ce2df2798794ca319cc63674060556e479a2d9c..7c443c9897fa453a43aecf2e2feaba57908c0b2a 100644
+index 4ce2df2798794ca319cc63674060556e479a2d9c..068a424e0894d7e6de6132a604c568821d662da8 100644
 --- a/src/GameLogic/Bots/BotRevengePlugIn.cs
 +++ b/src/GameLogic/Bots/BotRevengePlugIn.cs
+@@ -14,8 +14,8 @@ using MUnique.OpenMU.PlugIns;
+ /// its death after respawning and take revenge on the killer. A bot which shrugs off being killed
+ /// and calmly heads for the next hunting ground is an obvious bot giveaway - a real player comes
+ /// back angry. The return march happens in the <see cref="BotNavigator"/>; the counter-attack in
+-/// the offline <see cref="CombatHandler"/>, whose re-armed aggressor memory keeps the killer
+-/// prioritized - struck only once the game's own rules make it legal (see <see cref="BotPvpRules"/>).
++/// the offline <see cref="CombatHandler"/>, which attacks the killer as soon as the bot met him - only
++/// if the game's own rules make it legal (see <see cref="BotPvpRules"/>).
+ /// </summary>
+ [PlugIn]
+ [Display(Name = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotRevengePlugIn_Name), Description = nameof(MUnique.OpenMU.GameLogic.Properties.PlugInResources.BotRevengePlugIn_Description), ResourceType = typeof(MUnique.OpenMU.GameLogic.Properties.PlugInResources))]
 @@ -27,10 +27,11 @@ public class BotRevengePlugIn : IAttackableGotKilledPlugIn
      {
          if (killed is OfflinePlayer bot
@@ -16642,6 +17088,251 @@ index 0000000000000000000000000000000000000000..c11853cbe0a97478218fc6663639fe2c
 +    /// </summary>
 +    NotInTeam,
 +}
+diff --git a/src/GameLogic/Bots/BotTempleHandler.cs b/src/GameLogic/Bots/BotTempleHandler.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..b46e4ba978a19fa587a8423b42094ce379b15fcc
+--- /dev/null
++++ b/src/GameLogic/Bots/BotTempleHandler.cs
+@@ -0,0 +1,239 @@
++// <copyright file="BotTempleHandler.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots;
++
++using System.Threading;
++using MUnique.OpenMU.GameLogic.MiniGames;
++using MUnique.OpenMU.GameLogic.NPC;
++using MUnique.OpenMU.GameLogic.Offline;
++using MUnique.OpenMU.GameLogic.PlayerActions;
++using MUnique.OpenMU.GameLogic.PlayerActions.Items;
++using MUnique.OpenMU.GameLogic.PlayerActions.MiniGames;
++
++/// <summary>
++/// Brings opponents into the private Illusion Temple of a player, and decides what the bots of both teams do about the
++/// relic. The original event needs two teams of players. Here, as many bots of the other camp come as the team of the
++/// player has members, with a similar level.
++/// </summary>
++internal static class BotTempleHandler
++{
++    /// <summary>
++    /// The distance at which a bot takes the relic, or puts it into the storage.
++    /// </summary>
++    internal const int RelicDistance = PickupItemAction.MaximumPickupDistance;
++
++    /// <summary>
++    /// How many bots of a team go after an opponent who carries the relic. The others stay with the team.
++    /// </summary>
++    private const int HuntersPerTeam = 2;
++
++    /// <summary>
++    /// How many more bots are brought into the game than needed, because some may be busy.
++    /// </summary>
++    private const int SpareRivals = 5;
++
++    /// <summary>
++    /// How long to wait at most until the team of the player is inside, so that the numbers are equal. It's much less
++    /// than the time until the event starts.
++    /// </summary>
++    private static readonly TimeSpan TeamTimeout = TimeSpan.FromSeconds(10);
++
++    private static readonly TimeSpan TeamCheckInterval = TimeSpan.FromMilliseconds(500);
++
++    private static readonly TalkNpcAction TalkAction = new();
++    private static readonly CloseNpcDialogAction CloseAction = new();
++    private static readonly PickupItemAction PickupAction = new();
++
++    /// <summary>
++    /// Starts to bring the opponents in. It doesn't wait for them, because the player shouldn't have to.
++    /// </summary>
++    /// <param name="host">The player who started the private run.</param>
++    /// <param name="team">The bots which follow the player.</param>
++    /// <param name="temple">The event.</param>
++    internal static void InviteRivals(Player host, IReadOnlyList<OfflinePlayer> team, IllusionTempleContext temple)
++    {
++        // The bots come through their own locks, so they must not inherit the one of the player.
++        using (ExecutionContext.SuppressFlow())
++        {
++            _ = Task.Run(async () =>
++            {
++                try
++                {
++                    await BringRivalsAsync(host, team, temple).ConfigureAwait(false);
++                }
++                catch (Exception ex)
++                {
++                    host.Logger.LogError(ex, "The opponents of '{Player}' couldn't come to the Illusion Temple.", host.Name);
++                }
++            });
++        }
++    }
++
++    /// <summary>
++    /// Brings as many opponents in as the team of the player has members.
++    /// </summary>
++    /// <param name="host">The player who started the private run.</param>
++    /// <param name="team">The bots which follow the player.</param>
++    /// <param name="temple">The event.</param>
++    internal static async ValueTask BringRivalsAsync(Player host, IReadOnlyList<OfflinePlayer> team, IllusionTempleContext temple)
++    {
++        var deadline = DateTime.UtcNow + TeamTimeout;
++        while (team.Any(bot => !ReferenceEquals(bot.CurrentMiniGame, temple)) && DateTime.UtcNow < deadline)
++        {
++            await Task.Delay(TeamCheckInterval).ConfigureAwait(false);
++        }
++
++        var teamSize = 1 + team.Count(bot => ReferenceEquals(bot.CurrentMiniGame, temple));
++        var rivals = await FindRivalsAsync(host, teamSize, temple.Definition).ConfigureAwait(false);
++        foreach (var rival in rivals)
++        {
++            rival.PendingBotActions.Enqueue(() => EnterAsRivalAsync(rival, temple));
++        }
++
++        host.Logger.LogInformation(
++            "The {Count} opponents of '{Player}' ({Level}) in the Illusion Temple: {Rivals}.",
++            rivals.Count,
++            host.Name,
++            host.Level,
++            string.Join(", ", rivals.Select(rival => $"{rival.Name} ({rival.Level})")));
++        if (rivals.Count > 0)
++        {
++            await host.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TempleRivalsFormat), rivals.Count, string.Join(' ', rivals.Select(rival => rival.Name))).ConfigureAwait(false);
++            await host.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TempleHowToWin)).ConfigureAwait(false);
++        }
++        else
++        {
++            await host.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.TempleWithoutRivals)).ConfigureAwait(false);
++        }
++    }
++
++    /// <summary>
++    /// Gets what the bot should go for: the own storage while it carries the relic, the relic when it's the one of its
++    /// team which fetches it, or the opponent who carries it.
++    /// </summary>
++    /// <param name="bot">The bot.</param>
++    /// <param name="temple">The event.</param>
++    /// <returns>The goal, or <c>null</c> if the bot just fights.</returns>
++    internal static ILocateable? GetGoal(OfflinePlayer bot, IllusionTempleContext temple)
++    {
++        if (temple.GetTeam(bot) is not { } team)
++        {
++            return null;
++        }
++
++        if (ReferenceEquals(temple.RelicCarrier, bot))
++        {
++            return temple.GetStorage(team);
++        }
++
++        if (temple.FreeRelic is { } relic)
++        {
++            // An elf who heals the others only goes if there is nobody else.
++            var messenger = GetTeamBots(temple, team)
++                .Where(temple.CanCarryRelic)
++                .OrderBy(member => BotBuild.IsSupportElf(member))
++                .ThenBy(member => member.GetDistanceTo(relic.Position))
++                .FirstOrDefault();
++            return ReferenceEquals(messenger, bot) ? relic : null;
++        }
++
++        if (temple.RelicCarrier is not { IsAlive: true } carrier || temple.AreAllies(bot, carrier))
++        {
++            return null;
++        }
++
++        var hunters = GetTeamBots(temple, team)
++            .Where(member => !BotBuild.IsPureSupporter(member))
++            .OrderBy(member => member.GetDistanceTo(carrier.Position))
++            .Take(HuntersPerTeam);
++        return hunters.Contains(bot) ? carrier : null;
++    }
++
++    /// <summary>
++    /// Takes the relic from the statue or from the ground, or puts it into the storage of the own team, if the bot stands
++    /// next to it. Has to run in the MuHelper tick of the bot, because it changes the inventory.
++    /// </summary>
++    /// <param name="bot">The bot.</param>
++    /// <param name="temple">The event.</param>
++    internal static async ValueTask HandleRelicAsync(OfflinePlayer bot, IllusionTempleContext temple)
++    {
++        if (!bot.IsAlive
++            || !ReferenceEquals(bot.CurrentMiniGame, temple)
++            || GetGoal(bot, temple) is not { } goal
++            || !bot.IsInRange(goal.Position, RelicDistance))
++        {
++            return;
++        }
++
++        if (goal is DroppedItem relic)
++        {
++            await PickupAction.PickupItemAsync(bot, relic.Id).ConfigureAwait(false);
++        }
++        else if (goal is NonPlayerCharacter npc)
++        {
++            await TalkAction.TalkToNpcAsync(bot, npc).ConfigureAwait(false);
++            if (bot.OpenedNpc is not null)
++            {
++                await CloseAction.CloseNpcDialogAsync(bot).ConfigureAwait(false);
++            }
++        }
++        else
++        {
++            // It's an opponent. The combat handler takes care of it.
++        }
++    }
++
++    private static IEnumerable<OfflinePlayer> GetTeamBots(IllusionTempleContext temple, IllusionTempleTeam team)
++        => temple.Map.GetPlayers().OfType<OfflinePlayer>().Where(bot => bot.IsAlive && temple.GetTeam(bot) == team);
++
++    private static async ValueTask<IReadOnlyList<OfflinePlayer>> FindRivalsAsync(Player host, int count, MiniGameDefinition definition)
++    {
++        var gameContext = host.GameContext;
++        if (BotFeaturePlugIn.GetConfiguration(gameContext)?.IsMapForbidden(definition.Entrance?.Map) == true)
++        {
++            return [];
++        }
++
++        var camps = BotCamps.Get(gameContext);
++        var ownCamp = camps?.GetCamp(host) ?? BotCamp.Ally;
++        var guilds = camps?.GetGuilds(ownCamp == BotCamp.Ally ? BotCamp.Enemy : BotCamp.Ally) ?? [];
++        if (BotPopulation.Get(gameContext) is { } population)
++        {
++            if (guilds.Count > 0)
++            {
++                await population.BringGuildMembersAsync(guilds.Select(guild => guild.Id).ToList(), count + SpareRivals, entry => Math.Abs(entry.Level - host.Level)).ConfigureAwait(false);
++            }
++            else
++            {
++                await population.BringSimilarBotsAsync(host.Level, count + SpareRivals).ConfigureAwait(false);
++            }
++        }
++
++        return (await BotGuildFounder.GetBotsAsync(gameContext).ConfigureAwait(false))
++            .Where(BotPartyHandler.IsAvailable)
++            .Where(bot => camps?.GetCamp(bot) != ownCamp)
++            .Where(bot => definition.ArePlayerKillersAllowedToEnter || bot.SelectedCharacter?.State < HeroState.PlayerKiller1stStage)
++            .OrderBy(bot => guilds.Count > 0 && camps?.GetCamp(bot) is null) // The other camp comes first.
++            .ThenBy(bot => Math.Abs(bot.Level - host.Level))
++            .Take(count)
++            .ToList();
++    }
++
++    private static async ValueTask EnterAsRivalAsync(OfflinePlayer bot, IllusionTempleContext temple)
++    {
++        if (!BotPartyHandler.IsAvailable(bot))
++        {
++            return;
++        }
++
++        await BotPartyHandler.LeaveBotPartyAsync(bot).ConfigureAwait(false);
++        temple.AddRival(bot);
++        if (temple.GetSpawnGate(bot) is not { } gate
++            || await BotMiniGameHandler.EnterAsync(bot, temple, gate).ConfigureAwait(false) != EnterResult.Success)
++        {
++            temple.RemoveRival(bot);
++        }
++    }
++}
 diff --git a/src/GameLogic/Bots/BotUpgradePlanner.cs b/src/GameLogic/Bots/BotUpgradePlanner.cs
 new file mode 100644
 index 0000000000000000000000000000000000000000..f962232966b3b333c5445d81fc8fa33bbf9b9a43
@@ -19680,18 +20371,19 @@ index 0000000000000000000000000000000000000000..66ad94b265ea223c4b781ff45e1b3ff8
 +    private readonly record struct Animation(int Frames, double Speed, double Scale, bool IsSpell = false);
 +}
 diff --git a/src/GameLogic/Offline/CombatHandler.cs b/src/GameLogic/Offline/CombatHandler.cs
-index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..4bb92fde7b066bd35a8ca051c8ecb33ce820a3d6 100644
+index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..46e95ea745152ee60d0cff7666aff34d388820b9 100644
 --- a/src/GameLogic/Offline/CombatHandler.cs
 +++ b/src/GameLogic/Offline/CombatHandler.cs
-@@ -8,6 +8,7 @@ using System.Collections.Concurrent;
+@@ -8,6 +8,8 @@ using System.Collections.Concurrent;
  using MUnique.OpenMU.AttributeSystem;
  using MUnique.OpenMU.GameLogic.Attributes;
  using MUnique.OpenMU.GameLogic.Bots;
 +using MUnique.OpenMU.GameLogic.CastleSiege.NPC;
++using MUnique.OpenMU.GameLogic.MiniGames;
  using MUnique.OpenMU.GameLogic.MuHelper;
  using MUnique.OpenMU.GameLogic.NPC;
  using MUnique.OpenMU.GameLogic.PlayerActions.Skills;
-@@ -20,6 +21,11 @@ using MUnique.OpenMU.Pathfinding;
+@@ -20,6 +22,11 @@ using MUnique.OpenMU.Pathfinding;
  /// </summary>
  public sealed class CombatHandler
  {
@@ -19703,7 +20395,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..4bb92fde7b066bd35a8ca051c8ecb33c
      private const byte DefaultRange = 1;
      private const byte BowRange = 6;
  
-@@ -100,9 +106,32 @@ public sealed class CombatHandler
+@@ -100,9 +107,32 @@ public sealed class CombatHandler
      /// </summary>
      private const int MaxScoredAreaTargets = 5;
  
@@ -19736,7 +20428,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..4bb92fde7b066bd35a8ca051c8ecb33c
      private const short DrainLifeBaseSkillId = 214;
      private const short DrainLifeStrengthenerSkillId = 458;
      private const short DrainLifeMasterySkillId = 462;
-@@ -110,6 +139,12 @@ public sealed class CombatHandler
+@@ -110,6 +140,12 @@ public sealed class CombatHandler
      /// <summary>How long an unreachable target is ignored before it may be considered again.</summary>
      private static readonly TimeSpan UnreachableTargetBlacklistDuration = TimeSpan.FromSeconds(10);
  
@@ -19749,7 +20441,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..4bb92fde7b066bd35a8ca051c8ecb33c
      private static readonly TargetedSkillDefaultPlugin DefaultPlugin = new();
  
      /// <summary>
-@@ -124,6 +159,7 @@ public sealed class CombatHandler
+@@ -124,6 +160,7 @@ public sealed class CombatHandler
      private readonly IMuHelperSettings? _config;
      private readonly MovementHandler _movementHandler;
      private readonly ConditionalSkillSlot[] _conditionalSkillSlots;
@@ -19757,7 +20449,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..4bb92fde7b066bd35a8ca051c8ecb33c
  
      private IAttackable? _currentTarget;
      private int _nearbyMonsterCount;
-@@ -135,6 +171,8 @@ public sealed class CombatHandler
+@@ -135,6 +172,8 @@ public sealed class CombatHandler
      private DateTime _unreachableTargetUntilUtc = DateTime.MinValue;
      private SkillEntry? _tickBestSkill;
      private bool _tickBestSkillComputed;
@@ -19766,7 +20458,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..4bb92fde7b066bd35a8ca051c8ecb33c
  
      private DateTime _engageAtUtc = DateTime.MinValue;
  
-@@ -171,7 +209,7 @@ public sealed class CombatHandler
+@@ -171,7 +210,7 @@ public sealed class CombatHandler
      /// <summary>
      /// Gets the hunting range in tiles.
      /// </summary>
@@ -19775,7 +20467,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..4bb92fde7b066bd35a8ca051c8ecb33c
  
      /// <summary>
      /// Gets the position to hunt around. Dynamic so bots can roam between hunting grounds.
-@@ -282,7 +320,8 @@ public sealed class CombatHandler
+@@ -282,7 +321,8 @@ public sealed class CombatHandler
          // a player's own offline session must hunt exactly as fast as it always did.
          if (this.IsBot)
          {
@@ -19785,7 +20477,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..4bb92fde7b066bd35a8ca051c8ecb33c
              {
                  this._engageAtUtc = DateTime.UtcNow.AddMilliseconds(Rand.NextInt(250, 900));
              }
-@@ -294,9 +333,18 @@ public sealed class CombatHandler
+@@ -294,9 +334,18 @@ public sealed class CombatHandler
              }
          }
  
@@ -19805,7 +20497,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..4bb92fde7b066bd35a8ca051c8ecb33c
              if (await this._movementHandler.MoveCloserToTargetAsync(this._currentTarget, attackRange).ConfigureAwait(false))
              {
                  this._approachFailures = 0;
-@@ -316,6 +364,10 @@ public sealed class CombatHandler
+@@ -316,6 +365,10 @@ public sealed class CombatHandler
          }
  
          this._approachFailures = 0;
@@ -19816,7 +20508,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..4bb92fde7b066bd35a8ca051c8ecb33c
  
          if (this._config?.UseCombo == true)
          {
-@@ -332,7 +384,7 @@ public sealed class CombatHandler
+@@ -332,7 +385,7 @@ public sealed class CombatHandler
      /// </summary>
      public async ValueTask PerformDrainLifeRecoveryAsync()
      {
@@ -19825,7 +20517,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..4bb92fde7b066bd35a8ca051c8ecb33c
          {
              return;
          }
-@@ -359,6 +411,73 @@ public sealed class CombatHandler
+@@ -359,6 +412,73 @@ public sealed class CombatHandler
          }
      }
  
@@ -19899,7 +20591,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..4bb92fde7b066bd35a8ca051c8ecb33c
      private static (int Level, float AverageDamage, float Defense, float Health, float AttackRate) GetMonsterCombatStats(MonsterDefinition monster)
      {
          return MonsterStatsCache.GetOrAdd(
-@@ -480,7 +599,9 @@ public sealed class CombatHandler
+@@ -480,7 +600,9 @@ public sealed class CombatHandler
          }
  
          this._player.Rotation = this._player.GetDirectionTo(target);
@@ -19910,7 +20602,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..4bb92fde7b066bd35a8ca051c8ecb33c
  
          if (skillEntry?.Skill is not { } skill)
          {
-@@ -488,6 +609,8 @@ public sealed class CombatHandler
+@@ -488,6 +610,8 @@ public sealed class CombatHandler
              return;
          }
  
@@ -19919,7 +20611,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..4bb92fde7b066bd35a8ca051c8ecb33c
          if (skill.SkillType is SkillType.AreaSkillAutomaticHits or SkillType.AreaSkillExplicitTarget or SkillType.AreaSkillExplicitHits)
          {
              await this.ExecuteAreaSkillAttackAsync(target, skillEntry, isCombo).ConfigureAwait(false);
-@@ -498,6 +621,12 @@ public sealed class CombatHandler
+@@ -498,6 +622,12 @@ public sealed class CombatHandler
          }
      }
  
@@ -19932,7 +20624,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..4bb92fde7b066bd35a8ca051c8ecb33c
      private void RefreshTarget()
      {
          // A bot picking a target in a safezone only wastes ticks and animates a no-op attack.
-@@ -512,6 +641,19 @@ public sealed class CombatHandler
+@@ -512,6 +642,25 @@ public sealed class CombatHandler
          this._tickBestSkill = null;
          this._tickBestSkillComputed = false;
  
@@ -19949,10 +20641,16 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..4bb92fde7b066bd35a8ca051c8ecb33c
 +            return;
 +        }
 +
++        // In the Illusion Temple, the opponent with the relic is more important than the ones who defend it.
++        if (this.IsBot && this.TryTargetRelicCarrier())
++        {
++            return;
++        }
++
          // Self-defense has priority over farming: a player who recently attacked this bot becomes the
          // target, as long as they are still viable and anywhere near. Without this the bot placidly
          // keeps hitting monsters while a player kills it. The aggressor memory only sets the PRIORITY,
-@@ -519,9 +661,8 @@ public sealed class CombatHandler
+@@ -519,9 +668,8 @@ public sealed class CombatHandler
          // outlives the game's self-defense window, and striking outside of it would turn the bot into
          // an outlaw (see BotPvpRules.IsLegalPvpTarget).
          if (this._config?.UseSelfDefense == true
@@ -19964,7 +20662,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..4bb92fde7b066bd35a8ca051c8ecb33c
          {
              this._currentTarget = aggressor;
              return;
-@@ -533,6 +674,15 @@ public sealed class CombatHandler
+@@ -533,6 +681,15 @@ public sealed class CombatHandler
          }
  
          var targets = this.GetAttackableTargetsInHuntingRange().ToList();
@@ -19980,7 +20678,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..4bb92fde7b066bd35a8ca051c8ecb33c
          if (this._currentTarget is null)
          {
              // The competitor lookup is a second area-of-interest query, so it only runs when a new target
-@@ -540,7 +690,7 @@ public sealed class CombatHandler
+@@ -540,7 +697,7 @@ public sealed class CombatHandler
              // monsters are still part of the pack an area skill hits.
              var pool = this.IsBot ? this.PreferUnclaimedTargets(targets) : targets;
              var candidates = pool
@@ -19989,7 +20687,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..4bb92fde7b066bd35a8ca051c8ecb33c
                  .OrderBy(m => m.GetDistanceTo(this._player))
                  .Take(this.IsBot ? 2 : 1)
                  .ToList();
-@@ -557,6 +707,57 @@ public sealed class CombatHandler
+@@ -557,6 +714,79 @@ public sealed class CombatHandler
          this._targetsAroundCurrent = CountPackAround(this._currentTarget, targets);
      }
  
@@ -20026,6 +20724,28 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..4bb92fde7b066bd35a8ca051c8ecb33c
 +    }
 +
 +    /// <summary>
++    /// Targets the opponent who carries the relic of the Illusion Temple.
++    /// </summary>
++    /// <returns><c>true</c>, if there is one in range.</returns>
++    private bool TryTargetRelicCarrier()
++    {
++        if (this._player.CurrentMiniGame is not IllusionTempleContext { RelicCarrier: { IsAlive: true } carrier }
++            || !this._player.IsInRange(carrier.Position, this.HuntingRange)
++            || carrier.IsAtSafezone()
++            || this.IsMarkedAsUnreachable(carrier)
++            || !BotPvpRules.IsLegalPvpTarget(this._player, carrier))
++        {
++            return false;
++        }
++
++        var targets = this.GetAttackableTargetsInHuntingRange().ToList();
++        this._currentTarget = carrier;
++        this._nearbyMonsterCount = targets.Count;
++        this._targetsAroundCurrent = CountPackAround(carrier, targets);
++        return true;
++    }
++
++    /// <summary>
 +    /// Targets an opponent of a castle siege, or the gate which the bot has to destroy if there is none.
 +    /// </summary>
 +    private void TargetSiegeOpponent(BotSiegeOrder order)
@@ -20047,7 +20767,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..4bb92fde7b066bd35a8ca051c8ecb33c
      /// <summary>
      /// Prefers monsters no other bot outside the party is already hunting. If every monster in range is
      /// contested, the ground is saturated - sharing it beats standing around, so the original list is
-@@ -622,6 +823,24 @@ public sealed class CombatHandler
+@@ -622,6 +852,24 @@ public sealed class CombatHandler
              });
      }
  
@@ -20072,7 +20792,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..4bb92fde7b066bd35a8ca051c8ecb33c
      private bool IsEventRivalAttackable(Player target)
      {
          return !ReferenceEquals(target, this._player)
-@@ -685,7 +904,7 @@ public sealed class CombatHandler
+@@ -685,7 +933,7 @@ public sealed class CombatHandler
              return true;
          }
  
@@ -20081,7 +20801,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..4bb92fde7b066bd35a8ca051c8ecb33c
      }
  
      private async ValueTask ExecutePhysicalAttackAsync(IAttackable target)
-@@ -701,6 +920,12 @@ public sealed class CombatHandler
+@@ -701,6 +949,12 @@ public sealed class CombatHandler
      {
          var skill = skillEntry.Skill!;
  
@@ -20094,7 +20814,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..4bb92fde7b066bd35a8ca051c8ecb33c
          if (isCombo)
          {
              await this._player.ForEachWorldObserverAsync<IShowSkillAnimationPlugIn>(
-@@ -724,13 +949,20 @@ public sealed class CombatHandler
+@@ -724,13 +978,20 @@ public sealed class CombatHandler
              await monster.AttackByAsync(this._player, skillEntry, isCombo).ConfigureAwait(false);
          }
  
@@ -20117,7 +20837,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..4bb92fde7b066bd35a8ca051c8ecb33c
          IEnumerable<Player> playerTargets;
          if (this._player.CurrentMiniGame is { AllowPlayerKilling: true })
          {
-@@ -740,6 +972,14 @@ public sealed class CombatHandler
+@@ -740,6 +1001,14 @@ public sealed class CombatHandler
                      .Where(p => !ReferenceEquals(p, this._player))
                  ?? [];
          }
@@ -20132,7 +20852,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..4bb92fde7b066bd35a8ca051c8ecb33c
          else
          {
              playerTargets = target is Player playerTarget ? [playerTarget] : [];
-@@ -827,8 +1067,10 @@ public sealed class CombatHandler
+@@ -827,8 +1096,10 @@ public sealed class CombatHandler
              return null;
          }
  
@@ -20143,7 +20863,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..4bb92fde7b066bd35a8ca051c8ecb33c
          var candidates = new List<(SkillEntry Entry, float Score)>();
          foreach (var entry in skillList.Skills)
          {
-@@ -842,6 +1084,8 @@ public sealed class CombatHandler
+@@ -842,6 +1113,8 @@ public sealed class CombatHandler
                  // such a skill before the gate existed. Humans keep their mounted skills: their client
                  // only enables the cast while riding anyway.
                  || (isBot && BotProgression.RequiresMount(skill))
@@ -20152,7 +20872,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..4bb92fde7b066bd35a8ca051c8ecb33c
                  || skill.Range == 0
  
                  // Same trap as the buffs: a character keeps its skills across a reset but not the level
-@@ -849,6 +1093,7 @@ public sealed class CombatHandler
+@@ -849,6 +1122,7 @@ public sealed class CombatHandler
                  // skill picked here would simply not go off - the basic attack only steps in when NO
                  // skill was selected, not when the selected one fails.
                  || !BotProgression.MeetsRequirements(skill, attribute => this._player.Attributes?[attribute])
@@ -20160,7 +20880,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..4bb92fde7b066bd35a8ca051c8ecb33c
                  || !this._player.HasEnoughResources(entry))
              {
                  continue;
-@@ -860,6 +1105,7 @@ public sealed class CombatHandler
+@@ -860,6 +1134,7 @@ public sealed class CombatHandler
          if (candidates.Count == 0)
          {
              this._tickBestSkill = null;
@@ -20168,7 +20888,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..4bb92fde7b066bd35a8ca051c8ecb33c
              return null;
          }
  
-@@ -869,7 +1115,7 @@ public sealed class CombatHandler
+@@ -869,7 +1144,7 @@ public sealed class CombatHandler
          // whether the character is level 20 or 400. This is what stopped every wizard from fighting at
          // arm's length with Hellfire.
          var bestScore = candidates.Max(c => c.Score);
@@ -20177,7 +20897,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..4bb92fde7b066bd35a8ca051c8ecb33c
              .Where(c => c.Score >= bestScore * EquivalentSkillScoreShare)
              .OrderByDescending(c => c.Entry.Skill!.Range)
              .ThenByDescending(c => c.Entry.Skill!.MasterDefinition is not null)
-@@ -879,8 +1125,34 @@ public sealed class CombatHandler
+@@ -879,8 +1154,34 @@ public sealed class CombatHandler
      }
  
      /// <summary>
@@ -20214,7 +20934,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..4bb92fde7b066bd35a8ca051c8ecb33c
      /// <see cref="Skill.AttackDamage"/> alone does not say it - it is a flat bonus added to the
      /// character's base damage, so a skill can carry none at all and still be the strongest thing the
      /// class owns, which is exactly the case for a Rage Fighter's four-hit skills.
-@@ -906,7 +1178,8 @@ public sealed class CombatHandler
+@@ -906,7 +1207,8 @@ public sealed class CombatHandler
              ? Math.Clamp(this._targetsAroundCurrent, 1, MaxScoredAreaTargets)
              : 1;
  
@@ -20693,7 +21413,7 @@ index 9f15e4950209a869f0ed358f4b022016e93cdea6..2f5fd83fa07b3a2c269eb9375bc1b89c
      /// Walks the player to the specified target position.
      /// </summary>
 diff --git a/src/GameLogic/Offline/OfflinePlayer.cs b/src/GameLogic/Offline/OfflinePlayer.cs
-index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..815e0cafbeadc500c1968b4fb27c7f96f13a4b39 100644
+index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..e879cd857bfdf73e0c577ea2f8a8d2ef422d82c2 100644
 --- a/src/GameLogic/Offline/OfflinePlayer.cs
 +++ b/src/GameLogic/Offline/OfflinePlayer.cs
 @@ -4,6 +4,7 @@
@@ -20704,19 +21424,53 @@ index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..815e0cafbeadc500c1968b4fb27c7f96
  using MUnique.OpenMU.DataModel.Entities;
  using MUnique.OpenMU.GameLogic.MuHelper;
  using MUnique.OpenMU.GameLogic.Views;
-@@ -63,6 +64,11 @@ public class OfflinePlayer : Player
+@@ -16,10 +17,10 @@ using MUnique.OpenMU.PlugIns;
+ public class OfflinePlayer : Player
+ {
+     /// <summary>
+-    /// A player who killed this bot this many times gets no (further) revenge: walking back a third
+-    /// time into the same lost fight would just be a death loop feeding the killer free kills.
++    /// A player who killed this bot this many times gets no further revenge: walking back again and again
++    /// into the same lost fight would just be a death loop feeding the killer free kills.
      /// </summary>
+-    internal const int RepeatedKillThreshold = 2;
++    internal const int RepeatedKillThreshold = 4;
+ 
+     /// <summary>
+     /// How long an attack by a player stays "hot" as a self-defense target, counted from the LAST hit
+@@ -30,10 +31,9 @@ public class OfflinePlayer : Player
+     private static readonly TimeSpan AggressionMemory = TimeSpan.FromMinutes(5);
+ 
+     /// <summary>
+-    /// How long a revenge stays armed after the respawn. One attempt only: if the bot has not reached
+-    /// its death site within this time (long routes, fights on the way), it gives up and hunts normally.
++    /// How long a revenge lasts after the respawn: the way back, the search for the killer, and the fight.
+     /// </summary>
+-    private static readonly TimeSpan RevengeDuration = TimeSpan.FromMinutes(3);
++    private static readonly TimeSpan RevengeDuration = TimeSpan.FromMinutes(5);
+ 
+     /// <summary>
+     /// How long the bot keeps away from hunting grounds near its death site after the same player
+@@ -64,11 +64,16 @@ public class OfflinePlayer : Player
      private volatile Aggression? _aggression;
  
-+    /// <summary>
+     /// <summary>
+-    /// The pending (not yet armed, <see cref="RevengeState.ExpiresAtUtc"/> is null) or armed revenge.
 +    /// The last hit of a player against this bot, see <see cref="WasHitRecentlyBy"/>.
 +    /// </summary>
 +    private volatile Aggression? _lastPlayerHit;
 +
-     /// <summary>
-     /// The pending (not yet armed, <see cref="RevengeState.ExpiresAtUtc"/> is null) or armed revenge.
++    /// <summary>
++    /// The pending (not yet armed, <see cref="Bots.BotRevenge.ExpiresAtUtc"/> is null) or armed revenge.
      /// The state object is immutable and the field is written atomically, so the death plugin and the
-@@ -181,6 +187,77 @@ public class OfflinePlayer : Player
+     /// AI ticks can access it without a lock.
+     /// </summary>
+-    private volatile RevengeState? _revenge;
++    private volatile Bots.BotRevenge? _revenge;
+ 
+     /// <summary>See <see cref="TryGetDeathSiteToAvoid"/>; immutable and written atomically, like <see cref="_revenge"/>.</summary>
+     private volatile DeathSite? _deathSiteToAvoid;
+@@ -181,6 +186,88 @@ public class OfflinePlayer : Player
      /// </summary>
      internal Bots.BotMarketShift? MarketShift { get; set; }
  
@@ -20750,6 +21504,17 @@ index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..815e0cafbeadc500c1968b4fb27c7f96
 +    /// It mounts again when it's back, see <see cref="Bots.BotMiniGameHandler"/>.
 +    /// </summary>
 +    internal Item? StowedMount { get; set; }
++
++    /// <summary>
++    /// Gets or sets the event in which the bot has something else to do than to fight, e.g. to carry the relic of the
++    /// Illusion Temple, see <see cref="Bots.BotTempleHandler"/>.
++    /// </summary>
++    internal MiniGames.MiniGameContext? ErrandInEvent { get; set; }
++
++    /// <summary>
++    /// Gets a value indicating whether the bot has something else to do in its current event than to fight.
++    /// </summary>
++    internal bool IsOnEventErrand => this.ErrandInEvent is { } miniGame && ReferenceEquals(miniGame, this.CurrentMiniGame);
 +
 +    /// <summary>
 +    /// Gets or sets the name of the character to whose regular team the bot belongs, or <c>null</c> if it belongs
@@ -20794,7 +21559,7 @@ index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..815e0cafbeadc500c1968b4fb27c7f96
      /// <summary>
      /// Gets or sets the earliest time at which the bot may start its next market shift.
      /// </summary>
-@@ -227,6 +304,7 @@ public class OfflinePlayer : Player
+@@ -227,6 +314,7 @@ public class OfflinePlayer : Player
                  return false;
              }
  
@@ -20802,7 +21567,7 @@ index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..815e0cafbeadc500c1968b4fb27c7f96
              this.Account = account;
  
              await this.AdvanceToCharacterSelectionStateAsync().ConfigureAwait(false);
-@@ -263,14 +341,36 @@ public class OfflinePlayer : Player
+@@ -263,14 +351,36 @@ public class OfflinePlayer : Player
      }
  
      /// <summary>
@@ -20816,8 +21581,8 @@ index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..815e0cafbeadc500c1968b4fb27c7f96
      {
          this._aggression = new Aggression(aggressor, DateTime.UtcNow);
 +        this._lastPlayerHit = this._aggression;
-+    }
-+
+     }
+ 
 +    /// <summary>
 +    /// Forgets the player who attacked this bot, so that it stays out of the fight.
 +    /// </summary>
@@ -20825,8 +21590,8 @@ index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..815e0cafbeadc500c1968b4fb27c7f96
 +    {
 +        this._aggression = null;
 +        this._lastPlayerHit = null;
-     }
- 
++    }
++
 +    /// <summary>
 +    /// Determines whether the player hit this bot, or fought against its team, within the given time. Unlike
 +    /// the <see cref="RecentAggressor"/>, a pending revenge doesn't count: the bot has the right to defend
@@ -20841,16 +21606,122 @@ index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..815e0cafbeadc500c1968b4fb27c7f96
      /// <summary>
      /// Gets how often the player killed this bot recently (within the memory of the revenge logic).
      /// </summary>
-@@ -341,7 +441,7 @@ public class OfflinePlayer : Player
+@@ -282,11 +392,11 @@ public class OfflinePlayer : Player
+             : 0;
+ 
+     /// <summary>
+-    /// Registers that a (human) player killed this bot. The first kill makes a revenge pending: after
+-    /// respawning on the same map, the bot marches back to the place of its death (driven by the
+-    /// <see cref="Bots.BotNavigator"/>) with re-armed aggressor memory, so it attacks the killer on
+-    /// sight. A repeated kill by the same player (see <see cref="RepeatedKillThreshold"/>) cancels
+-    /// revenge instead and makes the bot avoid hunting grounds near the death site for a while.
++    /// Registers that a (human) player killed this bot. The first kills make a revenge pending: after
++    /// respawning, the bot goes back to the place of its death (driven by the <see cref="Bots.BotNavigator"/>),
++    /// looks for the killer and attacks him. When the same player killed it too often
++    /// (see <see cref="RepeatedKillThreshold"/>), it gives up instead, and avoids hunting grounds near the
++    /// death site for a while.
+     /// </summary>
+     /// <param name="killer">The player who killed this bot.</param>
+     internal void RegisterDeathByPlayer(Player killer)
+@@ -317,15 +427,13 @@ public class OfflinePlayer : Player
+             return;
          }
  
+-        this._revenge = new RevengeState(killer, deathPosition, deathMap, null);
++        this._revenge = new Bots.BotRevenge(killer, deathPosition, deathMap, null);
+     }
+ 
+     /// <summary>
+     /// Arms a pending revenge once the bot respawned, called by the <see cref="OfflinePlayerMuHelper"/>
+-    /// when a bot resumes after death. Only a respawn on the map the bot died on qualifies (from any
+-    /// other map the march back would be meaningless); the aggressor memory is re-armed, so the combat
+-    /// AI keeps the killer prioritized (struck only when legal, see <see cref="Bots.BotPvpRules"/>),
+-    /// and the revenge gets its time-to-live.
++    /// when a bot resumes after death. The revenge gets its time-to-live. Earlier fights are forgotten: the
++    /// <see cref="Bots.BotNavigator"/> lets the bot attack once it meets the killer.
+     /// </summary>
+     internal void ArmRevengeAfterRespawn()
+     {
+@@ -334,52 +442,53 @@ public class OfflinePlayer : Player
+             return;
+         }
+ 
+-        if (!object.Equals(this.CurrentMap?.Definition, revenge.DeathMap))
+-        {
+-            this._revenge = null;
+-            return;
+-        }
+-
          this._revenge = revenge with { ExpiresAtUtc = DateTime.UtcNow + RevengeDuration };
 -        this.RegisterAggressor(revenge.Killer);
-+        this._aggression = new Aggression(revenge.Killer, DateTime.UtcNow);
++        this.ForgetAggressor();
          this.Logger.LogInformation("Bot '{Name}' returns to avenge its death against '{Killer}'.", this.Name, revenge.Killer.Name);
      }
  
-@@ -430,6 +530,16 @@ public class OfflinePlayer : Player
+     /// <summary>
+-    /// Gets the destination of an armed, still running revenge. Expires the revenge when its
+-    /// time-to-live ran out or the bot is no longer on the map it died on (e.g. it warped away).
++    /// Gets the armed, still running revenge. It ends when its time ran out, when the killer died, or when he
++    /// left the map or the game.
+     /// </summary>
+-    /// <param name="currentMap">The map the bot is currently on.</param>
+-    /// <param name="deathSite">The place of the bot's death to march back to.</param>
+-    /// <returns><c>true</c> if a revenge is active and <paramref name="deathSite"/> was set.</returns>
+-    internal bool TryGetRevengeDestination(GameMapDefinition currentMap, out Point deathSite)
++    /// <returns>The revenge, or <c>null</c> if there is none.</returns>
++    internal Bots.BotRevenge? GetRunningRevenge()
+     {
+-        deathSite = default;
+         if (this._revenge is not { ExpiresAtUtc: { } expiresAt } revenge)
+         {
+-            return false;
++            return null;
+         }
+ 
+         if (DateTime.UtcNow > expiresAt)
+         {
+-            this.ExpireRevenge("it timed out before the bot reached the death site");
+-            return false;
++            this.ExpireRevenge("it timed out");
++            return null;
+         }
+ 
+-        if (!object.Equals(currentMap, revenge.DeathMap))
++        if (!revenge.Killer.IsConnected || revenge.Killer.SelectedCharacter is null)
+         {
+-            this.ExpireRevenge("the bot left the map it died on");
+-            return false;
++            this.ExpireRevenge("the killer left the game");
++            return null;
+         }
+ 
+-        deathSite = revenge.DeathPosition;
+-        return true;
++        if (!revenge.Killer.IsAlive)
++        {
++            this.ExpireRevenge("the killer is dead");
++            return null;
++        }
++
++        if (revenge.Killer.CurrentMap is { } map && !object.Equals(map.Definition, revenge.DeathMap))
++        {
++            this.ExpireRevenge("the killer left the map");
++            return null;
++        }
++
++        return revenge;
+     }
+ 
+     /// <summary>
+-    /// Ends an active revenge - the single attempt is spent, the bot returns to its normal routine.
+-    /// The aggressor memory is deliberately left armed: if the killer is still around, the combat AI
+-    /// engages it, and if it strikes again, self-defense re-arms the memory anyway.
++    /// Ends an active revenge, so that the bot returns to its normal routine. If the killer strikes again,
++    /// it still defends itself.
+     /// </summary>
+     /// <param name="reason">Why the revenge ended, for the log.</param>
+     internal void ExpireRevenge(string reason)
+@@ -430,6 +539,16 @@ public class OfflinePlayer : Player
          }
      }
  
@@ -20867,8 +21738,21 @@ index fec895cb0f270e2b84ed048db1e0eb25f20e05f6..815e0cafbeadc500c1968b4fb27c7f96
      /// <summary>
      /// Called when an AI tick of this player finished without an exception. Does nothing here - a bot
      /// uses it to forget earlier failures (see <see cref="Bots.BotPlayer"/>).
+@@ -514,12 +633,6 @@ public class OfflinePlayer : Player
+     /// </summary>
+     private sealed record DeathRecord(int Count, DateTime LastDeathUtc);
+ 
+-    /// <summary>
+-    /// A revenge for a death by a player's hand: pending while <see cref="ExpiresAtUtc"/> is null
+-    /// (the bot has not respawned yet), armed and running once it is set.
+-    /// </summary>
+-    private sealed record RevengeState(Player Killer, Point DeathPosition, GameMapDefinition DeathMap, DateTime? ExpiresAtUtc);
+-
+     /// <summary>
+     /// A death site the bot avoids when picking hunting grounds, after repeated deaths there.
+     /// </summary>
 diff --git a/src/GameLogic/Offline/OfflinePlayerMuHelper.cs b/src/GameLogic/Offline/OfflinePlayerMuHelper.cs
-index fb562a91e62608c3640fceba63b665435b6a2107..a1b7b9ee99be865ce03e3b09f4eaa5fda06719d5 100644
+index fb562a91e62608c3640fceba63b665435b6a2107..70a355751fca44bd2d40e86bd4e06689e7d4b45d 100644
 --- a/src/GameLogic/Offline/OfflinePlayerMuHelper.cs
 +++ b/src/GameLogic/Offline/OfflinePlayerMuHelper.cs
 @@ -12,6 +12,7 @@ using System.Threading;
@@ -20911,24 +21795,30 @@ index fb562a91e62608c3640fceba63b665435b6a2107..a1b7b9ee99be865ce03e3b09f4eaa5fd
  
          if (this.IsOnSkillCooldown())
          {
-@@ -199,21 +211,36 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
+@@ -199,21 +211,42 @@ public sealed class OfflinePlayerMuHelper : AsyncDisposable
          }
  
          // CMuHelper::Work() order: Buff → RecoverHealth → ObtainItem → Regroup → Attack.
 -        if (!await this._buffHandler.PerformBuffsAsync().ConfigureAwait(false))
 +        if (!await this._buffHandler.PerformBuffsAsync().ConfigureAwait(false)
 +            || !await this._summonHandler.PerformSummonAsync(this._combatHandler.HasTargetInHuntingRange).ConfigureAwait(false))
-         {
-             return;
-         }
- 
--        await this._healingHandler.PerformHealthRecoveryAsync().ConfigureAwait(false);
-+        if (await this._healingHandler.PerformHealthRecoveryAsync().ConfigureAwait(false) && this._player.Account?.IsBot == true)
 +        {
++            return;
++        }
++
++        if (await this._healingHandler.PerformHealthRecoveryAsync().ConfigureAwait(false) && this._player.Account?.IsBot == true)
+         {
 +            // Nobody can heal and attack at the same moment.
 +            return;
 +        }
 +
++        if (this._player.IsOnEventErrand)
++        {
++            // The navigator walks meanwhile. A fight or an item on the ground would stop the bot.
+             return;
+         }
+ 
+-        await this._healingHandler.PerformHealthRecoveryAsync().ConfigureAwait(false);
          await this._combatHandler.PerformDrainLifeRecoveryAsync().ConfigureAwait(false);
 -        await this._itemPickupHandler.PickupItemsAsync().ConfigureAwait(false);
 +

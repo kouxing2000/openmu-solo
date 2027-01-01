@@ -14,9 +14,9 @@
 | `patches/openmu/2-commands.patch` | 新的聊天命令，查看装备用的网络包，只监听一个地址的 `LISTEN_IP` |
 | `patches/openmu/3-castle-siege.patch` | 随时开攻城战，复活点和双方人数平衡 |
 | `patches/openmu/4-texts.patch` | 服务端提示：主要是英文和简体中文，玩家提示还有西班牙文和葡萄牙文 |
-| `patches/openmu/5-game-rules.patch` | 必定成功、直接转职、卓越宝石、套装宝石和刷新卓越属性、收购价、PvP 开关、不误伤自己人、初始金币、随时进活动（赤色要塞里队伍不拆），和几处原版错误的修复 |
+| `patches/openmu/5-game-rules.patch` | 必定成功、直接转职、卓越宝石、套装宝石和刷新卓越属性、收购价、PvP 开关、不误伤自己人、初始金币、随时进活动（赤色要塞和幻影寺院里队伍不拆），和几处原版错误的修复 |
 | `patches/openmu/6-tests-and-docs.patch` | 上面这些的测试和说明 |
-| `patches/mumain/client-source.patch` | 客户端：查看装备的窗口、敌方名字变红、中文角色名、聊天栏图标、宝石上限、说明里写着能做成哪几套套装、中文断行 |
+| `patches/mumain/client-source.patch` | 客户端：查看装备的窗口、敌方名字变红、盟战的比分、中文角色名、聊天栏图标、宝石上限、说明里写着能做成哪几套套装、中文断行 |
 | `server/settings/*.sql` | 数据库设置：倍率、掉落、电脑玩家数量、台词和名字。每个文件开头写了用途 |
 | `friends.ps1` | 让别的电脑能加入游戏，或者关掉。默认关着，`start-server.cmd` 用 `LISTEN_IP` 只监听本机。`invite` 用 `docs/邀请模板.md` 写一份给朋友的 AI 助手的邀请 |
 | `setup-client.ps1`、`tools/setup-common.ps1` | 只装客户端，邀请里用的就是它；和 `setup.ps1` 共用下载、校验和扫描 |
@@ -53,9 +53,9 @@ dotnet build src/Startup/MUnique.OpenMU.Startup.csproj -c Release -p:ci=true
    再运行 `tools/shops/client-items.pl`，它改客户端的 `Data/Items`。
 4. 运行 `tools/zh-client/server-texts.pl`，把公告换成中文。
 
-**客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，不能起中文角色名，灵魂宝石只能砸到 +9，卓越宝石、套装宝石和“刷新卓越属性”用不了，商店里不显示“？？？”，看不到普通装备能做成哪几套套装，新套装的单件属性显示成“体力 +5”这种，问号防具画得不对，整组宝石、翅膀、几样药水和材料，还有收购价显示成原版的数字，印章和卷轴这些不能卖回的东西看不到买价。要这些就用 `tools/zh-client/build-client.cmd` 重新编译。
+**客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，盟战的比分只是角落里的一小块，不能起中文角色名，灵魂宝石只能砸到 +9，卓越宝石、套装宝石和“刷新卓越属性”用不了，商店里不显示“？？？”，看不到普通装备能做成哪几套套装，新套装的单件属性显示成“体力 +5”这种，问号防具画得不对，整组宝石、翅膀、几样药水和材料，还有收购价显示成原版的数字，印章和卷轴这些不能卖回的东西看不到买价。要这些就用 `tools/zh-client/build-client.cmd` 重新编译，再用 `install-client.ps1` 装进游戏：补丁还改了 `Data/Interface` 里的界面文件，光换 `Main.exe` 不够。
 
-**检查：** 打完补丁后 `git diff --cached --stat` 应该是 411 个文件。
+**检查：** 打完补丁后 `git diff --cached --stat` 应该是 424 个文件。
 
 ```bash
 dotnet build tests/MUnique.OpenMU.Tests -p:ci=true
@@ -72,7 +72,7 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 | `/team status` | 列出队员的职业、等级和加点 |
 | `/team swap 名字 [职业]` | 换掉一位队友，可以指定新来的是什么职业，也能写“纯智力精灵” |
 | `/adopt [名字] [老朋友]`、`/adopt off` | 把一位队友接上玩家自己的大模型，还可以让他就是玩家的某位老朋友；不写名字就查看状态 |
-| `/bc [层]`、`/ds [层]`、`/cc [层]` | 随时带队进血色城堡、恶魔广场、赤色要塞，不用门票 |
+| `/bc [层]`、`/ds [层]`、`/cc [层]`、`/it [层]` | 随时带队进血色城堡、恶魔广场、赤色要塞、幻影寺院，不用门票 |
 | `/siege`、`/siege defend`、`/siege status`、`/siege stop` | 随时开攻城战，攻或守 |
 | `/leader` | 当前角色当正义联盟的盟主 |
 | `/guilds`、`/ally [战盟]`、`/recruit [名字]` | 查看电脑战盟、结盟、招人 |
@@ -82,7 +82,7 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 | `/look [名字]` | 查看别人身上的装备、等级和加点 |
 | `/evolve` | 等级到了直接转职，不做任务，不要物品 |
 
-原有的 `/war` 也能向电脑战盟宣战，`/language` 能选中文，`/add`、`/get`、`/set` 能写中文的属性名（`StatNames.cs`）。GM 命令没有改，设置里多打开了 `/setmasterlevel` 和 `/setmasterleveluppoints` 两条。
+原有的 `/war` 也能向电脑战盟宣战，不写名字就是向邪恶联盟宣战，还不是盟主的先当上正义联盟的盟主；`/language` 能选中文，`/add`、`/get`、`/set` 能写中文的属性名（`StatNames.cs`）。GM 命令没有改，设置里多打开了 `/setmasterlevel` 和 `/setmasterleveluppoints` 两条。
 
 ## 容易弄错的规则
 
@@ -165,10 +165,15 @@ dotnet test tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifiedName~B
 - **阵营：** 正义联盟是玩家这边，邪恶联盟是对手。同队、同战盟、同联盟互相打不到。
 - **打断：** 客户端在角色被推开和做受击动作时不接受操作，再推一次就重新计时，掌心雷每一下都推人，电脑玩家当时每 0.5 秒放一次，
   所以曾经让玩家一直动不了。现在一个玩家 3 秒内最多被打断一次（`InterruptionGuard.cs`），赤色要塞里卫兵爆炸推人也算在内。新的推人技能要走 `MoveRandomlyAsync`，不要直接移动玩家。
-- **活动时间：** 血色城堡、恶魔广场和赤色要塞的定时开放默认关掉（`2026-12-28-no-timed-blood-castle-devil-square.sql`、`2026-12-28-no-timed-chaos-castle.sql`），随时能进。关掉时 `/startbc`、`/startds` 和 `/startcc` 用不了。
+- **活动时间：** 血色城堡、恶魔广场、赤色要塞和幻影寺院的定时开放默认关掉（`2026-12-28-no-timed-blood-castle-devil-square.sql`、`2026-12-28-no-timed-chaos-castle.sql`、`2026-12-31-no-timed-illusion-temple.sql`），随时能进。关掉时 `/startbc`、`/startds`、`/startcc` 和 `/startit` 用不了。
 - **赤色要塞：** 原版拆掉队伍，大家互相打。用 `/cc` 进去队伍不拆，同队就是同伴（`MiniGameContext.AreAllies`）：打不到对方，可以互相加状态，卫兵打光就一起赢，奖励给玩家。
   走原来的入口，或者 GM 的 `/testevent`，仍然是原版的规则。地板要塌，或者旁边有卫兵而一炸就会掉下去时，电脑玩家往中间走（`GetRefuge`）。
   卫兵只看得到 7 格，玩家身边没有卫兵时，队友自己去找剩下的（`TryAdvanceWithTeamLeaderAsync`）。骑着兽角进不去，电脑队友会先收起来，出来再骑上。
+- **幻影寺院：** 原版把进来的人随机分成两队。用 `/it` 进去队伍不拆，就是盟军；对手由 `BotTempleHandler.cs` 从邪恶联盟叫来，人数和玩家的队伍一样，等级最接近。没有对手时怪物照样有。
+  每队派一个离圣物最近的去拿，拿到就送回自己的仓库，路上不打架（`OfflinePlayer.IsOnEventErrand`）；对面拿着圣物时，两个人去追，别的照常打。走路在 `BotNavigator.Temple.cs`。
+  圣物谁拿着，小地图上人人看得到，所以电脑玩家知道它在哪不算作弊。开始前和结束后互相不打（`BotPvpRules.cs`，赤色要塞也一样），否则大家等着出去的那一分钟，对手会来打队友。走别的入口仍然是原版的规则。
+- **报复：** 电脑玩家在野外被玩家打死，复活以后回来找他（`BotRevenge.cs`、`BotNavigator.Revenge.cs`）：先回到倒下的地方，走不到就照付钱传送过去（失落之塔的每一层都互不相通），再到附近最多 4 个地方找。
+  最多找 5 分钟；玩家死了、换了地图或者下线就算了。30 分钟里被同一个人打死第 4 次，就不再回来，还会避开那一带。回来以后打不打得到，仍然守「人数相等」和 `BotPvpRules` 的规矩。盟战里不算。
 - **人数：** 野外打架和守城时，两边人数相等。
 - **怪物的位置：** 地图按 8×8 格的区域找附近的怪物，走动中的怪登记在目的地。原版里中途被冻住或推开的怪仍然登记在目的地，范围技能就打不到它，
   现在停下或被推时改回实际的位置（`Monster.StopWalkingAsync`、`BucketAreaOfInterestManager.cs`）。新代码要停下怪物，就走这两个方法。

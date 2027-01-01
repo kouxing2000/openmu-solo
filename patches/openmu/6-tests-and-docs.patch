@@ -1439,10 +1439,10 @@ index 576b6516d68f90e91835269e668a8b9be44560ef..e6a2fd7b006839c6f91505d8600f6e96
      /// </summary>
 diff --git a/tests/MUnique.OpenMU.Tests/BotChoicesTest.cs b/tests/MUnique.OpenMU.Tests/BotChoicesTest.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..b39cb62f5533803cdfd63085a612e19cfb172986
+index 0000000000000000000000000000000000000000..18b7742abdbfad5ecc47a3a91953e87c8faca94b
 --- /dev/null
 +++ b/tests/MUnique.OpenMU.Tests/BotChoicesTest.cs
-@@ -0,0 +1,163 @@
+@@ -0,0 +1,166 @@
 +// <copyright file="BotChoicesTest.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -1503,7 +1503,10 @@ index 0000000000000000000000000000000000000000..b39cb62f5533803cdfd63085a612e19c
 +            if (GetArmor(bot).All(item => item.Definition!.Number == other.Number))
 +            {
 +                followers++;
-+                Assert.That(canWear, Is.True);
++
++                // An elf who lives for her energy has kept some points for her armor, and spent them on this set.
++                Assert.That(canWear || BotBuild.IsPureSupporter(bot), Is.True, bot.Name);
++                Assert.That(BotOutfitter.CanWearSet(bot, other), Is.True, bot.Name);
 +                Assert.That(await BotOutfitter.SupplyAsync(bot).ConfigureAwait(false), Is.Zero, "It's content now.");
 +            }
 +        }
@@ -3887,10 +3890,10 @@ index 0000000000000000000000000000000000000000..0424942e0674b65de0bc010920b7ecc4
 +}
 diff --git a/tests/MUnique.OpenMU.Tests/BotGuildWarTest.cs b/tests/MUnique.OpenMU.Tests/BotGuildWarTest.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..57c11931360f733e8160b496d1e699a35d8d4172
+index 0000000000000000000000000000000000000000..a074e29c4f175aa530384d9f5aa56a0b437d9175
 --- /dev/null
 +++ b/tests/MUnique.OpenMU.Tests/BotGuildWarTest.cs
-@@ -0,0 +1,471 @@
+@@ -0,0 +1,506 @@
 +// <copyright file="BotGuildWarTest.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -3906,6 +3909,7 @@ index 0000000000000000000000000000000000000000..57c11931360f733e8160b496d1e699a3
 +using MUnique.OpenMU.GameLogic.GuildWar;
 +using MUnique.OpenMU.GameLogic.Offline;
 +using MUnique.OpenMU.GameLogic.PlayerActions.Guild;
++using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
 +using MUnique.OpenMU.GameLogic.Views;
 +using MUnique.OpenMU.Interfaces;
 +using MUnique.OpenMU.Pathfinding;
@@ -3957,6 +3961,40 @@ index 0000000000000000000000000000000000000000..57c11931360f733e8160b496d1e699a3
 +            Assert.That(bots.Count(bot => ReferenceEquals(bot.GuildWarContext, player.GuildWarContext)), Is.Zero);
 +            Assert.That(player.GuildWarContext?.Score.MaximumScore, Is.EqualTo(20));
 +        });
++    }
++
++    /// <summary>
++    /// Tests that the command without the name of a guild asks the leader of the enemy camp, and that a player who is
++    /// no guild master takes over the ally guild before.
++    /// </summary>
++    /// <param name="isGuildMaster">Whether the player is a guild master already.</param>
++    [TestCase(true)]
++    [TestCase(false)]
++    public async ValueTask CommandWithoutNameAsksTheEnemyCampAsync(bool isGuildMaster)
++    {
++        var environment = BotGuildTestEnvironment.Create();
++        await environment.AddBotsAsync(40, 100, 300).ConfigureAwait(false);
++        var player = isGuildMaster
++            ? await environment.AddHumanGuildMasterAsync("Hero", "Heroes").ConfigureAwait(false)
++            : await environment.AddHumanAsync("Hero").ConfigureAwait(false);
++        await environment.UpdateGuildsAsync().ConfigureAwait(false);
++        var guildId = player.GuildStatus?.GuildId;
++
++        await new GuildWarChatCommandPlugIn().HandleCommandAsync(player, "/war").ConfigureAwait(false);
++
++        var opponent = environment.Camps.GetGuilds(BotCamp.Enemy).Single(guild => guild.Id == environment.Camps.EnemyLeaderGuildId);
++        var botMaster = await environment.GetMasterAsync(opponent).ConfigureAwait(false);
++        Assert.Multiple(() =>
++        {
++            Assert.That(player.GuildStatus?.Position, Is.EqualTo(GuildPosition.GuildMaster));
++            Assert.That(player.GuildWarContext?.State, Is.EqualTo(GuildWarState.Requested));
++            Assert.That(player.GuildWarContext?.EnemyTeamName, Is.EqualTo(opponent.Name));
++            Assert.That(botMaster.GuildWarContext?.State, Is.EqualTo(GuildWarState.Requested));
++        });
++        if (isGuildMaster)
++        {
++            Assert.That(player.GuildStatus?.GuildId, Is.EqualTo(guildId));
++        }
 +    }
 +
 +    /// <summary>
@@ -4605,13 +4643,14 @@ index 0000000000000000000000000000000000000000..9c4721f73affd2d82620c02bcd695f2b
 +    }
 +}
 diff --git a/tests/MUnique.OpenMU.Tests/BotMapFloorTest.cs b/tests/MUnique.OpenMU.Tests/BotMapFloorTest.cs
-index 879702885818d0c64f4ea1102877d5914867cab7..87acbbec8202e68f1721b8495035ed823575343a 100644
+index 879702885818d0c64f4ea1102877d5914867cab7..ded87d00f1f97541542ba79332da542d7658931b 100644
 --- a/tests/MUnique.OpenMU.Tests/BotMapFloorTest.cs
 +++ b/tests/MUnique.OpenMU.Tests/BotMapFloorTest.cs
-@@ -322,6 +322,49 @@ public class BotMapFloorTest
+@@ -322,7 +322,50 @@ public class BotMapFloorTest
          Assert.That(navigator.IsSavingForFollowFare(map, leader), Is.False, "the leader can be reached on foot");
      }
  
+-    private static async ValueTask<GameLogic.Offline.OfflinePlayer> CreateHunterAsync(IGameContext gameContext)
 +    /// <summary>
 +    /// Tests that a bot only goes to maps which suit its strength, also when it finds nothing to fight on its
 +    /// current one. It goes to a much easier map only when there is no other choice.
@@ -4655,9 +4694,28 @@ index 879702885818d0c64f4ea1102877d5914867cab7..87acbbec8202e68f1721b8495035ed82
 +        return map;
 +    }
 +
-     private static async ValueTask<GameLogic.Offline.OfflinePlayer> CreateHunterAsync(IGameContext gameContext)
++    internal static async ValueTask<GameLogic.Offline.OfflinePlayer> CreateHunterAsync(IGameContext gameContext)
      {
          var bot = await PlayerTestHelper.CreateOfflineLevelingPlayerAsync(gameContext).ConfigureAwait(false);
+         await bot.PlayerState.TryAdvanceToAsync(PlayerState.EnteredWorld).ConfigureAwait(false);
+@@ -339,7 +382,7 @@ public class BotMapFloorTest
+     /// Adds a map with a lower floor around (10,10)-(15,15) and an upper floor around (200,200)-(205,205),
+     /// each with its own warp entry and monsters, to the configuration.
+     /// </summary>
+-    private static (GameMapDefinition Map, WarpInfo LowerWarp, WarpInfo UpperWarp) AddTwoFloorMap(IGameContext gameContext, byte number)
++    internal static (GameMapDefinition Map, WarpInfo LowerWarp, WarpInfo UpperWarp) AddTwoFloorMap(IGameContext gameContext, byte number)
+     {
+         var map = CreateTwoFloorMap(number);
+         map.MonsterSpawns.Add(CreateSpawn(map, CreateMonsterDefinition(LowerFloorMonsterNumber, LowerFloorMonsterLevel), 13, 13));
+@@ -430,7 +473,7 @@ public class BotMapFloorTest
+         };
+     }
+ 
+-    private static GameMap CreateOpenMap(byte number)
++    internal static GameMap CreateOpenMap(byte number)
+     {
+         var definition = new MUnique.OpenMU.Persistence.BasicModel.GameMapDefinition
+         {
 diff --git a/tests/MUnique.OpenMU.Tests/BotNameGeneratorTest.cs b/tests/MUnique.OpenMU.Tests/BotNameGeneratorTest.cs
 index 917088532e30d591aa988acfa6228404d8c12920..bdc59503e463444e8524818dd32292674298e466 100644
 --- a/tests/MUnique.OpenMU.Tests/BotNameGeneratorTest.cs
@@ -5770,6 +5828,19 @@ index 0000000000000000000000000000000000000000..83bbbbda3bda826e409611f92f0601d7
 +        }
 +    }
 +}
+diff --git a/tests/MUnique.OpenMU.Tests/BotRecentDeathCountTest.cs b/tests/MUnique.OpenMU.Tests/BotRecentDeathCountTest.cs
+index bde890fbcc02549512202e5909896536df901715..f4c30204ebd7d8bf492f5852c393338ecee21299 100644
+--- a/tests/MUnique.OpenMU.Tests/BotRecentDeathCountTest.cs
++++ b/tests/MUnique.OpenMU.Tests/BotRecentDeathCountTest.cs
+@@ -35,7 +35,7 @@ public class BotRecentDeathCountTest
+         bot.RegisterDeathByPlayer(killer);
+         bot.RegisterDeathByPlayer(killer);
+ 
+-        Assert.That(bot.GetRecentDeathCount(killer), Is.EqualTo(OfflinePlayer.RepeatedKillThreshold));
++        Assert.That(bot.GetRecentDeathCount(killer), Is.EqualTo(2));
+         Assert.That(bot.GetRecentDeathCount(other), Is.Zero);
+     }
+ }
 diff --git a/tests/MUnique.OpenMU.Tests/BotRegularTeamTest.cs b/tests/MUnique.OpenMU.Tests/BotRegularTeamTest.cs
 new file mode 100644
 index 0000000000000000000000000000000000000000..d85f8fd0e29ba5aeb9006bf09cf0b3222a3e8fa6
@@ -6163,6 +6234,211 @@ index 0000000000000000000000000000000000000000..d85f8fd0e29ba5aeb9006bf09cf0b322
 +        var generator = await BotCompanionTest.CreateGeneratorAsync(scenario).ConfigureAwait(false);
 +        var characters = await generator.EnsureCompanionsAsync(50, 12).ConfigureAwait(false);
 +        return (generator, await BotCompanionTest.SpawnAsync(scenario.GameContext, characters).ConfigureAwait(false));
++    }
++}
+diff --git a/tests/MUnique.OpenMU.Tests/BotRevengeTest.cs b/tests/MUnique.OpenMU.Tests/BotRevengeTest.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..160fb9b4c8dc6ceef1edf37f9b7a3bb88d15dea0
+--- /dev/null
++++ b/tests/MUnique.OpenMU.Tests/BotRevengeTest.cs
+@@ -0,0 +1,199 @@
++// <copyright file="BotRevengeTest.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Tests;
++
++using System.Threading;
++using MUnique.OpenMU.DataModel;
++using MUnique.OpenMU.DataModel.Configuration;
++using MUnique.OpenMU.DataModel.Entities;
++using MUnique.OpenMU.GameLogic;
++using MUnique.OpenMU.GameLogic.Attributes;
++using MUnique.OpenMU.GameLogic.Bots;
++using MUnique.OpenMU.GameLogic.Offline;
++using MUnique.OpenMU.Interfaces;
++using MUnique.OpenMU.Pathfinding;
++
++/// <summary>
++/// Tests the way of a bot back to the player who killed it.
++/// </summary>
++[TestFixture]
++internal class BotRevengeTest
++{
++    private const uint KillerGuild = 1001;
++    private const uint BotGuild = 1002;
++
++    private static readonly Point LowerFloor = new(12, 12);
++    private static readonly Point UpperFloor = new(203, 203);
++
++    /// <summary>
++    /// Tests that a bot which came back to life on another floor or another map warps to the place of its death.
++    /// </summary>
++    /// <param name="isOnOtherMap">Whether the bot respawned on another map.</param>
++    [TestCase(false)]
++    [TestCase(true)]
++    public async ValueTask WarpsBackToThePlaceOfTheDeathAsync(bool isOnOtherMap)
++    {
++        var (bot, killer, tower) = await CreateAsync().ConfigureAwait(false);
++        killer.Position = UpperFloor;
++        Kill(bot, killer, UpperFloor, tower);
++        var map = isOnOtherMap ? BotMapFloorTest.CreateOpenMap(31) : tower;
++        bot.SetCurrentMapSilently(map);
++        bot.Position = LowerFloor;
++
++        Assert.That(await new BotNavigator(bot).TryRevengeAsync(map, false, CancellationToken.None).ConfigureAwait(false), Is.True);
++
++        Assert.That(bot.SelectedCharacter!.CurrentMap, Is.SameAs(tower.Definition));
++        Assert.That(bot.SelectedCharacter.PositionX, Is.InRange(200, 205));
++        Assert.That(bot.SelectedCharacter.PositionY, Is.InRange(200, 205));
++        Assert.That(bot.GetRunningRevenge(), Is.Not.Null);
++    }
++
++    /// <summary>
++    /// Tests that a bot attacks its killer when it meets him, even if he belongs to a rival guild, whom it wouldn't
++    /// attack without a reason.
++    /// </summary>
++    [Test]
++    public async ValueTask AttacksTheKillerAsync()
++    {
++        var environment = BotGuildTestEnvironment.Create();
++        var bot = await environment.AddBotAsync("Rival", 200).ConfigureAwait(false);
++        var killer = await environment.AddHumanAsync("Hero").ConfigureAwait(false);
++        bot.GuildStatus = new GuildMemberStatus(BotGuild, GuildPosition.NormalMember);
++        killer.GuildStatus = new GuildMemberStatus(KillerGuild, GuildPosition.NormalMember);
++        environment.Context.UpdateGuildHostility(KillerGuild, [KillerGuild], BotGuild, [BotGuild], true);
++        Assert.That(BotPvpRules.IsLegalPvpTarget(bot, killer), Is.False);
++        Kill(bot, killer, bot.Position, bot.CurrentMap!);
++
++        Assert.That(await new BotNavigator(bot).TryRevengeAsync(bot.CurrentMap!, false, CancellationToken.None).ConfigureAwait(false), Is.True);
++
++        Assert.That(BotPvpRules.IsLegalPvpTarget(bot, killer), Is.True);
++        Assert.That(bot.RecentAggressor, Is.SameAs(killer));
++        Assert.That(bot.GetRunningRevenge(), Is.Not.Null, "It goes on until one of them is dead.");
++    }
++
++    /// <summary>
++    /// Tests that a bot respects a killer whom the rules of the game protect.
++    /// </summary>
++    [Test]
++    public async ValueTask LeavesAProtectedKillerAloneAsync()
++    {
++        var (bot, killer, tower) = await CreateAsync().ConfigureAwait(false);
++        killer.Position = new Point(14, 14);
++        Kill(bot, killer, LowerFloor, tower);
++
++        Assert.That(await new BotNavigator(bot).TryRevengeAsync(tower, false, CancellationToken.None).ConfigureAwait(false), Is.False);
++
++        Assert.That(bot.RecentAggressor, Is.Null);
++        Assert.That(bot.GetRunningRevenge(), Is.Null);
++    }
++
++    /// <summary>
++    /// Tests that a bot searches for its killer around the place of its death, and gives up after a while.
++    /// </summary>
++    [Test]
++    public async ValueTask SearchesForTheKillerAsync()
++    {
++        var (bot, killer, _) = await CreateAsync().ConfigureAwait(false);
++        var map = BotMapFloorTest.CreateOpenMap(32);
++        bot.SetCurrentMapSilently(map);
++        killer.SetCurrentMapSilently(map);
++        bot.Position = new Point(100, 100);
++        killer.Position = new Point(200, 200);
++        Kill(bot, killer, bot.Position, map);
++        var navigator = new BotNavigator(bot);
++
++        var places = new HashSet<Point>();
++        for (var i = 0; i < 20 && await navigator.TryRevengeAsync(map, false, CancellationToken.None).ConfigureAwait(false); i++)
++        {
++            Assert.That(navigator.Destination, Is.Not.Null);
++            places.Add(navigator.Destination!.Value);
++            await bot.StopWalkingAsync().ConfigureAwait(false);
++            bot.Position = navigator.Destination.Value;
++        }
++
++        Assert.That(places, Has.Count.InRange(3, 4));
++        Assert.That(places.Select(place => place.EuclideanDistanceTo(new Point(100, 100))), Is.All.InRange(6, 20));
++        Assert.That(bot.GetRunningRevenge(), Is.Null);
++    }
++
++    /// <summary>
++    /// Tests that the revenge ends when the killer died or left.
++    /// </summary>
++    /// <param name="reason">Why the killer isn't there.</param>
++    [TestCase("dead")]
++    [TestCase("other map")]
++    [TestCase("disconnected")]
++    [TestCase("character selection")]
++    public async ValueTask EndsWithoutTheKillerAsync(string reason)
++    {
++        var (bot, killer, tower) = await CreateAsync().ConfigureAwait(false);
++        Kill(bot, killer, LowerFloor, tower);
++        Assert.That(bot.GetRunningRevenge(), Is.Not.Null);
++
++        switch (reason)
++        {
++            case "dead":
++                killer.IsAlive = false;
++                break;
++            case "other map":
++                killer.SetCurrentMapSilently(BotMapFloorTest.CreateOpenMap(33));
++                break;
++            case "disconnected":
++                await killer.PlayerState.TryAdvanceToAsync(PlayerState.Disconnected).ConfigureAwait(false);
++                break;
++            default:
++                await killer.SetSelectedCharacterAsync(null).ConfigureAwait(false);
++                break;
++        }
++
++        Assert.That(bot.GetRunningRevenge(), Is.Null);
++    }
++
++    /// <summary>
++    /// Tests that a bot comes back three times, and gives up when the same player kills it once more.
++    /// </summary>
++    [Test]
++    public async ValueTask GivesUpAfterTooManyDeathsAsync()
++    {
++        var (bot, killer, tower) = await CreateAsync().ConfigureAwait(false);
++
++        var comesBack = new List<bool>();
++        for (var i = 0; i < 5; i++)
++        {
++            Kill(bot, killer, LowerFloor, tower);
++            comesBack.Add(bot.GetRunningRevenge() is not null);
++        }
++
++        Assert.That(comesBack, Is.EqualTo(new[] { true, true, true, false, false }));
++    }
++
++    private static void Kill(OfflinePlayer bot, Player killer, Point place, GameMap map)
++    {
++        bot.SetCurrentMapSilently(map);
++        bot.Position = place;
++        bot.RegisterDeathByPlayer(killer);
++        bot.ArmRevengeAfterRespawn();
++    }
++
++    /// <summary>
++    /// Creates a bot and a player who stand on the lower floor of a map with two floors, see <see cref="BotMapFloorTest"/>.
++    /// </summary>
++    private static async ValueTask<(OfflinePlayer Bot, Player Killer, GameMap Tower)> CreateAsync()
++    {
++        var gameContext = GameContextTestHelper.CreateGameContext();
++        var bot = await BotMapFloorTest.CreateHunterAsync(gameContext).ConfigureAwait(false);
++        var killer = await PlayerTestHelper.CreatePlayerAsync(gameContext).ConfigureAwait(false);
++        var (definition, _, _) = BotMapFloorTest.AddTwoFloorMap(gameContext, 30);
++        var tower = new GameMap(definition, TimeSpan.FromMinutes(1), 8);
++        foreach (var player in new[] { bot, killer })
++        {
++            player.SetCurrentMapSilently(tower);
++            player.Position = LowerFloor;
++            player.IsAlive = true;
++        }
++
++        return (bot, killer, tower);
 +    }
 +}
 diff --git a/tests/MUnique.OpenMU.Tests/BotSiegeTest.cs b/tests/MUnique.OpenMU.Tests/BotSiegeTest.cs
@@ -11406,6 +11682,411 @@ index 0000000000000000000000000000000000000000..4efd9929d2b927480d535a20e625eee4
 +        return gameContext;
 +    }
 +}
+diff --git a/tests/MUnique.OpenMU.Tests/IllusionTempleContextTest.PrivateRun.cs b/tests/MUnique.OpenMU.Tests/IllusionTempleContextTest.PrivateRun.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..a3959e4a4c20e4c9c6327ad3a4e4c7cf97c084df
+--- /dev/null
++++ b/tests/MUnique.OpenMU.Tests/IllusionTempleContextTest.PrivateRun.cs
+@@ -0,0 +1,361 @@
++// <copyright file="IllusionTempleContextTest.PrivateRun.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.Tests;
++
++using Microsoft.Extensions.Logging.Abstractions;
++using Moq;
++using MUnique.OpenMU.DataModel.Configuration;
++using MUnique.OpenMU.GameLogic;
++using MUnique.OpenMU.GameLogic.Bots;
++using MUnique.OpenMU.GameLogic.MiniGames;
++using MUnique.OpenMU.GameLogic.Offline;
++using MUnique.OpenMU.GameLogic.PlayerActions.MiniGames;
++using MUnique.OpenMU.GameLogic.PlugIns;
++using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
++using MUnique.OpenMU.Pathfinding;
++
++/// <content>
++/// Tests the run which a player starts with <c>/it</c>: the party stays together, bots are the opponents, and the bots of
++/// both teams fetch the relic.
++/// </content>
++public partial class IllusionTempleContextTest
++{
++    /// <summary>
++    /// Tests that the party isn't split up, neither at the start nor when a member leaves, and that the opponents get
++    /// a party of their own.
++    /// </summary>
++    [Test]
++    public async ValueTask PrivateRunKeepsThePartyTogetherAsync()
++    {
++        var (temple, player, team, rivals) = await StartPrivateRunAsync().ConfigureAwait(false);
++        await using var context = temple.ConfigureAwait(false);
++        var party = player.Party;
++
++        Assert.Multiple(() =>
++        {
++            Assert.That(party!.PartyList, Is.EquivalentTo(team.Prepend(player)));
++            Assert.That(team.Prepend(player).Select(temple.GetTeam), Is.All.EqualTo(IllusionTempleTeam.AlliedForces));
++            Assert.That(rivals.Select(temple.GetTeam), Is.All.EqualTo(IllusionTempleTeam.IllusionForces));
++            Assert.That(rivals[0].Party!.PartyList, Is.EquivalentTo(rivals));
++            Assert.That(temple.AreAllies(player, team[0]), Is.True);
++            Assert.That(temple.AreAllies(rivals[0], rivals[1]), Is.True);
++            Assert.That(temple.AreAllies(player, rivals[0]), Is.False);
++        });
++
++        await temple.Map.RemoveAsync(team[0]).ConfigureAwait(false);
++        await temple.Map.RemoveAsync(rivals[0]).ConfigureAwait(false);
++
++        Assert.That(team[0].Party, Is.SameAs(party));
++        Assert.That(rivals[0].Party, Is.Null);
++        Assert.That(GetGameEndedToken(temple).IsCancellationRequested, Is.False);
++    }
++
++    /// <summary>
++    /// Tests that both sides are known before the start, so that nobody attacks an ally and everybody respawns at the right place.
++    /// </summary>
++    [Test]
++    public async ValueTask SidesOfPrivateRunAreKnownBeforeTheStartAsync()
++    {
++        var gameContext = CreateGameContext();
++        var player = await CreatePlayerAsync(gameContext, "Hero").ConfigureAwait(false);
++        await using var temple = await CreatePrivateRunAsync(gameContext, player).ConfigureAwait(false);
++        var rival = await CreateBotAsync(gameContext, "Rival").ConfigureAwait(false);
++        temple.AddRival(rival);
++
++        Assert.Multiple(() =>
++        {
++            Assert.That(GetTeamOf(temple, player), Is.EqualTo(IllusionTempleTeam.AlliedForces));
++            Assert.That(GetTeamOf(temple, rival), Is.EqualTo(IllusionTempleTeam.IllusionForces));
++            Assert.That(temple.AreAllies(player, rival), Is.False);
++        });
++    }
++
++    /// <summary>
++    /// Tests that the bots don't go on playing without the player.
++    /// </summary>
++    [Test]
++    public async ValueTask PrivateRunEndsWithoutThePlayerAsync()
++    {
++        var (temple, player, _, _) = await StartPrivateRunAsync().ConfigureAwait(false);
++        await using var context = temple.ConfigureAwait(false);
++        await SetPlayingStateAsync(temple).ConfigureAwait(false);
++
++        await temple.Map.RemoveAsync(player).ConfigureAwait(false);
++
++        Assert.That(GetGameEndedToken(temple).IsCancellationRequested, Is.True);
++    }
++
++    /// <summary>
++    /// Tests that the bots only fight while the event runs, even if they have a reason to defend themselves. Otherwise,
++    /// the opponents would kill the team of the player while everybody waits to leave.
++    /// </summary>
++    [Test]
++    public async ValueTask BotsStopToFightAfterTheEndAsync()
++    {
++        var (temple, _, team, rivals) = await StartPrivateRunAsync().ConfigureAwait(false);
++        await using var context = temple.ConfigureAwait(false);
++        team[0].GameContext.SelfDefenseState[(team[0], rivals[0])] = DateTime.UtcNow.AddMinutes(1);
++
++        var isLegal = new Dictionary<MiniGameState, bool>();
++        foreach (var state in new[] { MiniGameState.Closed, MiniGameState.Playing, MiniGameState.Ended })
++        {
++            await SetPlayingStateAsync(temple, state).ConfigureAwait(false);
++            isLegal.Add(state, BotPvpRules.IsLegalPvpTarget(rivals[0], team[0]));
++        }
++
++        Assert.That(isLegal, Is.EqualTo(new Dictionary<MiniGameState, bool>
++        {
++            [MiniGameState.Closed] = false,
++            [MiniGameState.Playing] = true,
++            [MiniGameState.Ended] = false,
++        }));
++    }
++
++    /// <summary>
++    /// Tests that one bot of each team fetches the relic, that the carrier brings it to its own storage, and that two
++    /// opponents go after it.
++    /// </summary>
++    [Test]
++    public async ValueTask BotsShareTheWorkAsync()
++    {
++        var (temple, _, team, rivals) = await StartPrivateRunAsync().ConfigureAwait(false);
++        await using var context = temple.ConfigureAwait(false);
++        await AddStoragesAsync(temple).ConfigureAwait(false);
++        await SetPlayingStateAsync(temple).ConfigureAwait(false);
++        var statue = temple.FreeRelic!;
++        await team[1].MoveAsync(new Point((byte)(statue.Position.X + 5), statue.Position.Y)).ConfigureAwait(false);
++        await rivals[2].MoveAsync(new Point((byte)(statue.Position.X + 1), statue.Position.Y)).ConfigureAwait(false);
++
++        Assert.That(team.Select(bot => BotTempleHandler.GetGoal(bot, temple)), Is.EqualTo(new[] { null, statue }));
++        Assert.That(rivals.Select(bot => BotTempleHandler.GetGoal(bot, temple)), Is.EqualTo(new[] { null, null, statue }));
++
++        await BotTempleHandler.HandleRelicAsync(team[1], temple).ConfigureAwait(false);
++        Assert.That(temple.RelicCarrier, Is.Null, "It's too far away.");
++        await BotTempleHandler.HandleRelicAsync(rivals[0], temple).ConfigureAwait(false);
++        Assert.That(temple.RelicCarrier, Is.Null, "It's not the one which fetches it.");
++
++        await BotTempleHandler.HandleRelicAsync(rivals[2], temple).ConfigureAwait(false);
++        Assert.That(temple.RelicCarrier, Is.SameAs(rivals[2]));
++        Assert.That(temple.FreeRelic, Is.Null);
++        Assert.That(BotTempleHandler.GetGoal(rivals[2], temple), Is.SameAs(temple.GetStorage(IllusionTempleTeam.IllusionForces)));
++        Assert.That(rivals.Take(2).Select(bot => BotTempleHandler.GetGoal(bot, temple)), Is.All.Null);
++        Assert.That(team.Select(bot => BotTempleHandler.GetGoal(bot, temple)), Is.All.SameAs(rivals[2]));
++
++        var storage = temple.GetStorage(IllusionTempleTeam.IllusionForces)!;
++        await rivals[2].MoveAsync(new Point(storage.Position.X, (byte)(storage.Position.Y + 2))).ConfigureAwait(false);
++        await BotTempleHandler.HandleRelicAsync(rivals[2], temple).ConfigureAwait(false);
++
++        Assert.That(temple.Score.IllusionForcesScore, Is.EqualTo(1));
++        Assert.That(temple.RelicCarrier, Is.Null);
++        Assert.That(rivals[2].OpenedNpc, Is.Null);
++    }
++
++    /// <summary>
++    /// Tests that a bot picks the relic up which a defeated opponent lost.
++    /// </summary>
++    [Test]
++    public async ValueTask BotTakesTheLostRelicAsync()
++    {
++        var (temple, _, team, rivals) = await StartPrivateRunAsync().ConfigureAwait(false);
++        await using var context = temple.ConfigureAwait(false);
++        await SetPlayingStateAsync(temple).ConfigureAwait(false);
++        await rivals[0].MoveAsync(temple.FreeRelic!.Position).ConfigureAwait(false);
++        await BotTempleHandler.HandleRelicAsync(rivals[0], temple).ConfigureAwait(false);
++        Assert.That(temple.RelicCarrier, Is.SameAs(rivals[0]));
++
++        await rivals[0].KillInstantlyAsync().ConfigureAwait(false);
++        await WaitUntilAsync(() => temple.FreeRelic is DroppedItem).ConfigureAwait(false);
++        Assert.That(temple.FreeRelic, Is.InstanceOf<DroppedItem>());
++
++        await team[0].MoveAsync(temple.FreeRelic!.Position).ConfigureAwait(false);
++        await BotTempleHandler.HandleRelicAsync(team[0], temple).ConfigureAwait(false);
++
++        Assert.That(temple.RelicCarrier, Is.SameAs(team[0]));
++    }
++
++    /// <summary>
++    /// Tests that a new statue appears when nobody picks the lost relic up. Otherwise, nobody could score anymore.
++    /// </summary>
++    [Test]
++    public async ValueTask ExpiredRelicComesBackAsync()
++    {
++        var (temple, player, _, _) = await StartPrivateRunAsync().ConfigureAwait(false);
++        await using var context = temple.ConfigureAwait(false);
++        await SetPlayingStateAsync(temple).ConfigureAwait(false);
++        player.OpenedNpc = (GameLogic.NPC.NonPlayerCharacter)temple.FreeRelic!;
++        await temple.TalkToNpcStoneStatueAsync(player).ConfigureAwait(false);
++        await player.KillInstantlyAsync().ConfigureAwait(false);
++        await WaitUntilAsync(() => temple.FreeRelic is DroppedItem).ConfigureAwait(false);
++
++        await ((DroppedItem)temple.FreeRelic!).ExpireAsync().ConfigureAwait(false);
++
++        Assert.That(temple.FreeRelic, Is.InstanceOf<GameLogic.NPC.NonPlayerCharacter>());
++    }
++
++    /// <summary>
++    /// Tests that the bot walks to the relic and home again without stopping, and that this ends with the event.
++    /// </summary>
++    [Test]
++    public async ValueTask BotWalksWithTheRelicAsync()
++    {
++        var (temple, _, team, _) = await StartPrivateRunAsync().ConfigureAwait(false);
++        await using var context = temple.ConfigureAwait(false);
++        await AddStoragesAsync(temple).ConfigureAwait(false);
++        await SetPlayingStateAsync(temple).ConfigureAwait(false);
++        var bot = team[0];
++        var statue = temple.FreeRelic!;
++        await bot.MoveAsync(new Point((byte)(statue.Position.X - 8), statue.Position.Y)).ConfigureAwait(false);
++        await using var navigator = new BotNavigator(bot);
++
++        for (var i = 0; i < 20 && temple.RelicCarrier is null; i++)
++        {
++            Assert.That(await navigator.TryPlayTempleAsync(temple.Map, default).ConfigureAwait(false), Is.True);
++            Assert.That(bot.IsOnEventErrand, Is.True);
++            await WaitUntilAsync(() => !bot.IsWalking).ConfigureAwait(false);
++            await bot.DrainPendingBotActionsAsync().ConfigureAwait(false);
++        }
++
++        Assert.That(temple.RelicCarrier, Is.SameAs(bot));
++        Assert.That(await navigator.TryPlayTempleAsync(temple.Map, default).ConfigureAwait(false), Is.True);
++        Assert.That(bot.WalkTarget, Is.Not.EqualTo(statue.Position));
++
++        await temple.Map.RemoveAsync(bot).ConfigureAwait(false);
++        Assert.That(bot.IsOnEventErrand, Is.False);
++    }
++
++    /// <summary>
++    /// Tests the command from the start: the party comes along, and as many bots of the other camp are the opponents.
++    /// The closest level counts, and those which have something else to do stay away.
++    /// </summary>
++    [Test]
++    public async ValueTask CommandBringsEqualOpponentsAsync()
++    {
++        var environment = BotGuildTestEnvironment.Create();
++        var bots = await environment.AddBotsAsync(40, 100, 300).ConfigureAwait(false);
++        await environment.UpdateGuildsAsync().ConfigureAwait(false);
++        var player = await environment.AddHumanAsync("Hero", 250).ConfigureAwait(false);
++        environment.Context.PlugInManager.RegisterPlugIn<IMiniGameContextFactoryPlugIn, IllusionTempleContextFactoryPlugIn>();
++        var definition = CreateDefinition(environment.Context, 2);
++        definition.GameLevel = 1;
++        definition.MinimumCharacterLevel = definition.MinimumSpecialCharacterLevel = 220;
++        definition.MaximumCharacterLevel = definition.MaximumSpecialCharacterLevel = 270;
++        Mock.Get(environment.Context.Configuration).Setup(configuration => configuration.MiniGameDefinitions).Returns([definition]);
++        var party = environment.Context.PartyManager.CreateParty();
++        await party.AddAsync(player).ConfigureAwait(false);
++        var team = bots.Where(bot => environment.Camps.GetCamp(bot) == BotCamp.Ally).Take(2).ToList();
++        foreach (var bot in team)
++        {
++            bot.IsTeamMember = true;
++            await party.AddAsync(bot).ConfigureAwait(false);
++        }
++
++        await new IllusionTempleChatCommandPlugIn().HandleCommandAsync(player, "/it").ConfigureAwait(false);
++
++        Assert.That(player.CurrentMiniGame, Is.InstanceOf<IllusionTempleContext>());
++        var temple = (IllusionTempleContext)player.CurrentMiniGame!;
++        await using var context = temple.ConfigureAwait(false);
++        await player.ClientReadyAfterMapChangeAsync().ConfigureAwait(false);
++        await WaitUntilAsync(() => temple.PlayerCount == 6 || !DrainAll()).ConfigureAwait(false);
++
++        var rivals = bots.Except(team).Where(bot => ReferenceEquals(bot.CurrentMiniGame, temple)).ToList();
++        Assert.Multiple(() =>
++        {
++            Assert.That(team.Select(bot => bot.CurrentMiniGame), Is.All.SameAs(temple));
++            Assert.That(rivals, Has.Count.EqualTo(3));
++            Assert.That(rivals.Select(bot => environment.Camps.GetCamp(bot)), Is.All.EqualTo(BotCamp.Enemy));
++            Assert.That(rivals.Select(bot => GetTeamOf(temple, bot)), Is.All.EqualTo(IllusionTempleTeam.IllusionForces));
++            Assert.That(rivals.Select(bot => Math.Abs(bot.Level - 250)), Is.All.LessThan(40));
++            Assert.That(player.Party, Is.SameAs(party));
++            Assert.That(party.PartyList, Has.Count.EqualTo(3));
++        });
++
++        bool DrainAll()
++        {
++            foreach (var bot in bots)
++            {
++                bot.DrainPendingBotActionsAsync().AsTask().Wait();
++            }
++
++            return true;
++        }
++    }
++
++    /// <summary>
++    /// Starts a private run of a player with two bots against three others.
++    /// </summary>
++    private static async ValueTask<(IllusionTempleContext Temple, Player Player, List<OfflinePlayer> Team, List<OfflinePlayer> Rivals)> StartPrivateRunAsync()
++    {
++        var gameContext = CreateGameContext();
++        foreach (var plugIn in new NpcTalkPlugInBase[] { new IllusionTempleStoneStatueTalkPlugIn(), new IllusionTempleAllianceStorageTalkPlugIn(), new IllusionTempleIllusionStorageTalkPlugIn() })
++        {
++            plugIn.Configuration = new NpcTalkPlugInConfiguration { Npc = new MonsterDefinition { Number = plugIn.DefaultNpcNumber } };
++            gameContext.PlugInManager.RegisterPlugInAtPlugInPoint<IPlayerTalkToNpcPlugIn>(plugIn);
++        }
++
++        var player = await CreatePlayerAsync(gameContext, "Hero").ConfigureAwait(false);
++        var temple = await CreatePrivateRunAsync(gameContext, player).ConfigureAwait(false);
++        var party = new PartyManager(5, NullLogger<Party>.Instance).CreateParty();
++        await party.AddAsync(player).ConfigureAwait(false);
++        await EnterAsync(player).ConfigureAwait(false);
++
++        var team = new List<OfflinePlayer>();
++        for (var i = 0; i < 2; i++)
++        {
++            var bot = await CreateBotAsync(gameContext, $"Team{i}").ConfigureAwait(false);
++            bot.IsTeamMember = true;
++            await party.AddAsync(bot).ConfigureAwait(false);
++            await EnterAsync(bot).ConfigureAwait(false);
++            team.Add(bot);
++        }
++
++        var rivals = new List<OfflinePlayer>();
++        for (var i = 0; i < 3; i++)
++        {
++            var bot = await CreateBotAsync(gameContext, $"Rival{i}").ConfigureAwait(false);
++            temple.AddRival(bot);
++            await EnterAsync(bot).ConfigureAwait(false);
++            rivals.Add(bot);
++        }
++
++        await StartGameAsync(temple, [player, .. team, .. rivals]).ConfigureAwait(false);
++        return (temple, player, team, rivals);
++
++        async ValueTask EnterAsync(Player participant)
++        {
++            Assert.That(await temple.TryEnterAsync(participant).ConfigureAwait(false), Is.EqualTo(EnterResult.Success));
++            await participant.WarpToAsync(temple.GetSpawnGate(participant)!).ConfigureAwait(false);
++            if (participant is not OfflinePlayer)
++            {
++                await participant.ClientReadyAfterMapChangeAsync().ConfigureAwait(false);
++            }
++        }
++    }
++
++    private static ValueTask<IllusionTempleContext> CreatePrivateRunAsync(IGameContext gameContext, Player player)
++        => CreateContextAsync(gameContext, new GameMasterTestRunDefinition(CreateDefinition(gameContext, 2), TimeSpan.FromMinutes(1), true), player);
++
++    private static async ValueTask<OfflinePlayer> CreateBotAsync(IGameContext gameContext, string name)
++    {
++        var bot = await PlayerTestHelper.CreateOfflineLevelingPlayerAsync(gameContext).ConfigureAwait(false);
++        await bot.PlayerState.TryAdvanceToAsync(PlayerState.EnteredWorld).ConfigureAwait(false);
++        bot.SelectedCharacter!.Name = name;
++        bot.Account!.IsBot = true;
++        bot.IsAlive = true;
++        return bot;
++    }
++
++    /// <summary>
++    /// Adds the storages, which the event itself adds after the start.
++    /// </summary>
++    private static async ValueTask AddStoragesAsync(IllusionTempleContext temple)
++    {
++        foreach (var spawnArea in temple.Map.Definition.MonsterSpawns.Where(spawn => spawn.MonsterDefinition!.Number is AlliedStorageNumber or IllusionStorageNumber).ToList())
++        {
++            var storage = new GameLogic.NPC.NonPlayerCharacter(spawnArea, spawnArea.MonsterDefinition!, temple.Map);
++            storage.Initialize();
++            await temple.Map.AddAsync(storage).ConfigureAwait(false);
++        }
++    }
++}
+diff --git a/tests/MUnique.OpenMU.Tests/IllusionTempleContextTest.cs b/tests/MUnique.OpenMU.Tests/IllusionTempleContextTest.cs
+index f84de7446f1bc90f4c5abfb2a28d2988c57c8745..f1bff722c8177a7a2af664e7a2676c41e692ab07 100644
+--- a/tests/MUnique.OpenMU.Tests/IllusionTempleContextTest.cs
++++ b/tests/MUnique.OpenMU.Tests/IllusionTempleContextTest.cs
+@@ -34,7 +34,7 @@ using MUnique.OpenMU.Pathfinding;
+ /// each scenario runs deterministically without waiting on the real timers.
+ /// </remarks>
+ [TestFixture]
+-public class IllusionTempleContextTest
++public partial class IllusionTempleContextTest
+ {
+     private const short StatueNumber = 380;
+     private const short AlliedStorageNumber = 383;
+@@ -767,10 +767,10 @@ public class IllusionTempleContextTest
+     /// Sets the state which the game loop sets after <c>OnGameStartAsync</c>: the tests call that one directly.
+     /// </summary>
+     [SuppressMessage("Security Hotspot", "S3011:Reflection should not be used to increase accessibility of classes, methods, or fields", Justification = "Test-only code reading a private field of a type from this same solution, to set the state which the real-time game loop would set (see the class remarks). The member name is a hardcoded literal - no external input reaches this call.")]
+-    private static async ValueTask SetPlayingStateAsync(MiniGameContext context)
++    private static async ValueTask SetPlayingStateAsync(MiniGameContext context, MiniGameState state = MiniGameState.Playing)
+     {
+         var field = typeof(MiniGameContext).GetField("_players", BindingFlags.NonPublic | BindingFlags.Instance);
+-        await ((MiniGamePlayerRegistry)field!.GetValue(context)!).SetStateAsync(MiniGameState.Playing).ConfigureAwait(false);
++        await ((MiniGamePlayerRegistry)field!.GetValue(context)!).SetStateAsync(state).ConfigureAwait(false);
+     }
+ 
+     /// <summary>
+@@ -846,9 +846,9 @@ public class IllusionTempleContextTest
+         return player;
+     }
+ 
+-    private static async ValueTask<IllusionTempleContext> CreateContextAsync(IGameContext gameContext, MiniGameDefinition definition)
++    private static async ValueTask<IllusionTempleContext> CreateContextAsync(IGameContext gameContext, MiniGameDefinition definition, Player? requester = null)
+     {
+-        var context = (IllusionTempleContext)await gameContext.MiniGames.GetOrCreateAsync(definition, null!).ConfigureAwait(false);
++        var context = (IllusionTempleContext)await gameContext.MiniGames.GetOrCreateAsync(definition, requester!).ConfigureAwait(false);
+ 
+         // These tests drive the game start directly - without this, every one of them would sit out the
+         // real preparation countdown before the match begins.
 diff --git a/tests/MUnique.OpenMU.Tests/InitialItemsPlugInTest.cs b/tests/MUnique.OpenMU.Tests/InitialItemsPlugInTest.cs
 index a7b0ecce6555dc790f3ddaceae7f2c3758a4a09d..80cac268a0f8fc64c22f29117357238a41ae8b4b 100644
 --- a/tests/MUnique.OpenMU.Tests/InitialItemsPlugInTest.cs

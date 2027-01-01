@@ -392,6 +392,43 @@ index 0000000000000000000000000000000000000000..6ad7351c931559e7b60877c9d3e6f38b
 +    [ValidValues("off", "on")]
 +    public string? Action { get; set; }
 +}
+diff --git a/src/GameLogic/PlugIns/ChatCommands/Arguments/GuildWarChatCommandArgs.cs b/src/GameLogic/PlugIns/ChatCommands/Arguments/GuildWarChatCommandArgs.cs
+index 8da5fd8ea5ca098a4a5f29fd24da2c7ac46ee7ca..8d258fca2c4f91317d9e05da99b2fd6487684830 100644
+--- a/src/GameLogic/PlugIns/ChatCommands/Arguments/GuildWarChatCommandArgs.cs
++++ b/src/GameLogic/PlugIns/ChatCommands/Arguments/GuildWarChatCommandArgs.cs
+@@ -5,7 +5,7 @@
+ namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
+ 
+ /// <summary>
+-/// Arguments used by <see cref="GuildWarChatCommandPlugIn"/> and <see cref="GuildBattleSoccerChatCommandPlugIn"/>.
++/// Arguments used by <see cref="GuildBattleSoccerChatCommandPlugIn"/>.
+ /// </summary>
+ public class GuildWarChatCommandArgs : ArgumentsBase
+ {
+diff --git a/src/GameLogic/PlugIns/ChatCommands/Arguments/GuildWarWithBotsChatCommandArgs.cs b/src/GameLogic/PlugIns/ChatCommands/Arguments/GuildWarWithBotsChatCommandArgs.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..b95c0939bcf55fbc71e08649226da105cb055a1d
+--- /dev/null
++++ b/src/GameLogic/PlugIns/ChatCommands/Arguments/GuildWarWithBotsChatCommandArgs.cs
+@@ -0,0 +1,18 @@
++// <copyright file="GuildWarWithBotsChatCommandArgs.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
++
++/// <summary>
++/// Arguments used by <see cref="GuildWarChatCommandPlugIn"/>.
++/// </summary>
++public class GuildWarWithBotsChatCommandArgs : ArgumentsBase
++{
++    /// <summary>
++    /// Gets or sets the guild name. Without one, the opponents are the bot guilds of the enemy camp.
++    /// </summary>
++    [Argument("guildname", false)]
++    [ValueReference(ChatCommandValueReference.GuildName)]
++    public string? GuildName { get; set; }
++}
 diff --git a/src/GameLogic/PlugIns/ChatCommands/Arguments/LookChatCommandArgs.cs b/src/GameLogic/PlugIns/ChatCommands/Arguments/LookChatCommandArgs.cs
 new file mode 100644
 index 0000000000000000000000000000000000000000..74dfdd459806e38a7120c8fb547bd628aad30a72
@@ -1015,6 +1052,80 @@ index 0000000000000000000000000000000000000000..f0add35b160b9b73f9778c1b5ff11a82
 +        }
 +    }
 +}
+diff --git a/src/GameLogic/PlugIns/ChatCommands/GuildWarChatCommandPlugIn.cs b/src/GameLogic/PlugIns/ChatCommands/GuildWarChatCommandPlugIn.cs
+index e6684d64b48859488a0dc2486a7db64990fa31a7..661d1de5c390e3c04062d82226cee92b703daae6 100644
+--- a/src/GameLogic/PlugIns/ChatCommands/GuildWarChatCommandPlugIn.cs
++++ b/src/GameLogic/PlugIns/ChatCommands/GuildWarChatCommandPlugIn.cs
+@@ -5,18 +5,21 @@
+ namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
+ 
+ using System.Runtime.InteropServices;
++using MUnique.OpenMU.GameLogic.Bots;
+ using MUnique.OpenMU.GameLogic.PlayerActions.Guild;
+ using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
++using MUnique.OpenMU.Interfaces;
+ using MUnique.OpenMU.PlugIns;
+ 
+ /// <summary>
+-/// A chat command plugin which handles guild war requests.
++/// A chat command plugin which handles guild war requests. Without the name of a guild, the war is against the bots of
++/// the enemy camp, and a player who is no guild master becomes the leader of the ally camp before.
+ /// </summary>
+ [Guid("12A6E159-0D5E-44DE-8CF8-012A7278D42C")]
+ [PlugIn]
+ [Display(Name = nameof(PlugInResources.GuildWarChatCommandPlugIn_Name), Description = nameof(PlugInResources.GuildWarChatCommandPlugIn_Description), ResourceType = typeof(PlugInResources))]
+-[ChatCommandHelp(Command, typeof(GuildWarChatCommandArgs), CharacterStatus.Normal)]
+-public class GuildWarChatCommandPlugIn : ChatCommandPlugInBase<GuildWarChatCommandArgs>
++[ChatCommandHelp(Command, typeof(GuildWarWithBotsChatCommandArgs), CharacterStatus.Normal)]
++public class GuildWarChatCommandPlugIn : ChatCommandPlugInBase<GuildWarWithBotsChatCommandArgs>
+ {
+     private const string Command = "/war";
+ 
+@@ -29,8 +32,41 @@ public class GuildWarChatCommandPlugIn : ChatCommandPlugInBase<GuildWarChatComma
+     public override CharacterStatus MinCharacterStatusRequirement => CharacterStatus.Normal;
+ 
+     /// <inheritdoc />
+-    protected override async ValueTask DoHandleCommandAsync(Player player, GuildWarChatCommandArgs arguments)
++    protected override async ValueTask DoHandleCommandAsync(Player player, GuildWarWithBotsChatCommandArgs arguments)
+     {
+-        await this._action.RequestWarAsync(player, arguments.GuildName).ConfigureAwait(false);
++        if (!string.IsNullOrWhiteSpace(arguments.GuildName))
++        {
++            await this._action.RequestWarAsync(player, arguments.GuildName).ConfigureAwait(false);
++            return;
++        }
++
++        if (player.GuildStatus is not { Position: GuildPosition.GuildMaster }
++            && !await LeaderChatCommandPlugIn.TakeOverAsync(player).ConfigureAwait(false))
++        {
++            // The player knows the reason already.
++            return;
++        }
++
++        if (GetOpponent(player) is not { } opponent)
++        {
++            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.GuildWarWithoutOpponents)).ConfigureAwait(false);
++            return;
++        }
++
++        await this._action.RequestWarAsync(player, opponent.Name).ConfigureAwait(false);
++    }
++
++    /// <summary>
++    /// Gets the guild which leads the enemy camp. The other guilds of its alliance fight, too.
++    /// </summary>
++    private static BotGuild? GetOpponent(Player player)
++    {
++        if (BotCamps.Get(player.GameContext) is not { } camps)
++        {
++            return null;
++        }
++
++        var guilds = camps.GetGuilds(BotCamp.Enemy);
++        return guilds.FirstOrDefault(guild => guild.Id == camps.EnemyLeaderGuildId) ?? guilds.FirstOrDefault();
+     }
+ }
+\ No newline at end of file
 diff --git a/src/GameLogic/PlugIns/ChatCommands/GuildsChatCommandPlugIn.cs b/src/GameLogic/PlugIns/ChatCommands/GuildsChatCommandPlugIn.cs
 new file mode 100644
 index 0000000000000000000000000000000000000000..c8718af61cfa0ca8b0403a0524ae00b17bd61d36
@@ -1096,6 +1207,47 @@ index 0000000000000000000000000000000000000000..c8718af61cfa0ca8b0403a0524ae00b1
 +            await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.BotLeaderNone)).ConfigureAwait(false);
 +        }
 +    }
++}
+diff --git a/src/GameLogic/PlugIns/ChatCommands/IllusionTempleChatCommandPlugIn.cs b/src/GameLogic/PlugIns/ChatCommands/IllusionTempleChatCommandPlugIn.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..f0fbab97644de28b5cc9e8f6b2f6d8df55265f45
+--- /dev/null
++++ b/src/GameLogic/PlugIns/ChatCommands/IllusionTempleChatCommandPlugIn.cs
+@@ -0,0 +1,35 @@
++// <copyright file="IllusionTempleChatCommandPlugIn.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
++
++using System.Runtime.InteropServices;
++using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
++using MUnique.OpenMU.PlugIns;
++
++/// <summary>
++/// A chat command plugin which brings the player and the bots of the party into a private Illusion Temple.
++/// </summary>
++/// <remarks>
++/// The original event splits everybody into two teams. Here, the party stays together, and as many bots of the other camp
++/// are the opponents, see <see cref="Bots.BotTempleHandler"/>.
++/// </remarks>
++/// <example>
++/// <c>/it</c> - Illusion Temple of the own level.
++/// <c>/it 3</c> - Illusion Temple 3.
++/// </example>
++[Guid("9C5B0A7E-3D64-4E19-8F27-61D2A4B8E35C")]
++[PlugIn]
++[Display(Name = nameof(PlugInResources.IllusionTempleChatCommandPlugIn_Name), Description = nameof(PlugInResources.IllusionTempleChatCommandPlugIn_Description), ResourceType = typeof(PlugInResources))]
++[ChatCommandHelp(Command, typeof(PrivateEventChatCommandArgs), CharacterStatus.Normal)]
++public class IllusionTempleChatCommandPlugIn : PrivateEventChatCommandPlugInBase
++{
++    private const string Command = "/it";
++
++    /// <inheritdoc />
++    public override string Key => Command;
++
++    /// <inheritdoc />
++    protected override MiniGameType EventType => MiniGameType.IllusionTemple;
 +}
 diff --git a/src/GameLogic/PlugIns/ChatCommands/LeaderChatCommandPlugIn.cs b/src/GameLogic/PlugIns/ChatCommands/LeaderChatCommandPlugIn.cs
 new file mode 100644
