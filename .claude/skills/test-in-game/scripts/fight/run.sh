@@ -18,7 +18,7 @@ work=$(cygpath -m "${TMPDIR:-/tmp}")/qiji-fight
 [ -f "$server/MUnique.OpenMU.Startup.dll" ] || { echo 'Build the server first, as Release.'; exit 1; }
 command -v psql > /dev/null || PATH="$(ls -d '/c/Program Files/PostgreSQL/'*/bin | sort -V | tail -1):$PATH"
 if netstat -ano -p TCP | grep LISTEN | grep -qE ':(5433|8099|55998) '; then echo 'Port 5433, 8099 or 55998 is in use, maybe by another run.'; exit 1; fi
-set -a; . <(tr -d '\r' < server/db.env); set +a
+. .claude/skills/test-in-game/scripts/db-env.sh
 export PGPASSWORD=$DB_ADMIN_PW PGCLIENTENCODING=UTF8 PGUSER=$DB_ADMIN_USER PGHOST=localhost
 
 finish() {

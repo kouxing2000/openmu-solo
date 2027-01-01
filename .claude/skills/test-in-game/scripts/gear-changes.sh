@@ -6,7 +6,7 @@
 cd "$(dirname "$0")/../../../.." || exit 1
 [ $# -ge 2 ] && [ -f "$1" ] && [ -f server/db.env ] || { echo 'usage: gear-changes.sh <backup> <character> [character ...]'; exit 2; }
 backup=$1; shift
-. <(tr -d '\r' < server/db.env)
+. .claude/skills/test-in-game/scripts/db-env.sh
 export PGPASSWORD=$DB_ADMIN_PW PGCLIENTENCODING=UTF8 PGOPTIONS='-c default_transaction_read_only=on'
 command -v psql > /dev/null || PATH="$(ls -d '/c/Program Files/PostgreSQL/'*/bin | sort -V | tail -1):$PATH"
 work=$(mktemp -d) || exit 1

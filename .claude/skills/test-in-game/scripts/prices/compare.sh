@@ -20,7 +20,7 @@ server_prices() {
   dotnet build "$work/tool" -c Release -v q -nologo "-p:Bin=$server/" > "$work/server.log" 2>&1 || { grep -m5 error "$work/server.log"; return 1; }
   local program=$work/tool/bin/Release/net10.0
   cp -u "$server"/*.dll "$program/" || return 1
-  set -a; . <(tr -d '\r' < server/db.env); set +a
+  . .claude/skills/test-in-game/scripts/db-env.sh
   # The copy has the passwords of the database in it, so it doesn't stay.
   sed "s/Database=openmu;/Database=${DATABASE:-openmu};/" "$server/ConnectionSettings.xml" > "$work/connection.xml"
   (cd "$program" && dotnet prices.dll "$work/connection.xml" "$work/server.jsonl") > "$work/server.log" 2>&1

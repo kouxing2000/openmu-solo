@@ -18,7 +18,7 @@ mkdir -p "$work/tool" && rm -f "$work/server.jsonl"
 cp "$here/Program.cs" "$work/tool/" && cp "$here/../prices/prices.csproj" "$work/tool/effects.csproj" || exit 1
 dotnet build "$work/tool" -c Release -v q -nologo "-p:Bin=$server/" > "$work/server.log" 2>&1 || { grep -m5 error "$work/server.log"; exit 1; }
 cp -u "$server"/*.dll "$program/" || exit 1
-set -a; . <(tr -d '\r' < server/db.env); set +a
+. .claude/skills/test-in-game/scripts/db-env.sh
 # The copy has the passwords of the database in it, so it doesn't stay.
 trap 'rm -f "$work/connection.xml"' EXIT
 sed "s/Database=openmu;/Database=${DATABASE:-openmu};/" "$server/ConnectionSettings.xml" > "$work/connection.xml"
