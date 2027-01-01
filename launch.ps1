@@ -1,7 +1,8 @@
 ﻿# Opens the game or the admin panel. Starts the server first when it isn't running yet.
 param(
     [ValidateSet('game', 'admin')]
-    [string]$Open = 'game'
+    [string]$Open = 'game',
+    [switch]$NoDialog  # for a coding assistant: writes what went wrong instead of waiting for somebody to click OK
 )
 
 $root = $PSScriptRoot
@@ -24,6 +25,7 @@ function Test-ServerProcess {
 }
 
 function Show-Problem([string]$Text) {
+    if ($NoDialog) { [Console]::OutputEncoding = [Text.Encoding]::UTF8; Write-Host $Text; return }
     [void][Windows.Forms.MessageBox]::Show($Text, '奇迹', 'OK', 'Warning')
 }
 
@@ -59,7 +61,7 @@ function Start-ServerIfNeeded {
     if (Test-Port $serverPort) { return $true }
 
     $window = New-WaitWindow
-    $window.Show()
+    if (-not $NoDialog) { $window.Show() }
     [Windows.Forms.Application]::DoEvents()
 
     # Only one launcher at a time may start the server; the others wait for it.
@@ -94,6 +96,11 @@ function Start-ServerIfNeeded {
 }
 
 try {
+    if ($Open -eq 'game' -and -not (Test-Path $client)) {
+        Show-Problem "找不到游戏程序：$client`n`n多半是杀毒软件把它删掉或隔离了。请在杀毒软件里恢复它；恢复不了，就再双击一次「安装」，它会重新放好。"
+        exit 1
+    }
+
     $ready = Start-ServerIfNeeded
     if ($null -eq $ready) { exit 1 }
     if (-not $ready) {

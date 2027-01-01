@@ -16,10 +16,24 @@ function Invoke-Program([string]$File, [string[]]$Arguments) {
 function Update-Path {
     $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
 }
+# The window of an assistant may be older than the run which installed it.
+if (-not (Get-Command git, dotnet -ErrorAction SilentlyContinue | Select-Object -Skip 1)) { Update-Path }
 
-function Install-Program([string]$Id, [string]$Name, [string[]]$More = @()) {
-    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { throw "请先自己安装 $Name，这台电脑没有 winget。" }
-    if (-not $Yes -and (Read-Host "需要安装 $Name。现在从官方来源下载并安装，同时接受它的许可条款吗？(y/n)") -ne 'y') { throw "没有安装 $Name，已停止。" }
+$pages = @{
+    'Git.Git' = 'https://git-scm.com/download/win'
+    'Microsoft.DotNet.SDK.10' = 'https://dotnet.microsoft.com/download/dotnet/10.0'
+    'PostgreSQL.PostgreSQL.18' = 'https://www.postgresql.org/download/windows/'
+}
+
+function Install-Program([string]$Id, [string]$Name, [string[]]$More = @(), [string]$Use = '') {
+    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+        throw "要装 $Name，但是这台电脑没有 winget（Windows 的安装工具）。请打开 Microsoft Store，搜索「应用安装程序」，更新以后再运行一次。也可以自己先装好 ${Name}：$($pages[$Id])"
+    }
+    if (-not $Yes) {
+        Write-Host "需要安装 $Name$Use。现在从官方来源下载并安装，同时接受它的许可条款吗？"
+        if ((Read-Host '输入 y 再按回车；不同意就输入 n') -ne 'y') { throw "没有安装 $Name，已停止。" }
+        Write-Host '正在安装。Windows 弹出窗口问是否允许时，点「是」。它有时藏在任务栏里闪。'
+    }
     & winget install --id $Id -e --source winget --accept-source-agreements --accept-package-agreements --disable-interactivity @More | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "$Name 安装失败，代码 $LASTEXITCODE。" }
     Update-Path
@@ -27,7 +41,7 @@ function Install-Program([string]$Id, [string]$Name, [string[]]$More = @()) {
 
 # Our scripts for the shops and the texts need the perl which comes with Git.
 function Get-GitPerl {
-    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Install-Program 'Git.Git' 'Git' }
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Install-Program 'Git.Git' 'Git' -Use '（下载服务端源码的工具）' }
     $perl = Join-Path (Split-Path (Split-Path (Get-Command git).Source)) 'usr\bin\perl.exe'
     if (-not (Test-Path $perl)) { $perl = "$env:ProgramFiles\Git\usr\bin\perl.exe" }
     if (-not (Test-Path $perl)) { throw '没有找到 Git 自带的 perl，请安装 Git for Windows。' }
@@ -37,9 +51,12 @@ function Get-GitPerl {
 # Downloads the official client, checks and scans it, and unpacks it. A client which is there already stays as it is.
 function Install-Client([string]$Client) {
     if (Test-Path (Join-Path $Client 'Main.exe')) { return }
+    # An antivirus program may have taken only the program away. The data next to it has our shops, so it stays.
+    $onlyProgram = Test-Path $Client
+    $needed = @(if ($onlyProgram) { $archives[0] } else { $archives })
     New-Item -ItemType Directory -Force $downloads | Out-Null
     $defender = Get-ChildItem "$env:ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe" -ErrorAction SilentlyContinue | Select-Object -Last 1 -ExpandProperty FullName
-    foreach ($archive in $archives) {
+    foreach ($archive in $needed) {
         $archive.File = Join-Path $downloads (Split-Path $archive.Url -Leaf)
         if (-not (Test-Path $archive.File) -or (Get-FileHash $archive.File).Hash -ne $archive.Hash) {
             Invoke-Program "$env:SystemRoot\System32\curl.exe" @('-fL', '--retry', '3', '-o', $archive.File, $archive.Url)
@@ -50,6 +67,10 @@ function Install-Client([string]$Client) {
             if ($LASTEXITCODE -ne 0) { throw "病毒扫描没有通过：$($archive.File)" }
         }
         else { Write-Warning '没有找到 Windows Defender，请自己扫描 downloads 文件夹。' }
+    }
+    if ($onlyProgram) {
+        Invoke-Program "$env:SystemRoot\System32\tar.exe" @('-xzf', $needed[0].File, '-C', $Client, './Main.exe')
+        return
     }
     $unpacked = "$Client.new"
     New-Item -ItemType Directory -Force $unpacked | Out-Null

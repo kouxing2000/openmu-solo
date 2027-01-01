@@ -7,6 +7,8 @@ title OpenMU Server
 set "ROOT=%~dp0"
 set "ENVFILE=%ROOT%server\db.env"
 set "APP=%ROOT%OpenMU\src\Startup\bin\Release"
+rem A terminal which is older than the installation of .NET doesn't find it.
+where dotnet >nul 2>nul || set "PATH=%PATH%;%ProgramFiles%\dotnet"
 
 netstat -ano -p TCP | findstr /r /c:":44406 .*LISTENING" >nul
 if not errorlevel 1 (
@@ -16,12 +18,12 @@ if not errorlevel 1 (
 )
 
 if not exist "%ENVFILE%" (
-  echo Database settings not found: %ENVFILE%
+  echo Database settings not found: "%ENVFILE%"
   pause
   exit /b 1
 )
 if not exist "%APP%\MUnique.OpenMU.Startup.dll" (
-  echo Server build not found: %APP%
+  echo Server build not found: "%APP%"
   pause
   exit /b 1
 )
