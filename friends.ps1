@@ -171,6 +171,7 @@ try {
 
     if (-not $Address) { $Address = $addresses | Select-Object -First 1 -ExpandProperty Address }
     Write-Host "`n打开了。" -ForegroundColor Green
+    if ($change -and $names -contains 'player') { Write-Host '您自己的账号 player 也换成了新密码。下次登录时输入一次，游戏会记住。' -ForegroundColor Yellow }
     if (-not $Address) { Write-Host '这台电脑没有连着网络，连上以后请再运行一次。'; exit 0 }
     [IO.File]::WriteAllText($joinFile, "@start `"`" /d `"%~dp0.`" `"%~dp0Main.exe`" /u$Address /p$serverPort`r`n")
     Write-Host "朋友要用的地址是 $Address。这台电脑的地址有："

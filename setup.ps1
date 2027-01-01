@@ -91,6 +91,8 @@ try {
         $done = @(Invoke-SqlText 'select name from solo.applied')
         Write-Settings @(Get-SettingsFiles | Where-Object { $done -notcontains $_.Name })
         Write-Shops
+        Add-PlayerAccount
+        Set-ClientLogin
         # The bots don't exist yet, and they will get names which suit them.
         Add-Applied $renamer
         Remove-Item $pending
@@ -111,7 +113,8 @@ try {
     }
 
     Write-Host "`n装好了。双击桌面上的「奇迹 - 开始游戏」，您到哪张地图，几秒后就有电脑玩家在那里陆续出现。" -ForegroundColor Green
-    Write-Host '第一次玩，先双击「奇迹 - 命令手册」，最前面的「第一次玩」写了怎么登录、建角色和用哪些键。'
+    if (Select-String -Path (Join-Path $client 'config.ini.template') -Pattern '^RememberMe=1' -Quiet) { Write-Host '账号已经建好，登录画面上也填好了，点“确定”就进去。' }
+    Write-Host '第一次玩，先双击「奇迹 - 命令手册」，最前面的「第一次玩」写了怎么建角色、叫队友和用哪些键。'
     if (Test-Path (Join-Path $root 'server\friends-can-join')) { Write-Host "`n别的电脑可以连进来。想关掉，在这个文件夹里运行：" }
     else { Write-Host "`n默认只有这台电脑能进游戏，别人连不进来。想让朋友一起玩，在这个文件夹里运行：" }
     Write-Host '  powershell -ExecutionPolicy Bypass -File friends.ps1'

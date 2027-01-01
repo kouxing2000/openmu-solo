@@ -166,6 +166,27 @@ function Write-Settings([IO.FileInfo[]]$Files) {
     }
 }
 
+# An account which is ready to play, so nobody has to make one first. The password is the same as the name: that's fine as long
+# as only this computer can join, and friends.ps1 asks for another one before it lets others in.
+$playerAccount = 'player'
+function Add-PlayerAccount {
+    # The extension is only needed for the hash, so it doesn't stay in the save.
+    $hash = Invoke-SqlText "begin; set client_min_messages=error; create extension if not exists pgcrypto; select crypt('$playerAccount', gen_salt('bf', 11)); rollback;"
+    [void](Invoke-SqlText ("insert into data.`"Account`" (`"Id`", `"LoginName`", `"PasswordHash`", `"SecurityCode`", `"EMail`", `"RegistrationDate`", `"State`", `"TimeZone`", `"VaultPassword`", `"IsVaultExtended`", `"LanguageIsoCode`") " +
+        "select gen_random_uuid(), '$playerAccount', '$("$hash".Trim())', '', '', now(), 0, 0, '', false, 'zh' where not exists (select from data.`"Account`" where lower(`"LoginName`")='$playerAccount')"))
+}
+
+# The client starts with this account filled in. It keeps a login for the user of this computer only, in the way of Windows
+# which its older versions used, because Windows PowerShell 5.1 doesn't have the newer one. When somebody logs in with
+# another account, the client remembers that one instead.
+function Set-ClientLogin {
+    Add-Type -AssemblyName System.Security
+    $login = [BitConverter]::ToString([Security.Cryptography.ProtectedData]::Protect([Text.Encoding]::Unicode.GetBytes("$playerAccount`0"), $null, 'CurrentUser')).Replace('-', '')
+    $file = Join-Path $client 'config.ini.template'
+    $text = [IO.File]::ReadAllText($file) -replace '(?m)^(RememberMe|SavePassword)=[^\r\n]*', '$1=1' -replace '(?m)^(EncryptedUsername|EncryptedPassword)=[^\r\n]*', "`$1=$login"
+    [IO.File]::WriteAllText($file, $text)
+}
+
 # The merchants and their goods, what the client knows about items, and the Chinese announcements.
 function Write-Shops {
     $items, $shops, $texts, $textSql = 'items.txt', 'shops.sql', 'texts.txt', 'texts.sql' | ForEach-Object { Join-Path $work $_ }
