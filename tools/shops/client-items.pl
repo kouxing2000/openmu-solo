@@ -24,6 +24,7 @@
 use strict; use warnings; use utf8; use Digest::MD5 'md5_hex';
 
 my $folder = shift or die "usage: perl client-items.pl <client>/Data/Items\n";
+$folder =~ tr{\\}{/};   # glob takes a backslash for something else and finds nothing
 
 sub change {
     my ($name, $edit) = @_;
@@ -268,7 +269,9 @@ change_records('ItemSetType.bmd', 4, 0xE5F1, sub {
         }
     }
 });
-for my $name (map { m{([^/]+/ItemSetOption_\w+\.bmd)$}i } glob qq{"$folder/../Local/*/*.bmd"}) {
+my @names = map { m{([^/]+/ItemSetOption_\w+\.bmd)$}i } glob qq{"$folder/../Local/*/*.bmd"};
+die "no ItemSetOption_*.bmd in $folder/../Local\n" if !@names;
+for my $name (@names) {
     change_records($name, 110, 0xA2F1, sub {
         my ($records) = @_;
         for my $set (@sets) {
