@@ -2,6 +2,8 @@
 // The window has to stay visible, but it doesn't need the focus. It has settings of its own, the ones of the player are not touched.
 //   node client.js open [width height scale]     starts it and stays until it gets the command stop, so run it in the background
 //   node client.js ask '{"cmd":"say","text":"/team"}' '{"cmd":"sleep","ms":3000}' '{"cmd":"picture","out":"team.jpg"}'
+// PORT=44506 connects it to another server than the one of the player, e.g. the copy of the save of fight/run.sh. The client only
+// takes the ports 44288 to 44543 for the first connection.
 // Besides the commands of the client there are sleep, picture, record and stop. record needs ffmpeg, in PATH or named by FFMPEG,
 // and films only this window: '{"cmd":"record","out":"team.mp4","seconds":20}' answers at once, the file is ready after that time. Own scripts can also require() this file and use start().
 const fs = require('fs'), os = require('os'), path = require('path'), readline = require('readline');
@@ -23,7 +25,7 @@ async function start({ width = 1680, height = 1050, scale = 100, settings = {} }
   for (const [name, value] of Object.entries(values)) text = text.replace(new RegExp(`^${name}=.*$`, 'm'), `${name}=${value}`);
   fs.writeFileSync(config, text);
 
-  const main = spawn(program, ['/u127.0.0.1', '/p44406'], { cwd: game, env: { ...process.env, MU_CONTROL_SOCKET: socket, MU_CONFIG_PATH: config }, stdio: 'ignore' });
+  const main = spawn(program, ['/u127.0.0.1', `/p${process.env.PORT || 44406}`], { cwd: game, env: { ...process.env, MU_CONTROL_SOCKET: socket, MU_CONFIG_PATH: config }, stdio: 'ignore' });
   // Node says that a socket file doesn't exist, but it is in the list of the folder.
   for (let i = 0; !fs.readdirSync(folder).includes('c.sock'); i++) {
     if (i > 240 || main.exitCode !== null) throw new Error('The client did not open its control socket.');

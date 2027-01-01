@@ -2,10 +2,7 @@
 \set ON_ERROR_STOP on
 begin;
 
--- The second server uses other ports, and no bots.
-update config."GameServerEndpoint" set "NetworkPort" = "NetworkPort" + 1000;
-update config."ConnectServerDefinition" set "ClientListenerPort" = "ClientListenerPort" + 1000;
-update config."ChatServerEndpoint" set "NetworkPort" = "NetworkPort" + 1000;
+-- No bots.
 update config."PlugInConfiguration" set "IsActive" = false where "TypeId" = '6f3a2b91-7c4e-4d88-9a1f-2e5c0b7a4d63';
 
 -- The spider becomes a dummy: it stands still, does nothing, and lives forever. Its defense is 400.

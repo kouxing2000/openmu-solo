@@ -36,6 +36,9 @@ description: 在真的奇迹 MU 客户端里实测这个仓库的改动：启动
   `FIGHT=1 TOWN=20 node .claude/skills/test-in-game/scripts/team-test.js testgm 3 4 130 亚特兰蒂斯3`
   意思是用这个账号第 4 个位置的角色带 4 个队友打 130 秒，再回城 20 秒。它报告宝石和装备掉在地上多久才被捡走、怪是谁打的，还有每个队友两次出手隔多久。
   不同等级的账号可以同时各带一队。掉宝石靠运气，次数少就多打一会儿，不要凭一两颗下结论。
+- **借一份存档副本试**，用户正在玩、或者要试的东西会动到存档时用：`STAY=30 bash .claude/skills/test-in-game/scripts/fight/run.sh`，放在后台。
+  它复制存档、另开一个服务端，电脑玩家都在，留 30 分钟就自己删掉。测试接口在 55998，客户端用 `PORT=44506` 打开（第 3 步的每条命令前面都要加）。
+  在副本里可以随便用任何角色、随便改。正在玩的服务端占着 `bin/Release`，新代码就编译到别的文件夹，用 `SERVER=文件夹` 指给它。
 - **队友的装备变了什么**，和某个备份比：`bash .claude/skills/test-in-game/scripts/gear-changes.sh server/backups/文件.dump 名字 名字`。
 - **比价格**，改了任何一边的价格规则、`client-items.pl`，或者商店多了新货以后用：`bash .claude/skills/test-in-game/scripts/prices/compare.sh`。
   它用两边自己的代码，把全部商品的买价、卖价、修理费和耐久各算一遍，不到一分钟，只读不改。服务端要先编译成 Release，客户端的源码和编译工具也要在。
