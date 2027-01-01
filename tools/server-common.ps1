@@ -47,7 +47,19 @@ function Get-Stamp([string]$File) { if (Test-Path $File) { [IO.File]::ReadAllTex
 function Get-ServerStampFile([string]$Folder) { Join-Path $Folder '.git\solo-version' }
 $clientStampFile = Join-Path $client 'solo-shops-version.txt'
 
-# The original server at the version which our patches were made for, and then the patches.
+function Get-Git([string]$Folder, [string[]]$Arguments) {
+    $output = & git -C $Folder -c core.quotepath=false -c core.safecrlf=false @Arguments
+    if ($LASTEXITCODE -ne 0) { throw "git $($Arguments[0]) 失败，代码 $LASTEXITCODE。" }
+    return $output
+}
+
+# These commits only exist on this computer, so they don't need the name of somebody.
+function New-Commit([string]$Folder, [string]$Tree, [string]$Text, [string[]]$Parent = @()) {
+    Get-Git $Folder (@('-c', 'user.name=openmu-solo', '-c', 'user.email=openmu-solo@localhost', 'commit-tree', $Tree, '-m', $Text) + @($Parent | ForEach-Object { '-p', $_ }))
+}
+
+# The original server at the version which our patches were made for, and then the patches. The tag solo-base is this state,
+# so "git diff solo-base" shows what somebody changed afterwards, and an update can take it along.
 function New-Server([string]$Folder) {
     $changes = Join-Path $root 'patches\openmu'
     $base = (Get-Content "$changes\base.txt").Trim()
@@ -65,8 +77,50 @@ function New-Server([string]$Folder) {
     Invoke-Program 'git' @('-C', $Folder, 'fetch', '-q', '--depth', '1', $source, $base)
     Invoke-Program 'git' @('-C', $Folder, 'checkout', '-q', '-B', 'main', 'FETCH_HEAD')
     Invoke-Program 'git' (@('-C', $Folder, 'apply', '--index', '--whitespace=nowarn') + @(Get-ChildItem "$changes\*.patch" | Sort-Object Name | Select-Object -ExpandProperty FullName))
+    $commit = New-Commit $Folder (Get-Git $Folder 'write-tree') 'openmu-solo' $base
+    Get-Git $Folder @('reset', '-q', '--soft', $commit)
+    Get-Git $Folder @('tag', 'solo-base')
+    # The next update gets the original version from here. An older Git only gives away what has a name.
+    Get-Git $Folder @('update-ref', 'refs/solo/original', $base)
     [IO.File]::WriteAllText((Get-ServerStampFile $Folder), (Get-ServerVersion))
 }
+
+# What somebody changed in the source after it was installed, committed or not, as one commit (refs/solo/own) which starts from
+# the installed state. It doesn't touch the files, the index or the branches. Nothing comes back when there are no changes.
+function Save-OwnChanges([string]$Folder) {
+    # The build writes these files.
+    $generated = 'src/Persistence/EntityFramework/Model/BasicModelConverter.Generated.cs', 'src/Web/Map/wwwroot/js'
+    $index = Join-Path $Folder '.git\solo-index'
+    Copy-Item (Join-Path $Folder '.git\index') $index -Force
+    $env:GIT_INDEX_FILE = $index
+    try {
+        # An installation from before the tag existed has our changes only in its index.
+        if (Get-Git $Folder @('tag', '--list', 'solo-base')) { $baseTree = Get-Git $Folder @('rev-parse', 'solo-base^{tree}') }
+        else { $baseTree = Get-Git $Folder 'write-tree' }
+        Get-Git $Folder (@('add', '-A', '--', '.') + @($generated | ForEach-Object { ":(exclude)$_" }))
+        Get-Git $Folder (@('reset', '-q', $baseTree, '--') + $generated) | Out-Null
+        $tree = Get-Git $Folder 'write-tree'
+    }
+    finally {
+        Remove-Item Env:GIT_INDEX_FILE
+        Remove-Item $index -Force
+    }
+    if ($tree -eq $baseTree) { return }
+
+    $start = New-Commit $Folder $baseTree 'The installed state'
+    $own = New-Commit $Folder $tree 'Own changes' $start
+    Get-Git $Folder @('update-ref', 'refs/solo/own', $own)
+    return [pscustomobject]@{ Tree = $tree; Files = @(Get-Git $Folder @('diff', '--name-only', $start, $own)) }
+}
+
+# Takes the own changes of the server which is there along into a new one. They stay uncommitted there.
+function Add-OwnChanges([string]$Folder) {
+    Get-Git $Folder @('fetch', '-q', '--no-tags', $server, '+refs/solo/own:refs/solo/own')
+    # It fails when both changed the same lines. Get-UnmergedFiles says where.
+    & git -C $Folder -c user.name=openmu-solo -c user.email=openmu-solo@localhost -c advice.mergeConflict=false cherry-pick --no-commit refs/solo/own | Out-Null
+}
+
+function Get-UnmergedFiles([string]$Folder) { @(Get-Git $Folder @('diff', '--name-only', '--diff-filter=U')) }
 
 function Get-ServerProgram([string]$Folder) { Join-Path $Folder 'src\Startup\bin\Release\MUnique.OpenMU.Startup.dll' }
 

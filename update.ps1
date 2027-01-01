@@ -24,8 +24,45 @@ $owned, $stopped, $backup, $isDone = $false, $false, '', $false
 
 function Write-Step([string]$Text) { Write-Host "`n$Text" -ForegroundColor Cyan }
 
-# A copy of the source with commits of its own belongs to somebody who changes the server. We don't replace that.
-function Test-OwnSource { (Test-Path (Join-Path $server '.git')) -and [int](& git -C $server rev-list --count HEAD) -gt 1 }
+# A clone which setup.ps1 didn't make belongs to somebody who works on this project. We don't replace that.
+function Test-OwnSource {
+    (Test-Path (Join-Path $server '.git')) -and -not (Get-Git $server @('tag', '--list', 'solo-base')) -and [int](Get-Git $server @('rev-list', '--count', 'HEAD')) -gt 1
+}
+
+# Builds the new server next to the old one. What somebody changed in the old one comes along, or nothing is replaced.
+function Update-NewServer($Own) {
+    $target = "$(Get-ServerVersion) $($Own.Tree)".Trim()
+    $stampFile = Get-ServerStampFile $newServer
+    $stamp = Get-Stamp $stampFile
+    if ($stamp -eq "$target built") { return }
+
+    Write-Step '准备新的服务端'
+    # After a conflict somebody works in this folder, so the next run goes on with it.
+    if (-not $Own -or $stamp -ne $target) {
+        if ($stamp -match ' [0-9a-f]{40}') {
+            $aside = "$server.old-$(Get-Date -Format 'yyyyMMdd-HHmmss')-merge"
+            Move-Item $newServer $aside
+            Write-Host "  上次没合完的留在 $(Split-Path $aside -Leaf)，这次从头来"
+        }
+        New-Server $newServer
+        if ($Own) {
+            [IO.File]::WriteAllText($stampFile, $target)
+            Add-OwnChanges $newServer
+        }
+    }
+    $help = '现在的游戏没有动，还能接着玩。请在 OpenMU.new 里改好（可以把这段话交给您的 AI 助手），再运行一次，会接着做。'
+    if ($Own) {
+        $unmerged = Get-UnmergedFiles $newServer
+        if ($unmerged) { throw "您自己改的和新版改的是同一个地方，没法自动合到一起：$($unmerged -join '，')。$help 改好一个文件，就在 OpenMU.new 里对它运行 git add。" }
+    }
+    try { Build-Server $newServer }
+    catch {
+        if ($Own) { throw "您自己改的代码已经带到新版里，但是编译不过，错误写在上面。$help" }
+        throw
+    }
+    # An update which stops after this doesn't need to build it again.
+    [IO.File]::WriteAllText($stampFile, "$target built")
+}
 
 # The files which the save has already. A save from before the list existed shows it by what the files left in it.
 function Get-AppliedSettings {
@@ -105,13 +142,14 @@ New-Item -ItemType Directory -Force $work | Out-Null
 try {
     [Console]::OutputEncoding = [Text.Encoding]::UTF8
     if (-not (Test-Path $envFile) -or -not (Test-Path $server) -or -not (Test-Path (Join-Path $client 'Main.exe')) -or (Test-Path (Join-Path $root 'server\setup-pending'))) {
-        throw '这里还没有装好的游戏。请运行 setup.ps1。'
+        throw '这个文件夹里没有装好的游戏。游戏在别的文件夹里的话，把这里的文件全部复制过去盖上，再双击那里的「更新」。还没有装过的话，双击「安装」。'
     }
     $perl = Get-GitPerl
     Connect-Database
 
     $isOwn = Test-OwnSource
     $newProgram = -not $isOwn -and (Get-Stamp (Get-ServerStampFile $server)) -ne (Get-ServerVersion)
+    $own = if ($newProgram -and (Test-Path (Join-Path $server '.git'))) { Save-OwnChanges $server }
     $applied = Get-AppliedSettings
     $files = @(Get-SettingsFiles | Where-Object { $applied -notcontains $_.Name })
     $newNames = $applied -notcontains $renamer
@@ -120,26 +158,27 @@ try {
 
     if (-not ($newProgram -or $files -or $newShops -or $newNames)) {
         Write-Host '已经是这个版本，没有要更新的。' -ForegroundColor Green
+        if ($isOwn) { Write-Host 'OpenMU 是您自己管理的源码，是不是最新的，这里没有检查。' }
         exit 0
     }
 
     Write-Host '这次要更新：'
     if ($newProgram) { Write-Host '  服务端程序：下载、打补丁、编译，约 5 到 10 分钟，这时还能接着玩' }
+    if ($own) {
+        Write-Host "  您自己改过服务端的 $($own.Files.Count) 个文件，会一起带到新版里。合不上或者编译不过，就停下来，不换：" -ForegroundColor Yellow
+        $own.Files | Select-Object -First 10 | ForEach-Object { Write-Host "    $_" }
+        if ($own.Files.Count -gt 10) { Write-Host '    …' }
+    }
     if ($files) { Write-Host "  $($files.Count) 份设置，从 $($files[0].Name.Substring(0, 10)) 到 $($files[-1].Name.Substring(0, 10))，每份改什么写在 server\settings 里那个文件的开头" }
     if ($newShops) { Write-Host '  勇者大陆的商店、客户端的物品数据和中文公告' }
     if ($newNames) { Write-Host '  名字和性别不合适的电脑玩家：改名，路线和装备不变' }
-    if ($isOwn) { Write-Host '  OpenMU 文件夹里有您自己的提交，不动它，请自己合并和编译' -ForegroundColor Yellow }
-    Write-Host '角色、等级和装备都保留，动手前先备份。您在管理后台改过的倍率、掉落和价格，如果上面的设置也写了同一项，会换成新版的。'
+    if ($isOwn) { Write-Host '  OpenMU 是您自己管理的源码，不动它。请先合并新版的补丁、编译好，再更新下面的设置' -ForegroundColor Yellow }
+    Write-Host '角色、等级和装备都保留，动手前先备份。'
+    if ($files -or $newShops) { Write-Host '您在管理后台改过的倍率、掉落和价格，如果上面的设置也写了同一项，会换成新版的。' }
     if ($Check) { exit 0 }
-    if (-not $Yes -and (Read-Host '现在更新吗？(y/n)') -ne 'y') { exit 0 }
+    if (-not $Yes -and (Read-Host '现在更新吗？(y/n)') -ne 'y') { Write-Host '没有更新。'; exit 0 }
 
-    if ($newProgram -and (Get-Stamp (Get-ServerStampFile $newServer)) -ne "$(Get-ServerVersion) built") {
-        Write-Step '准备新的服务端'
-        New-Server $newServer
-        Build-Server $newServer
-        # An update which stops after this doesn't need to build it again.
-        [IO.File]::WriteAllText((Get-ServerStampFile $newServer), "$(Get-ServerVersion) built")
-    }
+    if ($newProgram) { Update-NewServer $own }
 
     # The shortcut of the game uses the same lock, so it can't start the server in the meantime.
     if (-not $Separate) {
@@ -177,6 +216,7 @@ try {
     $isDone = $true
     Write-Host "`n更新好了，可以进游戏了。" -ForegroundColor Green
     if ($newProgram) { Write-Host "旧的服务端留在 $(Split-Path $oldServer -Leaf)，玩过没问题再删掉它。" }
+    if ($own) { Write-Host '您自己改的已经在新版里，在 OpenMU 里运行 git diff solo-base 就能看到。您自己的提交记录只在旧的那份里。' }
     if (Test-Path (Join-Path $root 'MuMainSrc')) { Write-Host '您的客户端是自己编译的。新版可能也改了客户端，请再编译一次，见 docs\安装说明.md 的「汉化和改过的客户端」。' }
     if (Test-Path (Join-Path $root 'server\friends-can-join')) { Write-Host '朋友的电脑也要换上新文件，再运行一次 setup-client.ps1，否则他看到的价格和物品不对。' }
 }
