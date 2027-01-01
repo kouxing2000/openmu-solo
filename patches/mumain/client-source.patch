@@ -270,6 +270,119 @@ index 0a0930f1bbc3ec2ebf9e70175d8db7cfbc27802c..ba742a7db98707d826ed2fc4ac4721ab
  
  /* Lengths inside counter-scaled layers: reference px times the panel's --root-scale. */
  #name { width: calc(112px * var(--root-scale)); }
+diff --git a/src/bin/Data/Interface/RmlUi/themes/modern/battle_soccer_score.rcss b/src/bin/Data/Interface/RmlUi/themes/modern/battle_soccer_score.rcss
+index b969defe14d9a3d9a9ce993cfac2ce430c2c4757..c0dd9a204c9019232e0265635679627bc3c2cc15 100644
+--- a/src/bin/Data/Interface/RmlUi/themes/modern/battle_soccer_score.rcss
++++ b/src/bin/Data/Interface/RmlUi/themes/modern/battle_soccer_score.rcss
+@@ -1,45 +1,44 @@
+-/* Modern theme for CBattleSoccerScore: the same two lines at the original's place above the bottom
+-   HUD's right end, on the modern panel surface instead of the figure-ground art (geometry as the
+-   legacy theme, see battle_soccer_score.rml). */
+-
++/* Modern theme for CBattleSoccerScore: one line at the top centre, below two rows of buffs
++   (buff_strip.rcss), with our team on the left. The other themes keep the original's place. */
+ 
+ body { pointer-events: none; }
+ 
+-.screen {
++.screen { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
++
++/* Centred on the screen like the buffs, whatever its workspace slot says. */
++#panel, #panel.slot-placed {
+ 	position: absolute;
+-	left: 0;
+-	top: 0;
+-	width: 640px;
+-	height: 480px;
+-	transform-origin: left top;
++	left: 50%;
++	top: 80dp;
++	width: 0;
++	height: 0;
++	font-family: "token(font-body)";
+ 	pointer-events: none;
+ }
+ 
+-#panel { position: absolute; width: 131px; height: 70px; font-family: "token(font-body)"; background-color: token(surface-panel); border: 1px token(border-frame); }
+-#back { display: none; }
+-
+-.team { display: block; position: absolute; left: 30px; width: 100px; height: 8px; }
+-.team-text {
+-	display: block;
++.teams {
+ 	position: absolute;
++	left: -11em;
+ 	top: 0;
+-	transform-origin: left top;
+-	white-space: nowrap;
++	width: 22em;
++	height: 1.6em;
++	line-height: 1.6em;
++	transform-origin: center top;
++	background-color: token(surface-panel);
++	border: 1px token(border-frame);
+ 	font-weight: bold;
+-	color: #0096ff;
+-	background-color: #00000080;
++	white-space: nowrap;
+ }
+-.team.red .team-text { color: #ff3c00; }
+-.team-score { left: 0; }
+-.team-name { left: 33px; }
+ 
+-.mark { position: absolute; left: 21px; top: 0; width: 8px; height: 8px; }
+-.mark-cell { display: block; float: left; width: 1px; height: 1px; }
++/* The scores are beside the colon, the names outside. */
++.team { display: flex; align-items: center; position: absolute; top: 0; width: 10.4em; height: 1.6em; color: #0096ff; }
++.team.red { color: #ff3c00; }
++.team:nth-child(1) { left: 0; flex-direction: row-reverse; }
++.team:nth-child(2) { right: 0; flex-direction: row; }
++.team-score { display: block; }
++.team-name { display: block; }
+ 
+-/* RenderContents()'s own two rows. The container takes no space. */
+-.teams { position: static; }
+-.team:nth-child(1) { top: 33px; }
+-.team:nth-child(2) { top: 55px; }
++.mark { width: 24px; height: 24px; margin: 0 0.5em; }
++.mark-cell { display: block; float: left; width: 3px; height: 3px; }
+ 
+-/* The HUD takes no pointer events where it is placed (base.rcss gives a placed panel them). */
+-#panel.slot-placed { pointer-events: none; }
++.colon { position: absolute; left: 10.4em; top: 0; width: 1.2em; text-align: center; color: token(text-primary); }
+diff --git a/src/bin/Data/Interface/RmlUi/themes/modern/battle_soccer_score.rml b/src/bin/Data/Interface/RmlUi/themes/modern/battle_soccer_score.rml
+new file mode 100644
+index 0000000000000000000000000000000000000000..4945e3c7c65a0b38e604e0382bf4b0ce4afd87af
+--- /dev/null
++++ b/src/bin/Data/Interface/RmlUi/themes/modern/battle_soccer_score.rml
+@@ -0,0 +1,27 @@
++<rml>
++<head>
++	<title>Battle Soccer</title>
++	<link type="text/rcss" href="base.rcss"/>
++	<link type="text/rcss" href="battle_soccer_score.rcss"/>
++</head>
++<body data-model="battle_soccer_score">
++	<!-- The battle-soccer / guild-war scoreboard (CBattleSoccerScore), in one line below the buffs at
++	     the top of the screen: at the original's place, in the corner above the bottom HUD, it is
++	     easily missed in a fight. .teams is one counter-scaled layer, everything in it is measured in
++	     its font size. Takes no pointer events. -->
++	<div class="screen">
++		<div id="panel">
++			<div class="teams counter-scaled" data-if="teams.size > 0" data-style-font-size="bold_text_px * 1.4 + 'px'">
++				<div class="team" data-for="team : teams" data-class-red="team.red">
++					<span class="team-score">{{team.score}}</span>
++					<div class="mark" data-if="team.mark.size > 0">
++						<div class="mark-cell" data-for="cell : team.mark" data-style-background-color="cell"></div>
++					</div>
++					<span class="team-name">{{team.name}}</span>
++				</div>
++				<div class="colon">:</div>
++			</div>
++		</div>
++	</div>
++</body>
++</rml>
 diff --git a/src/bin/Data/Interface/RmlUi/themes/modern/chat_input.rcss b/src/bin/Data/Interface/RmlUi/themes/modern/chat_input.rcss
 index 93d0bc44c2b26c53e6a9e0377c0dcc09cb66ff37..d339018fe7be67e1489ceef7575facd6347df8a6 100644
 --- a/src/bin/Data/Interface/RmlUi/themes/modern/chat_input.rcss
@@ -1176,7 +1289,7 @@ index 94c229c37b54fb253b658cd41a8fa9c942f3387f..d22bfc91eb79ae8173e064ad1e29d23e
  
  // The monster's name from the monster list; "()" for a number without an entry.
 diff --git a/src/source/Engine/Object/ZzzInventory.cpp b/src/source/Engine/Object/ZzzInventory.cpp
-index 5fd84c07f3a396e39f2448e7a4393c1e5670fdde..a1a7cff9ee6041c98fe00041a4bd83a9cb0d4c47 100644
+index 5fd84c07f3a396e39f2448e7a4393c1e5670fdde..0378892464f6b7479eff07e603907cff79c945a7 100644
 --- a/src/source/Engine/Object/ZzzInventory.cpp
 +++ b/src/source/Engine/Object/ZzzInventory.cpp
 @@ -881,35 +881,30 @@ int64_t CalcRepairCost(int64_t ItemValue, int Durability, int MaxDurability, sho
@@ -1204,13 +1317,13 @@ index 5fd84c07f3a396e39f2448e7a4393c1e5670fdde..a1a7cff9ee6041c98fe00041a4bd83a9
 -                repairGold = static_cast<int64_t>(repairGold * 1.4);
 -            }
 +            repairCost *= GameLogic::Items::IsDarkLordPetType(Type) ? 2.0f : 1.4f;
-+        }
+         }
 +
 +        if (SelfRepair)
 +        {
 +            // +150% adjustment for self-repair (vs doing it in shop)
 +            repairCost *= 2.5f;
-         }
++        }
 +
 +        repairGold = static_cast<int64_t>(repairCost);
      }
@@ -1278,6 +1391,22 @@ index 5fd84c07f3a396e39f2448e7a4393c1e5670fdde..a1a7cff9ee6041c98fe00041a4bd83a9
          if (const std::optional<int> rows = WriteDefinitionOptionLines(*ip, i, TextNum, MaxTextListRows))
          {
              TextNum += *rows;
+@@ -2438,7 +2456,14 @@ static ItemTooltipBuild BuildItemTooltipText(const ITEM* ip, bool Sell, int Inve
+             bThisisEquippedItem = inventory->GetInventoryCtrl()->FindItemByKey(ip->Key) == nullptr;
+         }
+ 
+-        TextNum = g_csItemOption.RenderSetOptionListInItem(ip, TextNum, bThisisEquippedItem);
++        // The items in the view of another player's equipment make up the sets of that player.
++        std::vector<const ITEM*> viewedEquipment;
++        if (const mu::ui::window::CNPCShop* shop = g_pNPCShop)
++        {
++            viewedEquipment = shop->GetViewedEquipment(ip->Key);
++        }
++
++        TextNum = g_csItemOption.RenderSetOptionListInItem(ip, TextNum, bThisisEquippedItem, viewedEquipment);
+ 
+         TextNum = g_SocketItemMgr.AttachToolTipForSocketItem(ip, TextNum);
+     }
 diff --git a/src/source/GameLogic/Events/w_CursedTemple.cpp b/src/source/GameLogic/Events/w_CursedTemple.cpp
 index 5d8801d8b5fbe589d2d99ca2c90247939ca9fbd1..e4e5bf3c31d1be1a5d39dab7c67edcc77002c444 100644
 --- a/src/source/GameLogic/Events/w_CursedTemple.cpp
@@ -1345,7 +1474,7 @@ index 6d643030ffdc3f7a2486996af062d651afd2e4ca..76e9a9e2b506b8454cf673b9b2141d94
          return 0;
      }
 diff --git a/src/source/GameLogic/Items/CSItemOption.cpp b/src/source/GameLogic/Items/CSItemOption.cpp
-index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..d4bdc70a46d77359748df323792410ae65fe77b9 100644
+index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..ba95b7961112d81dfe2e88c39f5d7832bad80b1c 100644
 --- a/src/source/GameLogic/Items/CSItemOption.cpp
 +++ b/src/source/GameLogic/Items/CSItemOption.cpp
 @@ -18,6 +18,8 @@
@@ -1357,7 +1486,16 @@ index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..d4bdc70a46d77359748df323792410ae
  #include "I18N/All.h"
  #include "Render/Text/CUIRenderText.h"
  
-@@ -279,6 +281,43 @@ std::uint8_t CSItemOption::IsChangeSetItem(const int Type, const int SubType)
+@@ -31,6 +33,8 @@
+ #include <memory>
+ #include <optional>
+ #include <iterator>
++#include <map>
++#include <set>
+ #include <string>
+ #include <string_view>
+ #include <vector>
+@@ -279,6 +283,43 @@ std::uint8_t CSItemOption::IsChangeSetItem(const int Type, const int SubType)
      return itemSType.byOption[SubType] == EMPTY_OPTION ? 0 : static_cast<std::uint8_t>(SubType + 1);
  }
  
@@ -1401,7 +1539,7 @@ index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..d4bdc70a46d77359748df323792410ae
  std::uint16_t CSItemOption::GetMixItemLevel(const int Type) const
  {
      if (Type < 0) return 0;
-@@ -313,6 +352,16 @@ bool CSItemOption::GetSetItemName(wchar_t* strName, const int iType, const int s
+@@ -313,6 +354,16 @@ bool CSItemOption::GetSetItemName(wchar_t* strName, const int iType, const int s
  }
  
  
@@ -1418,7 +1556,7 @@ index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..d4bdc70a46d77359748df323792410ae
  void CSItemOption::checkItemType(SET_SEARCH_RESULT* optionList, const int iType, const int ancientDiscriminator) const
  {
      if (ancientDiscriminator <= 0)
-@@ -628,7 +677,7 @@ int CSItemOption::RenderDefaultOptionText(const ITEM* ip, int TextNum)
+@@ -628,7 +679,7 @@ int CSItemOption::RenderDefaultOptionText(const ITEM* ip, int TextNum)
  {
      int TNum = TextNum;
      const std::optional<GameLogic::Items::AncientBonus> bonus = GameLogic::Items::FindAncientBonus(*ip);
@@ -1427,7 +1565,7 @@ index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..d4bdc70a46d77359748df323792410ae
      const int bonusRows = bonus ? WriteOptionLines(*bonus->option, bonus->value, TNum, MaxTextListRows) : 0;
      if (bonusRows > 0)
      {
-@@ -637,7 +686,7 @@ int CSItemOption::RenderDefaultOptionText(const ITEM* ip, int TextNum)
+@@ -637,7 +688,7 @@ int CSItemOption::RenderDefaultOptionText(const ITEM* ip, int TextNum)
          const bool elemental = (ip->Type >= ITEM_RING_OF_ICE && ip->Type <= ITEM_RING_OF_POISON) ||
                                 (ip->Type >= ITEM_PENDANT_OF_LIGHTING && ip->Type <= ITEM_PENDANT_OF_FIRE) ||
                                 (ip->Type >= ITEM_RING_OF_FIRE && ip->Type <= ITEM_PENDANT_OF_WATER);
@@ -1436,7 +1574,7 @@ index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..d4bdc70a46d77359748df323792410ae
          {
              mu_swprintf(TextList[TNum], I18N::Game::IncreaseAttributeDamage); // "Increase Attribute Damage"
              TextListColor[TNum] = TEXT_COLOR_BLUE;
-@@ -861,7 +910,7 @@ bool CSItemOption::BuildSetOptionTooltipModel(UI::Inventory::Tooltip::Model& out
+@@ -861,7 +912,7 @@ bool CSItemOption::BuildSetOptionTooltipModel(UI::Inventory::Tooltip::Model& out
          const auto& set = m_SetSearchResult[i];
  
          // print set name:
@@ -1445,26 +1583,73 @@ index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..d4bdc70a46d77359748df323792410ae
          TextListColor[TextNum] = TEXT_COLOR_YELLOW;
          TextBold[TextNum] = true;
          TextNum++;
-@@ -999,8 +1048,146 @@ void CSItemOption::CheckRenderOptionHelper(const wchar_t* FilterName)
+@@ -999,8 +1050,193 @@ void CSItemOption::CheckRenderOptionHelper(const wchar_t* FilterName)
      m_byRenderOptionList = static_cast<std::uint8_t>(setIndex + 1);
  }
  
-+bool CSItemOption::IsPieceWorn(int type, std::uint8_t setNumber) const
+-int CSItemOption::RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bIsEquippedItem)
++bool CSItemOption::IsPieceWorn(std::span<const ITEM* const> equipment, int type, std::uint8_t setNumber) const
 +{
-+    for (int slot = 0; slot < MAX_EQUIPMENT_INDEX; ++slot)
-+    {
-+        const ITEM* item = CharacterMachine->GetEffectiveEquipment(slot);
-+        const int setTypeIndex = item->AncientDiscriminator - 1;
-+        if (item->Type == type && item->Durability > 0 && setTypeIndex >= 0 && setTypeIndex < MAX_ITEM_SETS_PER_ITEM &&
-+            m_ItemSetType[type].byOption[setTypeIndex] == setNumber)
-+        {
-+            return true;
-+        }
-+    }
-+    return false;
++    return std::ranges::any_of(equipment, [&](const ITEM* item) {
++        return item->Type == type && item->Durability > 0 && GetSetNumber(type, item->AncientDiscriminator) == setNumber;
++    });
 +}
 +
-+std::vector<SET_PIECE> CSItemOption::GetSetPieces(std::uint8_t setNumber) const
++std::vector<SET_SEARCH_RESULT_OPT> CSItemOption::FindWornSets(std::span<const ITEM_SET_TYPE> types,
++                                                              std::span<const ITEM_SET_OPTION> options,
++                                                              std::span<const ITEM* const> equipment, int firstClass,
++                                                              int secondClass)
++{
++    // Two of the same item count once.
++    std::map<std::uint8_t, std::set<int>> piecesBySet;
++    for (const ITEM* item : equipment)
++    {
++        if (item->Type < 0 || item->Durability <= 0 || item->AncientDiscriminator < 1 ||
++            item->AncientDiscriminator > MAX_ITEM_SETS_PER_ITEM)
++        {
++            continue;
++        }
++
++        const std::uint8_t setNumber = types[item->Type].byOption[item->AncientDiscriminator - 1];
++        if (setNumber != EMPTY_OPTION && setNumber != 0)
++        {
++            piecesBySet[setNumber].insert(item->Type);
++        }
++    }
++
++    std::vector<SET_SEARCH_RESULT_OPT> wornSets;
++    for (const auto& [setNumber, pieces] : piecesBySet)
++    {
++        if (pieces.size() < 2)
++        {
++            continue;
++        }
++
++        SET_SEARCH_RESULT_OPT& set = wornSets.emplace_back();
++        set.SetNumber = setNumber;
++        set.CompleteSetItemCount = options[setNumber].bySetItemCount;
++        set.ItemCount = static_cast<std::uint8_t>(pieces.size());
++        AddSetOptions(set, options[setNumber], firstClass, secondClass);
++    }
++    return wornSets;
++}
++
++int CSItemOption::FindWearerClass(std::span<const ITEM* const> equipment, int fallback)
++{
++    for (int characterClass = 0; characterClass < MAX_CLASS; ++characterClass)
++    {
++        if (std::ranges::all_of(equipment, [characterClass](const ITEM* item) {
++                return item->Type >= 0 && ItemAttribute[item->Type].RequireClass[characterClass] != 0;
++            }))
++        {
++            return characterClass;
++        }
++    }
++    return fallback;
++}
++
++std::vector<SET_PIECE> CSItemOption::GetSetPieces(std::uint8_t setNumber, std::span<const ITEM* const> equipment,
++                                                  int firstClass) const
 +{
 +    std::vector<SET_PIECE> pieces;
 +    for (int type = 0; type < MAX_ITEM; ++type)
@@ -1472,8 +1657,8 @@ index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..d4bdc70a46d77359748df323792410ae
 +        const auto& sets = m_ItemSetType[type].byOption;
 +        if (std::ranges::find(sets, setNumber) != sets.end())
 +        {
-+            pieces.push_back({GetItemNameText(type, 0), IsPieceWorn(type, setNumber),
-+                              ItemAttribute[type].RequireClass[gCharacterManager.GetBaseClass(Hero->Class)] != 0});
++            pieces.push_back({GetItemNameText(type, 0), IsPieceWorn(equipment, type, setNumber),
++                              ItemAttribute[type].RequireClass[firstClass] != 0});
 +        }
 +    }
 +    return pieces;
@@ -1490,7 +1675,7 @@ index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..d4bdc70a46d77359748df323792410ae
 +}
 +
 +int CSItemOption::RenderSetPieces(std::span<const SET_PIECE> pieces, int neededPieces, int textNum)
-+{
+ {
 +    // Several names share a row, because the description of a set is long already.
 +    constexpr int PiecesPerRow = 3;
 +
@@ -1585,25 +1770,49 @@ index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..d4bdc70a46d77359748df323792410ae
 +    return textNum;
 +}
 +
- int CSItemOption::RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bIsEquippedItem)
- {
++int CSItemOption::RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bIsEquippedItem,
++                                            std::span<const ITEM* const> viewedEquipment)
++{
 +    TextNum = RenderPossibleSets(*ip, TextNum);
 +
      if (ip->AncientDiscriminator == 0)
      {
          return TextNum;
-@@ -1028,18 +1215,25 @@ int CSItemOption::RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bI
+@@ -1027,19 +1263,47 @@ int CSItemOption::RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bI
+     TextListColor[TNum] = TEXT_COLOR_YELLOW;
      TNum++;
  
++    // Whoever wears the item: the hero, or the player whose equipment is viewed. The server doesn't tell the class of the
++    // other player, so it is found by the items, and the second class is taken for granted.
++    const bool isViewed = !viewedEquipment.empty();
++    int firstClass = gCharacterManager.GetBaseClass(Hero->Class);
++    int secondClass = gCharacterManager.IsSecondClass(Hero->Class);
++    std::vector<const ITEM*> equipment(viewedEquipment.begin(), viewedEquipment.end());
++    std::vector<SET_SEARCH_RESULT_OPT> wornSets;
++    if (isViewed)
++    {
++        firstClass = FindWearerClass(equipment, firstClass);
++        secondClass = 1;
++        wornSets = FindWornSets(m_ItemSetType, m_ItemSetOption, equipment, firstClass, secondClass);
++    }
++    else
++    {
++        for (int slot = 0; slot < MAX_EQUIPMENT_INDEX; ++slot)
++        {
++            equipment.push_back(CharacterMachine->GetEffectiveEquipment(slot));
++        }
++        wornSets.assign(m_SetSearchResult, m_SetSearchResult + m_SetSearchResultCount);
++    }
++
      mu_swprintf(TextList[TNum], L"\n"); TNum++;
 +    const int neededPieces = CountNeededPieces(setOption);
-+    TNum = RenderSetPieces(SelectSetPieces(GetSetPieces(m_bySelectedItemOption), neededPieces), neededPieces, TNum);
++    TNum = RenderSetPieces(SelectSetPieces(GetSetPieces(m_bySelectedItemOption, equipment, firstClass), neededPieces),
++                           neededPieces, TNum);
      mu_swprintf(TextList[TNum], L"\n"); TNum++;
  
 -
 -    for (int i = 0; i < m_SetSearchResultCount; i++)
 +    // By its number, because several sets can have the same name in a translation.
-+    const auto wornSets = std::span(m_SetSearchResult).first(m_SetSearchResultCount);
 +    const auto wornSet = std::ranges::find(wornSets, m_bySelectedItemOption, &SET_SEARCH_RESULT_OPT::SetNumber);
 +    if (wornSet != wornSets.end())
      {
@@ -1618,17 +1827,16 @@ index 7a7c2c7aebceb04029b9b85d6ce992e3e51bff0c..d4bdc70a46d77359748df323792410ae
 +    }
 +    else
 +    {
-+        // The player doesn't wear the set, so all of its options are shown as inactive.
++        // The set isn't worn, so all of its options are shown as inactive.
 +        SET_SEARCH_RESULT_OPT set{};
 +        set.CompleteSetItemCount = setOption.bySetItemCount;
-+        AddSetOptions(set, setOption, gCharacterManager.GetBaseClass(Hero->Class),
-+                      gCharacterManager.IsSecondClass(Hero->Class));
++        AddSetOptions(set, setOption, firstClass, secondClass);
 +        TNum = RenderSetOptionList(set, TNum, false, true);
      }
  
      mu_swprintf(TextList[TNum], L"\n"); TNum++;
 diff --git a/src/source/GameLogic/Items/CSItemOption.h b/src/source/GameLogic/Items/CSItemOption.h
-index c8ec680caf2a63b118915876f025cb6257f7412c..113e408b4476cb953686864ad41eaf22a3fc9061 100644
+index c8ec680caf2a63b118915876f025cb6257f7412c..a67004f295c3a36752cadd6f57577d29dc3be1ed 100644
 --- a/src/source/GameLogic/Items/CSItemOption.h
 +++ b/src/source/GameLogic/Items/CSItemOption.h
 @@ -8,6 +8,8 @@
@@ -1649,23 +1857,24 @@ index c8ec680caf2a63b118915876f025cb6257f7412c..113e408b4476cb953686864ad41eaf22
 +{
 +    std::wstring Name;
 +    bool IsWorn;
-+    bool IsUsable; // The class of the hero can wear it.
++    bool IsUsable; // The class of the wearer can use it.
 +};
 +
  class CSItemOption : public Singleton<CSItemOption>
  {
  private:
-@@ -129,6 +139,9 @@ private:
+@@ -129,6 +139,10 @@ private:
  
      int AggregateOptionValue(int optionNumber) const;
  
-+    bool IsPieceWorn(int type, std::uint8_t setNumber) const;
-+    std::vector<SET_PIECE> GetSetPieces(std::uint8_t setNumber) const;
++    bool IsPieceWorn(std::span<const ITEM* const> equipment, int type, std::uint8_t setNumber) const;
++    // The pieces of a set, for a wearer of the base class `firstClass` with `equipment`.
++    std::vector<SET_PIECE> GetSetPieces(std::uint8_t setNumber, std::span<const ITEM* const> equipment, int firstClass) const;
 +
  
  public:
      CSItemOption(void) { init(); };
-@@ -144,8 +157,14 @@ public:
+@@ -144,8 +158,14 @@ public:
      bool OpenItemSetScript();
  
      std::uint8_t    IsChangeSetItem(const int Type, const int SubType = -1);
@@ -1680,7 +1889,7 @@ index c8ec680caf2a63b118915876f025cb6257f7412c..113e408b4476cb953686864ad41eaf22
  
      // The active set options' value of an AT_SET_OPTION_* effect, added up over the worn sets.
      int GetSetOptionValue(int Special) const;
-@@ -164,7 +183,8 @@ public:
+@@ -164,7 +184,8 @@ public:
      static int GetMasteryBonus(const SET_SEARCH_RESULT_OPT& set, std::uint8_t masteryType);
  
      // Writes the item's ancient bonus lines from row TextNum on: the texts of its definition (GameLogic::Items::
@@ -1690,14 +1899,15 @@ index c8ec680caf2a63b118915876f025cb6257f7412c..113e408b4476cb953686864ad41eaf22
      static int     RenderDefaultOptionText(const ITEM* ip, int TextNum);
  
      // The format a set option's value is described with (`option` counts from
-@@ -186,6 +206,19 @@ public:
+@@ -186,7 +207,31 @@ public:
      // CMyInventory::SyncRmlModel() is the only caller.
      bool    BuildSetOptionTooltipModel(UI::Inventory::Tooltip::Model& outModel);
  
+-    int     RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bIsEquippedItem = false);
 +    // How many pieces have all options of the set. It can have more pieces than that, e.g. when several classes share it.
 +    static int CountNeededPieces(const ITEM_SET_OPTION& setOption);
 +
-+    // Leaves out the pieces of other classes, if the set has more than it needs and the hero can wear enough of them.
++    // Leaves out the pieces of other classes, if the set has more than it needs and the wearer can use enough of them.
 +    static std::vector<SET_PIECE> SelectSetPieces(std::vector<SET_PIECE> pieces, int neededPieces);
 +
 +    // Writes how many pieces a set has, how many have all options if these are fewer, and which ones, the worn ones first,
@@ -1707,9 +1917,21 @@ index c8ec680caf2a63b118915876f025cb6257f7412c..113e408b4476cb953686864ad41eaf22
 +    // Writes what the Jewel of Ancients can make of the item, without the set it has, from row `textNum` on; the next free row.
 +    int     RenderPossibleSets(const ITEM& item, int textNum) const;
 +
-     int     RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bIsEquippedItem = false);
++    // The sets of which `equipment` has at least two different pieces, with their options. `types` has the sets of each
++    // item type, and `options` each set. For somebody else than the hero, whose sets CheckItemSetOptions() finds.
++    static std::vector<SET_SEARCH_RESULT_OPT> FindWornSets(std::span<const ITEM_SET_TYPE> types, std::span<const ITEM_SET_OPTION> options,
++                                                           std::span<const ITEM* const> equipment, int firstClass, int secondClass);
++
++    // The base class which can wear all of `equipment`, the first one if there are several, or `fallback` if there is none.
++    static int FindWearerClass(std::span<const ITEM* const> equipment, int fallback);
++
++    // Describes the set of an item: its pieces and options, and which of them its wearer has. That is the hero, unless
++    // `viewedEquipment` has the equipment of another player, to which the item belongs.
++    int     RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bIsEquippedItem = false,
++                                      std::span<const ITEM* const> viewedEquipment = {});
  
      void    ClearOptionHelper(void) { m_byRenderOptionList = 0; }
+     // Opens the option table of the set a chat text "/<set name>" names (see FindSetByName).
 diff --git a/src/source/GameLogic/Items/CSItemOptionHelperText.cpp b/src/source/GameLogic/Items/CSItemOptionHelperText.cpp
 index d61710432bb3695b43822cedf36a603f22acf6bd..0d1c2f012844006fe5879ba87638b38c26dd89bc 100644
 --- a/src/source/GameLogic/Items/CSItemOptionHelperText.cpp
@@ -2128,7 +2350,7 @@ index 9fd857cbb4411595e5a24abcacd20c180d78e89c..7fc74757db5eae743fef87d5f6f145ef
                      {
                          SelectedNpc = SelectCharacter(KIND_NPC);
 diff --git a/src/source/Network/Server/WSclient.cpp b/src/source/Network/Server/WSclient.cpp
-index 9c7618e1dd36d1697e982d699151ef21f02f154e..476d86bf9ad6c48749e5f0220430a79da126c0c9 100644
+index 9c7618e1dd36d1697e982d699151ef21f02f154e..5e560f86c0ecda5d08ba1e4ec0a40f6a47ea7941 100644
 --- a/src/source/Network/Server/WSclient.cpp
 +++ b/src/source/Network/Server/WSclient.cpp
 @@ -14,6 +14,7 @@
@@ -2206,6 +2428,42 @@ index 9c7618e1dd36d1697e982d699151ef21f02f154e..476d86bf9ad6c48749e5f0220430a79d
          return TRUE;
      }
  
+@@ -8021,28 +8057,28 @@ void ReceiveGuildEndWar(const BYTE* ReceiveBuffer)
+     switch (Data->Value)
+     {
+     case 0:
+-        wprintf(Text, I18N::Game::YouHaveLostTheGuildWar);
++        wcscpy_s(Text, I18N::Game::YouHaveLostTheGuildWar);
+         break;
+     case 1:
+-        wprintf(Text, I18N::Game::YouHaveWonTheGuildWar);
++        wcscpy_s(Text, I18N::Game::YouHaveWonTheGuildWar);
+         Win = 2;
+         break;
+     case 2:
+-        wprintf(Text, I18N::Game::YouHaveWonTheGuildWarOpposingGuildMasterLeft);
++        wcscpy_s(Text, I18N::Game::YouHaveWonTheGuildWarOpposingGuildMasterLeft);
+         Win = 2;
+         break;
+     case 3:
+-        wprintf(Text, I18N::Game::YouHaveLostTheGuildWarGuildMasterLeft);
++        wcscpy_s(Text, I18N::Game::YouHaveLostTheGuildWarGuildMasterLeft);
+         break;
+     case 4:
+-        wprintf(Text, I18N::Game::YouHaveWonTheGuildWarOpposingGuildDisbanded);
++        wcscpy_s(Text, I18N::Game::YouHaveWonTheGuildWarOpposingGuildDisbanded);
+         Win = 2;
+         break;
+     case 5:
+-        wprintf(Text, I18N::Game::YouHaveLostTheGuildWarGuildDisbanded);
++        wcscpy_s(Text, I18N::Game::YouHaveLostTheGuildWarGuildDisbanded);
+         break;
+     case 6:
+-        wprintf(Text, I18N::Game::Tied);
++        wcscpy_s(Text, I18N::Game::Tied);
+         Win = 1;
+         break;
+     default:
 @@ -13671,6 +13707,9 @@ static void ProcessPacket(const BYTE* ReceiveBuffer, int32_t Size)
          case 0x10: // receive inventory
              ReceiveInventoryExtended(received_span);
@@ -2774,7 +3032,7 @@ index 0000000000000000000000000000000000000000..6fa0c5d03408299073d998b352c5eaa7
 +void InsertItem(int slot, std::span<const BYTE> itemPacket);
 +}
 diff --git a/src/source/UI/NPCs/NPCShop.cpp b/src/source/UI/NPCs/NPCShop.cpp
-index 328172d4590851a093217d52330fbf64c70d54ad..a7ad7264f2ff64c24ece2426875978230922d030 100644
+index 328172d4590851a093217d52330fbf64c70d54ad..6e6f6064132e5fe499350bb37a1f732c5ee35cf0 100644
 --- a/src/source/UI/NPCs/NPCShop.cpp
 +++ b/src/source/UI/NPCs/NPCShop.cpp
 @@ -51,6 +51,8 @@ void mu::ui::window::CNPCShop::Init()
@@ -2831,7 +3089,7 @@ index 328172d4590851a093217d52330fbf64c70d54ad..a7ad7264f2ff64c24ece242687597823
      syncWide(&NPCShopRmlModel::taxRateText, "tax_rate_text", taxRateBuf);
  
      syncBool(&NPCShopRmlModel::repairVisible, "repair_visible", m_bRepairShop);
-@@ -440,6 +449,36 @@ void mu::ui::window::CNPCShop::DeleteAllItems()
+@@ -440,6 +449,52 @@ void mu::ui::window::CNPCShop::DeleteAllItems()
          m_pNewInventoryCtrl->RemoveAllItems();
  }
  
@@ -2865,10 +3123,26 @@ index 328172d4590851a093217d52330fbf64c70d54ad..a7ad7264f2ff64c24ece242687597823
 +    return m_pNewInventoryCtrl->AddItem(kPlaces[iSlot][0], kPlaces[iSlot][1], pbyItemPacket);
 +}
 +
++std::vector<const ITEM*> mu::ui::window::CNPCShop::GetViewedEquipment(DWORD dwItemKey) const
++{
++    std::vector<const ITEM*> items;
++    if (!m_bEquipmentView || !m_pNewInventoryCtrl || !m_pNewInventoryCtrl->FindItemByKey(dwItemKey))
++    {
++        return items;
++    }
++
++    const int count = static_cast<int>(m_pNewInventoryCtrl->GetNumberOfItems());
++    for (int i = 0; i < count; ++i)
++    {
++        items.push_back(m_pNewInventoryCtrl->GetItem(i));
++    }
++    return items;
++}
++
  void mu::ui::window::CNPCShop::OpenningProcess()
  {
      if (mu::ui::window::IsRepeat(VK_LBUTTON))
-@@ -454,7 +493,18 @@ void mu::ui::window::CNPCShop::OpenningProcess()
+@@ -454,7 +509,18 @@ void mu::ui::window::CNPCShop::OpenningProcess()
  
  void mu::ui::window::CNPCShop::ClosingProcess()
  {
@@ -2889,18 +3163,19 @@ index 328172d4590851a093217d52330fbf64c70d54ad..a7ad7264f2ff64c24ece242687597823
      m_dwShopState = SHOP_STATE_BUYNSELL;
      m_iTaxRate = 0;
 diff --git a/src/source/UI/NPCs/NPCShop.h b/src/source/UI/NPCs/NPCShop.h
-index 3f26edf15c32804d5ae20f1062fd8f333613098e..f994fad0cc3ec5bad1df50ae04611778a4757366 100644
+index 3f26edf15c32804d5ae20f1062fd8f333613098e..700ff606de3e65f00063eb78d9635a391e591210 100644
 --- a/src/source/UI/NPCs/NPCShop.h
 +++ b/src/source/UI/NPCs/NPCShop.h
-@@ -12,6 +12,7 @@
+@@ -12,6 +12,8 @@
  #include "UI/Inventory/MyInventory.h"
  #include "UI/RmlBridge/RmlThemedView.h"
  #include <span>
 +#include <string>
++#include <vector>
  
  namespace Rml { class ElementDocument; }
  
-@@ -43,6 +44,11 @@ namespace mu::ui::window
+@@ -43,6 +45,11 @@ namespace mu::ui::window
  
          bool m_bSellingItem;
  
@@ -2912,7 +3187,7 @@ index 3f26edf15c32804d5ae20f1062fd8f333613098e..f994fad0cc3ec5bad1df50ae04611778
          // Window frame/title/tax-rate line/repair buttons/repair-money strip are RmlUi; the
          // inventory grid stays native since its icons are live 3D model renders (same reasoning
          // as CMyInventory/CStorageInventoryExt).
-@@ -100,6 +106,12 @@ namespace mu::ui::window
+@@ -100,6 +107,14 @@ namespace mu::ui::window
          void OpenningProcess();
          void DeleteAllItems();
  
@@ -2921,6 +3196,8 @@ index 3f26edf15c32804d5ae20f1062fd8f333613098e..f994fad0cc3ec5bad1df50ae04611778
 +        // Puts an equipped item at the place of its slot (EQUIPMENT_...).
 +        bool InsertEquippedItem(int iSlot, std::span<const BYTE> pbyItemPacket);
 +        bool IsEquipmentView() const { return m_bEquipmentView; }
++        // All items of the viewed equipment, if the item with this key is one of them; otherwise none.
++        std::vector<const ITEM*> GetViewedEquipment(DWORD dwItemKey) const;
 +
          void ClosingProcess();
          void SetRepairShop(bool bRepair);
@@ -3041,10 +3318,41 @@ index 2c570014e1fae8dc08931910c2c5190751ea77a6..d605503527cc977423408d77f690f9ef
  // attribute names: an edited value list is added as written, another attribute changes the stat, and one the client
  // doesn't add adds nothing.
 diff --git a/tests/gamelogic/test_ancient_set_options.cpp b/tests/gamelogic/test_ancient_set_options.cpp
-index e59777fca7af74ae443bb44c441e72163b50b29b..d2225ac54ba67ad883278dda1c85b40fc08c7a8f 100644
+index e59777fca7af74ae443bb44c441e72163b50b29b..91d5d693686dec2390d09588c203625d7f5a7479 100644
 --- a/tests/gamelogic/test_ancient_set_options.cpp
 +++ b/tests/gamelogic/test_ancient_set_options.cpp
-@@ -144,6 +144,56 @@ TEST_CASE("Set options 24 to 28 have no description, the others keep theirs [gam
+@@ -3,6 +3,7 @@
+ 
+ #include "GameLogic/Items/CSItemOption.h"
+ 
++#include "Data/GameData/ItemData/ItemStructs.h"
+ #include "Engine/Object/ZzzInventory.h"
+ #include "I18N/All.h"
+ 
+@@ -12,10 +13,22 @@
+ #include <string>
+ #include <vector>
+ 
++extern ITEM_ATTRIBUTE* ItemAttribute;
++
+ namespace
+ {
+ constexpr std::uint8_t NoOption = 0xFF;
+ 
++// An item which is worn, of the set with this discriminator.
++ITEM WornItem(int type, int discriminator, int durability = 50)
++{
++    ITEM item{};
++    item.Type = static_cast<decltype(item.Type)>(type);
++    item.AncientDiscriminator = static_cast<BYTE>(discriminator);
++    item.Durability = static_cast<decltype(item.Durability)>(durability);
++    return item;
++}
++
+ // A set with every option slot empty, the way the set data marks an empty slot.
+ ITEM_SET_OPTION EmptySet()
+ {
+@@ -144,6 +157,130 @@ TEST_CASE("Set options 24 to 28 have no description, the others keep theirs [gam
      CHECK(CSItemOption::GetSetOptionFormat(0xFF) == nullptr);
  }
  
@@ -3096,6 +3404,80 @@ index e59777fca7af74ae443bb44c441e72163b50b29b..d2225ac54ba67ad883278dda1c85b40f
 +    // A set of another class keeps all of its pieces, and so does one which needs all of them.
 +    CHECK(CSItemOption::SelectSetPieces(pieces, 5).size() == 6);
 +    CHECK(CSItemOption::SelectSetPieces(pieces, 6).size() == 6);
++}
++
++TEST_CASE("The sets of another player count what this player wears [gamelogic][items][sets]")
++{
++    // Two sets share the pants, like the ones of the spirit armor: 1 is armor, pants and gloves, 2 is helm, pants and boots.
++    enum { Helm, Armor, Pants, Gloves, Boots, TypeCount };
++    std::vector<ITEM_SET_TYPE> types(TypeCount);
++    for (ITEM_SET_TYPE& type : types)
++    {
++        type.byOption.fill(NoOption);
++    }
++    types[Armor].byOption[0] = types[Gloves].byOption[0] = types[Pants].byOption[0] = 1;
++    types[Helm].byOption[0] = types[Boots].byOption[0] = types[Pants].byOption[1] = 2;
++    std::vector<ITEM_SET_OPTION> options(3, EmptySet());
++    for (ITEM_SET_OPTION& set : options)
++    {
++        set.bySetItemCount = 3;
++        set.byStandardOption[0][0] = 0; // Increase strength
++        set.byStandardOptionValue[0][0] = 10;
++        set.byStandardOption[1][0] = 1; // Increase agility
++        set.byStandardOptionValue[1][0] = 20;
++        set.byFullOption[0] = 3; // Increase stamina
++        set.byFullOptionValue[0] = 30;
++    }
++    const auto activeOptions = [](const SET_SEARCH_RESULT_OPT& set) {
++        int count = 0;
++        for (int i = 0; i < set.SetOptionCount; ++i)
++        {
++            count += set.SetOption[i].IsActive ? 1 : 0;
++        }
++        return count;
++    };
++    const auto findSets = [&](const std::vector<ITEM>& items) {
++        std::vector<const ITEM*> equipment;
++        for (const ITEM& item : items)
++        {
++            equipment.push_back(&item);
++        }
++        return CSItemOption::FindWornSets(types, options, equipment, CLASS_ELF, 1);
++    };
++
++    const auto both = findSets({WornItem(Helm, 1), WornItem(Armor, 1), WornItem(Pants, 1), WornItem(Gloves, 1), WornItem(Boots, 1)});
++    REQUIRE(both.size() == 2);
++    CHECK(both[0].SetNumber == 1);
++    CHECK(both[0].ItemCount == 3);
++    CHECK(activeOptions(both[0]) == 3);
++    CHECK(both[1].SetNumber == 2);
++    CHECK(both[1].ItemCount == 2);
++    CHECK(both[1].SetOptionCount == 3);
++    CHECK(activeOptions(both[1]) == 1);
++
++    // The same item twice is one piece, and a broken one or one without a set is none.
++    CHECK(findSets({WornItem(Armor, 1), WornItem(Armor, 1)}).empty());
++    CHECK(findSets({WornItem(Armor, 1), WornItem(Pants, 1, 0)}).empty());
++    CHECK(findSets({WornItem(Armor, 1), WornItem(Pants, 0)}).empty());
++    CHECK(findSets({WornItem(Armor, 1), WornItem(Pants, 2)}).empty());
++}
++
++TEST_CASE("The class of another player is one which can wear everything [gamelogic][items][sets]")
++{
++    std::vector<ITEM_ATTRIBUTE> attributes(3);
++    attributes[0].RequireClass[CLASS_KNIGHT] = attributes[0].RequireClass[CLASS_DARK] = 1;
++    attributes[1].RequireClass[CLASS_DARK] = 1;
++    attributes[2].RequireClass[CLASS_ELF] = 1;
++    ITEM_ATTRIBUTE* const previous = ItemAttribute;
++    ItemAttribute = attributes.data();
++
++    const ITEM shared = WornItem(0, 0), own = WornItem(1, 0), other = WornItem(2, 0);
++    const std::vector<const ITEM*> gladiator{&shared, &own}, elf{&other}, nobody{&own, &other};
++    CHECK(CSItemOption::FindWearerClass(gladiator, CLASS_WIZARD) == CLASS_DARK);
++    CHECK(CSItemOption::FindWearerClass(elf, CLASS_WIZARD) == CLASS_ELF);
++    CHECK(CSItemOption::FindWearerClass(nobody, CLASS_WIZARD) == CLASS_WIZARD);
++
++    ItemAttribute = previous;
 +}
 +
  TEST_CASE("The /SetName table shows each set option with its own value [gamelogic][items][sets]")
