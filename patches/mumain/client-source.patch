@@ -1407,6 +1407,20 @@ index 5fd84c07f3a396e39f2448e7a4393c1e5670fdde..0378892464f6b7479eff07e603907cff
  
          TextNum = g_SocketItemMgr.AttachToolTipForSocketItem(ip, TextNum);
      }
+diff --git a/src/source/Engine/Object/ZzzOpenData.cpp b/src/source/Engine/Object/ZzzOpenData.cpp
+index 15d92bc7cd1be2007fa5c7d9cc33988252d59dc0..d366b92e94e3e9d23f779105771f75fc816c1d2d 100644
+--- a/src/source/Engine/Object/ZzzOpenData.cpp
++++ b/src/source/Engine/Object/ZzzOpenData.cpp
+@@ -2287,7 +2287,8 @@ static void OpenBasicDataStep9()
+     OpenNameFilterFile(L"Data\\Local\\FilterName.bmd");
+ 
+     g_pMasterLevelInterface->OpenMasterSkillTreeData(L"Data\\Local\\MasterSkillTreeData.bmd");
+-    g_pMasterLevelInterface->OpenMasterSkillTooltip(L"Data\\Local\\Eng\\MasterSkillTooltip_eng.bmd");
++    mu_swprintf(Text, L"Data\\Local\\%ls\\MasterSkillTooltip_%ls.bmd", g_strSelectedML.c_str(), g_strSelectedML.c_str());
++    g_pMasterLevelInterface->OpenMasterSkillTooltip(Text);
+ }
+ 
+ static void OpenBasicDataStep10()
 diff --git a/src/source/GameLogic/Events/w_CursedTemple.cpp b/src/source/GameLogic/Events/w_CursedTemple.cpp
 index 5d8801d8b5fbe589d2d99ca2c90247939ca9fbd1..e4e5bf3c31d1be1a5d39dab7c67edcc77002c444 100644
 --- a/src/source/GameLogic/Events/w_CursedTemple.cpp

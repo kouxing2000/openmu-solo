@@ -406,7 +406,7 @@ Entrance to Elveland	幻术园入口
 Entrance to Aida	幽暗森林入口
 Entrance to Icarus	天空之城入口
 Entrance to La Cleon	冰霜之城入口
-Entrance to the Hatchery	孵化场入口
+Entrance to the Hatchery	孵化魔地入口
 Entrance to Karutan	卡伦特入口
 Entrance to Karutan 1	卡伦特1入口
 Entrance to Karutan 2	卡伦特2入口
@@ -470,3 +470,26 @@ Chaos Goblin	玛雅哥布林
 Chaos Card Master	玛雅使者
 Caren the Barmaid	老板娘莉娜
 Apostle Devin	弟子黛彬
+Rank %d, Skill Level: %d/20	%d 阶技能，等级：%d/20
+Required Point: %d point	需要点数：%d
+Requires Rank 1 skill of Lv. 10 or higher.	需要 1 阶技能 10 级
+Requires Rank 2 skill of Lv. 10 or higher.	需要 2 阶技能 10 级
+Requires Rank 3 skill of Lv. 10 or higher.	需要 3 阶技能 10 级
+Requires Rank 4 skill of Lv. 10 or higher.	需要 4 阶技能 10 级
+Requires Rank 5 skill of Lv. 10 or higher.	需要 5 阶技能 10 级
+Requires Rank 6 skill of Lv. 10 or higher.	需要 6 阶技能 10 级
+Requires Rank 7 skill of Lv. 10 or higher.	需要 7 阶技能 10 级
+Requires Rank 8 skill of Lv. 10 or higher.	需要 8 阶技能 10 级
+Rank %d, Skill Level: %d/10	%d 阶技能，等级：%d/10
+%d Rank, skill level %d/20	%d 阶技能，等级：%d/20
+Points required: %d	需要点数：%d
+Requires a level 10, rank 7 skill	需要 7 阶技能 10 级
+Requires a level 10, rank 8 skill	需要 8 阶技能 10 级
+Requires a level 10, rank 1 skill	需要 1 阶技能 10 级
+Requires a level 10, rank 2 skill	需要 2 阶技能 10 级
+Requires a level 10, rank 3 skill	需要 3 阶技能 10 级
+Requires a level 10, rank 4 skill	需要 4 阶技能 10 级
+Requires a level 10, rank 5 skill	需要 5 阶技能 10 级
+Requires a level 10, rank 6 skill	需要 6 阶技能 10 级
+%d Rank, skill level %d/10	%d 阶技能，等级：%d/10
+

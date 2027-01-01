@@ -45,7 +45,7 @@
   再运行 `update.ps1 -Check` 看要更新什么，告诉用户，同意以后请他退出游戏，换成 `-Yes` 运行，放在后台。
   `server/my-settings/` 里有文件的，更新完停服务端，用 `db.sh run` 逐个再执行一遍，因为新版的设置可能写了同一项，然后重新打开。
 - **中文的界面和 ★ 功能：** `zh-client.ps1 -Yes`，放在后台，第一次大约要半小时到一小时。先问用户：会装微软的 Visual Studio 2022 生成工具（约 4 GB）并接受它的许可条款，再要 15 GB 空间，弹窗要他点。
-  物品、怪物和技能的名字还会有很多英文，除非用户自己有简体中文的第六季客户端，用 `-ChineseLocal` 指给它，见 [安装说明](docs/安装说明.md) 的「中文客户端」。
+  做完以后只剩任务里的对话是英文。用户自己有简体中文的第六季客户端，就用 `-ChineseLocal` 指给它，对话也会变成中文，见 [安装说明](docs/安装说明.md) 的「中文客户端」。
 - **备份和恢复：** `bash .claude/skills/test-in-game/scripts/db.sh backup 英文的原因`，恢复用 `restore.ps1 -Backup server\backups\文件.dump -Yes`，要先问过用户，请他退出游戏。
 - **和朋友联机：** 照 [invite-friend](.claude/skills/invite-friend/SKILL.md) 做。
 
@@ -222,4 +222,5 @@ dotnet test OpenMU/tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifie
 
 - 密码、大模型的密钥、`tools/brain/brain.json`、老朋友档案（`tools/brain/friends`）和 `server/db.env`、数据库备份、导出的 AI 好友、写好的邀请（`邀请-*.md`，里面有地址和账号名）、个人信息。
 - 游戏素材和编译好的客户端（`docs/images` 里给 README 用的截图除外）：素材归 Webzen，MuMain 没有写许可证。
-- 别人没有写许可证的译文。界面中文是我们自己从英文翻的，在 `tools/zh-client/interface/*.own.tsv`，补译时也不要照抄别处。
+- 别人没有写许可证的译文，包括官方中文客户端里的名字。界面中文是我们自己从英文翻的，在 `tools/zh-client/interface/*.own.tsv`；物品、怪物和技能的名字大多取自 OpenMU（MIT），
+  缺的、错的和技能说明是自己翻的，在 `tools/zh-client` 的 `names.tsv` 和 `help.tsv`。补译时也不要照抄别处。

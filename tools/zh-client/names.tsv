@@ -1,0 +1,1786 @@
+# Names for the client when no official Chinese client is at hand: what it is, our name, the English name.
+# Most of them are the names of the server (OpenMU, MIT licence, *.zh-CN.resx). What was missing or wrong there is our own translation.
+item 0,0	波刃剑	Kris
+item 0,1	短剑	Short Sword
+item 0,2	西洋剑	Rapier
+item 0,3	东洋刀	Katana
+item 0,4	暗杀者	Sword of Assassin
+item 0,5	极光刀	Blade
+item 0,6	拉丁剑	Gladius
+item 0,7	偃月刀	Falchion
+item 0,8	巨蛇魔剑	Serpent Sword
+item 0,9	背叛者	Sword of Salamander
+item 0,10	天行者	Light Saber
+item 0,11	传说之剑	Legendary Sword
+item 0,12	太阳之剑	Heliacal Sword
+item 0,13	真红之剑	Double Blade
+item 0,14	雷神之剑	Lighting Sword
+item 0,15	帝王之剑	Giant Sword
+item 0,16	破坏之剑	Sword of Destruction
+item 0,17	屠龙刀	Dark Breaker
+item 0,18	奔雷剑	Thunder Blade
+item 0,19	大天使之剑	Divine Sword of Archangel
+item 0,20	断月之光	Knight Blade
+item 0,21	魔神剑	Dark Reign Blade
+item 0,22	龙骨巨晶剑	Bone Blade
+item 0,23	傲天魔剑	Explosion Blade
+item 0,24	暴风锯齿	Daybreak
+item 0,25	烈火巨刃	Sword Dancer
+item 0,26	虚伪之剑	Flameberge
+item 0,27	杀戮之剑	Sword Breaker
+item 0,28	双子之剑	Rune Bastard Sword
+item 0,31	天雷剑	Rune Blade
+item 0,32	神圣火焰拳刃	Sacred Glove
+item 0,33	暴风毁灭拳刃	Holy Storm Claw
+item 0,34	刀锋拳刃	Piercing Blade Glove
+item 0,35	凤魂之星	Phoenix Soul Star
+item 1,0	短斧	Small Axe
+item 1,1	手斧	Hand Axe
+item 1,2	双刃斧	Double Axe
+item 1,3	飞翔斧	Tomahawk
+item 1,4	精灵之斧	Elven Axe
+item 1,5	战士之斧	Battle Axe
+item 1,6	斗士之斧	Nikea Axe
+item 1,7	斗神之斧	Larkan Axe
+item 1,8	末日之斧	Crescent Axe
+item 2,0	石槌	Mace
+item 2,1	流星槌	Morning Star
+item 2,2	破坏之槌	Flail
+item 2,3	白金之槌	Great Hammer
+item 2,4	水晶流星	Crystal Morning Star
+item 2,5	玄冰剑	Crystal Sword
+item 2,6	玛雅龙斧	Chaos Dragon Axe
+item 2,7	精灵之槌	Elemental Mace
+item 2,8	战斗权杖	Battle Scepter
+item 2,9	征服权杖	Master Scepter
+item 2,10	圣剑权杖	Great Scepter
+item 2,11	王者权杖	Lord Scepter
+item 2,12	至尊权杖	Great Lord Scepter
+item 2,13	大天使权杖	Divine Scepter of Archangel
+item 2,14	圣尊天使之杖	Soleil Sceptor
+item 2,15	弹奏权杖	Shining Scepter
+item 2,16	巨毒之刺	Frost Mace
+item 2,17	独裁权杖	Absolute Scepter
+item 2,18	圣光权杖	Striker Scepter
+item 3,0	黑武士	Light Spear
+item 3,1	鹤嘴矛	Spear
+item 3,2	战矛	Dragon Lance
+item 3,3	双鹤矛	Giant Trident
+item 3,4	巨蛇镰刀	Serpent Spear
+item 3,5	双刃矛	Double Poleaxe
+item 3,6	斧刃矛	Halberd
+item 3,7	巴迪之矛	Berdysh
+item 3,8	帝王镰刀	Great Scythe
+item 3,9	死神镰刀	Bill of Balrog
+item 3,10	青龙刀	Dragon Spear
+item 3,11	铰刀	Brova
+item 4,0	短弓	Short Bow
+item 4,1	长弓	Bow
+item 4,2	精灵之弓	Elven Bow
+item 4,3	巴特之弓	Battle Bow
+item 4,4	黄金之虎	Tiger Bow
+item 4,5	银翼之弓	Silver Bow
+item 4,6	玛雅神弓	Chaos Nature Bow
+item 4,7	弩箭	Bolt
+item 4,8	石弩	Crossbow
+item 4,9	黄金石弩	Golden Crossbow
+item 4,10	火神弩	Arquebus
+item 4,11	巨人弩	Light Crossbow
+item 4,12	诱惑之弩	Serpent Crossbow
+item 4,13	蓝翎弩	Bluewing Crossbow
+item 4,14	温蒂妮	Aquagold Crossbow
+item 4,15	弓箭	Arrow
+item 4,16	圣者之弩	Saint Crossbow
+item 4,17	圣灵之弓	Celestial Bow
+item 4,18	大天使之弩	Divine Crossbow of Archangel
+item 4,19	追月神弩	Great Reign Crossbow
+item 4,20	红羽神弓	Arrow Viper Bow
+item 4,21	紫焰之弓	Sylph Wind Bow
+item 4,22	神羽之弓	Albatross Bow
+item 4,23	傲视魔弓	Dark Stinger
+item 4,24	圣天使之弓	Aileen Bowr
+item 5,0	骷髅杖	Skull Staff
+item 5,1	天使杖	Angelic Staff
+item 5,2	毒蛇杖	Serpent Staff
+item 5,3	闪电杖	Thunder Staff
+item 5,4	戈登之杖	Gorgon Staff
+item 5,5	传说之杖	Legendary Staff
+item 5,6	复活之杖	Staff of Resurrection
+item 5,7	玛雅雷杖	Chaos Lighting Staff
+item 5,8	毁灭之杖	Staff of Destruction
+item 5,9	麒麟之杖	Dragon Soul Staff
+item 5,10	大天使之杖	Divine Staff of Archangel
+item 5,11	昆顿之杖	Staff of Kundun
+item 5,12	死神之杖	Grand Viper Staff
+item 5,13	幻月雷杖	Platina Staff
+item 5,14	迷之杖	Mystery Stick
+item 5,15	飓风之杖	Violent Wind Stick
+item 5,16	红翼之杖	Red Wing Stick
+item 5,17	远古之杖	Ancient Stick
+item 5,18	魔灵之杖	Demonic Stick
+item 5,19	风影之杖	Storm Blitz Stick
+item 5,20	恒翼之杖	Eternal Wing Stick
+item 5,21	火龙兽之书	Book of Samut
+item 5,22	异灵之书	Book of Neil
+item 5,23	污灵之书	Book of Lagle
+item 5,30	致命魔杖	Deadly Staff
+item 5,31	魔狱之杖	Inberial Staff
+item 5,33	多彩魔杖	Chromatic Staff
+item 5,34	乌鸦之杖	Raven Stick
+item 5,36	大天使绝对魔杖	Divine Stick of the Archangel
+item 6,0	圆盾	Small Shield
+item 6,1	战士之盾	Horn Shield
+item 6,2	风之盾	Kite Shield
+item 6,3	魔法之盾	Elven Shield
+item 6,4	钢铁之盾	Buckler
+item 6,5	龙之盾	Dragon Slayer Shield
+item 6,6	骷髅之盾	Skull Shield
+item 6,7	尖刺之盾	Spiked Shield
+item 6,8	失落之盾	Tower Shield
+item 6,9	远古之盾	Plate Shield
+item 6,10	自由之盾	Large Round Shield
+item 6,11	毒蛇之盾	Serpent Shield
+item 6,12	布朗司	Bronze Shield
+item 6,13	火龙之盾	Dragon Shield
+item 6,14	传说之盾	Legendary Shield
+item 6,15	麒麟之盾	Grand Soul Shield
+item 6,16	精灵之盾	Elemental Shield
+item 6,17	荣誉之盾	Crimson Glory
+item 6,18	火蛇之盾	Salamander Shield
+item 6,19	寒冰之盾	Frost Barrier
+item 6,20	亡魂之盾	Guardian Shield
+item 6,21	十字架之盾	Cross Shield
+item 7,0	青铜盔	Bronze Helm
+item 7,1	龙王之盔	Dragon Helm
+item 7,2	革盔	Pad Helm
+item 7,3	传说之盔	Legendary Helm
+item 7,4	骷髅之盔	Bone Helm
+item 7,5	皮盔	Leather Helm
+item 7,6	翡翠盔	Scale Helm
+item 7,7	魔王之盔	Sphinx Mask
+item 7,8	黄金盔	Brass Helm
+item 7,9	白金盔	Plate Helm
+item 7,10	藤盔	Vine Helm
+item 7,11	天蚕之盔	Silk Helm
+item 7,12	风之盔	Wind Helm
+item 7,13	精灵之盔	Spirit Helm
+item 7,14	女神之盔	Guardian Helm
+item 7,16	黑龙王之盔	Black Dragon Helm
+item 7,17	黑凤凰之盔	Dark Phoenix Helm
+item 7,18	火麒麟之盔	Grand Soul Helm
+item 7,19	圣灵之盔	Divine Helm
+item 7,21	龙炎之盔	Great Dragon Helm
+item 7,22	黑炎之盔	Dark Soul Helm
+item 7,24	红羽之盔	Red Spirit Helm
+item 7,25	圣元之盔	Light Plate Mask
+item 7,26	圣魂之盔	Adamantine Mask
+item 7,27	神圣之盔	Dark Steel Mask
+item 7,28	至尊之盔	Dark Master Mask
+item 7,29	暗黑斗神之盔	Dragon Knight Helm
+item 7,30	法魂玄灵之盔	Venom Mist Helm
+item 7,31	紫灵之盔	Sylphid Ray Helm
+item 7,33	宙斯之盔	Sunlight Mask
+item 7,34	暴风之盔	Ashcrow Helm
+item 7,35	幻月之盔	Eclipse Helm
+item 7,36	碧影之盔	Iris Helm
+item 7,38	圣光之盔	Glorious Mask
+item 7,39	飓风之盔	Violent Wind Helm
+item 7,40	红翼之盔	Red Wing Helm
+item 7,41	远古之盔	Ancient Helm
+item 7,42	魔灵之盔	Demonic Helm
+item 7,43	风影之盔	Storm Blitz Helm
+item 7,44	恒翼之盔	Eternal Wing Helm
+item 7,45	泰坦之盔	Titan  Helm
+item 7,46	勇气之盔	Brave Helm
+item 7,49	恐惧之盔	Seraphim Helm
+item 7,50	灵光之盔	Faith Helm
+item 7,51	霸王之盔	Royal Mask
+item 7,52	冥王之盔	Hades Helm
+item 7,59	神圣火焰之盔	Sacred Fire Helm
+item 7,60	暴风毁灭之盔	Storm Jahad Helm
+item 7,61	刀锋之盔	Piercing Groove Helm
+item 7,62	翡翠盔	Scale Helm
+item 7,63	天蚕之盔	Silk Helm
+item 7,64	魔王之盔	Sphinx Helm
+item 7,65	飓风之盔	Violent Wind Helm
+item 7,66	圣魂之盔	Adamantine Mask
+item 7,67	龙王之盔	Dragon Helm
+item 7,68	女神之盔	Guardian Helm
+item 7,69	传说之盔	Legendary Helm
+item 7,70	红翼之盔	Red Wing Helm
+item 7,72	暴风毁灭之盔	Storm Jahad Helm
+item 7,73	凤魂之盔	Phoenix Soul Helmet
+item 8,0	青铜铠	Bronze Armor
+item 8,1	龙王之铠	Dragon Armor
+item 8,2	革铠	Pad Armor
+item 8,3	传说之铠	Legendary Armor
+item 8,4	骷髅铠	Bone Armor
+item 8,5	皮铠	Leather Armor
+item 8,6	翡翠铠	Scale Armor
+item 8,7	魔王铠	Sphinx Armor
+item 8,8	黄金铠	Brass Armor
+item 8,9	白金铠	Plate Armor
+item 8,10	藤铠	Vine Armor
+item 8,11	天蚕铠	Silk Armor
+item 8,12	风之铠	Wind Armor
+item 8,13	精灵之铠	Spirit Armor
+item 8,14	女神之铠	Guardian Armor
+item 8,15	亚特兰蒂斯之铠	Storm Crow Armor
+item 8,16	黑龙王铠	Black Dragon Armor
+item 8,17	黑凤凰之铠	Dark Phoenix Armor
+item 8,18	火麒麟之铠	Grand Soul Armor
+item 8,19	圣灵之铠	Divine Armor
+item 8,20	奔雷之铠	Thunder Hawk Armor
+item 8,21	龙炎之铠	Great Dragon Armor
+item 8,22	黑炎之铠	Dark Soul Armor
+item 8,23	魔神之铠	Hurricane Armor
+item 8,24	红羽之铠	Red Sprit Armor
+item 8,25	圣元之铠	Light Plate Armor
+item 8,26	圣魂之铠	Adamantine Armor
+item 8,27	神圣之铠	Dark Steel Armor
+item 8,28	至尊之铠	Dark Master Armor
+item 8,29	暗黑斗神之铠	Dragon Knight Armor
+item 8,30	法魂玄灵之铠	Venom Mist Armor
+item 8,31	紫灵之铠	Sylphid Ray Armor
+item 8,32	天魔斗神之铠	Volcano Armor
+item 8,33	宙斯之铠	Sunlight Armor
+item 8,34	暴风之铠	Ashcrow Armor
+item 8,35	幻月之铠	Eclipse Armor
+item 8,36	碧影之铠	Iris Armor
+item 8,37	烈火之铠	Valiant Armor
+item 8,38	圣光之铠	Glorious Armor
+item 8,39	飓风之铠	Violent Wind Armor
+item 8,40	红翼之铠	Red Wing Armor
+item 8,41	远古之铠	Ancient Armor
+item 8,42	魔灵之铠	Demonic Armor
+item 8,43	风影之铠	Storm Blitz Armor
+item 8,44	恒翼之铠	Eternal Wing Armor
+item 8,45	泰坦之铠	Titan  Armor
+item 8,46	勇气之铠	Brave Armor
+item 8,47	巨石之铠	Phantom  Armor
+item 8,48	破灭之铠	Destroy Armor
+item 8,49	恐惧之铠	Seraphim Armor
+item 8,50	灵光之铠	Faith Armor
+item 8,51	霸王之铠	Royal Armor
+item 8,52	冥王之铠	Hades Armor
+item 8,59	神圣火焰之铠	Sacred Fire Armor
+item 8,60	暴风毁灭之铠	Storm Jahad Armor
+item 8,61	刀锋之铠	Piercing Groove Armor
+item 8,62	翡翠铠	Scale Armor
+item 8,63	天蚕之铠	Silk Armor
+item 8,64	魔王之铠	Sphinx Armor
+item 8,65	飓风之铠	Violent Wind Armor
+item 8,66	圣魂之铠	Adamantine Armor
+item 8,67	龙王之铠	Dragon Armor
+item 8,68	女神之铠	Guardian Armor
+item 8,69	传说之铠	Legendary Armor
+item 8,70	红翼之铠	Red Wing Armor
+item 8,71	亚特兰蒂斯之铠	Atlans Armor
+item 8,72	暴风毁灭之铠	Storm Jahad Armor
+item 8,73	凤魂之铠	Phoenix Soul Armor
+item 9,0	青铜护腿	Bronze Pants
+item 9,1	龙王护腿	Dragon Pants
+item 9,2	革护腿	Pad Pants
+item 9,3	传说护腿	Legendary Pants
+item 9,4	骷髅护腿	Bone Pants
+item 9,5	皮护腿	Leather Pants
+item 9,6	翡翠护腿	Scale Pants
+item 9,7	魔王护腿	Sphinx Pants
+item 9,8	黄金护腿	Brass Pants
+item 9,9	白金护腿	Plate Pants
+item 9,10	藤护腿	Vine Pants
+item 9,11	天蚕护腿	Silk Pants
+item 9,12	风之护腿	Wind Pants
+item 9,13	精灵之护腿	Spirit Pants
+item 9,14	女神护腿	Guardian Pants
+item 9,15	亚特兰蒂斯之护腿	Storm Crow Pants
+item 9,16	黑龙王护腿	Black Dragon Pants
+item 9,17	黑凤凰护腿	Dark Phoenix Pants
+item 9,18	火麒麟护腿	Grand Soul Pants
+item 9,19	圣灵护腿	Divine Pants
+item 9,20	奔雷护腿	Thunder Hawk Pants
+item 9,21	龙炎护腿	Great Dragon Pants
+item 9,22	黑炎护腿	Dark Soul Pants
+item 9,23	魔神护腿	Hurricane Pants
+item 9,24	红羽护腿	Red Spirit Pants
+item 9,25	圣元护腿	Light Plate Pants
+item 9,26	圣魂护腿	Adamantine Pants
+item 9,27	神圣护腿	Dark Steel Pants
+item 9,28	至尊护腿	Dark Master Pants
+item 9,29	暗黑斗神护腿	Dragon Knight Pants
+item 9,30	法魂玄灵护腿	Venom Mist Pants
+item 9,31	紫灵护腿	Sylphid Ray Pants
+item 9,32	天魔斗神护腿	Volcano Pants
+item 9,33	宙斯护腿	Sunlight Pants
+item 9,34	暴风护腿	Ashcrow Pants
+item 9,35	幻月护腿	Eclipse Pants
+item 9,36	碧影护腿	Iris Pants
+item 9,37	烈火护腿	Valiant Pants
+item 9,38	圣光护腿	Glorious Pants
+item 9,39	飓风之护腿	Violent Wind Pants
+item 9,40	红翼之护腿	Red Wing Pants
+item 9,41	远古之护腿	Ancient Pants
+item 9,42	魔灵护腿	Demonic Pants
+item 9,43	风影护腿	Storm Blitz Pants
+item 9,44	恒翼护腿	Eternal Wing Pants
+item 9,45	泰坦之护腿	Titan  Pants
+item 9,46	勇气之护腿	Brave Pants
+item 9,47	巨石之护腿	Phantom  Pants
+item 9,48	破灭之护腿	Destroy Pants
+item 9,49	恐惧之护腿	Seraphim Pants
+item 9,50	灵光之护腿	Faith Pants
+item 9,51	霸王之护腿	Royal Pants
+item 9,52	冥王之护腿	Hades Pants
+item 9,59	神圣火焰护腿	Sacred Fire Pants
+item 9,60	暴风毁灭护腿	Storm Jahad Pants
+item 9,61	刀锋护腿	Piercing Groove Pants
+item 9,62	翡翠护腿	Scale Pants
+item 9,63	天蚕之护腿	Silk Pants
+item 9,64	魔王之护腿	Sphinx Pants
+item 9,65	飓风之护腿	Violent Wind Pants
+item 9,66	圣魂护腿	Adamantine Pants
+item 9,67	龙王护腿	Dragon Pants
+item 9,68	女神之护腿	Guardian Pants
+item 9,69	传说之护腿	Legendary Pants
+item 9,70	红翼之护腿	Red Wing Pants
+item 9,71	亚特兰蒂斯之护腿	Atlans Pants
+item 9,72	暴风毁灭护腿	Storm Jahad Pants
+item 9,73	凤魂护腿	Phoenix Soul Pants
+item 10,0	青铜护手	Bronze Gloves
+item 10,1	龙王护手	Dragon Gloves
+item 10,2	革护手	Pad Gloves
+item 10,3	传说护手	Legendary Gloves
+item 10,4	骷髅护手	Bone Gloves
+item 10,5	皮护手	Leather Gloves
+item 10,6	翡翠护手	Scale Gloves
+item 10,7	魔王护手	Sphinx Gloves
+item 10,8	黄金护手	Brass Gloves
+item 10,9	白金护手	Plate Gloves
+item 10,10	藤护手	Vine Gloves
+item 10,11	天蚕护手	Silk Gloves
+item 10,12	风之护手	Wind Gloves
+item 10,13	精灵之护手	Spirit Gloves
+item 10,14	女神护手	Guardian Gloves
+item 10,15	亚特兰蒂斯之护手	Storm Crow Gloves
+item 10,16	黑龙王护手	Black Dragon Gloves
+item 10,17	黑凤凰护手	Dark Phoenix Gloves
+item 10,18	火麒麟护手	Grand Soul Gloves
+item 10,19	圣灵护手	Divine Gloves
+item 10,20	奔雷护手	Thunder Hawk Gloves
+item 10,21	龙炎护手	Great Dragon Gloves
+item 10,22	黑炎护手	Dark Soul Gloves
+item 10,23	魔神护手	Hurricane Gloves
+item 10,24	红羽护手	Red Spirit Gloves
+item 10,25	圣元护手	Light Plate Gloves
+item 10,26	圣魂护手	Adamantine Gloves
+item 10,27	神圣护手	Dark Steel Gloves
+item 10,28	至尊护手	Dark Master Gloves
+item 10,29	暗黑斗神护手	Dragon Knight Gloves
+item 10,30	法魂玄灵护手	Venom Mist Gloves
+item 10,31	紫灵护手	Sylphid Ray Gloves
+item 10,32	天魔斗神护手	Volcano Gloves
+item 10,33	宙斯护手	Sunlight Gloves
+item 10,34	暴风护手	Ashcrow Gloves
+item 10,35	幻月护手	Eclipse Gloves
+item 10,36	碧影护手	Iris Gloves
+item 10,37	烈火护手	Valiant Gloves
+item 10,38	圣光护手	Glorious Gloves
+item 10,39	飓风之护手	Violent Wind Gloves
+item 10,40	红翼之护手	Red Wing Gloves
+item 10,41	远古之护手	Ancient Gloves
+item 10,42	魔灵之护手	Demonic Gloves
+item 10,43	风影护手	Storm Blitz Gloves
+item 10,44	恒翼护手	Eternal Wing Gloves
+item 10,45	泰坦之护手	Titan  Gloves
+item 10,46	勇气之护手	Brave Gloves
+item 10,47	巨石之护手	Phantom  Gloves
+item 10,48	破灭之护手	Destroy Gloves
+item 10,49	恐惧之护手	Seraphim Gloves
+item 10,50	灵光之护手	Faith Gloves
+item 10,51	霸王之护手	Royal Gloves
+item 10,52	冥王之护手	Hades Gloves
+item 10,62	翡翠护手	Scale Gloves
+item 10,63	天蚕之护手	Silk Gloves
+item 10,64	魔王之护手	Sphinx Gloves
+item 10,65	飓风之护手	Violent Wind Gloves
+item 10,66	圣魂护手	Adamantine Gloves
+item 10,67	龙王护手	Dragon Gloves
+item 10,68	女神之护手	Guardian Gloves
+item 10,69	传说之护手	Legendary Gloves
+item 10,70	红翼之护手	Red Wing Gloves
+item 10,71	亚特兰蒂斯之护手	Atlans Gloves
+item 11,0	青铜靴	Bronze Boots
+item 11,1	龙王之靴	Dragon Boots
+item 11,2	革靴	Pad Boots
+item 11,3	传说之靴	Legendary Boots
+item 11,4	骷髅靴	Bone Boots
+item 11,5	皮靴	Leather Boots
+item 11,6	翡翠靴	Scale Boots
+item 11,7	魔王靴	Sphinx Boots
+item 11,8	黄金靴	Brass Boots
+item 11,9	白金靴	Plate Boots
+item 11,10	藤靴	Vine Boots
+item 11,11	天蚕之靴	Silk Boots
+item 11,12	风之靴	Wind Boots
+item 11,13	精灵之靴	Spirit Boots
+item 11,14	女神之靴	Guardian Boots
+item 11,15	亚特兰蒂斯之靴	Storm Crow Boots
+item 11,16	黑龙王之靴	Black Dragon Boots
+item 11,17	黑凤凰之靴	Dark Phoenix Boots
+item 11,18	火麒麟靴	Grand Soul Boots
+item 11,19	圣灵之靴	Divine Boots
+item 11,20	奔雷之靴	Thunder Hawk Boots
+item 11,21	龙炎之靴	Great Dragon Boots
+item 11,22	黑炎之靴	Dark Soul Boots
+item 11,23	魔神之靴	Hurricane Boots
+item 11,24	红羽之靴	Red Spirit Boots
+item 11,25	圣元之靴	Light Plate Boots
+item 11,26	圣魂之靴	Adamantine Boots
+item 11,27	神圣之靴	Dark Steel Boots
+item 11,28	至尊之靴	Dark Master Boots
+item 11,29	暗黑斗神之靴	Dragon Knight Boots
+item 11,30	法魂玄灵之靴	Venom Mist Boots
+item 11,31	紫灵之靴	Sylphid Ray Boots
+item 11,32	天魔斗神之靴	Volcano Boots
+item 11,33	宙斯之靴	Sunlight Boots
+item 11,34	暴风之靴	Ashcrow Boots
+item 11,35	幻月之靴	Eclipse Boots
+item 11,36	碧影之靴	Iris Boots
+item 11,37	烈火之靴	Valiant Boots
+item 11,38	圣光之靴	Glorious Boots
+item 11,39	飓风之靴	Violent Wind Boots
+item 11,40	红翼之靴	Red Wing Boots
+item 11,41	远古之靴	Ancient Boots
+item 11,42	魔灵之靴	Demonic Boots
+item 11,43	风影之靴	Storm Blitz Boots
+item 11,44	恒翼之靴	Eternal Wing Boots
+item 11,45	泰坦之靴	Titan Boots
+item 11,46	勇气之靴	Brave Boots
+item 11,47	巨石之靴	Phantom Boots
+item 11,48	破灭之靴	Destroy Boots
+item 11,49	恐惧之靴	Seraphim Boots
+item 11,50	灵光之靴	Faith Boots
+item 11,51	霸王之靴	Royal Boots
+item 11,52	冥王之靴	Hades Boots
+item 11,59	神圣火焰之靴	Sacred Fire Boots
+item 11,60	暴风毁灭之靴	Storm Jahad Boots
+item 11,61	刀锋之靴	Piercing Groove Boots
+item 11,62	翡翠靴	Scale Boots
+item 11,63	天蚕之靴	Silk Boots
+item 11,64	魔王之靴	Sphinx Boots
+item 11,65	飓风之靴	Violent Wind Boots
+item 11,66	圣魂之靴	Adamantine Boots
+item 11,67	龙王之靴	Dragon Boots
+item 11,68	女神之靴	Guardian Boots
+item 11,69	传说之靴	Legendary Boots
+item 11,70	红翼之靴	Red Wing Boots
+item 11,71	亚特兰蒂斯之靴	Atlans Boots
+item 11,72	暴风毁灭之靴	Storm Jahad Boots
+item 11,73	凤魂之靴	Phoenix Soul Boots
+item 12,0	精灵之翼	Wings of Elf
+item 12,1	天使之翼	Wings of Heaven
+item 12,2	恶魔之翼	Wings of Satan
+item 12,3	圣灵之翼	Wings of Spirits
+item 12,4	魔魂之翼	Wings of Soul
+item 12,5	飞龙之翼	Wings of Dragon
+item 12,6	暗黑之翼	Wings of Darkness
+item 12,7	霹雳回旋斩之石	Orb of Twisting Slash
+item 12,8	治疗之石	Healing Orb
+item 12,9	防御之石	Orb of Greater Defense
+item 12,10	攻击之石	Orb of Greater Damage
+item 12,11	召唤魔石	Orb of Summoning
+item 12,12	雷霆裂闪之石	Orb of Rageful Blow
+item 12,13	钻云枪之石	Orb of Impale
+item 12,14	生命之光之石	Orb of Greater Fortitude
+item 12,15	玛雅之石	Jewel of Chaos
+item 12,16	玄月斩之石	Orb of Fire Slash
+item 12,17	穿透箭之石	Orb of Penetration
+item 12,18	冰封箭之石	Orb of Ice Arrow
+item 12,19	袭风刺之石	Orb of Death Stab
+item 12,21	星云火链卷轴	Scroll of FireBurst
+item 12,22	星云召唤卷轴	Scroll of Summon
+item 12,23	致命圣印卷轴	Scroll of Critical Damage
+item 12,24	圣极光卷轴	Scroll of Electric Spark
+item 12,26	神秘宝石	gem of secret
+item 12,30	祝福宝石组合	Bundle of Jewel of Bless
+item 12,31	灵魂宝石组合	Bundle of Jewel of Soul
+item 12,32	红色圣诞箱	box of red ribbon
+item 12,33	绿色圣诞箱	box of green ribbon
+item 12,34	蓝色圣诞箱	box of blue ribbon
+item 12,35	火舞旋风卷轴	Scroll of Fire Scream
+item 12,36	暴风之翼	Wing of Storm
+item 12,37	时空之翼	Wing of Eternal
+item 12,38	幻影之翼	Wing of Illusion
+item 12,39	破灭之翼	Wing of Ruin
+item 12,40	帝王披风	Cape of Emperor
+item 12,41	灾难之翼	Wing of Curse
+item 12,42	绝望之翼	Wind of Despair
+item 12,43	次元之翼	Wing of Dimension
+item 12,44	破坏一击之石	Crystal of Destruction
+item 12,45	五重箭之石	Crystal of Multi-Shot
+item 12,46	防护值恢复之石	Crystal of Recovery
+item 12,47	火剑袭之石	Crystal of Flame Strike
+item 12,48	黑暗之力卷轴	Scroll of Chaotic Diseier
+item 12,49	武者披风	Cape of Fighter
+item 12,50	斗皇披风	Cape of Overrule
+item 12,60	荧之石（火）	Seed (Fire)
+item 12,61	荧之石（水）	Seed (Water)
+item 12,62	荧之石（冰）	Seed (Ice)
+item 12,63	荧之石（风）	Seed (Wind)
+item 12,64	荧之石（雷）	Seed (Lightning)
+item 12,65	荧之石（土）	Seed (Earth)
+item 12,70	光之石（1阶）	Sphere (Mono)
+item 12,71	光之石（2阶）	Sphere (Di)
+item 12,72	光之石（3阶）	Sphere (Tri)
+item 12,73	光之石（4阶）	Sphere (4)
+item 12,74	光之石（5阶）	Sphere (5)
+item 12,100	荧光宝石（火，1阶）	Seed Sphere (Fire)
+item 12,101	荧光宝石（水，1阶）	Seed Sphere (Water)
+item 12,102	荧光宝石（冰，1阶）	Seed Sphere (Ice)
+item 12,103	荧光宝石（风，1阶）	Seed Sphere (Wind)
+item 12,104	荧光宝石（雷，1阶）	Seed Sphere (Lightning)
+item 12,105	荧光宝石（土，1阶）	Seed Sphere (Earth)
+item 12,106	荧光宝石（火，2阶）	Seed Sphere (Fire)
+item 12,107	荧光宝石（水，2阶）	Seed Sphere (Water)
+item 12,108	荧光宝石（冰，2阶）	Seed Sphere (Ice)
+item 12,109	荧光宝石（风，2阶）	Seed Sphere (Wind)
+item 12,110	荧光宝石（雷，2阶）	Seed Sphere (Lightning)
+item 12,111	荧光宝石（土，2阶）	Seed Sphere (Earth)
+item 12,112	荧光宝石（火，3阶）	Seed Sphere (Fire)
+item 12,113	荧光宝石（水，3阶）	Seed Sphere (Water)
+item 12,114	荧光宝石（冰，3阶）	Seed Sphere (Ice)
+item 12,115	荧光宝石（风，3阶）	Seed Sphere (Wind)
+item 12,116	荧光宝石（雷，3阶）	Seed Sphere (Lightning)
+item 12,117	荧光宝石（土，3阶）	Seed Sphere (Earth)
+item 12,118	荧光宝石（火，4阶）	Seed Sphere (Fire)
+item 12,119	荧光宝石（水，4阶）	Seed Sphere (Water)
+item 12,120	荧光宝石（冰，4阶）	Seed Sphere (Ice)
+item 12,121	荧光宝石（风，4阶）	Seed Sphere (Wind)
+item 12,122	荧光宝石（雷，4阶）	Seed Sphere (Lightning)
+item 12,123	荧光宝石（土，4阶）	Seed Sphere (Earth)
+item 12,124	荧光宝石（火，5阶）	Seed Sphere (Fire)
+item 12,125	荧光宝石（水，5阶）	Seed Sphere (Water)
+item 12,126	荧光宝石（冰，5阶）	Seed Sphere (Ice)
+item 12,127	荧光宝石（风，5阶）	Seed Sphere (Wind)
+item 12,128	荧光宝石（雷，5阶）	Seed Sphere (Lightning)
+item 12,129	荧光宝石（土，5阶）	Seed Sphere (Earth)
+item 12,130	小王者披风	Small Cape of Lord
+item 12,131	小灾难之翼	Small Wing of Curse
+item 12,132	小精灵之翼	Small Wings of Elf
+item 12,133	小天使之翼	Small Wings of Heaven
+item 12,134	小恶魔之翼	Small Wings of Satan
+item 12,135	小武者披风	Little Warrior's Cloak
+item 12,136	生命宝石组合	Bundle of Jewel of Life
+item 12,137	创造宝石组合	Bundle of Jewel of Creation
+item 12,138	守护宝石组合	Bundle of Jewel of Guardian
+item 12,139	再生原石组合	Bundle of Gemstone
+item 12,140	再生宝石组合	Bundle of Jewel of Harmony
+item 12,141	玛雅之石组合	Bundle of Jewel of Chaos
+item 12,142	低级进化宝石组合	Bundle of Lower Refining Stone
+item 12,143	高级进化宝石组合	Bundle of Higher Refining Stone
+item 13,0	守护天使	Guardian Angel
+item 13,1	小恶魔	Imp
+item 13,2	兽角	Horn of Uniria
+item 13,3	彩云兽	Horn of Dinorant
+item 13,7	召唤契约	Contract (Summon)
+item 13,8	冰之指环	Ring of Ice
+item 13,9	毒之指环	Ring of Poison
+item 13,10	变身指环	Transformation Ring
+item 13,11	生命之石	Order (Guardian/Life Stone)
+item 13,12	雷之项链	Pendant of Lighting
+item 13,13	火之项链	Pendant of Fire
+item 13,14	洛克之羽	Loch's Feather
+item 13,16	血灵之书	Scroll of Archangel
+item 13,17	血灵之骷	Blood Bone
+item 13,18	透明披风	Invisibility Cloak
+item 13,19	大天使武器	Absolute Weapon of Archangel
+item 13,20	巫师指环	Wizards Ring
+item 13,21	火之指环	Ring of Fire
+item 13,22	地之指环	Ring of Earth
+item 13,23	风之指环	Ring of Wind
+item 13,24	魔法戒指	Ring of Magic
+item 13,25	冰之项链	Pendant of Ice
+item 13,26	风之项链	Pendant of Wind
+item 13,27	水之项链	Pendant of Water
+item 13,28	紫晶项链	Pendant of Ability
+item 13,29	卫兵铠甲	Armor of Guardsman
+item 13,30	王者披风	Cape of Lord
+item 13,31	宠物灵魂	Spirit
+item 13,32	破烂的铠甲片	Splinter of Armor
+item 13,33	女神的智慧	Bless of Guardian
+item 13,34	猛兽的脚甲	Claw of Beast
+item 13,35	碎角片	Fragment of Horn
+item 13,36	折断的角	Broken Horn
+item 13,37	炎狼兽的角	Horn of Fenrir
+item 13,38	悬石	Moonstone Pendant
+item 13,39	骷髅战士变身指环	Eilte Transfer Skeleton Ring
+item 13,40	南瓜变身指环	Jack Olantern Ring
+item 13,41	圣诞变身指环	Transfer Christmas Ring
+item 13,42	GM变身指环	Ring of GM
+item 13,43	经验印章	Seal of Ascension
+item 13,44	神圣印章	Seal of Wealth
+item 13,45	维持印章	Seal of Sustenance
+item 13,46	恶魔广场自由入场券	Devil Square Ticket
+item 13,47	血色城堡自由入场券	Blood Castle Ticket
+item 13,48	卡利玛门票	Kalima Ticket
+item 13,49	旧卷纸	Old Scroll
+item 13,50	幻影教药水	Illusion Sorcerer Covenant
+item 13,51	血的卷纸	Scroll of Blood
+item 13,52	神鹰火种	Condor Flame
+item 13,53	神鹰之羽	Condor Feather
+item 13,54	力量重置果实	Reset Fruit Strength
+item 13,55	敏捷重置果实	Reset Fruit Quickness
+item 13,56	体力重置果实	Reset Fruit Health
+item 13,57	智力重置果实	Reset Fruit Energy
+item 13,58	统率重置果实	Reset Fruit Control
+item 13,59	移动印章	Seal of Mobility
+item 13,60	赎罪券	Indulgence
+item 13,61	幻影寺院自由入场券	Illusion Temple Ticket
+item 13,64	恶魔	Demon
+item 13,65	守护精灵	Spirit of Guardian
+item 13,66	圣诞村邀请函	Invitation to Santa Village
+item 13,67	鲁道夫	Pet Rudolf
+item 13,68	雪人变身指环	Snowman Transformation Ring
+item 13,69	复活护身符	Talisman of Resurrection
+item 13,70	机动护身符	Talisman of Mobility
+item 13,71	剑/锤/矛	Sword/Mace/Spear
+item 13,72	法杖	Staff
+item 13,73	弓/弩	Bow/Crossbow
+item 13,74	权杖	Scepter
+item 13,75	短杖	Stick
+item 13,76	熊猫变身指环	Panda Ring
+item 13,80	熊猫	Pet Panda
+item 13,81	守护护身符	Talisman of Guardian
+item 13,82	物品保护护身符	Talisman of Item Protection
+item 13,83	恶魔之翼合成符咒	Talisman of Wings of Satan
+item 13,84	天使之翼合成符咒	Talisman of Wings of Heaven
+item 13,85	精灵之翼合成符咒	Talisman of Wings of Elf
+item 13,86	灾难之翼合成符咒	Talisman of Wing of Curse
+item 13,87	王者披风合成符咒	Talisman of Cape of Emperor
+item 13,88	飞龙之翼合成符咒	Talisman of Wings of Dragon
+item 13,89	魔魂之翼合成符咒	Talisman of Wings of Soul
+item 13,90	圣灵之翼合成符咒	Talisman of Wings of Spirits
+item 13,91	绝望之翼合成符咒	Talisman of Wing of Despair
+item 13,92	暗黑之翼合成符咒	Talisman of Wings of Darkness
+item 13,93	大师等级经验印章	Master Seal of Ascension
+item 13,94	大师等级神圣印章	Master Seal of Wealth
+item 13,95	角斗士的荣耀	Gladiator's Honor
+item 13,103	组队经验卷轴	Party EXP Scroll
+item 13,104	最大AG提升光环	Max AG Boost Aura
+item 13,105	最大SD提升光环	Max SD Boost Aura
+item 13,106	独角兽	Pet Unicorn
+item 13,107	巫师致命指环	Lethal Wizard's Ring
+item 13,109	蓝宝石指环	Sapphire Ring
+item 13,110	红宝石指环	Ruby Ring
+item 13,111	黄宝石指环	Topaz Ring
+item 13,112	紫水晶指环	Amethyst Ring
+item 13,113	红宝石项链	Ruby Necklace
+item 13,114	绿宝石项链	Emerald Necklace
+item 13,115	蓝宝石项链	Sapphire Necklace
+item 13,116	财富印章	Seal of Wealth
+item 13,122	骨架变身指环	Skeleton Transformation Ring
+item 13,123	幼龙骨架	Pet Skeleton
+item 13,125	生魂广场自由入场券	Open Access Ticket to Doppelganger
+item 13,126	巴尔卡自由入场券	Open Access Ticket to Varka
+item 13,127	巴尔卡7自由入场券	Open Access Ticket to Varka Map 7
+item 13,128	鹰雕像	Hawk Figurine
+item 13,129	山羊雕像	Goat Figurine
+item 13,130	橡树护符	Oak Charm
+item 13,131	枫树护符	Maple Charm
+item 13,132	黄金橡树护符	Golden Oak Charm
+item 13,133	黄金枫树护符	Golden Maple Charm
+item 13,134	破旧的马蹄铁	Worn Horseshoe
+item 13,135	一阶幸运铠甲券	1st Lucky Armor Ticket
+item 13,136	一阶幸运护腿券	1st Lucky Pants Ticket
+item 13,137	一阶幸运头盔券	1st Lucky Helm Ticket
+item 13,138	一阶幸运护手券	1st Lucky Gloves Ticket
+item 13,139	一阶幸运靴子券	1st Lucky Boots Ticket
+item 13,140	二阶幸运铠甲券	2nd Lucky Armor Ticket
+item 13,141	二阶幸运护腿券	2nd Lucky Pants Ticket
+item 13,142	二阶幸运头盔券	2nd Lucky Helm Ticket
+item 13,143	二阶幸运护手券	2nd Lucky Gloves Ticket
+item 13,144	二阶幸运靴子券	2nd Lucky Boots Ticket
+item 14,0	苹果	Apple
+item 14,1	小瓶治疗药水	Small Healing Potion
+item 14,2	中瓶治疗药水	Healing Potion
+item 14,3	大瓶治疗药水	Large Healing Potion
+item 14,4	小瓶魔力药水	Small Mana Potion
+item 14,5	中瓶魔力药水	Mana Potion
+item 14,6	大瓶魔力药水	Large Mana Potion
+item 14,7	攻城药水	Siege Potion
+item 14,8	解毒剂	Antidote
+item 14,9	酒	Ale
+item 14,10	回城卷轴	Town Portal Scroll
+item 14,11	幸运宝箱	Box of Luck
+item 14,12	心之记忆	Heart
+item 14,13	祝福宝石	Jewel of Bless
+item 14,14	灵魂宝石	Jewel of Soul
+item 14,15	金	Zen
+item 14,16	生命宝石	Jewel of Life
+item 14,17	恶魔之眼	Devil's Eye
+item 14,18	恶魔之钥	Devil's Key
+item 14,19	恶魔广场入场券	Devil's Invitation
+item 14,20	爱之灵药	Remedy of Love
+item 14,21	奇迹通宝	Rena
+item 14,22	创造宝石	Jewel of Creation
+item 14,23	帝王之书	Scroll of the Emperor
+item 14,24	断魂之剑	Broken Sword
+item 14,25	精灵之泪	Tear of Elf
+item 14,26	先知之魂	Soul Shard of Wizard
+item 14,28	失落地图	Lost Map
+item 14,29	昆顿印记	Symbol of Kundun
+item 14,31	守护宝石	Jewel of Guardian
+item 14,32	粉色巧克力盒	Pink Chocolate Box
+item 14,33	红色巧克力盒	Red Chocolate Box
+item 14,34	蓝色巧克力盒	Blue Chocolate Box
+item 14,35	SD恢复药水（小）	Small SD Potion
+item 14,36	SD恢复药水（中）	SD Potion
+item 14,37	SD恢复药水（大）	Large SD Potion
+item 14,38	小瓶复合药水	Small Complex Potion
+item 14,39	中瓶复合药水	Complex Potion
+item 14,40	大瓶复合药水	Large Complex Potion
+item 14,41	再生原石	Gemstone
+item 14,42	再生宝石	Jewel of Harmony
+item 14,43	低级进化宝石	Lower refining stone
+item 14,44	高级进化宝石	Higher refining stone
+item 14,45	幸运南瓜	Pumpkin of Luck
+item 14,46	南瓜灯的祝福	Jack O'Lantern Blessings
+item 14,47	南瓜灯的愤怒	Jack O'Lantern Wrath
+item 14,48	南瓜灯的呐喊	Jack O'Lantern Cry
+item 14,49	南瓜灯的食物	Jack O'Lantern Food
+item 14,50	南瓜灯的饮料	Jack O'Lantern Drink
+item 14,51	圣诞之星	Chistmas Star
+item 14,52	GM礼物宝箱	GM Gift
+item 14,53	幸运符咒	Talisman of Luck
+item 14,54	玛雅卡片	Chaos Card
+item 14,55	绿色玛雅箱	Green Chaos Box
+item 14,56	红色玛雅箱	Red Chaos Box
+item 14,57	紫色玛雅箱	Purple Chaos Box
+item 14,58	稀有物品券1	Rare Item Ticket1
+item 14,59	稀有物品券2	Rare Item Ticket2
+item 14,60	稀有物品券3	Rare Item Ticket3
+item 14,61	稀有物品券4	Rare Item Ticket4
+item 14,62	稀有物品券5	Rare Item Ticket5
+item 14,63	爆竹	Firecracker
+item 14,64	诅咒城堡之水	Cursed Castle Water
+item 14,65	炽炎魔的火种	Death-beam Knight Flame
+item 14,66	丛林召唤者的角	Hell-Miner Horn
+item 14,67	天魔菲尼斯的羽毛	Dark Phoenix Feather
+item 14,68	深渊之眼	Abyssal Eye
+item 14,70	精华治疗药水	Elite Healing Potion
+item 14,71	精华魔力药水	Elite Mana Potion
+item 14,72	迅捷卷轴	Scroll of Quickness
+item 14,73	防御卷轴	Scroll of Defense
+item 14,74	愤怒卷轴	Scroll of Wrath
+item 14,75	魔力卷轴	Scroll of Wizardry
+item 14,76	生命卷轴	Scroll of Health
+item 14,77	魔法卷轴	Scroll of Mana
+item 14,78	力量秘药	Elixir of Strength
+item 14,79	敏捷秘药	Elixir of Agility
+item 14,80	体力秘药	Elixir of Health
+item 14,81	智力秘药	Elixir of Energy
+item 14,82	统率秘药	Elixir of Control
+item 14,83	稀有物品券	Rare Item Ticket
+item 14,84	樱花游戏箱	Cherry Blossom Play-Box
+item 14,85	樱花酒	Cherry Blossom Wine
+item 14,86	樱花年糕	Cherry Blossom Rice Cake
+item 14,87	樱花花瓣	Cherry Blossom Flower Petal
+item 14,88	白色樱花树枝	White Cherry Blossom Branch
+item 14,89	红色樱花树枝	Red Cherry Blossom Branch
+item 14,90	金色樱花树枝	Golden Cherry Blossom Branch
+item 14,91	召唤术师角色卡	Summoner Character Card
+item 14,92	玛雅卡片（黄金）	Chaos Card Gold
+item 14,93	玛雅卡片（稀有）	Chaos Card Rare
+item 14,94	中瓶精华治疗药水	Medium Elite Healing Potion
+item 14,95	玛雅卡片（迷你）	Chaos Card  Mini
+item 14,96	混沌合成符咒	Talisman of Chaos Assembly
+item 14,97	幸运一击卷轴	Scroll of Battle
+item 14,98	卓越一击卷轴	Scroll of Strength
+item 14,99	圣诞爆竹	Christmas Firecracker
+item 14,100	幸运币	Lucky Coin
+item 14,101	奇怪的小纸条	Suspicious Scrap of Paper
+item 14,102	凯文的指令	Gaion's Order
+item 14,103	希克拉碎片1	First Secromicon Fragment
+item 14,104	希克拉碎片2	Second Secromicon Fragment
+item 14,105	希克拉碎片3	Third Secromicon Fragment
+item 14,106	希克拉碎片4	Fourth Secromicon Fragment
+item 14,107	希克拉碎片5	Fifth Secromicon Fragment
+item 14,108	希克拉碎片6	Sixth Secromicon Fragment
+item 14,109	完整的希克拉	Complete Secromicon
+item 14,110	次元标识	Sign of Dimensions
+item 14,111	次元魔镜	Mirror of Dimensions
+item 14,112	银钥匙	Silver Key
+item 14,113	金钥匙	Gold Key
+item 14,121	封印的金箱	Sealed Golden Box
+item 14,122	封印的银箱	Sealed Silver Box
+item 14,123	金箱	Golden Box
+item 14,124	银箱	Silver Box
+item 14,125	礼包箱	Package Box
+item 14,133	精华SD药水	Elite SD Potion
+item 14,134	礼包箱A	Package Box A
+item 14,135	礼包箱B	Package Box B
+item 14,136	礼包箱C	Package Box C
+item 14,137	礼包箱D	Package Box D
+item 14,138	礼包箱E	Package Box E
+item 14,139	礼包箱F	Package Box F
+item 14,140	治疗卷轴	Scroll of Healing
+item 14,141	闪耀首饰盒	Shining Jewelry Case
+item 14,142	精致首饰盒	Elegant Jewelry Case
+item 14,143	钢铁首饰盒	Steel Jewelry Case
+item 14,144	古旧首饰盒	Old Jewelry Case
+item 14,145	稀有物品券7	Rare Item Ticket 7
+item 14,146	稀有物品券8	Rare Item Ticket 8
+item 14,147	稀有物品券9	Rare Item Ticket 9
+item 14,148	稀有物品券10	Rare Item Ticket 10
+item 14,149	稀有物品券11	Rare Item Ticket 11
+item 14,150	稀有物品券12	Rare Item Ticket 12
+item 14,151	1级委托书	Lv. 1 Letter of Request
+item 14,152	1级完成证明	Lv. 1 Completion Certificate
+item 14,153	星尘	Stardust
+item 14,154	卡尔特石	Kalt Stone
+item 14,155	破坏骑士的铠甲	Tantalos's Armor
+item 14,156	烧焦的杀手棍棒	Burnt Murderer's Club
+item 14,157	绿色箱子	Green Box
+item 14,158	红色箱子	Red Box
+item 14,159	紫色箱子	Purple Box
+item 14,162	魔法背包	Magic Backpack
+item 14,163	仓库扩展证书	Vault Expansion Certificate
+item 14,169	格斗家角色卡	RageFighter Character Card
+item 15,0	毒咒术	Scroll of Poison
+item 15,1	陨石术	Scroll of Meteorite
+item 15,2	掌心雷术	Scroll of Lighting
+item 15,3	火球术	Scroll of Fire Ball
+item 15,4	火龙术	Scroll of Flame
+item 15,5	瞬间移动术	Scroll of Teleport
+item 15,6	冰封术	Scroll of Ice
+item 15,7	龙卷风术	Scroll of Twister
+item 15,8	黑龙波术	Scroll of Evil Spirit
+item 15,9	地狱火术	Scroll of Hellfire
+item 15,10	真空波术	Scroll of Power Wave
+item 15,11	极光术	Scroll of Aqua Beam
+item 15,12	爆炎术	Scroll of Cometfall
+item 15,13	毁灭烈焰术	Scroll of Inferno
+item 15,14	小挪移术	Scroll of Teleport Ally
+item 15,15	守护之魂术	Scroll of Soul Barrier
+item 15,16	毒炎术	Scroll of Decay
+item 15,17	暴风雪术	Scroll of Ice Storm
+item 15,18	星辰一怒术	Scroll of Nova
+item 15,19	链雷咒羊皮纸	Chain Lightning Parchment
+item 15,20	摄魂咒羊皮纸	Drain Life Parchment
+item 15,21	烈光闪羊皮纸	Lightning Shock Parchment
+item 15,22	伤害反射羊皮纸	Damage Reflection Parchment
+item 15,23	狂暴术羊皮纸	Berserker Parchment
+item 15,24	昏睡术羊皮纸	Sleep Parchment
+item 15,26	虚弱阵羊皮纸	Weakness Parchment
+item 15,27	破御阵羊皮纸	Innovation Parchment
+item 15,28	法神附体术	Scroll of Wizardry Enhance
+item 15,29	闪电轰顶术	Scroll of Gigantic Storm
+item 15,30	回旋踢羊皮纸	Chain Drive Parchment
+item 15,31	幽冥光速拳羊皮纸	Dark Side Parchment
+item 15,32	炎龙拳羊皮纸	Dragon Roar Parchment
+item 15,33	嗜血之龙羊皮纸	Dragon Slasher Parchment
+item 15,34	斗神-破羊皮纸	Ignore Defense Parchment
+item 15,35	斗神-命羊皮纸	Increase Health Parchment
+item 15,36	斗神-御羊皮纸	Increase Block Parchment
+warp 1	竞技场	Arena
+warp 2	勇者大陆	Lorencia
+warp 3	仙踪林	Noria
+warp 31	幻术园	Elveland
+warp 32	幻术园2	Elveland2
+warp 43	幻术园3	Elveland3
+warp 4	冰风谷	Devias
+warp 5	冰风谷2	Devias2
+warp 6	冰风谷3	Devias3
+warp 7	冰风谷4	Devias4
+warp 8	地下城	Dungeon
+warp 9	地下城2	Dungeon2
+warp 10	地下城3	Dungeon3
+warp 11	亚特兰蒂斯	Atlans
+warp 12	亚特兰蒂斯2	Atlans2
+warp 13	亚特兰蒂斯3	Atlans3
+warp 14	失落之塔	LostTower
+warp 15	失落之塔2	LostTower2
+warp 16	失落之塔3	LostTower3
+warp 17	失落之塔4	LostTower4
+warp 18	失落之塔5	LostTower5
+warp 19	失落之塔6	LostTower6
+warp 20	失落之塔7	LostTower7
+warp 21	死亡沙漠	Tarkan
+warp 22	死亡沙漠2	Tarkan2
+warp 25	幽暗森林1	Aida1
+warp 27	幽暗森林2	Aida2
+warp 23	天空之城	Icarus
+warp 28	坎特鲁废墟1	KanturuRuins1
+warp 29	坎特鲁废墟2	KanturuRuins2
+warp 45	坎特鲁废墟3	KanturuRuins3
+warp 30	坎特鲁遗址	KanturuRelics
+warp 46	卡伦特1	Karutan1
+warp 47	卡伦特2	Karutan2
+warp 34	冰霜之城	LaCleon
+warp 33	安宁池	PeaceSwamp
+warp 42	囚禁之岛	Vulcanus
+monster 0	牛怪	Bull Fighter
+monster 1	猎犬怪	Hound
+monster 2	幼龙	Budge Dragon
+monster 3	蜘蛛	Spider
+monster 4	蛮牛怪	Elite Bull Fighter
+monster 5	地狱猎犬怪	Hell Hound
+monster 6	黑巫师	LIch
+monster 7	巨人	Giant
+monster 8	毒牛怪	Poison Bull Fighter
+monster 9	死灵巫师	Thunder Lich
+monster 10	暗黑骑士	Dark Knight
+monster 11	幽灵	Ghost
+monster 12	毒虫	Larva
+monster 13	地狱蜘蛛	Hell Spider
+monster 14	骷髅兵	Skeleton
+monster 15	骷髅弓箭手	Skeleton Archer
+monster 16	骷髅战士	Chief Skeleton Warrior
+monster 17	独眼巨人	Cyclops
+monster 18	魔鬼戈登	Gorgon
+monster 19	雪人	Yeti
+monster 20	雪人王	Elite Yeti
+monster 21	暗杀者	Assassin
+monster 22	寒冰魔	Ice Monster
+monster 23	蓝魔怪	Hommerd
+monster 24	雪虫	Worm
+monster 25	冰后	Ice Queen
+monster 26	小哥布林	Goblin
+monster 27	勾尾蝎	Chain Scorpion
+monster 28	瓢虫怪	Beetle Monster
+monster 29	偷猎者	Hunter
+monster 30	树妖	Forest Monster
+monster 31	亚昆	Agon
+monster 32	石巨人	Stone Golem
+monster 33	大哥布林	Elite Goblin
+monster 34	诅咒巫师	Cursed Wizard
+monster 35	死神戈登	Death Gorgon
+monster 36	鬼魅	Shadow
+monster 37	恶魔	Devil
+monster 38	魔王巴洛克	Balrog
+monster 39	剧毒鬼魅	Poison Shadow
+monster 40	死神骑士	Death Knight
+monster 41	牛魔王	Death Cow
+monster 43	黄金幼龙	Golden Budge Dragon
+monster 44	火龙王	Dragon
+monster 45	小巴哈姆特	Bahamut
+monster 46	死亡美人鱼	Vepar
+monster 47	蓝翼海怪	Valkyrie
+monster 48	巫师王	Lizard King
+monster 49	海魔希特拉	Hydra
+monster 50	海虫	Sea Worm
+monster 51	大巴哈姆特	Great Bahamut
+monster 52	银弓海怪	Silver Valkyrie
+monster 53	黄金泰坦	Golden Titan
+monster 54	黄金士兵	Golden Soldier
+monster 55	死亡之王	Death King
+monster 56	死亡骸骨	Death Bone
+monster 57	铁轮战士	Iron Wheel
+monster 58	破坏骑士	Tantalos
+monster 59	魔王扎坎	Zaikan
+monster 60	铁脊怪	Bloody wolf
+monster 61	黑炎魔	Beam Knight
+monster 62	巨齿兽	Mutant
+monster 63	炽炎魔	Death Beam Knight
+monster 64	兽人弓箭手	Ogre archer
+monster 65	精英兽人	Elite Ogre
+monster 66	骷髅王	Cursed king
+monster 67	金属巴洛克	Metal Balrog
+monster 68	摩尔特	Molt
+monster 69	阿卡摩斯	Alquamos
+monster 70	风后	Queen Rainier
+monster 71	恶灵	Mega Crust
+monster 72	幻影骑士	Phantom Knight
+monster 73	蓝魔龙	Drakan
+monster 74	恶灵王	Alpha Crust
+monster 75	红魔龙	Great Drakan
+monster 76	天魔菲尼斯（护盾阶段）	Phoenix Darkness shield
+monster 77	天魔菲尼斯	Phoenix of Darkness
+monster 78	黄金哥布林	Golden Goblin
+monster 79	黄金火龙王	Golden Derkon
+monster 80	黄金巫师王	Golden Lizard King
+monster 81	黄金美人鱼	Golden Vepar
+monster 82	黄金破坏骑士	Golden Tantalos
+monster 83	黄金铁轮战士	Golden Wheel
+monster 84	骷髅战士队长	Chief Skeleton Warrior
+monster 85	骷髅弓箭手队长	Chief Skeleton Archer
+monster 86	暗黑骷髅士兵	Dark Skull Soldier
+monster 87	巨型食人魔	Giant Ogre
+monster 88	红骷髅骑士	Red Skeleton Knight
+monster 89	骷髅巫师	Magic Skeleton
+monster 100	长矛陷阱	Lance
+monster 101	铁棒陷阱	Iron Stick
+monster 102	火焰陷阱	Fire
+monster 103	陨石陷阱	Meteorite
+monster 105	火炮陷阱	Canon Trap
+monster 106	激光陷阱	Laser Trap
+monster 131	城门	Castle Gate
+monster 132	圣天使雕像	Statue of Saint
+monster 135	白魔法师	White wizard
+monster 136	破坏兽人士兵	Destructive ogre soldier
+monster 137	破坏兽人弓箭手	Destructive ogre archer
+monster 144	死亡天使	Death Angel
+monster 145	狂武士	Death Centurion
+monster 146	龙虾守卫	Blood Soldier
+monster 147	阿卡斯	Aegis
+monster 148	武士	Rogue Centurion
+monster 149	暗黑巫师	Necron
+monster 150	巴里	Bali
+monster 151	士兵	Soldier
+monster 160	暗黑傀儡	Schriker
+monster 161	昆顿幻影	Illusion of Kundun
+monster 162	赤色要塞怪物 1	Chaos Castle 1
+monster 163	赤色要塞怪物 2	Chaos Castle 2
+monster 164	赤色要塞怪物 3	Chaos Castle 3
+monster 165	赤色要塞怪物 4	Chaos Castle 4
+monster 166	赤色要塞怪物 5	Chaos Castle 5
+monster 167	赤色要塞怪物 6	Chaos Castle 6
+monster 168	赤色要塞怪物 7	Chaos Castle 7
+monster 169	赤色要塞怪物 8	Chaos Castle 8
+monster 170	赤色要塞怪物 9	Chaos Castle 9
+monster 171	赤色要塞怪物 10	Chaos Castle 10
+monster 172	赤色要塞怪物 11	Chaos Castle 11
+monster 173	赤色要塞怪物 12	Chaos Castle 12
+monster 200	足球	Soccer Ball
+monster 204	神狼雕像	Wolf Status
+monster 205	神狼护台1	Wolf Altar1
+monster 206	神狼护台2	Wolf Altar2
+monster 207	神狼护台3	Wolf Altar3
+monster 208	神狼护台4	Wolf Altar4
+monster 209	神狼护台5	Wolf Altar5
+monster 215	防护盾	Shield
+monster 216	王座	Crown
+monster 217	王座开关1	Crown Switch2
+monster 218	王座开关2	Crown Switch1
+monster 219	城门开关	Castle Gate Switch
+monster 220	守门人	Gatekeeper
+monster 221	攻城投石车	Slingshot attack
+monster 222	守城投石车	Slingshot defense
+monster 223	长老	Senior
+monster 224	攻城卫兵	Guardsman
+monster 226	驯兽师	Trainer
+monster 229	警卫队长摩伦	Marlon
+monster 230	流浪商人阿莱斯	Wandering Merchant Alex
+monster 231	武器商人托姆绅	Thompson Kenel
+monster 232	大天使	Archangel
+monster 233	大天使的使者	Messenger of Archangel
+monster 234	宠物训练师	Pet Trainer
+monster 235	圣导士塞维娜	Sebina the Priest
+monster 236	黄金弓箭手	Golden Archer
+monster 237	卡隆	Charon
+monster 238	玛雅哥布林	Chaos Goblin
+monster 239	竞技场守卫	Arena Guard
+monster 240	仓库使者塞弗特	Safety Guardian
+monster 241	战盟使者罗兰斯	Royal Guard Captain Lorence
+monster 242	精灵安吉拉	Elf Lala
+monster 243	工匠尤达	Eo the Craftsman
+monster 244	老板娘莉娜	Caren the Barmaid
+monster 245	魔导士露茜	Wizard Izabel
+monster 246	武器商人苏菲	Weapons Merchant Zienna
+monster 247	弩箭守卫	Guard
+monster 248	流浪商人马丁	Wandering Merchant Martin
+monster 250	流浪商人海罗德	Wandering Merchant
+monster 251	铁匠汉斯	Hanzo the Blacksmith
+monster 253	少女安娜	Potion Girl Amy
+monster 254	魔导士帕希	Pasi the Mage
+monster 255	老板娘莉雅	Lumen the Barmaid
+monster 256	塞尔维斯	Lahap
+monster 257	幻影导师	Shadow Phantom Soldier
+monster 258	助手卢克	Luke the Helper
+monster 259	雷拉	Oracle Layla
+monster 275	昆顿	Kundun
+monster 277	城门1	Castle Gate
+monster 278	生命之石	Life Stone
+monster 283	守护石像	Guardian Statue
+monster 285	守护者	Guardian
+monster 286	弓箭兵	Archer
+monster 287	标枪兵	Spearman
+monster 288	巨弩发射器	Canon Tower
+monster 290	冷血变异者	Lizard Warrior
+monster 291	熔岩巨魔	Fire Golem
+monster 292	嗜血蜂后	Queen Bee
+monster 293	毒巨魔	Poison Golem
+monster 294	巨斧战士	Ax Warrior
+monster 295	炼狱魔王	Erohim
+monster 296	怪物7	Monster7
+monster 300	英雄巨齿兽	Hero Mutant
+monster 301	欧米茄之翼	Omega Wing
+monster 302	英雄阿克塞尔	Axl Hero
+monster 303	巨型石魔	Gigas Golem
+monster 304	丛林女巫师	Witch Queen
+monster 305	丛林残暴者	Blue Golem
+monster 306	丛林暗杀者	Death Rider
+monster 307	丛林生命体	Forest Orc
+monster 308	丛林树精灵	Death Tree
+monster 309	丛林召唤者	Hell Maine
+monster 310	刺锤侦察兵	Hammer Scout
+monster 311	长矛侦察兵	Lance Scout
+monster 312	魔弓侦察兵	Bow Scout
+monster 313	暗黑血狼人	Werewolf
+monster 314	英雄侦察兵	Scout(Hero)
+monster 315	英雄血狼人	Werewolf(Hero)
+monster 316	暗黑防御者	Balram
+monster 317	暗黑扫荡者	Soram
+monster 340	暗黑指挥官	Dark Elf
+monster 345	暗黑咒术师	Death spirit
+monster 348	暗黑重装兵	Tanker
+monster 349	巴尔盖斯	Balgass
+monster 350	疯魔	Berserker
+monster 351	裂角狼	Splinter Wolf
+monster 352	金甲兽	Iron Rider
+monster 353	半兽人	Satyros
+monster 354	刀刃猎手	Blade Hunter
+monster 355	寒冰刺客	Kentauros
+monster 356	狂巨人	Gigantis
+monster 357	屠杀者	Genocider
+monster 358	假面巫	Persona
+monster 359	毒步妖	Twin Tale
+monster 360	恐惧天使	Dreadfear
+monster 361	咒怨魔王	Nightmare
+monster 362	玛雅左手	Maya Hand
+monster 363	玛雅右手	Maya Hand
+monster 364	玛雅	Maya
+monster 365	祝福福袋	Pouch of Blessing
+monster 367	传送台	Gateway Machine
+monster 368	艾尔菲丝	Elpis
+monster 369	奥斯本	Osbourne
+monster 370	杰瑞敦	Jerridon
+monster 371	助手里奥	Leo the Helper
+monster 372	精英技能士兵	Elite Skull Soldier
+monster 373	南瓜灯	Jack Olantern
+monster 374	圣诞老人	Santa
+monster 375	玛雅使者	Chaos Card Master
+monster 376	物资管理员帕糜拉	Pamela the Supplier
+monster 377	物资管理员安吉拉	Angela the Supplier
+monster 379	爆竹商人罗嗒莎	Natasha the Firecracker Merchant
+monster 380	石像	Stone Statue
+monster 381	奇迹盟军将军	MU Allies General
+monster 382	幻影长老	Illusion Sorcerer Elder
+monster 383	盟军物品仓库	Alliance Sacred Item Storage
+monster 384	幻影物品仓库	Illusion Castle Sacred Item Storage
+monster 385	弥拉丘	Mirage
+monster 386	幻影术士之灵	Illusion Sorcerer Spirit
+monster 387	幻影术士之灵	Illusion Sorcerer Spirit
+monster 388	幻影术士之灵	Illusion Sorcerer Spirit
+monster 404	奇迹盟军	MU Allies
+monster 405	幻影术士	Illusion Sorcerer
+monster 406	弟子黛彬	Apostle Devin
+monster 407	暗黑血狼人扩雷	Werewolf Quarel
+monster 408	守门人	Gatekeeper
+monster 409	暗黑防御者（训练兵）	Balram (Trainee Soldier)
+monster 410	暗黑咒术师（训练兵）	Death Spirit (Trainee Soldier)
+monster 411	暗黑扫荡者（训练兵）	Soram (Trainee Soldier)
+monster 412	暗黑指挥官（训练兵）	Dark Elf (Trainee Soldier)
+monster 413	月兔	Lunar Rabbit
+monster 414	助手艾伦	Helper Ellen
+monster 415	塞尔维亚	Silvia
+monster 416	雷亚	Rhea
+monster 417	摩尔塞	Marce
+monster 418	怪异的兔子	Strange Rabbit
+monster 419	污染之蝶	Hideous Rabbit
+monster 420	疯狂的兔子	Werewolf
+monster 421	狼人	Polluted Butterfly
+monster 422	诅咒巫师	Cursed Lich
+monster 423	图腾树人	Totem Golem
+monster 424	灰熊	Grizzly
+monster 425	残暴的灰熊	Captain Grizzly
+monster 426	赤色要塞怪物 13	Chaos Castle13
+monster 427	赤色要塞怪物 14	Chaos Castle14
+monster 441	树妖	Sapi-Unus
+monster 442	毒树妖	Sapi-Duo
+monster 443	残忍的树妖	Sapi-Tres
+monster 444	暗影爪牙	Shadow Pawn
+monster 445	暗影骑士	Shadow Knight
+monster 446	暗影武士	Shadow Look
+monster 447	闪电巨人	Thunder Napin
+monster 448	幽灵巨人	Ghost Napin
+monster 449	烈焰巨人	Blaze Napin
+monster 450	樱花精灵	Cherry Blossom Spirit
+monster 451	樱花树	Cherry Blossom Tree
+monster 452	荧之石管理员	Seed Master
+monster 453	荧之石研究员	Seed Researcher
+monster 454	冰之魔犬	Ice Walker
+monster 455	冰之魔象	Giant Mammoth
+monster 456	冰之巨魔	Ice Giant
+monster 457	冰之魔蛛	Coolutin
+monster 458	冰铁剑魂	Iron Knight
+monster 459	冰霜巨蛛	Selupan
+monster 460	蜘蛛卵	Spider Eggs
+monster 461	蜘蛛卵	Spider Eggs
+monster 462	蜘蛛卵	Spider Eggs
+monster 463	火焰幽灵	Fire Flame Ghost
+monster 464	重置助手	Reset Helper
+monster 465	圣诞老人	Santa Claus
+monster 466	诅咒哥布林	Cursed Goblin
+monster 467	雪人	Snowman
+monster 468	黄色小圣诞老人	Dasher
+monster 469	绿色小圣诞老人	Kermit
+monster 470	红色小圣诞老人	Little Santa
+monster 471	蓝色小圣诞老人	Cupid
+monster 472	白色小圣诞老人	Prancer
+monster 473	黑色小圣诞老人	Donner
+monster 474	橙色小圣诞老人	Vixen
+monster 475	粉色小圣诞老人	Blitzen
+monster 476	诅咒圣诞老人	Cursed Santa
+monster 477	变异雪人	Transformed Snowman
+monster 478	幸运币兑换员德尔加多	Delgado
+monster 479	门卫泰徒斯	Doorkeeper Titus
+monster 480	幽灵斗士	Zombie Fighter
+monster 482	幽灵角斗士	Resurrected Gladiator
+monster 484	幽灵屠杀者	Ash Slaughterer
+monster 486	幽灵暗杀者	Blood Assassin
+monster 487	幽灵残酷暗杀者	Cruel Blood Assassin
+monster 489	幽灵巨人	Burning Lava Giant
+monster 490	幽灵残酷巨人	Ruthless Lava Giant
+monster 492	摩斯	Moss
+monster 493	黄金暗黑骑士	Golden Dark Knight
+monster 494	黄金恶魔	Golden Devil
+monster 495	黄金石巨人	Golden Stone Golem
+monster 496	黄金恶灵	Golden Crust
+monster 497	黄金半兽人	Golden Satyros
+monster 498	黄金毒步妖	Golden Twin Tail
+monster 499	黄金冰铁剑魂	Golden Iron Knight
+monster 500	黄金巨人	Golden Napin
+monster 501	黄金巨龙	Great Golden Dragon
+monster 502	黄金兔子	Golden Rabbit
+monster 503	变异熊猫	Transformed Panda
+monster 504	角斗士盖伊昂	Gaion Kharein
+monster 505	杰瑞	Jerint
+monster 506	雷蒙德	Raymond
+monster 507	卢卡斯	Erkanne
+monster 508	弗雷德	Destler
+monster 509	重锤战士	Vermont
+monster 510	双刃狂战士	Kato
+monster 511	恶魔领主	Galia
+monster 512	军需官	Quartermaster
+monster 513	战斗教官	Combat Instructor
+monster 514	阿提克尔首领	Knight Commander
+monster 515	黑暗幽灵	Grand Wizard
+monster 516	女妖	Master Assassin
+monster 517	骑兵首领	Cavalry Captain
+monster 518	防御者	Shield Bearer
+monster 519	弃誓者	Medic
+monster 520	领主奥赛洛特	Knights
+monster 521	守卫埃里克	Bodyguard
+monster 522	辅佐官杰林特	Jerint the Assistant
+monster 523	陷阱	Trap
+monster 524	邪恶之门	Castle Gate 1
+monster 525	狮门	Castle Gate 2
+monster 526	雕像	Stone Statue 1
+monster 527	星门	Castle Gate 3
+monster 528	冲锋门	Castle Gate 4
+monster 529	愤怒的屠夫	Furious Slaughterer
+monster 530	屠夫	Slaughterer
+monster 533	生魂分身	Doppelganger
+monster 534	生魂弓箭手	Doppelganger Elf
+monster 535	生魂剑士	Doppelganger Knight
+monster 536	生魂魔法师	Doppelganger Wizard
+monster 537	生魂魔剑士	Doppelganger Magic Gladiator
+monster 538	生魂圣导师	Doppelganger Dark Lord
+monster 539	生魂召唤术师	Doppelganger Summoner
+monster 540	陆迦德	Lugard
+monster 541	奖励宝箱	Interim Reward Chest
+monster 542	黄金奖励宝箱	Final Reward Chest
+monster 543	多普瑞恩家族管家	Gens Duprian Steward
+monster 544	巴内尔特家族管家	Gens Vanert Steward
+monster 545	杂货商人克里斯丁	Christine the General Goods Merchant
+monster 546	宝石商人劳尔	Jeweler Raul
+monster 547	市场传送师朱丽亚	Market Union Member Julia
+monster 548	变异骷髅	Transformed Skeleton
+monster 549	血腥丛林生命体	Bloody Orc
+monster 550	血腥丛林暗杀者	Bloody Death Rider
+monster 551	血腥丛林残暴者	Bloody Golem
+monster 552	血腥丛林女巫师	Bloody Witch Queen
+monster 553	疯魔战士	Berserker Warrior
+monster 554	寒冰刺客战士	Kentauros Warrior
+monster 555	狂巨人战士	Gigantis Warrior
+monster 556	屠杀者战士	Genocider Warrior
+monster 557	树妖女王	Sapi Queen
+monster 558	冰巨人	Ice Napin
+monster 559	暗影大师	Shadow Master
+monster 561	美杜莎	Medusa
+monster 562	黑暗冰之魔象	Dark Mammoth
+monster 563	黑暗冰之巨魔	Dark Giant
+monster 564	黑暗冰之魔蛛	Dark Coolutin
+monster 565	黑暗冰铁剑魂	Dark Iron Knight
+monster 566	特蕾西亚	Mercenary Guild Manager Tercia
+monster 567	女祭司薇娜	Priestess Veina
+monster 568	流浪商人杰罗	Wandering Merchant Zyro
+monster 569	剧毒勾尾蝎	Venomous Chain Scorpion
+monster 570	白骨勾尾蝎	Bone Scorpion
+monster 571	黑暗独角猿	Orcus
+monster 572	黑暗四臂猿	Gollock
+monster 573	金甲勇士	Crypta
+monster 574	黄蜂女王	Crypos
+monster 575	幽灵石巨人	Condra
+monster 576	邪灵石巨人	Narcondra
+monster 577	蕾娜	Leina the General Goods Merchant
+monster 578	武器商人贝莱	Weapons Merchant Bolo
+monster 579	戴彼得	David
+skill 1	毒咒术	Poison
+skill 2	陨石术	Meteorite
+skill 3	掌心雷	Lightning
+skill 4	火球术	Fire Ball
+skill 5	火龙术	Flame
+skill 6	瞬间移动	Teleport
+skill 7	冰封术	Ice
+skill 8	龙卷风	Twister
+skill 9	黑龙波	Evil Spirit
+skill 10	地狱火	Hellfire
+skill 11	真空波	Power Wave
+skill 12	极光术	Aqua Beam
+skill 13	爆炎术	Cometfall
+skill 14	毁灭烈焰	Inferno
+skill 15	小挪移	Teleport Ally
+skill 16	守护之魂	Soul Barrier
+skill 17	能量球	Energy Ball
+skill 18	圣盾防御	Defense
+skill 19	地裂斩	Falling Slash
+skill 20	牙突刺	Lunge
+skill 21	升龙击	Uppercut
+skill 22	旋风斩	Cyclone
+skill 23	天地十字剑	Slash
+skill 24	多重箭	Triple Shot
+skill 26	治疗术	Heal
+skill 27	守护之光	Greater Defense
+skill 28	战神之力	Greater Damage
+skill 30	召唤哥布林	Summon Goblin
+skill 31	召唤石巨人	Summon Stone Golem
+skill 32	召唤暗杀者	Summon Assassin
+skill 33	召唤雪人王	Summon Elite Yeti
+skill 34	召唤暗黑骑士	Summon Dark Knight
+skill 35	召唤巴里	Summon Bali
+skill 36	召唤士兵	Summon Soldier
+skill 38	毒炎术	Decay
+skill 39	暴风雪	Ice Storm
+skill 40	星辰一怒	Nova
+skill 41	霹雳回旋斩	Twisting Slash
+skill 42	雷霆裂闪	Rageful Blow
+skill 43	袭风刺	Death Stab
+skill 44	月牙斩	Crescent Moon Slash
+skill 45	长枪突刺	Lance
+skill 46	星落	Starfall
+skill 47	钻云枪	Impale
+skill 48	生命之光	Swell Life
+skill 49	火焰吐息	Fire Breath
+skill 50	邪恶火焰（怪物）	Flame of Evil (Monster)
+skill 51	冰封箭	Ice Arrow
+skill 52	穿透箭	Penetration
+skill 55	玄月斩	Fire Slash
+skill 56	天雷闪	Power Slash
+skill 57	螺旋斩	Spiral Slash
+skill 60	冲击	Force
+skill 61	星云火链	Fire Burst
+skill 62	地裂	Earthshake
+skill 63	星云召唤	Summon
+skill 64	致命圣印	Increase Critical Damage
+skill 65	圣极光	Electric Spike
+skill 66	冲击波	Force Wave
+skill 67	眩晕	Stun
+skill 68	解除眩晕	Cancel Stun
+skill 69	魔力增幅	Swell Mana
+skill 70	隐身术	Invisibility
+skill 71	解除隐身	Cancel Invisibility
+skill 72	解除魔法	Abolish Magic
+skill 73	魔力射线	Mana Rays
+skill 74	火焰爆破	Fire Blast
+skill 76	等离子风暴	Plasma Storm
+skill 77	无影箭	Infinity Arrow
+skill 78	火舞旋风	Fire Scream
+skill 79	爆裂击	Explosion
+skill 200	召唤怪物	Summon Monster
+skill 201	魔法攻击免疫	Magic Attack Immunity
+skill 202	物理攻击免疫	Physical Attack Immunity
+skill 203	祝福药水	Potion of Bless
+skill 204	灵魂药水	Potion of Soul
+skill 210	守护符咒	Spell of Protection
+skill 211	束缚符咒	Spell of Restriction
+skill 212	追击符咒	Spell of Pursuit
+skill 213	护盾燃烧	Shied-Burn
+skill 214	摄魂咒	Drain Life
+skill 215	链雷咒	Chain Lightning
+skill 217	伤害反射	Damage Reflection
+skill 218	狂暴术	Berserker
+skill 219	昏睡术	Sleep
+skill 221	虚弱阵	Weakness
+skill 222	破御阵	Innovation
+skill 223	爆裂击	Explosion
+skill 224	安魂弥撒	Requiem
+skill 225	污染	Pollution
+skill 230	烈光闪	Lightning Shock
+skill 232	破坏一击	Strike of Destruction
+skill 233	法神附体	Expansion of Wizardry
+skill 234	防护值恢复	Recovery
+skill 235	五重箭	Multi-Shot
+skill 236	火剑袭	Flame Strike
+skill 237	闪电轰顶	Gigantic Storm
+skill 238	黑暗之力	Chaotic Diseier
+skill 239	生魂分身自爆	Doppeganger Self Explosion Skill
+skill 260	幽冥青狼拳	Killing Blow
+skill 261	斗气爆裂拳	Beast Uppercut
+skill 262	回旋踢	Chain Drive
+skill 263	幽冥光速拳	Dark Side
+skill 264	炎龙拳	Dragon Roar
+skill 265	嗜血之龙	Dragon Slasher
+skill 266	斗神-破	Ignore Defense
+skill 267	斗神-命	Increase Health
+skill 268	斗神-御	Increase Block
+skill 269	冲锋	Charge
+skill 270	凤凰射击	Phoenix Shot
+skill 300	耐久消耗降低(1)	Durability Reduction (1)
+skill 301	PvP防御成功率提升	PvP Defence Rate Increase
+skill 302	最大SD提升	Maximum SD increase
+skill 303	魔法自动恢复提升	Automatic Mana Recovery Increase
+skill 304	毒属性抗性提升	Poison Resistance Increase
+skill 305	耐久消耗降低(2)	Durability Reduction (2)
+skill 306	SD恢复速度提升	SD Recovery Speed Increase
+skill 307	生命自动恢复提升	Automatic HP Recovery Increase
+skill 308	雷属性抗性提升	Lightning Resistance Increase
+skill 309	防御力提升	Defense Increase
+skill 310	AG自动恢复提升	Automatic AG Recovery Increase
+skill 311	冰属性抗性提升	Ice Resistance Increase
+skill 312	耐久消耗降低(3)	Durability Reduction (3)
+skill 313	防御成功率提升	Defense Success Rate Increase
+skill 314	无敌护盾	Cast Invincibility
+skill 315	整套防具防御提升	Armor Set Bonus Increase
+skill 316	复仇	Vengeance
+skill 317	智力提升	Energy Increase
+skill 318	体力提升	Stamina Increase
+skill 319	敏捷提升	Agility Increase
+skill 320	力量提升	Strength Increase
+skill 321	暴风之翼吸收强化	Wing of Storm Absorption PowUp
+skill 322	暴风之翼防御强化	Wing of Storm Defense PowUp
+skill 323	铁壁防御	Iron Defense
+skill 324	暴风之翼攻击强化	Wing of Storm Attack PowUp
+skill 325	攻击成功率提升	Attack Success Rate Increase
+skill 326	旋风斩强化	Cyclone Strengthener
+skill 327	天地十字剑强化	Slash Strengthener
+skill 328	地裂斩强化	Falling Slash Strengthener
+skill 329	牙突刺强化	Lunge Strengthener
+skill 330	霹雳回旋斩强化	Twisting Slash Strengthener
+skill 331	雷霆裂闪强化	Rageful Blow Strengthener
+skill 332	霹雳回旋斩精通	Twisting Slash Mastery
+skill 333	雷霆裂闪精通	Rageful Blow Mastery
+skill 334	最大生命值提升	Maximum Life Increase
+skill 335	武器精通	Weapon Mastery
+skill 336	袭风刺强化	Slash Strengthener
+skill 337	破坏一击强化	Strike of Destruction Strengthener
+skill 338	最大魔法值提升	Maximum Mana Increase
+skill 339	袭风刺熟练	Death Stab Proficiency
+skill 340	破坏一击熟练	Strike of Destruction Proficiency
+skill 341	最大AG提升	Maximum AG Increase
+skill 342	袭风刺精通	Death Stab Mastery
+skill 343	破坏一击精通	Strike of Destruction Mastery
+skill 344	鲜血风暴	Blood Storm
+skill 345	连击强化	Combo Strengthener
+skill 346	鲜血风暴强化	Blood Storm Strengthener
+skill 347	PvP攻击成功率	Attack Rate
+skill 348	双手剑强化	Two-handed Sword Strengthener
+skill 349	单手剑强化	One-handed Sword Strengthener
+skill 350	锤强化	Mace Strengthener
+skill 351	矛强化	Spear Strengthener
+skill 352	双手剑精通	Two-handed Sword Mastery
+skill 353	单手剑精通	One-handed Sword Mastery
+skill 354	锤精通	Mace Mastery
+skill 355	矛精通	Spear Mastery
+skill 356	生命之光强化	Swell Life Strengthener
+skill 357	魔法消耗降低	Mana Reduction
+skill 358	攻击怪物SD恢复	Monster Attack SD Increment
+skill 359	攻击怪物生命恢复	Monster Attack Life Increment
+skill 360	生命之光熟练	Swell Life Proficiency
+skill 361	最小攻击力提升	Minimum Attack Power Increase
+skill 362	攻击怪物魔法恢复	Monster Attack Mana Increment
+skill 363	生命之光精通	Swell Life Mastery
+skill 364	最大攻击力提升	Maximum Attack Power Increase
+skill 366	幸运一击率提升	Increases critical damage rate
+skill 367	魔法值完全恢复	Restores all Mana
+skill 368	生命值完全恢复	Restores all HP
+skill 369	卓越一击率提升	Increases excellent damage rate
+skill 370	双倍伤害率提升	Increases double damage rate
+skill 371	无视防御率提升	Increases chance of ignore Def
+skill 372	SD完全恢复	Restores all SD
+skill 373	三倍伤害率提升	Increases triple damage rate
+skill 374	时空之翼吸收强化	Eternal Wings Absorption PowUp
+skill 375	时空之翼防御强化	Eternal Wings Defense PowUp
+skill 377	时空之翼攻击强化	Eternal Wings Attack PowUp
+skill 378	火龙术强化	Flame Strengthener
+skill 379	掌心雷强化	Lightning Strengthener
+skill 380	法神附体强化	Expansion of Wizardry Strengthener
+skill 381	毁灭烈焰强化	Inferno Strengthener
+skill 382	爆炎术强化	Blast Strengthener
+skill 383	法神附体精通	Expansion of Wizardry Mastery
+skill 384	毒咒术强化	Poison Strengthener
+skill 385	黑龙波强化	Evil Spirit Strengthener
+skill 386	魔法精通	Magic Mastery
+skill 387	毒炎术强化	Decay Strengthener
+skill 388	地狱火强化	Hellfire Strengthener
+skill 389	冰封术强化	Ice Strengthener
+skill 390	陨石术强化	Meteor Strengthener
+skill 391	暴风雪强化	Ice Storm Strengthener
+skill 392	星辰一怒强化	Nova Strengthener
+skill 393	暴风雪精通	Ice Storm Mastery
+skill 394	陨石术精通	Meteor Mastery
+skill 395	星辰一怒施展强化	Nova Cast Strengthener
+skill 397	单手杖强化	One-handed Staff Strengthener
+skill 398	双手杖强化	Two-handed Staff Strengthener
+skill 399	盾牌强化	Shield Strengthener
+skill 400	单手杖精通	One-handed Staff Mastery
+skill 401	双手杖精通	Two-handed Staff Mastery
+skill 402	盾牌精通	Shield Mastery
+skill 403	守护之魂强化	Soul Barrier Strengthener
+skill 404	守护之魂熟练	Soul Barrier Proficiency
+skill 405	最小魔法攻击力提升	Minimum Wizardry Increase
+skill 406	守护之魂精通	Soul Barrier Mastery
+skill 407	最大魔法攻击力提升	Maximum Wizardry Increase
+skill 409	幻影之翼吸收强化	Illusion Wings Absorption PowUp
+skill 410	幻影之翼防御强化	Illusion Wings Defense PowUp
+skill 411	五重箭强化	Multi-Shot Strengthener
+skill 412	幻影之翼攻击强化	Illusion Wings Attack PowUp
+skill 413	治疗术强化	Heal Strengthener
+skill 414	多重箭强化	Triple Shot Strengthener
+skill 415	召唤兽强化(1)	Summoned Monster Strengthener (1)
+skill 416	穿透箭强化	Penetration Strengthener
+skill 417	防御力提升强化	Defense Increase Strengthener
+skill 418	多重箭精通	Triple Shot Mastery
+skill 419	召唤兽强化(2)	Summoned Monster Strengthener (2)
+skill 420	攻击力提升强化	Attack Increase Strengthener
+skill 421	武器精通	Weapon Mastery
+skill 422	攻击力提升精通	Attack Increase Mastery
+skill 423	防御力提升精通	Defense Increase Mastery
+skill 424	冰封箭强化	Ice Arrow Strengthener
+skill 425	净化术	Cure
+skill 426	组队治疗	Party Healing
+skill 427	毒箭	Poison Arrow
+skill 428	召唤兽强化(3)	Summoned Monster Strengthener (3)
+skill 429	组队治疗强化	Party Healing Strengthener
+skill 430	祝福	Bless
+skill 431	五重箭精通	Multi-Shot Mastery
+skill 432	召唤半兽人	Summon Satyros
+skill 433	祝福强化	Bless Strengthener
+skill 434	毒箭强化	Poison Arrow Strengthener
+skill 435	弓强化	Bow Strengthener
+skill 436	弩强化	Crossbow Strengthener
+skill 437	盾牌强化	Shield Strengthener
+skill 438	弓精通	Bow Mastery
+skill 439	弩精通	Crossbow Mastery
+skill 440	盾牌精通	Shield Mastery
+skill 441	无影箭强化	Infinity Arrow Strengthener
+skill 442	最小攻击力提升	Minimum Attack Power Increase
+skill 443	最大攻击力提升	Maximum Attack Power Increase
+skill 445	次元之翼吸收强化	DimensionWings Absorb PowUp
+skill 446	次元之翼防御强化	DimensionWings Defense PowUp
+skill 447	次元之翼攻击强化	DimensionWings Attack PowUp
+skill 448	火之书强化	Fire Tome Strengthener
+skill 449	风之书强化	Wind Tome Strengthener
+skill 450	雷之书强化	Lightning Tome Strengthener
+skill 451	火之书精通	Fire Tome Mastery
+skill 452	风之书精通	Wind Tome Mastery
+skill 453	雷之书精通	Lightning Tome Mastery
+skill 454	昏睡术强化	Sleep Strengthener
+skill 455	链雷咒强化	Chain Lightning Strengthener
+skill 456	烈光闪强化	Lightning Shock Strengthener
+skill 457	魔法精通	Magic Mastery
+skill 458	摄魂咒强化	Drain Life Strengthener
+skill 459	虚弱阵强化	Weakness Strengthener
+skill 460	破御阵强化	Innovation Strengthener
+skill 461	致盲术	Blind
+skill 462	摄魂咒精通	Drain Life Mastery
+skill 463	致盲术强化	Blind Strengthener
+skill 465	法杖强化	Stick Strengthener
+skill 466	异界之书强化	Other World Tome Strengthener
+skill 467	法杖精通	Stick Mastery
+skill 468	异界之书精通	Other World Tome Mastery
+skill 469	狂暴术强化	Berserker Strengthener
+skill 470	狂暴术熟练	Berserker Proficiency
+skill 471	最小魔法/诅咒攻击力提升	Minimum Wizardry/Curse Increase
+skill 472	狂暴术精通	Berserker Mastery
+skill 473	最大魔法/诅咒攻击力提升	Maximum Wizardry/Curse Increase
+skill 475	破灭之翼吸收强化	Wing of Ruin Absorption PowUp
+skill 476	破灭之翼防御强化	Wing of Ruin Defense PowUp
+skill 478	破灭之翼攻击强化	Wing of Ruin Attack PowUp
+skill 479	旋风斩强化	Cyclone Strengthener
+skill 480	掌心雷强化	Lightning Strengthener
+skill 481	霹雳回旋斩强化	Twisting Slash Strengthener
+skill 482	天雷闪强化	Power Slash Strengthener
+skill 483	火龙术强化	Flame Strengthener
+skill 484	爆炎术强化	Blast Strengthener
+skill 485	武器精通	Weapon Mastery
+skill 486	毁灭烈焰强化	Inferno Strengthener
+skill 487	黑龙波强化	Evil Spirit Strengthener
+skill 488	魔法精通	Magic Mastery
+skill 489	冰封术强化	Ice Strengthener
+skill 490	玄月斩强化	Blood Attack Strengthener
+skill 491	冰封术精通	Ice Mastery
+skill 492	火剑袭强化	Flame Strike Strengthener
+skill 493	玄月斩精通	Fire Slash Mastery
+skill 494	火剑袭精通	Flame Strike Mastery
+skill 495	大地牢笼	Earth Prison
+skill 496	闪电轰顶强化	Gigantic Storm Strengthener
+skill 497	大地牢笼强化	Earth Prison Strengthener
+skill 504	帝王披风吸收强化	Emperor Cape Absorption PowUp
+skill 505	帝王披风防御强化	Emperor Cape Defense PowUp
+skill 506	统率提升	Adds Command Stat
+skill 507	帝王披风攻击强化	Emperor Cape Attack PowUp
+skill 508	星云火链强化	Fire Burst Strengthener
+skill 509	冲击波强化	Force Wave Strengthener
+skill 510	黑王马强化(1)	Dark Horse Strengthener (1)
+skill 511	致命圣印强化	Critical DMG Increase PowUp
+skill 512	地裂强化	Earthshake Strengthener
+skill 513	武器精通	Weapon Mastery
+skill 514	星云火链精通	Fire Burst Mastery
+skill 515	致命圣印强化(2)	Critical DMG Increase PowUp (2)
+skill 516	地裂精通	Earthshake Mastery
+skill 517	致命圣印强化(3)	Critical DMG Increase PowUp (3)
+skill 518	火舞旋风强化	Fire Scream Strengthener
+skill 519	圣极光强化	Electric Spark Strengthener
+skill 520	火舞旋风精通	Fire Scream Mastery
+skill 521	铁壁防御	Iron Defense
+skill 522	致命圣印精通	Critical Damage Increase Mastery
+skill 523	黑暗之力强化	Chaotic Diseier Strengthener
+skill 524	铁壁防御强化	Iron Defense Strengthener
+skill 526	天鹰强化	Dark Spirit Strengthener
+skill 527	权杖强化	Scepter Strengthener
+skill 528	盾牌强化	Shield Strengthener
+skill 529	使用权杖时的宠物强化	Use Scepter : Pet Strengthener
+skill 530	天鹰强化(2)	Dark Spirit Strengthener (2)
+skill 531	权杖精通	Scepter Mastery
+skill 532	盾牌精通	Shield Mastery
+skill 533	统率攻击力提升	Command Attack Increase
+skill 534	天鹰强化(3)	Dark Spirit Strengthener (3)
+skill 535	宠物耐久强化	Pet Durability Strengthener
+skill 536	天鹰强化(4)	Dark Spirit Strengthener (4)
+skill 538	天鹰强化(5)	Dark Spirit Strengthener (5)
+skill 539	天鹰之主	Spirit Lord
+skill 548	斗皇披风吸收强化	Reigning Cloak Absorption PowUp
+skill 549	斗皇披风防御强化	Reigning Cloak Defense PowUp
+skill 550	斗皇披风攻击强化	Reigning Cloak Attack PowUp
+skill 551	幽冥青狼拳强化	Killing Blow Strengthener
+skill 552	斗气爆裂拳强化	Beast Uppercut Strengthener
+skill 554	幽冥青狼拳精通	Killing Blow Mastery
+skill 555	斗气爆裂拳精通	Beast Uppercut Mastery
+skill 556	防御成功率强化	Def Success Rate Strengthener
+skill 557	武器精通	Weapon Mastery
+skill 558	回旋踢强化	Chain Drive Strengthener
+skill 559	幽冥光速拳强化	Dark Side Strengthener
+skill 560	炎龙拳强化	Dragon Roar Strengthener
+skill 561	炎龙拳精通	Dragon Roar Mastery
+skill 562	回旋踢精通	Chain Drive Mastery
+skill 563	幽冥光速拳精通	Dark Side Mastery
+skill 564	嗜血之龙强化	Dragon Slasher Strengthener
+skill 565	鲜血咆哮	Blood Howling
+skill 566	嗜血之龙精通	Dragon Slasher Mastery
+skill 567	鲜血咆哮强化	Blood Howling Strengthener
+skill 568	装备武器强化	Equipped Weapon Strengthener
+skill 569	斗神-御强化	Def SuccessRate Increase PowUp
+skill 571	装备武器精通	Equipped Weapon Mastery
+skill 572	斗神-御精通	DefSuccessRate Increase Mastery
+skill 573	斗神-命强化	Stamina Increase Strengthener
+skill 574	防御转换	Defense Switch
+skill 578	耐久消耗降低(1)	Durability Reduction (1)
+skill 579	PvP防御成功率提升	Increase PvP Defense Rate
+skill 580	最大SD提升	Increase Maximum SD
+skill 581	魔法恢复率提升	Increase Mana Recovery Rate
+skill 582	毒属性抗性提升	Increase Poison Resistance
+skill 583	耐久消耗降低(2)	Durability Reduction (2)
+skill 584	SD恢复率提升	Increase SD Recovery Rate
+skill 585	生命恢复率提升	Increase HP Recovery Rate
+skill 586	雷属性抗性提升	Increase Lightning Resistance
+skill 587	防御力提升	Increases Defense
+skill 588	AG恢复率提升	Increases AG Recovery Rate
+skill 589	冰属性抗性提升	Increase Ice Resistance
+skill 590	耐久消耗降低(3)	Durability Reduction(3)
+skill 591	防御成功率提升	Increase Defense Success Rate
+skill 592	无敌护盾	Cast Invincibility
+skill 593	整套防具防御提升	Increase Set Defense
+skill 594	复仇	Vengeance
+skill 595	智力提升	Increase Energy
+skill 596	体力提升	Increase HP
+skill 597	敏捷提升	Increase Agility
+skill 598	力量提升	Increase Strength
+skill 599	攻击成功率提升	Increase Attack Success Rate
+skill 600	最大生命值提升	Increase Maximum HP
+skill 601	最大魔法值提升	Increase Maximum Mana
+skill 602	最大AG提升	Increase Maximum AG
+skill 603	PvP攻击成功率提升	Increase PvP Attack Rate
+skill 604	魔法消耗降低	Decrease Mana
+skill 605	击杀怪物恢复SD	Recover SD from Monster Kills
+skill 606	击杀怪物恢复生命	Recover HP from Monster Kills
+skill 607	最小攻击力提升	Increase Minimum Attack Power
+skill 608	击杀怪物恢复魔法	Recover Mana from Monster Kills
+skill 609	最大攻击力提升	Increase Maximum Attack Power
+skill 610	幸运一击率提升	Increases Critical Damage Chance
+skill 611	魔法值完全恢复	Recover Mana Fully
+skill 612	生命值完全恢复	Recovers HP Fully
+skill 613	卓越一击率提升	Increase Excellent Damage Chance
+skill 614	双倍伤害率提升	Increase Double Damage Chance
+skill 615	无视防御率提升	Increase Ignore Def Chance
+skill 616	SD完全恢复	Recovers SD Fully
+skill 617	三倍伤害率提升	Increase Triple Damage Chance
+quest 0	寻找帝王之书	Find the 'Scroll of Emperor'!
+quest 1	奇迹三大宝物	Three Treasures of Mu
+quest 2	获得英雄资格	Gain'Hero status'!
+quest 3	暗黑之石的秘密	Secret of'Dark Stone'
+quest 4	力量的证明	Evidence of Strength
+quest 5	潜入巴卡斯兵营	Infiltrate into Balgass Barrack
+quest 6	进入黑暗地带	Into the 'Darkness' zone
+socket 0	攻击力/魔法攻击力增加（按等级）	(Level type)Attack/Wizardry increase
+socket 1	攻击速度增加	Attack speed increase
+socket 2	最大攻击力/魔法攻击力增加	Maximum attack/Wizardry increase
+socket 3	最小攻击力/魔法攻击力增加	Minimum attack/Wizardry increase
+socket 4	攻击力/魔法攻击力增加	Attack/Wizardry increase
+socket 5	AG消耗减少	AG cost decrease
+socket 10	防御成功率增加	Block rating increase
+socket 11	防御力增加	Defense increase
+socket 12	盾牌防御力增加	Shield protection increase
+socket 13	伤害减少	Damage reduction
+socket 14	伤害反射	Damage reflection
+socket 16	杀死怪物时恢复生命值	Monster destruction for the Life increase
+socket 17	杀死怪物时恢复魔法值	Monster destruction for the Mana increase
+socket 18	技能攻击力增加	Skill attack increase
+socket 19	攻击成功率增加	Attack rating increase
+socket 20	物品耐久增加	Item durability increase
+socket 21	生命值自动恢复增加	Automatic Life recovery increase
+socket 22	最大生命值增加	Maximum Life increase
+socket 23	最大魔法值增加	Maximum Mana increase
+socket 24	魔法值自动恢复增加	Automatic Mana recovery increase
+socket 25	最大AG增加	Maximum AG increase
+socket 26	AG恢复量增加	AG value increase
+socket 29	卓越一击攻击力增加	Excellent damage increase
+socket 30	卓越一击率增加	Excellent damage rate increase
+socket 31	幸运一击攻击力增加	Critical damage increase
+socket 32	幸运一击率增加	Critical damage rate increase
+socket 36	体力增加	Health increase
+socket 50	攻击力增加	Attack power increase
+socket 51	技能攻击力增加	Skill attack increase
+socket 52	攻击力/魔法攻击力增加	Attack/Wizardry increase
+socket 53	技能攻击力增加	Skill attack increase
+socket 54	防御力增加	Defense increase
+socket 55	最大生命值增加	Maximum Life increase
+socket 100	双倍伤害率增加	Double damage rate increase
+socket 101	无视敌人防御率增加	Opponent defensibility ignorance attack
+harmony 0	最小攻击力增加	Min. attack increase
+harmony 1	最大攻击力增加	Max. attack increase
+harmony 2	所需力量减少	Required strength decrease
+harmony 3	所需敏捷减少	Required agility decrease
+harmony 4	攻击力增加（最小、最大）	Attack increase(Min,Max)
+harmony 5	幸运一击攻击力增加	Critical damage increase
+harmony 6	技能攻击力增加	Skill attack increase
+harmony 7	攻击成功率增加（PvP）	Attack sucess rate increase(PVP)
+harmony 8	对SD的伤害增加	SD decrement increase
+harmony 9	无视SD的几率增加	SD bypass rate increase
+harmony 10	魔法攻击力增加	Wizardry increase
+harmony 11	所需力量减少	Required strength decrease
+harmony 12	所需敏捷减少	Required agility decrease
+harmony 13	技能攻击力增加	Skill attack increase
+harmony 14	幸运一击攻击力增加	Critical damage increase
+harmony 15	对SD的伤害增加	SD decrement increase
+harmony 16	攻击成功率增加（PvP）	Attack success rate increase(PVP)
+harmony 17	无视SD的几率增加	SD bypass rate increase
+harmony 20	防御力增加	Defense increase
+harmony 21	最大AG增加	Max. AG increase
+harmony 22	最大生命值增加	Max. HP increase
+harmony 23	生命值自动恢复增加	Life auto increment increase
+harmony 24	魔法值自动恢复增加	Mana auto increment increase
+harmony 25	防御成功率增加（PvP）	Defense success rate increase(PVP)
+harmony 26	伤害减少增加	Damage decrement increase
+harmony 27	SD比率增加	SD ratio increase

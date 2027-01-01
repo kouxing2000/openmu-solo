@@ -2,7 +2,8 @@
 #   powershell -ExecutionPolicy Bypass -File zh-client.ps1          or double-click 中文客户端.cmd
 # It gets the tools, the source of the client and our changes. It can be repeated: the tools are only installed once, and what
 # somebody changed in MuMainSrc stays, also when this folder has a newer version of our changes.
-# The names of items, monsters and skills need the folder Data\Local of a simplified Chinese client of season 6 (-ChineseLocal).
+# The names of items, monsters and skills are in tools\zh-client. With the folder Data\Local of a simplified Chinese client of
+# season 6 (-ChineseLocal) the game gets the official names and the dialogues of the quests, too.
 param(
     [string]$ClientRepository = 'https://github.com/Mutizens/MuMain.git',
     [string]$ChineseLocal,
@@ -158,15 +159,22 @@ function Wait-GameClosed {
     }
 }
 
-# The explanations of items have our own translation. The names are only complete with a Chinese client.
+# The names come from our own lists, or from an official Chinese client. This one is remembered for the next time. When it is
+# gone, or somebody filled these files in another way, they stay as they are.
 function Add-ChineseNames {
+    $local = Join-Path $client 'Data\Local'
+    $sourceFile = "$local\Chs\solo-names.txt"
+    $source = if ($ChineseLocal) { $ChineseLocal } elseif (Test-Path "$local\Chs\Skill_Chs.bmd") { Get-Stamp $sourceFile } else { '-' }
+    $isOfficial = $source -and $source -ne '-'
+    if ($isOfficial -and -not (Test-Path -LiteralPath (Join-Path $source 'Skill.bmd'))) { $isOfficial = $false; $source = $null }
     Push-Location $tools
     try {
-        if ($ChineseLocal) { Invoke-Program 'dotnet' @('run', 'ZhClient.cs', '--', 'dump', $ChineseLocal, $work) | Out-Null }
-        Invoke-Program 'dotnet' @('run', 'ZhClient.cs', '--', 'fill', (Join-Path $client 'Data'), $work, 'write') | Out-Null
-        if (-not $ChineseLocal) { return }
-        $local = Join-Path $client 'Data\Local'
-        Invoke-Program 'dotnet' @('run', 'ZhClient.cs', '--', 'legacy', "$local\Eng", $ChineseLocal, $work, "$local\Chs") | Out-Null
+        if ($isOfficial) { Invoke-Program 'dotnet' @('run', 'ZhClient.cs', '--', 'dump', $source, $work) | Out-Null }
+        Invoke-Program 'dotnet' (@('run', 'ZhClient.cs', '--', 'fill', (Join-Path $client 'Data'), $work, 'write') + @(if ($source) { 'again' })) | Out-Null
+        if ($source) {
+            Invoke-Program 'dotnet' @('run', 'ZhClient.cs', '--', 'legacy', "$local\Eng", $source, $work, "$local\Chs") | Out-Null
+            [IO.File]::WriteAllText($sourceFile, $source)
+        }
     }
     finally { Pop-Location }
     # These files don't have our own sets yet.
@@ -174,6 +182,7 @@ function Add-ChineseNames {
     # The pictures with the names of the maps have no Chinese version.
     if (-not (Test-Path "$local\Chs\ImgsMapName")) { Copy-Item "$local\Eng\ImgsMapName" "$local\Chs\ImgsMapName" -Recurse }
     & (Join-Path $tools 'use-chinese.ps1') -Client $client | Out-Null
+    if ($source -eq '-') { Write-Host '  任务里的对话还是英文，别的都有中文。' }
 }
 
 New-Item -ItemType Directory -Force $work | Out-Null
@@ -228,9 +237,6 @@ try {
     [IO.File]::WriteAllText($programStampFile, (Get-ClientVersion))
 
     Write-Host "`n中文客户端装好了，和以前一样打开游戏就行。" -ForegroundColor Green
-    if (-not $ChineseLocal -and -not (Test-Path (Join-Path $client 'Data\Local\Chs\Skill_Chs.bmd'))) {
-        Write-Host '物品、怪物、地图和技能的名字还有很多是英文：它们要从一份简体中文的第六季客户端里取，见 docs\安装说明.md 的「中文客户端」。'
-    }
 }
 catch {
     Write-Host "`n停在这里：$($_.Exception.Message)" -ForegroundColor Red

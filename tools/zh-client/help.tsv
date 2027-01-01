@@ -1,0 +1,631 @@
+# The help of the master skills and the running tips, our own translation: where it is, our text, the English text.
+# A text is only used for exactly this English text. An empty one clears the field: the English text was longer than one field.
+# The tips tell the rules of this server, so they are not always what the English text says.
+master 0,2	装备中的武器和防具#耐久消耗速度降低 %0.2f%%。#（收费物品除外）	Durability reduction speed#of the weapons and armor equipped#decreases by %0.2f%%.#(excluding Cash items)
+master 1,2	PvP防御成功率提高 %0.2f。	PvP defense rate increases by %0.2f.
+master 2,2	最大SD提高 %0.2f。	Max SD increases by %0.2f.
+master 3,2	魔法值自动恢复量提高 %0.2f%%。	Automatic Mana regeneration increases by %0.2f%%.
+master 4,2	毒抗性提高 %0.2f%%。	Poison resistance increases by %0.2f%%.
+master 5,2	装备中的首饰（项链和戒指）#耐久消耗速度降低 %0.2f%%。#（收费物品除外）	Durability reduction speed#of the equipped accessories (necklace & rings)#decreases by %0.2f%%.#(excluding Cash items)
+master 5,6	需要 1 阶“耐久消耗降低(1)”达到 10 级	Requires Rank 1 'Durability Reduction (1)' of Lv. 10 or higher
+master 6,2	SD自动恢复量提高 %0.2f%%。	Automatic SD recovery increases by %0.2f%%.
+master 6,6	需要 2 阶“最大SD提升”达到 10 级	Requires Rank 2 'Maximum SD Increase' of Lv. 10 or higher
+master 7,2	生命值自动恢复量提高 %0.2f%%。	Automatic HP recovery increases by %0.2f%%.
+master 7,6	需要 2 阶“魔法自动恢复提升”达到 10 级	Requires Rank 2 'Automatic Mana Recovery Increase' of Lv. 10 or
+master 7,7		higher
+master 8,2	雷抗性提高 %0.2f%%。	Lightning resistance increases by %0.2f%%.
+master 8,6	需要 2 阶“毒属性抗性提升”达到 10 级	Requires Rank 2 'Poison Resistance Increase' of Lv. 10 or higher
+master 9,2	防御力提高 %0.2f。	Defense increases by %0.2f.
+master 10,2	AG自动恢复量提高 %0.2f%%。	Automatic AG recovery increases by %0.2f%%.
+master 10,6	需要 3 阶“生命自动恢复提升”达到 10 级	Requires Rank 3 'Automatic HP Recovery Increase' of Lv. 10 or hi
+master 10,7		gher
+master 11,2	冰抗性提高 %0.2f%%。	Ice resistance increases by %0.2f%%.
+master 11,6	需要 3 阶“雷属性抗性提升”达到 10 级	Requires Rank 3 'Lightning Resistance Increase' of Lv. 10 or hig
+master 11,7		her
+master 12,2	小恶魔、守护天使、彩云兽、炎狼兽等#会消耗的物品，耐久消耗速度降低 %0.2f%%。#（收费物品除外）	Durability reduction speed#of the consumable items#(Satan, Guardian Angel, Dinorant & Penril)#decreases by %0.2f%%. #(excluding Cash items)
+master 12,6	需要 3 阶“耐久消耗降低(2)”达到 10 级	Requires Rank 3 'Durability Reduction (2)' of Lv. 10 or higher
+master 13,2	防御成功率提高 %0.2f%%。	Defense success rate increases by %0.2f%%.
+master 13,6	需要 4 阶“守护之光”达到 10 级	Requires Rank 4 'Defense Increase' of Lv. 10 or higher
+master 14,2	受到攻击时，有 %0.2f%% 的几率出现护盾，#吸收受到的全部伤害。#持续 5 秒	Protection shield activates which absorbs#all incoming damage#with %0.2f%% chance when hit.#Duration: 5 seconds
+master 14,6	需要 5 阶“防御成功率提升”达到 10 级	Requires Rank 5 'Defense Success Rate Increase' of Lv. 10 or hig
+master 14,7		her
+master 15,2	头盔、铠甲、护腿、护手和靴子#穿齐同一种时，防御力提高 %0.2f。	Defense increases by %0.2f when a full armor set#(helmet, armor, pants, gloves and boots)#is equipped.
+master 16,2	受到攻击时，有 %0.2f%% 的几率#把这一次的伤害还给对方。	Returns 1 incoming damage to the dealer#with %0.2f%% chance#when hit.
+master 16,6	需要 6 阶“整套防具防御提升”达到 10 级	Requires Rank 6 'Set Defense Increase' of Lv. 10 or higher
+master 17,2	智力提高 %0.2f。	Energy increases by %0.2f.
+master 18,2	体力提高 %0.2f。	Stamina increases by %0.2f.
+master 19,2	敏捷提高 %0.2f。	Agility increases by %0.2f.
+master 20,2	力量提高 %0.2f。	Strength increases by %0.2f.
+master 21,2	装备暴风之翼时，伤害吸收提高 %0.2f%%。	Damage absorption increases by %0.2f%%#while equipping the Wing of Storm.
+master 22,2	装备暴风之翼时，防御力提高 %0.2f。	Defense increases by %0.2f#while equipping the Wing of Storm.
+master 23,2	装备暴风之翼时，攻击力提高 %0.2f。	Attack power increases by %0.2f#while equipping the Wing of Storm.
+master 23,6	需要 8 阶“暴风之翼防御强化”达到 10 级	Requires Rank 8 'Wing of Storm Defense Strengthener' of Lv. 10 o
+master 23,7		r higher
+master 24,2	攻击成功率提高 %0.2f。	Attack success rate increases by %0.2f.
+master 25,2	旋风斩的攻击力提高 %0.2f。	Cyclone skill damage increases by %0.2f.
+master 25,4	需要“旋风斩”	Requires 'Cyclone' skill.
+master 26,2	天地十字剑的攻击力提高 %0.2f。	Slash skill damage increases by %0.2f.
+master 26,4	需要“天地十字剑”	Requires 'Slash' skill.
+master 27,2	地裂斩的攻击力提高 %0.2f。	Falling Slash skill damage increases by %0.2f.
+master 27,4	需要“地裂斩”	Requires 'Falling Slash' skill.
+master 28,2	牙突刺的攻击力提高 %0.2f。	Lunge skill damage increases by %0.2f.
+master 28,4	需要“牙突刺”	Requires 'Lunge' skill.
+master 29,2	霹雳回旋斩的攻击力提高 %0.2f。	Twisting Slash skill damage increases by %0.2f.
+master 29,4	需要“霹雳回旋斩”	Requires 'Twisting Slash' skill.
+master 30,2	雷霆裂闪的攻击力提高 %0.2f。	Rageful Blow skill damage increases by %0.2f.
+master 30,4	需要“雷霆裂闪”	Requires 'Rageful Blow' skill.
+master 31,2	霹雳回旋斩有 %0.2f%% 的几率把目标击退 2 格。	The victim of Twisting Slash will be pushed 2 tiles backward with %0.2f%% chance.
+master 31,6	需要 3 阶“霹雳回旋斩强化”达到 10 级	Requires Rank 3 'Twisting Slash Strengthener' of Lv. 10 or highe
+master 31,7		r
+master 32,2	有 %0.2f%% 的几率让目标的一件防具耐久降低 10%%。	%0.2f%% chance to decrease the durability of one of the target's armor parts by 10%%.
+master 32,6	需要 3 阶“雷霆裂闪强化”达到 10 级	Requires Rank 3 'Rageful Blow Strengthener' of Lv. 10 or higher
+master 33,2	最大生命值提高 %0.2f。	Max HP increases by %0.2f.
+master 34,2	物理攻击力提高 %0.2f。	Physical attack power increases by %0.2f.
+master 35,2	袭风刺的攻击力提高 %0.2f。	Death Stab skill damage increases by %0.2f.
+master 35,4	需要“袭风刺”	Requires 'Death Stab' skill.
+master 36,2	破坏一击的攻击力提高 %0.2f。	Strike of Destruction skill damage increases by %0.2f.
+master 36,4	需要“破坏一击”	Requires 'Strike of Destruction' skill.
+master 37,2	最大魔法值提高 %0.2f。	Max Mana increases by %0.2f.
+master 37,6	需要 4 阶“最大生命值提升”达到 10 级	Requires Rank 4 'Maximum Life Increase' of Lv. 10 or higher
+master 38,2	有 %0.2f%% 的几率让目标在 10 秒内，每秒受到相当于您力量 10%% 的伤害。	%0.2f%% chance of damaging your target with 10%% of your strength stat each second for 10 seconds.
+master 38,6	需要 5 阶“袭风刺强化”达到 10 级	Requires Rank 5 'Death Stab Strengthener' of Lv. 10 or higher
+master 39,2	破坏一击有 %0.2f%% 的几率让目标 3 秒不能移动。	%0.2f%% chance to make the victim of Strike of Destruction immobile for 3 seconds.
+master 39,6	需要 5 阶“破坏一击强化”达到 10 级	Requires Rank 5 'Strike of Destruction Strengthener' of Lv. 10 o
+master 39,7		r higher
+master 40,2	最大AG提高 %0.2f。	Max AG increases by %0.2f.
+master 40,6	需要 5 阶“最大魔法值提升”达到 10 级	Requires Rank 5 'Maximum Mana Increase' of Lv. 10 or higher
+master 41,2	袭风刺有 %0.2f%% 的几率让目标眩晕 2 秒。	%0.2f%% chance to stun the victim of Death Stab for 2 seconds.
+master 41,6	需要 6 阶“袭风刺熟练”达到 10 级	Requires Rank 6 'Death Stab Proficiency' of Lv. 10 or higher
+master 42,2	破坏一击有 %0.2f%% 的几率让目标的移动速度降低 50%%，持续 5 秒。	%0.2f%% chance to slow down the movement speed of the victim of Strike of Destruction by 50%%. Duration: 5 seconds
+master 42,6	需要 6 阶“破坏一击熟练”达到 10 级	Requires Rank 6 'Strike of Destruction Proficiency' of Lv. 10 or
+master 42,7		higher
+master 43,2	学会“鲜血风暴”。#攻击 3 格以内的目标。冷却时间 10 秒#（可以用在连击里，要装备剑）	Learn 'blood storm'.#Damages targets within 3 tiles. Cool Time-10 sec#(Can use it with combo, Must equip a sword).
+master 44,2	连击的攻击力提高 %0.2f%%。	Combo skill damage increases by %0.2f%%.
+master 45,2	鲜血风暴的攻击力提高 %0.2f。	Blood Storm damage increases by %0.2f.
+master 45,6	需要 8 阶“鲜血风暴”	Requires Rank 8 'Blood Storm' skill learned
+master 46,2	PvP攻击成功率提高 %0.2f。	PvP attack success rate increases by %0.2f.
+master 47,2	装备双手剑时，物理攻击力提高 %0.2f。	Physical attack power increases by %0.2f while equipping Two-handed Sword.
+master 48,2	装备单手剑时，物理攻击力提高 %0.2f。#（拿两把剑时，每把各算 50%%）	Physical attack power increases by %0.2f while equipping One-handed Sword.#(When equipping 2 swords, 50%% increment will be applied to each one.)
+master 49,2	装备锤时，物理攻击力提高 %0.2f。#（拿两把锤时，每把各算 50%%）	Physical attack power increases by %0.2f while equipping Mace.#(When equipping 2 Maces, 50%% increment will be applied to each one.)
+master 50,2	装备矛时，物理攻击力提高 %0.2f。	Physical attack power increases by %0.2f while equipping Spear.
+master 51,2	装备双手剑时，PvP攻击力增加 %0.2f。	%0.2f PvP attack power bonus will be added while equipping Two-handed Sword.
+master 51,6	需要 2 阶“双手剑强化”达到 10 级	Requires Rank 2 'Two-handed Sword Strengthener' of Lv. 10 or hig
+master 51,7		her
+master 52,2	装备单手剑时，攻击速度提高 %0.2f。	Attack speed increases by %0.2f while equipping One-handed Sword.
+master 52,6	需要 2 阶“单手剑强化”达到 10 级	Requires Rank 2 'One-handed Sword Strengthener' of Lv. 10 or hig
+master 52,7		her
+master 53,2	装备锤时，有 %0.2f%% 的几率让目标眩晕 2 秒。	%0.2f%% chance to stun the target for 2 seconds while equipping Mace.
+master 53,6	需要 2 阶“锤强化”达到 10 级	Requires Rank 2 'Mace Strengthener' of Lv. 10 or higher
+master 54,2	装备矛时，双倍伤害率提高 %0.2f%%。	Double Damage rate increases by %0.2f%% while equipping Spear.
+master 54,6	需要 2 阶“矛强化”达到 10 级	Requires Rank 2 'Spear Strengthener' of Lv. 10 or higher
+master 55,2	生命之光的效果提高 %0.2f%%。	Stamina buff effect increases by %0.2f%%.
+master 55,4	需要“生命之光”	Requires 'Swell Life' skill.
+master 56,2	魔法值消耗降低 %0.2f%%。	Mana cost decreases by %0.2f%%.
+master 57,2	杀死怪物时，恢复最大SD的 1/%0.2f。	Recovers SD by max SD/%0.2f when killing a monster.
+master 58,2	杀死怪物时，恢复最大生命值的 1/%0.2f。	Restores HP by max HP/%0.2f when killing a monster.
+master 59,2	生命之光还会让最大魔法值提高 %0.2f%%。	Swell Life skill increases Max Mana by additional %0.2f%%.
+master 59,6	需要 4 阶“生命之光强化”达到 10 级	Requires Rank 4 'Swell Life Strengthener' of Lv. 10 or higher
+master 60,2	最小攻击力提高 %0.2f。	Min. attack power increases by %0.2f.
+master 61,2	杀死怪物时，恢复最大魔法值的 1/%0.2f。	Recovers Mana by max mana/%0.2f when killing a monster.
+master 61,6	需要 4 阶“攻击怪物生命恢复”达到 10 级	Requires Rank 4 'Monster Attack Life Increment' of Lv. 10 or hig
+master 61,7		her
+master 62,2	生命之光还会让最大AG提高 %0.2f。	Swell Life additionally increases max. AG by %0.2f.
+master 62,6	需要 5 阶“生命之光熟练”达到 10 级	Requires Rank 5 'Swell Life Proficiency' of Lv. 10 or higher
+master 63,2	最大攻击力提高 %0.2f。	Max. attack power increases by %0.2f.
+master 63,6	需要 5 阶“最小攻击力提升”达到 10 级	Requires Rank 5 'Minimum Attack Power Increase' of Lv. 10 or hig
+master 63,7		her
+master 64,2	每 %0.2f 点防御力，增加 1 点物理攻击力。	Gets additional 1 Physical attack power per %0.2f Defense.
+master 65,2	幸运一击率提高 %0.2f%%。	Critical damage rate increases by %0.2f%%.
+master 66,2	受到伤害时，有 %0.2f%% 的几率完全恢复魔法值。	You have a %0.2f%% chance to fully recover your mana any time you take damage.
+master 67,2	受到伤害时，有 %0.2f%% 的几率完全恢复生命值。	You have a %0.2f%% chance to fully recover your HP any time you take damage.
+master 68,2	卓越一击率提高 %0.2f%%。	Excellent damage rate increases by %0.2f%%.
+master 68,6	需要 6 阶“幸运一击率提升”达到 10 级	Requires Rank 6 'Critical Damage Rate Increase' of Lv. 10 or hig
+master 68,7		her
+master 69,2	双倍伤害率提高 %0.2f%%。	Double damage rate increases by %0.2f%%.
+master 70,2	无视敌人防御力的几率提高 %0.2f%%。	Chance to inflict damage ignoring enemy's defense increases by %0.2f%%.
+master 70,6	需要 8 阶“双倍伤害率提升”达到 10 级	Requires Rank 8 'Double Damage Rate Increase' of Lv. 10 or highe
+master 70,7		r
+master 71,2	攻击时，有 %0.2f%% 的几率完全恢复SD。	%0.2f%% chance to fully recover SD when attacking a target.
+master 71,6	需要 7 阶“生命值完全恢复”达到 10 级	Requires Rank 7 'Full HP Recovery' of Lv. 10 or higher
+master 72,2	三倍伤害率提高 %0.2f%%。	Triple damage rate increases by %0.2f%%.
+master 72,6	需要 8 阶“无视防御率提升”达到 10 级	Requires Rank 8 'Ignore Enemy Defense Rate Increase' of Lv. 10 o
+master 72,7		r higher
+master 73,2	装备时空之翼时，伤害吸收提高 %0.2f%%。	Damage absorption increases by %0.2f%% while equipping the Wing of Eternal.
+master 74,2	装备时空之翼时，防御力提高 %0.2f。	Defense increase by %0.2f while equipping the Wing of Eternal.
+master 75,2	学会“幻影”。#做出一个分身，替自己承受伤害。冷却时间 1 分钟	Learns 'Illusion'.#Creates a reflection to absorb damage dealt to the caster. Cooldown: 1 minute
+master 76,2	装备时空之翼时，魔法攻击力提高 %0.2f。	Equipping the eternal wings increases your wizardry by %0.2f.
+master 76,6	需要 8 阶“时空之翼防御强化”达到 10 级	Requires Rank 8 'Eternal Wings Defense Strengthener' of Lv. 10 o
+master 76,7		r higher
+master 77,2	火龙术的攻击力提高 %0.2f。	Flame skill damage increases by %0.2f.
+master 77,4	需要“火龙术”	Requires 'Flame' skill.
+master 78,2	掌心雷的攻击力提高 %0.2f。	Lightning skill damage increases by %0.2f.
+master 78,4	需要“掌心雷”	Requires 'Lightening' skill.
+master 79,2	法神附体让最大魔法攻击力提高 %0.2f%%。	Expansion of Wizardry increases max. Wizardry by %0.2f%%.
+master 79,4	需要“法神附体”	Requires 'Expansion of Wizardry' skill.
+master 80,2	毁灭烈焰的攻击力提高 %0.2f。	Inferno skill damage increases by %0.2f.
+master 80,4	需要“毁灭烈焰”	Requires 'Inferno' skill.
+master 80,6	需要 2 阶“火龙术强化”达到 10 级	Requires Rank 2 'Flame Strengthener' of Lv. of Lv. 10 or higher.
+master 81,2	爆炎术的攻击力提高 %0.2f。	Cometfall skill damage increases by %0.2f.
+master 81,4	需要“爆炎术”	Requires 'Cometfall' skill.
+master 81,6	需要 2 阶“爆炎术强化”达到 10 级	Requires Rank 2 'Blast Strengthener' of Lv. of Lv. 10 or higher.
+master 82,2	法神附体让幸运一击率提高 %0.2f%%。	Expansion of Wizardry skill increases critical damage rate by %0.2f%%.
+master 82,6	需要 2 阶“法神附体强化”达到 10 级	Requires Rank 2 'Expansion of Wizardry Strengthener' of Lv. 10 o
+master 82,7		r higher
+master 83,2	毒咒术的持续伤害提高 %0.2f。	Poison skill increases poison damage over time by %0.2f.
+master 83,4	需要“毒咒术”	Requires 'Poison' skill.
+master 84,2	黑龙波的攻击力提高 %0.2f。	Evil Spirit skill damage increases by %0.2f.
+master 84,4	需要“黑龙波”	Requires 'Evil Spirit' skill.
+master 85,2	魔法攻击力提高 %0.2f。	Wizardry increases by %0.2f.
+master 85,6	需要 4 阶“黑龙波强化”达到 10 级	Requires Rank 4 'Evil Spirit Strengthener' of Lv. 10 or higher
+master 86,2	毒炎术的攻击力提高 %0.2f。	Decay skill damage increases by %0.2f.
+master 86,4	需要“毒炎术”	Requires 'Decay' skill.
+master 86,6	需要 3 阶“毒咒术强化”达到 10 级	Requires Rank 3 'Poison Strengthener' of Lv. of Lv. 10 or higher
+master 87,2	地狱火的攻击力提高 %0.2f。	Hellfire skill damage increases by %0.2f.
+master 87,4	需要“地狱火”	Requires 'Hellfire' skill.
+master 88,2	冰封术的攻击力提高 %0.2f。	Ice skill damage increases by %0.2f.
+master 88,4	需要“冰封术”	Requires 'Ice' skill.
+master 89,2	陨石术的攻击力提高 %0.2f。	Meteor skill damage increases by %0.2f.
+master 89,4	需要“陨石术”	Requires 'Meteor' skill.
+master 90,2	暴风雪的攻击力提高 %0.2f。	Ice Storm skill damage increases by %0.2f.
+master 90,4	需要“暴风雪”	Requires 'Ice Storm' skill.
+master 90,6	需要 5 阶“冰封术强化”达到 10 级	Requires Rank 5 'Ice Strengthener' of Lv. of Lv. 10 or higher.
+master 91,2	星辰一怒的攻击力提高 %0.2f。	Nova skill damage increases by %0.2f.
+master 91,4	需要“星辰一怒”	Requires 'Nova' skill.
+master 91,6	需要 5 阶“地狱火强化”达到 10 级	Requires Rank 5 'Hellfire Strengthener' of Lv. of Lv. 10 or high
+master 91,7		er.
+master 92,2	有 %0.2f%% 的几率让目标 3 秒不能移动。	The victim becomes immobile for 3 seconds with %0.2f%% chance.
+master 92,6	需要 6 阶“暴风雪强化”达到 10 级	Requires Rank 6 'Ice Storm Strengthener' of Lv. 10 or higher
+master 93,2	陨石术有 %0.2f%% 的几率让目标眩晕 2 秒。	The meteor skill has a %0.2f%% chance of stunning your target for 2 seconds.
+master 93,6	需要 6 阶“陨石术强化”达到 10 级	Rank 6 'meteor strengthener' skill requires level 10
+master 94,2	学会“水流爆破”。#攻击目标，并有几率让它 3 秒不能移动。冷却时间 5 秒	Learns 'Aqua Blast'.#Inflicts damage on enemy target with a chance to make the victim immobile for 3 seconds. Cooldown: 5 seconds
+master 94,6	需要 6 阶“陨石术强化”达到 10 级	Requires Rank 6 'Aqua Beam Strengthener' of Lv. 10 or higher
+master 95,2	暴风雪的攻击力提高 %0.2f。	Fire Storm skill damage increases by %0.2f.
+master 95,4	需要“火焰风暴”	Requires 'Fire Storm' skill.
+master 95,6	需要 8 阶“火焰风暴”	Requires Rank 8 'Fire Storm' skill.
+master 96,2	装备单手杖时，魔法攻击力提高 %0.2f。	Wizardry increases by %0.2f while equipping One-handed Staff.
+master 97,2	装备双手杖时，魔法攻击力提高 %0.2f。	Wizardry increases by %0.2f while equipping Two-handed Staff.
+master 98,2	装备盾牌时，防御力提高 %0.2f。	Defense increases by %0.2f while equipping Shield.
+master 99,2	装备单手杖时，攻击速度提高 %0.2f。	Attack speed increases by %0.2f while equipping One-handed Staff.
+master 99,6	需要 2 阶“单手杖强化”达到 10 级	Requires Rank 2 'One-handed Staff Strengthener' of Lv. 10 or hig
+master 99,7		her
+master 100,2	装备双手杖时，PvP攻击力再提高 %0.2f。	PvP attack power increases by additional %0.2f while equipping Two-handed Staff.
+master 100,6	需要 2 阶“双手杖强化”达到 10 级	Requires Rank 2 'Two-handed Staff Strengthener' of Lv. 10 or hig
+master 100,7		her
+master 101,2	装备盾牌时，防御力提高 %0.2f。	Defense increases by %0.2f while equipping a Shield.
+master 101,6	需要 2 阶“盾牌强化”达到 10 级	Requires Rank 2 'Shied Strengthener' of Lv. 10 or higher
+master 102,2	伤害减少再提高 %0.2f%%。	Damage Reduction increases by additional %0.2f%%.
+master 102,4	需要“守护之魂”	Requires 'Soul Barrier' skill.
+master 103,2	技能多持续 %0.2f 秒。	Skill duration increases by %0.2f second(s).
+master 103,6	需要 4 阶“守护之魂强化”达到 10 级	Requires Rank 4 'Soul Barrier Strengthener' of Lv. 10 or higher
+master 104,2	最小魔法攻击力提高 %0.2f。	Min. Wizardry increases by %0.2f.
+master 105,2	守护之魂让最大魔法值再提高 %0.2f%%。	Soul Barrier skill increases max. Mana by additional %0.2f%%.
+master 105,6	需要 5 阶“守护之魂强化”达到 10 级	Requires Rank 5 'Soul Barrier Strengthener' of Lv. 10 or higher
+master 106,2	最大魔法攻击力提高 %0.2f。	Max. Wizardry increases by %0.2f.
+master 106,6	需要 5 阶“最小魔法攻击力提升”达到 10 级	Requires Rank 5 'Minimum Wizardry Increase' of Lv. 10 or higher
+master 107,2	每 %0.2f 点防御力，增加 1 点魔法攻击力。	Gets additional 1 Wizardry per %0.2f Defense.
+master 108,2	装备幻影之翼时，伤害吸收提高 %0.2f%%。	Damage absorption increases by %0.2f%% while equipping the Wing of Illusion.
+master 109,2	装备幻影之翼时，防御力提高 %0.2f。	Defense increases by %0.2f while equipping the Wing of Illusion.
+master 110,2	五重箭的攻击力提高 %0.2f。	Increases your multishot skill damage by %0.2f.
+master 110,4	需要“五重箭”	Requires the 'multishot' skill
+master 111,2	装备幻影之翼时，攻击力提高 %0.2f。	Attack power increases by %0.2f while equipping the Wing of Illusion.
+master 111,6	需要 8 阶“幻影之翼防御强化”达到 10 级	Requires Rank 8 'Wing of Illusion Defense Strengthener' of Lv. 1
+master 111,7		0 or higher
+master 112,2	治疗量提高 %0.2f%%。	Healing increases by %0.2f%%.
+master 112,4	需要“治疗术”	Requires 'Heal' skill.
+master 113,2	多重箭的攻击力提高 %0.2f。	Triple Shot skill damage increases by %0.2f.
+master 113,4	需要“多重箭”	Requires 'Triple Shot' skill.
+master 114,2	召唤兽的生命值提高 %0.2f%%。	Summoned monster's HP increases by %0.2f%%.
+master 115,2	穿透箭的攻击力提高 %0.2f。	Penetration skill damage increases by %0.2f.
+master 115,4	需要“穿透箭”	Requires 'Penetration' skill.
+master 116,2	守护之光的效果提高 %0.2f%%。	Defense buff effect increases by %0.2f%%.
+master 116,4	需要“守护之光”	Requires 'Defense Increase' skill.
+master 117,2	多重箭多射出一支箭。#（一次用掉 10 点，就能学会）	One more arrow will be fired with Triple Shot skill.#(Consumed at once by 10 points, you will learn this skill.)
+master 117,6	需要 2 阶“多重箭强化”达到 10 级	Requires Rank 2 'Triple Shot Strengthener' of Lv. 10 or higher
+master 118,2	召唤兽的防御力提高 %0.2f%%。	Summoned monster's Defense increases by %0.2f%%.
+master 118,6	需要 2 阶“召唤兽强化(1)”达到 10 级	Requires Rank 2 'Summoned Monster Strengthener (1)' of Lv. 10 or
+master 118,7		higher
+master 119,2	战神之力的效果提高 %0.2f%%。	Damage buff effect increases by %0.2f%%.
+master 119,4	需要“战神之力”	Requires 'Damage Increase' skill.
+master 120,2	物理攻击力提高 %0.2f。	Physical attack power increases by %0.2f.
+master 121,2	战神之力的效果提高 %0.2f%%，技能等级越高，持续时间越长。	Attack Increase skill effect increases by %0.2f%%, and skill duration increases per skill level.
+master 121,6	需要 4 阶“攻击力提升强化”达到 10 级	Requires Rank 4 'Attack Power Increase Strengthener' of Lv. 10 o
+master 121,7		r higher
+master 122,2	守护之光的效果提高 %0.2f%%，技能等级越高，持续时间越长。	Defense Increase skill effect increases by %0.2f%%, and skill duration increases per skill level.
+master 122,6	需要 3 阶“防御力提升强化”达到 10 级	Requires Rank 3 'Defense Increase Strengthener' of Lv. 10 or hig
+master 122,7		her
+master 123,2	冰封箭的攻击力提高 %0.2f。	Ice Arrow skill damage increases by %0.2f.
+master 123,4	需要“冰封箭”	Requires 'Ice Arrow' skill.
+master 124,2	学会“净化术”。#解除目标身上的异常状态。冷却时间 20 秒	Learns 'Cure'.#Removes target's debuff. Cooldown: 20 seconds
+master 124,6	需要 5 阶“防御力提升精通”达到 10 级	Requires Rank 5 'Defense Increase Mastery' of Lv. 10 or higher
+master 125,2	学会“组队治疗”。#再治疗目标周围的 3 名队友，每换一个人，恢复量减少两成。冷却时间 10 秒	Learns 'Party Healing'.#Additional 3 party members around the target gets healed. The amount healed decreases by 20% every time the target changes. Cooldown: 10 seconds
+master 126,2	学会“毒箭”。#攻击目标并让它中毒，中毒持续 10 秒。	Learns 'Poison Arrow'.#Inflicts damage and poisons the target. Poison effect lasts for 10 seconds.
+master 127,2	召唤兽的攻击力提高 %0.2f%%。	Summoned monster's attack power increases by %0.2f%%.
+master 128,2	组队治疗的恢复量提高 %0.2f%%。	Party Heal amount increases by %0.2f%%.
+master 128,4	需要“组队治疗”	Requires 'Party Healing' skill.
+master 128,6	需要 7 阶“组队治疗”	Requires Rank 7 'Party Heal' skill.
+master 129,2	学会“祝福”。#提高目标的全部属性。（自己每 100 点智力，提高 1 点）	Learn the 'bless' skill. #This skill increases all of your target's stats.(By 1 for every 100 your energy)
+master 129,6	需要 7 阶“组队治疗”	Requires Rank 7 'Party Heal' skill.
+master 130,2	五重箭有 %0.2f%% 的几率让目标眩晕 2 秒。	The multishot skill has a %0.2f%% chance of stunning your target for 2 seconds.
+master 130,6	需要 6 阶“五重箭强化”	Requires Rank 6 'Multi-Shot Strengthener' skill.
+master 131,2	学会“召唤半兽人”。#召唤一只半兽人为您战斗。	Learns 'Summon Satyros'.#Summons a Satyros to fight for the summoner.
+master 131,6	需要 7 阶“召唤兽强化(3)”达到 10 级	Requires Rank 7 'Summoned Monster Strengthener (3)' of Lv. 10 or
+master 131,7		higher
+master 132,2	祝福让属性再提高 %0.2f。	Bless skill increases stats by %0.2f.
+master 132,4	需要“祝福”	Requires 'Bless' skill.
+master 132,6	需要 8 阶“祝福”	Requires Rank 8 'Bless' skill.
+master 133,2	毒箭的攻击力提高 %0.2f。	Poison Arrow skill damage increases by %0.2f.
+master 133,4	需要“毒箭”	Requires 'Poison Arrow' skill.
+master 133,6	需要 8 阶“毒箭”	Requires Rank 8 'Poison Arrow' skill.
+master 134,2	装备弓时，攻击力提高 %0.2f。	Damage increases by %0.2f while equipping Bow.
+master 135,2	装备弩时，攻击力提高 %0.2f。	Damage increases by %0.2f while equipping Crossbow.
+master 136,2	装备盾牌时，防御力提高 %0.2f。	Defense increases by %0.2f while equipping Shield.
+master 137,2	装备弓时，攻击速度提高 %0.2f。	Attack speed increases by %0.2f while equipping Bow.
+master 137,6	需要 2 阶“弓强化”达到 10 级	Requires Rank 2 'Bow Strengthener' of Lv. 10 or higher
+master 138,2	装备弩时，PvP攻击力再提高 %0.2f。	PvP attack power increases by additional %0.2f while equipping Crossbow.
+master 138,6	需要 2 阶“弩强化”达到 10 级	Requires Rank 2 'Crossbow Strengthener' of Lv. 10 or higher
+master 139,2	装备盾牌时，防御力提高 %0.2f。	Defense increases by %0.2f while equipping Shield.
+master 139,6	需要 2 阶“盾牌强化”达到 10 级	Requires Rank 2 'Shield Strengthener' of Lv. 10 or higher
+master 140,2	无影箭的攻击力提高 %0.2f%%。	Infinity Arrow damage increases by %0.2f%%.
+master 140,4	需要“无影箭”	Requires 'Infinity Arrow' skill.
+master 141,2	最小物理攻击力提高 %0.2f。	Min. Physical attack power increases by %0.2f.
+master 142,2	最大物理攻击力提高 %0.2f。	Max. Physical attack power increases by %0.2f.
+master 142,6	需要 5 阶“最小攻击力提升”达到 10 级	Requires Rank 5 'Minimum Attack Power Increase' of Lv. 10 or hig
+master 142,7		her
+master 143,2	每 %0.2f 点防御力，增加 1 点物理攻击力。	Gets additional 1 Physical attack power per %0.2f Defense.
+master 144,2	装备次元之翼时，伤害吸收提高 %0.2f%%。	Damage Absorption increases by %0.2f%% while equipping the Wing of Dimension.
+master 145,2	装备次元之翼时，防御力提高 %0.2f。	Defense increases by %0.2f while equipping the Wing of Dimension.
+master 146,2	装备次元之翼时，魔法攻击力和诅咒力提高 %0.2f。	Wizardry and Curse increases by %0.2f while equipping the Wing of Dimension.
+master 146,6	需要 8 阶“次元之翼防御强化”达到 10 级	Requires Rank 8 'Wing of Dimension Defense Strengthener' of Lv.
+master 146,7		10 or higher
+master 147,2	火之书的技能攻击力提高 %0.2f。	Fire Tome skill increase damage by %0.2f.
+master 148,2	风之书的技能攻击力提高 %0.2f。	Wind Tome skill increases damage by %0.2f.
+master 149,2	雷之书的技能攻击力提高 %0.2f。	Lightning Tome skill increases damage by %0.2f.
+master 150,2	火之书技能的持续伤害提高 %0.2f%%。	Fire Tome skill increases damage over time by %0.2f%%.
+master 150,6	需要 2 阶“火之书强化”达到 10 级	Requires Rank 2 'Fire Tome Strengthener' of Lv. 10 or higher
+master 151,2	风之书的技能有 %0.2f%% 的几率让目标眩晕 2 秒。	Wind Tome skill stuns the victim for 2 seconds with %0.2f%% chance.
+master 151,6	需要 2 阶“风之书强化”达到 10 级	Requires Rank 2 'Wind Tome Strengthener' of Lv. 10 or higher
+master 152,2	雷之书的技能有 %0.2f%% 的几率把目标击退 2 格。	Lightning Tome skill pushes the victim 2 tiles backward with %0.2f%% chance.
+master 152,6	需要 2 阶“雷之书强化”达到 10 级	Requires Rank 2 'Lightning Tome Strengthener' of Lv. 10 or highe
+master 152,7		r
+master 153,2	昏睡术的效果提高 %0.2f%%。	Sleep skill damage increases by %0.2f%%.
+master 153,4	需要“昏睡术”	Requires 'Sleep' skill.
+master 154,2	链雷咒的攻击力提高 %0.2f。	Chain Lightning skill damage increases by %0.2f.
+master 154,4	需要“链雷咒”	Requires 'Chain Lightening' skill.
+master 155,2	烈光闪的攻击力提高 %0.2f。	Lightning Shock skill damage increases by %0.2f.
+master 155,4	需要“烈光闪”	Requires 'Lightening Shock' skill.
+master 156,2	魔法攻击力和诅咒力提高 %0.2f。	Wizardry and Curse increase by %0.2f.
+master 157,2	摄魂咒的攻击力和吸收的生命值提高 %0.2f。	Drain Life skill damage and the amount of health absorbed increases by %0.2f.
+master 157,4	需要“摄魂咒”	Requires 'Drain Life' skill.
+master 158,2	虚弱阵的效果提高 %0.2f，技能等级越高，持续时间越长。	The innovation skill reduces your target's defense rate by %0.2f. The duration of skill increases per level.
+master 158,4	需要“虚弱阵”	Requires 'Weakeness' skill.
+master 159,2	破御阵降低防御力的效果提高 %0.2f，持续时间增加 %0.2f。	Innovation skill's defense reduction increases by %0.2f and duration increases by %0.2f.
+master 159,4	需要“破御阵”	Requires 'Innovation' skill.
+master 160,1	%d 阶技能，等级：%d/1	Rank %d, Skill Level: %d/1
+master 160,2	学会“致盲术”。#让目标看不清，降低它的攻击成功率。冷却时间 10 秒	Learn 'blind'.#Blinds targets and reduces the success rate of target's attack. Cool Time-10 sec.
+master 160,6	需要 6 阶“虚弱阵强化”达到 10 级	Requires Rank 6 'Weakness Strengthener' of Lv. 10 or higher
+master 160,7	需要 6 阶“破御阵强化”达到 10 级	Requires Rank 6 'Innovation Strengthener' of Lv. 10 or higher
+master 161,2	摄魂咒有 30%% 的几率在 5 秒内，继续吸收目标的生命值 %0.2f。	The drain life skill has a 30%% chance of absorbing your target's HP by %0.2f for 5 seconds.
+master 161,6	需要 5 阶“摄魂咒强化”达到 10 级	Requires Rank 5 'Drain Life Strengthener' of Lv. 10 or higher
+master 162,2	致盲术有 %0.2f%% 的几率让目标眩晕 2 秒。	The blind skill has a %0.2f%% chance of stunning your targets for 2 seconds.
+master 162,4	需要“致盲术”	Requires the 'blind' skill
+master 162,6	需要 5 阶“致盲术”达到 10 级	Requires Rank 5 'blind' of Lv. 10 or higher
+master 163,2	装备短杖时，魔法攻击力提高 %0.2f。	Wizardry increases by %0.2f while equipping Stick.
+master 164,2	装备异界之书时，诅咒力提高 %0.2f。	Curse increase by %0.2f while equipping the Other World Tome.
+master 165,2	装备短杖时，PvP攻击力再提高 %0.2f。	PvP attack power increases by additional %0.2f while equipping Stick.
+master 165,6	需要 2 阶“法杖强化”达到 10 级	Requires Rank 2 'Stick Strengthener' of Lv. 10 or higher
+master 166,2	装备异界之书时，攻击速度提高 %0.2f。	Attack speed increases by %0.2f while equipping the Other World Tome.
+master 166,6	需要 2 阶“异界之书强化”达到 10 级	Requires Rank 2 'Other World Tome Strengthener' of Lv. 10 or hig
+master 166,7		her
+master 167,2	狂暴术让诅咒力再提高 %0.2f%%。	Berserker skill increases Curse by additional %0.2f%%.
+master 167,4	需要“狂暴术”	Requires 'Berserker' skill.
+master 168,2	狂暴术让攻击速度和魔法攻击力再提高 %0.2f%%。	Berserker skill increases Attack speed and Wizardry by additional %0.2f%%.
+master 168,6	需要 4 阶“狂暴术强化”达到 10 级	Requires Rank 4 'Berserker Strengthener' of Lv. 10 or higher
+master 169,2	最小魔法攻击力和诅咒力提高 %0.2f。	Minimum Wizardry and Curse increases by %0.2f.
+master 170,2	狂暴术让诅咒力、魔法攻击力和攻击力提高 %0.2f。	Berserker skill increases Cures, Wizardry and Attack power by %0.2f.
+master 170,6	需要 5 阶“狂暴术熟练”达到 10 级	Requires Rank 5 'Berserker Proficiency' of Lv. 10 or higher
+master 171,2	最大魔法攻击力和诅咒力提高 %0.2f。	Maximum Wizardry and Curser increase by %0.2f.
+master 171,6	需要 5 阶“最小魔法/诅咒攻击力提升”10 级	Requires Rank 5 'Minimum Wizardry/Curse Increase' of Lv. 10 or h
+master 171,7		igher
+master 172,2	每 %0.2f 点防御力，增加 1 点魔法攻击力和诅咒力。	Gets additional 1 Wizardry and Curse per %0.2f Defense.
+master 173,2	装备破灭之翼时，伤害吸收提高 %0.2f%%。	Damage absorption increases by %0.2f%% while equipping the Wing of Ruin.
+master 174,2	装备破灭之翼时，防御力提高 %0.2f。	Defense increases by %0.2f while equipping the Wing of Ruin.
+master 175,2	学会“怒气爆发”。#爆发怒气，大幅提高攻击力和魔法攻击力。持续 10 秒，冷却时间 1 分钟	Learns 'Anger Explosion'.#Greatly increase Attack power and Wizardry with the bursting power of anger. Duration: 10 seconds. Cooldown: 1 minute
+master 176,2	装备破灭之翼时，攻击力提高 %0.2f。	Attack power increase by %0.2f while equipping the Wing of Ruin.
+master 176,6	需要 8 阶“破灭之翼防御强化”达到 10 级	Requires Rank 8 'Wing of Ruin Defense Strengthener' of Lv. 10 or
+master 176,7		higher
+master 177,2	旋风斩的攻击力提高 %0.2f。	Cyclone skill damage increases by %0.2f.
+master 177,4	需要“旋风斩”	Requires 'Cyclone' skill.
+master 178,2	掌心雷的攻击力提高 %0.2f。	Lightning skill damage increases by %0.2f.
+master 178,4	需要“掌心雷”	Requires 'Lightening' skill.
+master 179,2	霹雳回旋斩的攻击力提高 %0.2f。	Twisting Slash skill damage increases by %0.2f.
+master 179,4	需要“霹雳回旋斩”	Requires 'Twisting Slash' skill.
+master 180,2	天雷闪的攻击力提高 %0.2f。	Power Slash skill damage increases by %0.2f.
+master 180,4	需要“天雷闪”	Requires 'Power Slash' skill.
+master 181,2	火龙术的攻击力提高 %0.2f。	Flame skill damage increases by %0.2f.
+master 181,4	需要“火龙术”	Requires 'Flame' skill.
+master 182,2	爆炎术的攻击力提高 %0.2f。	Cometfall skill damage increases by %0.2f.
+master 182,4	需要“爆炎术”	Requires 'Cometfall' skill.
+master 182,6	需要 2 阶“掌心雷强化”达到 10 级	Requires Rank 2 'Lightning Strengthener' of Lv. of Lv. 10 or hig
+master 182,7		her.
+master 183,2	攻击力提高 %0.2f。	Attack power increases by %0.2f.
+master 183,6	需要 2 阶“霹雳回旋斩强化”达到 10 级	Requires Rank 2 'Twisting Slash Strengthener' of Lv. 10 or highe
+master 183,7	需要 2 阶“天雷闪强化”达到 10 级	Requires Rank 2 'Power Slash Strengthener' of Lv. 10 or higher
+master 184,2	毁灭烈焰的攻击力提高 %0.2f。	Inferno skill damage increases by %0.2f.
+master 184,4	需要“毁灭烈焰”	Requires 'Inferno' skill.
+master 184,6	需要 3 阶“火龙术强化”达到 10 级	Requires Rank 3 'Flame Strengthener' of Lv. of Lv. 10 or higher.
+master 185,2	黑龙波的攻击力提高 %0.2f。	Evil Spirit skill damage increases by %0.2f.
+master 185,4	需要“黑龙波”	Requires 'Evil Spirit' skill.
+master 186,2	魔法攻击力提高 %0.2f。	Wizardry increases by %0.2f.
+master 186,6	需要 4 阶“黑龙波强化”达到 10 级	Requires Rank 4 'Evil Spirit Strengthener' of Lv. 10 or higher
+master 187,2	冰封术的攻击力提高 %0.2f。	Ice skill damage increases by %0.2f.
+master 187,4	需要“冰封术”	Requires 'Ice' skill.
+master 188,2	玄月斩的攻击力提高 %0.2f。	Fire Slash skill damage increases by %0.2f. & Skill
+master 188,4	需要“玄月斩”	Requires 'Fire Slash' skill.
+master 189,2	冰封术有 %0.2f%% 的几率让目标 3 秒不能移动。	The ice skill has a %0.2f%% chance of immobilzing your target for 3 seconds.
+master 189,6	需要 5 阶“冰封术强化”达到 10 级	Requires Rank 5 'Ice Strengthener' of Lv. of Lv. 10 or higher.
+master 190,2	火剑袭的攻击力提高 %0.2f。	Flame Strike skill damage increases by %0.2f.
+master 190,4	需要“火剑袭”	Requires 'Flame Strike' skill.
+master 191,2	玄月斩降低防御力的效果提高 %0.2f%%。	Fire Slash skill's defense reduction increases by %0.2f%%.
+master 191,6	需要 5 阶“玄月斩强化”达到 10 级	Requires Rank 5 'Fire Slash Strengthener' of Lv. 10 or higher
+master 192,2	有 %0.2f%% 的几率击退目标。	%0.2f%% chance to push back the target.
+master 192,6	需要 6 阶“火剑袭强化”达到 10 级	Requires Rank 6 'Flame Strike Strengthener' of Lv. 10 or higher
+master 193,2	学会“大地牢笼”。#攻击目标，并让它眩晕 5 秒。冷却时间 10 秒#要装备法杖。	Learn 'earth prison'.#Damages & stuns targets for 5 sec. Cool Time-10 sec.#Must equip a staff.
+master 194,2	闪电轰顶的攻击力提高 %0.2f。	Gigantic Storm skill damage increases by %0.2f.
+master 194,4	需要“闪电轰顶”	Requires 'Gigantic Storm' skill.
+master 194,6	需要 7 阶“龙卷风强化”达到 10 级	Requires Rank 7 'Twister Strengthener' skill of Lv. of Lv. 10 or
+master 194,7		higher.
+master 195,2	大地牢笼的攻击力提高 %0.2f。	Freeze Earth skill damage increases by %0.2f.
+master 195,4	需要“大地牢笼”	Requires 'Freeze Earth' skill.
+master 195,6	需要 8 阶“大地牢笼”	Requires Rank 8 'Freeze Earth' skill.
+master 196,2	学会“致死打击”。#用掉最大生命值的三成，刺穿目标，造成双倍伤害。	Learns 'Death Blow'.#Forcefully pierces the target to inflict double damage by consuming 30% of max HP.
+master 197,2	装备帝王披风时，伤害吸收提高 %0.2f%%。	Damage absorption increases by %0.2f%% while equipping the Cape of Emperor.
+master 198,2	装备帝王披风时，防御力提高 %0.2f。	Defense increases by %0.2f while equipping the Cape of Emperor.
+master 198,6	需要 8 阶“帝王披风吸收强化”达到 10 级	Requires Rank 8 'Cape of the Emperor Strengthener (1)' of Lv. 10
+master 198,7		or higher
+master 199,2	统率提高 %0.2f。	Command stat increases by %0.2f.
+master 200,2	装备帝王披风时，攻击力提高 %0.2f。	Attack power increases by %0.2f while equipping the Cape of Emperor.
+master 200,6	需要 8 阶“帝王披风防御强化”达到 10 级	Requires Rank 8 'Cape of the Emperor Strengthener (2)' of Lv. 10
+master 200,7		or higher
+master 201,2	星云火链的攻击力提高 %0.2f。	Fire Burst skill damage increases by %0.2f.
+master 201,4	需要“星云火链”	Requires 'Fire Burst' skill.
+master 202,2	冲击波的攻击力提高 %0.2f。	Force Wave skill damage increases by %0.2f.
+master 202,4	需要“冲击波”	Requires 'Force Wave' skill.
+master 203,2	装备黑王马时，防御力提高 %0.2f。	Defense increases by %0.2f while equipping Dark Horse.
+master 204,2	致命圣印让幸运一击攻击力提高 %0.2f。	Critical Damage Increase skill increases critical damage by %0.2f.
+master 204,4	需要“致命圣印”	Requires 'Critical Damage Increase' skill.
+master 205,2	地裂的攻击力提高 %0.2f。	Earthshake skill damage increases by %0.2f.
+master 205,4	需要“地裂”	Requires 'Earthshake' skill.
+master 206,2	攻击力提高 %0.2f。	Attack power increases by %0.2f.
+master 207,2	有 %0.2f%% 的几率让目标眩晕 2 秒。	%0.2f%% chance to stun the target for 2 seconds.
+master 207,6	需要 2 阶“星云火链强化”达到 10 级	Requires Rank 2 'Fire Burst Strengthener' of Lv. 10 or higher
+master 208,2	效果的持续时间增加 %0.2f。	Effect duration increases by %0.2f.
+master 208,6	需要 3 阶“致命圣印强化”达到 10 级	Requires Rank 3 'Critical Damage Increase Strengthener' of Lv. 1
+master 208,7		0 or higher
+master 209,2	地裂有 %0.2f%% 的几率让目标眩晕 2 秒。	Earthshake victim gets stunned for 2 seconds with %0.2f%% chance.
+master 209,6	需要 3 阶“黑王马强化(1)”达到 10 级	Requires Rank 3 'Dark Horse Strengthener (2)' of Lv. 10 or highe
+master 209,7		r
+master 210,2	致命圣印让幸运一击率再提高 %0.2f%%。	Critical Damage Increase skill increases Critical damage rate by additional %0.2f%%.
+master 210,6	需要 4 阶“致命圣印强化(2)”达到 10 级	Requires Rank 4 'Critical Damage Increase Strengthener (2)' of L
+master 210,7		v. 10 or higher
+master 211,2	火舞旋风的攻击力提高 %0.2f。	Fire Scream skill damage increases by %0.2f.
+master 211,4	需要“火舞旋风”	Requires 'Fire Scream' skill.
+master 212,2	圣极光的攻击力提高 %0.2f。	Electric Spark skill damage increases by %0.2f.
+master 212,4	需要“圣极光”	Requires 'Electric Spark' skill.
+master 213,2	火舞旋风的爆炸伤害提高 %0.2f。	The explosive damage of Fire Scream skill increases by %0.2f.
+master 213,6	需要 5 阶“火舞旋风强化”达到 10 级	Requires Rank 5 'Fire Scream Strengthener' of Lv. 10 or higher
+master 214,2	学会“铁壁防御”。#防御力和生命值最多提高 800，#持续 10 秒。冷却时间 1 分钟	Learns 'Iron Defense'.#Increases Defense and HP by 800 (max)#for 10 seconds. Cooldown: 1 minute
+master 215,2	致命圣印让卓越一击率再提高 %0.2f%%。	Critical Damage Increase skill increases Excellent damage rate by additional %0.2f%%.
+master 215,6	需要 5 阶“致命圣印强化(3)”达到 10 级	Requires Rank 5 'Critical Damage Increase Strengthener (3)' of L
+master 215,7		v. 10 or higher
+master 216,2	黑暗之力的攻击力提高 %0.2f。	Chaotic Diseier skill damage increases by %0.2f.
+master 216,4	需要“黑暗之力”	Requires 'Chaotic Diseier' skill.
+master 217,2	使用铁壁防御时，防御力和生命值提高 %0.2f。	Use of iron defense skill increases your defense rate and HP by %0.2f.
+master 217,4	需要“铁壁防御”	Requires the 'iron defense' skill
+master 217,6	需要 8 阶“铁壁防御”达到 10 级	Requires Rank 8 'iron defense' of Lv. 10 or higher
+master 218,2	天鹰的攻击力提高 %0.2f。	Dark Spirit's attack power increases by %0.2f.
+master 219,2	装备权杖时，攻击力提高 %0.2f。	Attack power increases by %0.2f while equipping Scepter.
+master 220,2	装备盾牌时，防御力提高 %0.2f。	Defense increases by %0.2f while equipping Shield.
+master 221,2	装备权杖时，天鹰的攻击力提高 %0.2f。	Dark Spirit's attack power increases by %0.2f while equipping Scepter.
+master 222,2	天鹰的幸运一击率再提高 %0.2f%%。	Dark Spirit's critical damage rate increases by additional %0.2f%%.
+master 222,6	需要 2 阶“天鹰强化”达到 10 级	Requires Rank 2 'Dark Spirit Strengthener' of Lv. 10 or higher
+master 223,2	装备权杖时，PvP攻击力再提高 %0.2f。	PvP attack power increases by additional %0.2f while equipping Scepter.
+master 223,6	需要 2 阶“权杖强化”达到 10 级	Requires Rank 2 'Scepter Strengthener' of Lv. 10 or higher
+master 224,2	装备盾牌时，防御力提高 %0.2f。	Defense increases by %0.2f while equipping Shield.
+master 224,6	需要 2 阶“盾牌强化”达到 10 级	Requires Rank 2 'Shield Strengthener' of Lv. 10 or higher
+master 225,2	装备权杖时，每 %0.2f 点统率，增加 1 点防御力。	Gets additional 1 Defense per %0.2f Command stat while equipping Scepter.
+master 225,6	需要 2 阶“使用权杖时的宠物强化”达到 10 级	Requires Rank 2 'Scepter Strengthener : Pet Strengthener' of Lv.
+master 225,7		10 or higher
+master 226,2	天鹰的卓越一击率再提高 %0.2f%%。	Dark Spirit's excellent damage rate increases by additional %0.2f%%.
+master 226,6	需要 3 阶“天鹰强化(2)”达到 10 级	Requires Rank 3 'Dark Spirit Strengthener (2)' of Lv. 10 or high
+master 226,7		er
+master 227,2	宠物的生命值减少速度降低 %0.2f%%。	Pet's life reduction speed decreases by %0.2f%%.
+master 228,2	天鹰的攻击速度再提高 %0.2f。	Dark Spirit's attack speed increases by additional %0.2f.
+master 228,6	需要 5 阶“天鹰强化(3)”达到 10 级	Requires Rank 5 'Dark Spirit Strengthener (3)' of Lv. 10 or high
+master 228,7		er
+master 229,2	每 %0.2f 点防御力，增加 1 点攻击力。	Gets additional 1 attack power per %0.2f Defense.
+master 230,2	天鹰的双倍伤害率再提高 %0.2f%%。	Dark Spirit's double damage rate increases by additional %0.2f%%.
+master 230,6	需要 6 阶“天鹰强化(4)”达到 10 级	Requires Rank 6 'Dark Spirit Strengthener (4)' of Lv. 10 or high
+master 230,7		er
+master 231,2	天鹰无视敌人防御力的几率再提高 %0.2f%%。	Dark Spirit's chance to inflict damage ignoring enemy's defense increases by additional %0.2f%%.
+master 231,6	需要 7 阶“天鹰强化(5)”达到 10 级	Requires Rank 7 'Dark Spirit Strengthener (5)' of Lv. 10 or high
+master 231,7		er
+master 232,2	装备斗皇披风时，伤害吸收提高 %0.2f%%。	Equipping the reigning cloak increases your damage absorption rate by %0.2f%%.
+master 233,2	装备斗皇披风时，防御力提高 %0.2f。	Equipping the reigning cloak increases your defense by %0.2f.
+master 234,2	装备斗皇披风时，攻击力提高 %0.2f。	Equipping the reigning cloak increases your attack power by %0.2f.
+master 234,6	需要 8 阶“斗皇披风防御强化”达到 10 级	The rank 8 reigning cloak defense strengthener requires level 10
+master 235,2	幽冥青狼拳的攻击力提高 %0.2f。	Increases killing blow attack power by %0.2f.
+master 235,4	需要“幽冥青狼拳”	Requires the 'killing blow' skill
+master 236,2	斗气爆裂拳的攻击力提高 %0.2f。	Increases beast uppercut attack power by %0.2f.
+master 236,4	需要“斗气爆裂拳”	Requires the 'beast uppercut' skill
+master 237,2	幽冥青狼拳降低目标攻击力的几率提高 %0.2f%%。	The killing blow skill has a chance of reducing your target's attack rate by %0.2f.
+master 237,6	需要 2 阶“幽冥青狼拳强化”达到 10 级	Rank 2 'killing blow strengthener' requires level 10
+master 238,2	斗气爆裂拳降低目标防御力的几率提高 %0.2f%%。	The beast uppercut skill has a chance of reducing the target's defense rate by %0.2f.
+master 238,6	需要 2 阶“斗气爆裂拳强化”达到 10 级	Rank 2 'beast uppercut strengthener' skill requires level 10
+master 239,2	防御成功率提高 %0.2f。	Increases defense success rate by %0.2f.
+master 240,2	攻击力提高 %0.2f。	Increases attack power by %0.2f.
+master 241,2	回旋踢的攻击力提高 %0.2f。	Increases chain drive attack power by %0.2f.
+master 241,4	需要“回旋踢”	Requires the 'chain drive' skill
+master 242,2	幽冥光速拳的攻击力提高 %0.2f。	Increases dark side attack power by %0.2f.
+master 242,4	需要“幽冥光速拳”	Requires the 'dark side' skill
+master 243,2	炎龙拳的攻击力提高 %0.2f。	Increases dragon roar attack power by %0.2f.
+master 243,4	需要“炎龙拳”	Requires the 'dragon roar' skill
+master 244,2	炎龙拳有 %0.2f%% 的几率在 10 秒内，每秒造成 100 点火属性伤害。	The dragon roar has a %0.2f%% chance to of doing 100 fire damage per second for 10 seconds.
+master 244,6	需要 5 阶“炎龙拳强化”达到 10 级	The rank 5 'dragon roar strengthener' requires level 10
+master 245,2	回旋踢有 %0.2f%% 的几率在 10 秒内，每秒造成 100 点冰属性伤害。	The chain drive has a %0.2f%% chance of doing 100 frost damage per second for 10 seconds.
+master 245,6	需要 5 阶“回旋踢强化”达到 10 级	Rank 5 'chain drive strengthener' requires level 10
+master 246,2	幽冥光速拳的攻击范围增加 2 格。要用 10 点。	Increases dark side skill damage area by 2. requires 10 points.
+master 246,6	需要 5 阶“幽冥光速拳强化”达到 10 级	Rank 5 'dark side strengthener' requires level 10
+master 247,2	嗜血之龙的攻击力提高 %0.2f。	Increases Dragon Slasher attack power by %0.2f.
+master 247,3	需要点数：%d	Points required : %d
+master 247,4	需要“嗜血之龙”	Requires the 'Dragon Slasher' skill
+master 248,2	学会“鲜血咆哮”。#攻击时有一成几率让目标流血，持续 10 秒。冷却时间 2 分钟	Learn 'blood howling'.#Gives a 10% chance to bleed targets for 10 sec. Cool Time-2 mins.
+master 249,2	嗜血之龙有 %0.2f%% 的几率让目标眩晕 2 秒。	The dragon slasher skill has a %0.2f%% chance of stunning your target for 2 seconds.
+master 249,6	需要 7 阶“嗜血之龙强化”达到 10 级	Rank 7 'dragon slasher strengthener' skill requires level 10
+master 250,2	鲜血咆哮的流血伤害和几率提高 %0.2f%%。	Increases the blood howling skill's bleeding effect and chance rate by %0.2f%%.
+master 250,4	需要“鲜血咆哮”	Requires the 'blood howling' skill
+master 250,6	需要 8 阶“鲜血咆哮”	Rank 8 'blood howling' skill required
+master 251,2	装备拳刃时，攻击力提高 %0.2f。	Equipping the fist weapon increases attack power by %0.2f.
+master 252,2	防御成功率提高 %0.2f%%。	Increases defense success rate by %0.2f%%.
+master 252,4	需要“防御成功率提升”	Requires the 'increase defense success rate' skill
+master 253,2	装备拳刃时，双倍伤害率提高 %0.2f%%。	Equipping the fist weapon increases the chance of dealing double damage by %0.2f.
+master 253,6	需要 2 阶“装备武器强化”达到 10 级	The rank 2 fist weapon strengthener requires level 10
+master 254,2	斗神-御让防御成功率再提高 %0.2f。	The increase defense success rate skill increases your defense rate by %0.2f.
+master 254,6	需要 2 阶“防御成功率强化”达到 10 级	Rank 2 'Increase defense success rate strengthener' requires lev
+master 254,7		el 10
+master 255,2	斗神-命让体力再提高 %0.2f。	The increase HP skill increases 'STA' by %0.2f.
+master 255,4	需要“体力提升”	Requires the 'increase HP' skill
+master 256,2	每 %0.2f 点生命值，增加 1 点防御力。	%0.2f HP increases your defense rate by 1.
+master 257,2	斗神-破还有几率让敌人的防御成功率降低 %0.2f%%。	Ignore enemy's defense has a chance to decrease the enemy's defense success rate by %0.2f%%.
+master 257,4	需要“斗神-破”	Requires the 'ignore enemy's defense' skill
+master 258,2	斗神-破还有几率让自己的防御成功率提高 %0.2f%%。	Ignore enemy's defense has a chance to increase your defense success rate by %0.2f%%.
+master 258,6	需要 5 阶“斗神-破”达到 10 级	Rank 5 'Ignore additional enemy armor' requires level 10
+master 259,2	武器和防具的耐久消耗速度降低 %0.2f%%。#（收费物品除外）	Reduces the speed of durability loss for weapons and armor by %0.2f%%.# (excludes cash items)
+master 260,2	PvP防御成功率提高 %0.2f。	Increases pvp defense rate by %0.2f.
+master 261,2	最大SD提高 %0.2f。	Increases maximum SD by %0.2f.
+master 262,2	魔法值自动恢复量提高 %0.2f%%。	Increases automatic mana recovery by %0.2f%%.
+master 263,2	毒抗性提高 %0.2f%%。	Increases poison resistance by %0.2f%%.
+master 264,2	首饰（项链和戒指）的耐久消耗速度降低 %0.2f%%。#（收费物品除外）	Reduces the speed of durability loss for accessories (necklaces, rings) by %0.2f%%.# (excludes cash items)
+master 264,6	需要 1 阶“耐久消耗降低(1)”达到 10 级	The rank 1 Reduce durability loss (1) skill requires level 10
+master 265,2	SD恢复速度提高 %0.2f%%。	Increases SD recovery rate by %0.2f%%.
+master 265,6	需要 2 阶“最大SD提升”达到 10 级	The rank 2 'Increase maximum SD' skill requires level 10
+master 266,2	生命值恢复速度提高 %0.2f%%。	Increases HP recovery rate by %0.2f%%.
+master 266,6	需要 2 阶“魔法恢复率提升”达到 10 级	The rank 2 'Increase maximum mana recovery' skill requires level
+master 267,2	雷抗性提高 %0.2f%%。	Increases lightning resistance by %0.2f%%.
+master 267,6	需要 2 阶“毒属性抗性提升”达到 10 级	Rank 2 'Increases poison resistance' skill requires level 10
+master 268,2	防御力提高 %0.2f。	Increases defense rate by %0.2f.
+master 269,2	AG恢复速度提高 %0.2f%%。	Increases AG recovery rate by %0.2f%%.
+master 269,6	需要 3 阶“生命恢复率提升”达到 10 级	Rank 3 'Increase HP recovery rate' skill requires level 10
+master 270,2	冰抗性提高 %0.2f%%。	Increases ice resistance by %0.2f%%.
+master 270,6	需要 3 阶“雷属性抗性提升”达到 10 级	Rank 3 'Increase lightning resistance' skill requires level 10
+master 271,2	小恶魔、守护天使、兽角、彩云兽、炎狼兽等#会消耗的物品，耐久消耗速度降低 %0.2f%%。#（收费物品除外）	Reducing the speed of durability loss for equipped consumable items #(satan, guardian angel, horn of uniria, horn of dinorant, fenrir's horn) by %0.2f%%. #(excludes cash items)
+master 271,6	需要 3 阶“耐久消耗降低(2)”达到 10 级	Rank 3 'Reduce durability loss (2)' skill requires level 10
+master 272,2	防御成功率提高 %0.2f%%。	Increases defense success rate by %0.2f%%.
+master 272,6	需要 4 阶“防御力提升”达到 10 级	Rank 4 'Increases defense rate' skill requires level 10
+master 273,2	受到攻击时，有 %0.2f%% 的几率出现护盾，挡住全部伤害。#持续 5 秒	%0.2f%% chance to produce an invulnerable shield wall when hit. #lasts for 5 seconds.
+master 273,6	需要 5 阶“防御成功率提升”达到 10 级	Rank 5 'Increases defense success rate' skill requires level 10
+master 274,2	头盔、铠甲、护腿、护手和靴子穿齐同一种时，防御力提高 %0.2f。	Set (helm, vest, pants, gloves, and boots) bonus: increases defense by %0.2.
+master 275,2	受到攻击时，有 %0.2f%% 的几率把同样的伤害还给对方。	%0.2f%% chance to counter with the same amount of damage when hit.
+master 275,6	需要 6 阶“整套防具防御提升”达到 10 级	Rank 6 'Increases set defense rate' skill requires level 10
+master 276,2	智力提高 %0.2f。	Increases energy stat by %0.2f.
+master 277,2	体力提高 %0.2f。	Increases HP stat by %0.2f.
+master 278,2	敏捷提高 %0.2f。	Increases agility stat by %0.2f.
+master 279,2	力量提高 %0.2f。	Increases strength stat by %0.2f.
+master 280,2	攻击成功率提高 %0.2f。	Increases attack success rate by %0.2f.
+master 281,2	最大生命值提高 %0.2f。	Increases maximum HP by %0.2f.
+master 282,2	最大魔法值提高 %0.2f。	Increases maximum mana by %0.2f.
+master 282,6	需要 4 阶“最大生命值提升”达到 10 级	Rank 4 'Increase maximum HP' skill requires level 10
+master 283,2	最大AG提高 %0.2f。	Increases maximum AG by %0.2f.
+master 283,6	需要 5 阶“最大魔法值提升”达到 10 级	Rank 5 'Increase maximum mana' skill requires level 10
+master 284,2	PvP攻击成功率提高 %0.2f。	Increases pvp attack success rate by %0.2f.
+master 285,2	技能的魔法值消耗降低 %0.2f%%。	Reduces mana cost for skills by %0.2f%%.
+master 286,2	杀死怪物时，恢复最大SD的 1/%0.2f。	When you kill a monster you recover %0.2f of your maximum SD.
+master 287,2	杀死怪物时，恢复最大生命值的 1/%0.2f。	When you kill a monster you recover %0.2f of your maximum HP.
+master 288,2	攻击力提高 %0.2f。	Increases attack power by %0.2f.
+master 289,2	杀死怪物时，恢复最大魔法值的 1/%0.2f。	When you kill a monster you recover %0.2f of your maximum mana.
+master 289,6	需要 4 阶“击杀怪物恢复生命”达到 10 级	The rank 4 recover HP from monster kills skill requires level 10
+master 290,2	最大攻击力提高 %0.2f。	Increases maximum attack by %0.2f
+master 290,6	需要 5 阶“最小攻击力提升”达到 10 级	'Increase minimum attack power' rank 5 requires level 10 or high
+master 290,7		er
+master 291,2	幸运一击率提高 %0.2f%%。	Increases critical damage chance by %0.2%%.
+master 292,2	受到伤害时，有 %0.2f%% 的几率完全恢复魔法值。	%0.2%% chance to fully recover your mana.
+master 293,2	受到伤害时，有 %0.2f%% 的几率完全恢复生命值。	%0.2%% chance to fully recover your HP.
+master 294,2	卓越一击率提高 %0.2f%%。	Increases the chance of doing excellent damage by %0.2%%
+master 294,6	需要 6 阶“幸运一击率提升”达到 10 级	Rank 6 'Increase critical damage chance' skill requires level 10
+master 295,2	有 %0.2f%% 的几率造成双倍伤害。	%0.2%% chance of doing double damage.
+master 296,2	有 %0.2f%% 的几率无视敌人的防御力。	%0.2%% chance ignoring enemy armor
+master 296,6	需要 8 阶“双倍伤害率提升”达到 10 级	Rank 8 'Increase double damage chance' skill requires level 10
+master 297,2	有 %0.2f%% 的几率完全恢复SD。	%0.2f%% chance of fully recovering SD.
+master 297,6	需要 7 阶“生命值完全恢复”达到 10 级	'Recover HP fully' rank 7 requires level 10 or higher
+master 298,2	有 %0.2f%% 的几率造成三倍伤害。	%0.2%% chance to deal triple damage.
+master 298,6	需要 8 阶“无视防御率提升”达到 10 级	Rank 8 'Increase chance of ignoring enemy's cefense' skill requi
+master 298,7		res level 10
+slide 0,0	15 级以上才能去冰风谷	You must be at least level 15 to enter Devias
+slide 0,1	去冰风谷的路口在勇者大陆的坐标 7, 40	The entrance to Devias in Lorencia is at coordinates: 7, 40
+slide 0,2	去冰风谷的路口在勇者大陆的坐标 7, 40	The entrance to Devias in Lorencia is at coordinates: 7, 40
+slide 0,3	10 级以上的角色死亡时，会失去一部分经验和金。	Characters over level 10 will lose a certain percentage of their experience points and zen when they die.
+slide 0,4	按 Q、W、E、R 可以使用绑定在这些键上的物品，比如治疗药水、魔力药水、解毒剂、酒和回城卷轴。	Press Q, W, E to use the items such as healing potion, mana potion, antidote, alcohol or town portal scroll registered under those keys.
+slide 0,5	勇者大陆的仓库在坐标 (146, 110) 和 (147, 145)	Lorencia's Vault Coordinates: (140, 110), (147, 144)
+slide 0,6	仙踪林的仓库在坐标 (172, 96)	Lorencia's Vault Coordinates: (173, 95)
+slide 0,7	使用仓库要付一点金，等级越高，付得越多。	Vault usage fee is deducted from your inventory according to your level.
+slide 0,8	仓库可以设密码，保护里面的东西。	Use the lock function on your vault to protect it.
+slide 0,9	把鼠标停在技能图标上，按 Ctrl 加数字键，就能设定技能快捷键。	Point the cursor on the skill button and press ctrl+number key to set hotkey.
+slide 0,10	去仙踪林的路口在勇者大陆的坐标 214, 244。	The entrance to Noria in Lorencia is at coordinates 214, 244.
+slide 0,11	去勇者大陆的路口在仙踪林的坐标 153, 5	The entrance to Lorencia in Noria is at coordinates 153, 5
+slide 0,12	按空格键可以捡起地上的东西。	Press space bar to collect loot.
+slide 0,13	铁匠汉斯卖战士的装备，在勇者大陆的坐标 116, 141	Hanzo the Blacksmith in Lorencia who sells knight equipment is located at coordinates 117, 140
+slide 0,14	魔导士帕希卖法师的装备，在勇者大陆的坐标 118, 113。	Pasi the Mage in Lorencia who sells wizard equipment is located at coordinates 119, 112.
+slide 0,15	流浪商人卖新手的装备，常在勇者大陆的坐标 183, 137 附近。	The Peddler in Lorencia who sells beginner's equipment is at coordinates 183, 136.
+slide 0,16	精灵安吉拉卖新手的装备，在仙踪林的坐标 173, 125。	Elf Lala in Noria who sells beginner's equipment is located at coordinate 173, 124.
+slide 0,17	工匠尤达卖弓箭手的装备，在仙踪林的坐标 195, 124。	Eo The Craftsman in Noria who sells elf equipment is at coordinates 196,124.
+slide 0,18	每升一级，都会得到可以自己分配的属性点。	5 stat points are rewarded each time you level up.
+slide 0,19	用鼠标左键点怪物，就是普通攻击。	To combat normally, left click on monster.
+slide 0,20	战斗时用鼠标右键点怪物，就会使用技能。	To use skill during combat, right click on monster.
+slide 0,21	用鼠标右键点卷轴或者技能石，就能学会里面的技能。	Right click on scrolls or orbs to master the noted skills.
+slide 0,22	6 级以后才能使用好友功能。	My Friend function is accessible only from level 6.
+slide 0,23	用鼠标右键点怪物，就会使用技能或者魔法。	To use skills or magic, right click on monster.
+slide 0,24	按 D 键打开命令窗口，可以交易、组队和密语。	The command (trade, party, whisper, etc.) system is accessible by pressing the 'D' key.
+slide 0,25	10 级以后才能请玛雅哥布林合成物品。	Only the level above 10 can use the Chaos Goblin.
+slide 0,26	6 级以后可以开个人商店，按 S 键就能打开。	Only the level above 6 can use the personal store. The commands are '/personal store' and '/purchase', it can be created by shortcut key S.
+slide 0,27	人多的时候，可以在命令窗口里关掉个人商店的招牌。	Use '/View store on' and '/View store off' to set the command for viewing/closing the personal store.
+slide 0,28	按 T 键可以查看任务。	Click shortcut key T to check the quest information.
+slide 1,0	20 级以上才能去地下城。	You must be at least level 20 to enter the Dungeon.
+slide 1,1	地下城的入口在勇者大陆的坐标 122, 231。	The entrance to the Dungeon is at coordinates 122, 231 in Lorencia.
+slide 1,2	把鼠标停在药水、解毒剂或回城卷轴上，按 Ctrl 加 Q、W、E、R 中的一个键，就能绑定。	Pressing ctrl+E while keeping the cursor on the item (alcohol, antidote, and town portal scroll) will register a shortcut key for the item.
+slide 1,3	穿上 +5 以上的靴子就能跑步。	Wearing a level +5 or above boots allows you to run.
+slide 1,4	中毒以后，角色会变成绿色，10 秒内不断受到伤害。	When poisoned, your character becomes green and continues to receive damage for 10 seconds.
+slide 1,5	中毒以后，用解毒剂就能解毒。	When poisoned, you can cure yourself by using the antidote.
+slide 1,6	用“回城卷轴”可以回到最近的城镇或者安全的地方。	Using the 'town portal scroll' will transport you to the nearest town or safe area.
+slide 1,7	按 Print Screen 键可以截图，图片存在游戏的文件夹里。	To save a screenshot in your Mu folder, press the 'Print Screen' key.
+slide 1,8	装备的耐久降低以后，它的性能也会变差。	Item's performance level decreases when the durability decreases.
+slide 1,9	常说的话可以存起来：输入“/数字（1~10） 内容”	To set macro for chatting, type '/number(1~10) <message>'
+slide 1,10	按 Alt 加数字键，就会说出存好的话。	To use the saved chatting macro, press Alt+number.
+slide 1,11	武器和防具坏了，可以找城里的武器商人修理。	To fix your weapon or armor, go to the weapon merchants in town.
+slide 1,12	对队友说话，前面加“~”	To send a message to party members, type '~ message'
+slide 1,13	对战盟里的人说话，前面加“@”	To send a message to guild members, type '@ message'
+slide 1,14	和别的角色交易：把鼠标指着对方，输入“/trade”。	To trade items or zen with another character, type '/trade' while keeping the cursor on the opposite character.
+slide 1,15	冰风谷的魔导士卖中级的法师装备，在坐标 225, 41。	The wizard in Devias who sells mid level wizard items is at coordinate 225, 50.
+slide 1,16	冰风谷的武器商人卖中级的装备，在坐标 188, 46。	The weapon merchant in Devias who sells mid level equipment is at coordinate 188, 46.
+slide 1,17	冰风谷的仓库在坐标 (218, 63)	Devias' Vault Coordinates: (218, 61)
+slide 1,18	点队伍窗口里的名字，精灵就能给队友加上辅助魔法。	The supplementary magic of the Elf can be used by clicking the name in the party window.
+slide 1,19	人多的时候，可以在命令窗口里关掉个人商店的招牌。	Use '/View store on' and '/View store off' to set the command for viewing/closing the personal store.
+slide 1,20	按 T 键可以查看任务。	Click shortcut key T to check the quest information.
+slide 2,0	玛雅之石是合成物品时用的。	Jewel of Chaos is used to combining items.
+slide 2,1	祝福宝石可以把武器、防具和翅膀升到 +6。	You can raise weapon/armor/wing level up to 6 by using the Jewel of Bless.
+slide 2,2	灵魂宝石可以把武器、防具和翅膀一直升到 +15，一次一级。	You can raise weapon/armor/wing level up to 9 by using the Jewel of Soul.
+slide 2,3	在这里用灵魂宝石升级，每次都会成功。	The success rate of the Jewel of Soul is 50%. The rate increases by 25% if the item has luck option attached.
+slide 2,4	在这里用宝石升级不会失败，装备的等级也不会降。	The item's level may decrease if the upgrade fails with the Jewel of Soul.
+slide 2,5	邀请别人组队：把鼠标指着对方，输入“/party”。	To invite someone to your party, type '/party' while keeping the cursor on the character.
+slide 2,6	头盔、铠甲、护腿、护手和靴子穿齐同一种时，防御成功率提高 10%。	The defense rate increases by 10% when your armor set is of the same type.
+slide 2,7	卓越装备的名字是绿色的。	Excellent type item names are displayed in green.
+slide 2,8	角色的等级越高，使用仓库付的金越多。	Vault usage fee increases as your character level increases.
+slide 2,9	幸运一击（打出最大伤害）的数字是浅蓝色的。	Critical Damage (max damage) is displayed in light blue.
+slide 2,10	卓越一击（最大伤害的 110%）的数字是绿色的。	Excellent Damage (110% of max damage) is displayed in green.
+slide 2,11	玛雅哥布林替人合成物品，在仙踪林的坐标 180, 103。	The Chaos Goblin in Noria who combines items is at coordinates 180, 102.
+slide 2,12	100 级以后可以建立自己的战盟。	At level 100, you can become a guild master.
+slide 2,13	建立战盟要找战盟使者，他在冰风谷的坐标 215, 45。	The Guild Advocate NPC who registers guilds is in Devias at coordinate 215, 44.
+slide 2,14	勇者大陆的流浪商人阿莱斯卖中级的物品，在坐标 62, 130。	Alex in Lorencia who sells mid level items is at coordinate 63, 130.
+slide 2,15	勇者大陆的商人卖每个职业的装备，先去那里看看。	Thompson Kenel the Weapon Merchant in Devias who sells mid level items is at coordinates 9, 76.
+slide 2,16	按 M 键可以传送到别的地图。	At level 50, you will be able to use the '/warp' command or the hotkey 'M' to teleport to another region.
+slide 2,17	去亚特兰蒂斯的路口在仙踪林的坐标 240, 242。	The entrance to Atlans is at coordinates 240, 242 in Noria.
+slide 2,18	人多的时候，可以在命令窗口里关掉个人商店的招牌。	Use '/View store on' and '/View store off' to set the command for viewing/closing the personal store.
+slide 2,19	按 T 键可以查看任务。	Click shortcut key T to check the quest information.
