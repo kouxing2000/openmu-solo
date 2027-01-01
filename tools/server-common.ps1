@@ -1,5 +1,6 @@
-﻿# What setup.ps1 (a new installation) and update.ps1 (one which exists) have in common: database, server, settings and shops.
-# Both load it with a dot, after setup-common.ps1. It uses $root, $work, $perl and $ServerRepository of the script which loads it.
+﻿# What setup.ps1 (a new installation), update.ps1 (one which exists) and zh-client.ps1 (our own client) have in common:
+# database, server, settings, shops, and the changes which somebody made in the sources.
+# They load it with a dot, after setup-common.ps1. It uses $root, $work, $perl and $ServerRepository of the script which loads it.
 $envFile = Join-Path $root 'server\db.env'
 $server = Join-Path $root 'OpenMU'
 $client = Join-Path $root 'MuMain'
@@ -47,6 +48,18 @@ function Get-Stamp([string]$File) { if (Test-Path $File) { [IO.File]::ReadAllTex
 function Get-ServerStampFile([string]$Folder) { Join-Path $Folder '.git\solo-version' }
 $clientStampFile = Join-Path $client 'solo-shops-version.txt'
 
+# The client which zh-client.ps1 builds: the version of our changes and texts, and which one the game has.
+$clientSource = Join-Path $root 'MuMainSrc'
+$programStampFile = Join-Path $client 'solo-client-version.txt'
+function Get-ClientVersion {
+    Get-FilesVersion @(Get-ChildItem (Join-Path $root 'patches\mumain\*'), (Join-Path $root 'tools\zh-client\interface\*.tsv'), (Join-Path $root 'tools\zh-client\*.tsv') -File | Select-Object -ExpandProperty FullName)
+}
+
+# A clone which our scripts didn't make belongs to somebody who works on this project. We don't replace that.
+function Test-OwnSource([string]$Folder) {
+    (Test-Path (Join-Path $Folder '.git')) -and -not (Get-Git $Folder @('tag', '--list', 'solo-base')) -and [int](Get-Git $Folder @('rev-list', '--count', 'HEAD')) -gt 1
+}
+
 function Get-Git([string]$Folder, [string[]]$Arguments) {
     $output = & git -C $Folder -c core.quotepath=false -c core.safecrlf=false @Arguments
     if ($LASTEXITCODE -ne 0) { throw "git $($Arguments[0]) 失败，代码 $LASTEXITCODE。" }
@@ -87,9 +100,8 @@ function New-Server([string]$Folder) {
 
 # What somebody changed in the source after it was installed, committed or not, as one commit (refs/solo/own) which starts from
 # the installed state. It doesn't touch the files, the index or the branches. Nothing comes back when there are no changes.
-function Save-OwnChanges([string]$Folder) {
-    # The build writes these files.
-    $generated = 'src/Persistence/EntityFramework/Model/BasicModelConverter.Generated.cs', 'src/Web/Map/wwwroot/js'
+# -Generated are the files which a build writes.
+function Save-OwnChanges([string]$Folder, [string[]]$Generated = @()) {
     $index = Join-Path $Folder '.git\solo-index'
     Copy-Item (Join-Path $Folder '.git\index') $index -Force
     $env:GIT_INDEX_FILE = $index
@@ -97,8 +109,8 @@ function Save-OwnChanges([string]$Folder) {
         # An installation from before the tag existed has our changes only in its index.
         if (Get-Git $Folder @('tag', '--list', 'solo-base')) { $baseTree = Get-Git $Folder @('rev-parse', 'solo-base^{tree}') }
         else { $baseTree = Get-Git $Folder 'write-tree' }
-        Get-Git $Folder (@('add', '-A', '--', '.') + @($generated | ForEach-Object { ":(exclude)$_" }))
-        Get-Git $Folder (@('reset', '-q', $baseTree, '--') + $generated) | Out-Null
+        Get-Git $Folder (@('add', '-A', '--', '.') + @($Generated | ForEach-Object { ":(exclude)$_" }))
+        if ($Generated) { Get-Git $Folder (@('reset', '-q', $baseTree, '--') + $Generated) | Out-Null }
         $tree = Get-Git $Folder 'write-tree'
     }
     finally {
@@ -113,9 +125,8 @@ function Save-OwnChanges([string]$Folder) {
     return [pscustomobject]@{ Tree = $tree; Files = @(Get-Git $Folder @('diff', '--name-only', $start, $own)) }
 }
 
-# Takes the own changes of the server which is there along into a new one. They stay uncommitted there.
+# Puts the saved own changes into the source of the new version. They stay uncommitted there.
 function Add-OwnChanges([string]$Folder) {
-    Get-Git $Folder @('fetch', '-q', '--no-tags', $server, '+refs/solo/own:refs/solo/own')
     # It fails when both changed the same lines. Get-UnmergedFiles says where.
     & git -C $Folder -c user.name=openmu-solo -c user.email=openmu-solo@localhost -c advice.mergeConflict=false cherry-pick --no-commit refs/solo/own | Out-Null
 }

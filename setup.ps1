@@ -31,9 +31,7 @@ try {
 
     Write-Step 1 '检查工具：Git 和 .NET 10 SDK'
     $perl = Get-GitPerl
-    if (-not (Get-Command dotnet -ErrorAction SilentlyContinue) -or -not (& dotnet --list-sdks | Where-Object { $_ -like '10.*' })) {
-        Install-Program 'Microsoft.DotNet.SDK.10' '.NET 10 SDK' -Use '（编译和运行服务端的工具）'
-    }
+    Install-DotNet
 
     Write-Step 2 '准备数据库 PostgreSQL'
     $psql = Find-Psql
@@ -113,8 +111,9 @@ try {
     }
 
     Write-Host "`n装好了。双击桌面上的「奇迹 - 开始游戏」，您到哪张地图，几秒后就有电脑玩家在那里陆续出现。" -ForegroundColor Green
-    if (Select-String -Path (Join-Path $client 'config.ini.template') -Pattern '^RememberMe=1' -Quiet) { Write-Host '账号已经建好，登录画面上也填好了，点“确定”就进去。' }
+    if (Select-String -Path (Join-Path $client 'config.ini.template') -Pattern '^RememberMe=1' -Quiet) { Write-Host '账号已经建好，登录画面上也填好了，点“OK”就进去。' }
     Write-Host '第一次玩，先双击「奇迹 - 命令手册」，最前面的「第一次玩」写了怎么建角色、叫队友和用哪些键。'
+    if (-not (Test-Path $programStampFile)) { Write-Host "`n现在的客户端有一部分英文。想要中文界面和说明里标 ★ 的功能，再双击这个文件夹里的「中文客户端」。" }
     if (Test-Path (Join-Path $root 'server\friends-can-join')) { Write-Host "`n别的电脑可以连进来。想关掉，在这个文件夹里运行：" }
     else { Write-Host "`n默认只有这台电脑能进游戏，别人连不进来。想让朋友一起玩，在这个文件夹里运行：" }
     Write-Host '  powershell -ExecutionPolicy Bypass -File friends.ps1'

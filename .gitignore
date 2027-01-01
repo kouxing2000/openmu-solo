@@ -28,6 +28,7 @@
 
 # Source code of the client, a clone of https://github.com/Mutizens/MuMain with its own git repository.
 /MuMainSrc/
+/MuMainSrc.new/
 /tools/zh-client/interface/overlay/
 
 # Only on this computer: internal notes, and what somebody allowed the own assistant to do.

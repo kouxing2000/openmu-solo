@@ -8,7 +8,7 @@ $root = Split-Path (Split-Path $PSScriptRoot)
 if (-not $Client) { $Client = Join-Path $root 'MuMain' }
 $source = Join-Path $root 'MuMainSrc'
 $build = Join-Path $source 'out\build\windows-x64\src\Release'
-$perl = "$env:ProgramFiles\Git\usr\bin\perl.exe"
+$perl = if ($env:SOLO_PERL) { $env:SOLO_PERL } else { "$env:ProgramFiles\Git\usr\bin\perl.exe" }
 
 $files = [ordered]@{}
 foreach ($name in 'Main.exe', 'MUnique.Client.Library.dll') { $files[$name] = Join-Path $build $name }

@@ -25,7 +25,7 @@
 
 ## 帮人装好、玩起来
 
-1. **先说清楚，问一次同不同意：** 会装 Git、.NET 10 SDK 和 PostgreSQL 18，并接受它们的许可条款；下载一共约 1.5 GB，要 10 GB 空间。装好的是官方客户端，没有声音，物品、怪物和技能的名字是英文，界面只有最常用的几百句是中文，标 ★ 的功能用不了。
+1. **先说清楚，问一次同不同意：** 会装 Git、.NET 10 SDK 和 PostgreSQL 18，并接受它们的许可条款；下载一共约 1.5 GB，要 10 GB 空间。装好的是官方客户端，没有声音，物品、怪物和技能的名字是英文，界面只有最常用的几百句是中文，标 ★ 的功能用不了；想要的话，装好以后还能换上「中文客户端」。
 2. **下载这个仓库，** 放在短的、没有中文的路径，比如 `D:\openmu-solo`，没有 D 盘就用 C 盘。
 3. **安装，放在后台运行，** 编译和建库约 10 分钟，再加上下载的时间。`-Yes` 表示用户已经同意，少了它脚本会停下来等人输入：
 
@@ -37,14 +37,15 @@
    电脑上本来就有 PostgreSQL 的话，请用户自己把密码写进 `server/db.env`，不要问他密码。
 4. **打开游戏：** `launch.ps1 -Open game -NoDialog`，放在后台。它先启动服务端，最多等三分钟。少了 `-NoDialog`，出错时它会弹出窗口，一直等人点。
    `.claude/skills/test-in-game/scripts/status.ps1` 列出服务端起来没有、日志在哪。
-5. **第一次玩：** 账号 `player` 已经建好，登录画面上也填好了，用户点“确定”就行，不用问他要什么账号。建角色、用哪些键，写在 [命令手册](命令手册.html) 最前面的「第一次玩」。
+5. **第一次玩：** 账号 `player` 已经建好，登录画面上也填好了，用户点“OK”就行，不用问他要什么账号。建角色、用哪些键，写在 [命令手册](命令手册.html) 最前面的「第一次玩」。
 
 以后他还会要这些：
 
 - **更新：** 先 `git pull`。当初下载 ZIP 的就再下载一次，把 `openmu-solo-main` 里面的东西全部复制过来盖上，不要放成另一个文件夹，也不要用 `setup.ps1` 更新。
   再运行 `update.ps1 -Check` 看要更新什么，告诉用户，同意以后请他退出游戏，换成 `-Yes` 运行，放在后台。
   `server/my-settings/` 里有文件的，更新完停服务端，用 `db.sh run` 逐个再执行一遍，因为新版的设置可能写了同一项，然后重新打开。
-- **全中文的界面和 ★ 功能：** 要自己编译客户端，见 [安装说明](docs/安装说明.md) 的「汉化和改过的客户端」和 `tools/zh-client/build-client.cmd` 的开头。编译工具约 4 GB，要先问用户。还没有一条命令能全部做完，要一步步准备。
+- **中文的界面和 ★ 功能：** `zh-client.ps1 -Yes`，放在后台，第一次大约要半小时到一小时。先问用户：会装微软的 Visual Studio 2022 生成工具（约 4 GB）并接受它的许可条款，再要 15 GB 空间，弹窗要他点。
+  物品、怪物和技能的名字还会有很多英文，除非用户自己有简体中文的第六季客户端，用 `-ChineseLocal` 指给它，见 [安装说明](docs/安装说明.md) 的「中文客户端」。
 - **备份和恢复：** `bash .claude/skills/test-in-game/scripts/db.sh backup 英文的原因`，恢复用 `restore.ps1 -Backup server\backups\文件.dump -Yes`，要先问过用户，请他退出游戏。
 - **和朋友联机：** 照 [invite-friend](.claude/skills/invite-friend/SKILL.md) 做。
 
@@ -72,7 +73,8 @@
   `git -C OpenMU diff solo-base` 列出用户自己改了什么，没有这个标签的是旧版装的，用 `git -C OpenMU diff`；这种在更新前不要 `git add` 自己的改动，否则认不出来。
   `update.ps1` 会把这些改动一起带到新版里；和新版改了同一处，或者带过去编译不过，它就停下来，旧的照样能玩，照它说的在 `OpenMU.new` 里改好再运行一次。
   不要运行 `tools/make-patches.ps1`：它改写 `patches`，以后 `git pull` 会冲突。
-- **客户端的代码：** 同上面的「全中文的界面」，在 `MuMainSrc` 里改，用 `build-client.cmd as-is` 编译。
+- **客户端的代码：** 先运行过一次 `zh-client.ps1`，在 `MuMainSrc` 里改，再运行一次，它只编译改过的，然后装进游戏。写代码的规矩见 `MuMainSrc/AGENTS.md`。
+  `git -C MuMainSrc diff solo-base` 列出用户自己改了什么，更新时也会一起带过去；和新版改了同一处，就在 `MuMainSrc` 里改好、`git add`，再运行一次。
 - **进游戏试：** 照 [test-in-game](.claude/skills/test-in-game/SKILL.md) 做。
 
 ### 把改动分享给大家
@@ -101,8 +103,8 @@
    `apply` 说合不上，就是用户这份不是最新的，先更新再来。提交时用 GitHub 给的 `noreply` 邮箱，提交说明写英文。没有 `gh` 的，fork 和最后一步在网页上做。
 4. **提的时候写明提给谁，** 少了 `--repo` 会提给官方项目：`gh pr create --repo kouxing2000/OpenMU --base main`。
 
-客户端没有 `solo-base`，分不出哪些是用户改的。所以不用第 3 步的改动文件，下载他的 `MuMain` fork 以后，把改过的文件从 `MuMainSrc` 复制过去，用 `git diff` 确认剩下的都是他的改动。
-设置、脚本和说明提到这个仓库，做法也是这样。
+客户端的代码一样做，把 `OpenMU` 换成 `MuMainSrc`，仓库换成 `kouxing2000/MuMain`。
+设置、脚本和说明提到这个仓库：下载用户的 fork，把改过的文件复制过去，用 `git diff` 确认剩下的都是他的改动。
 
 ## 改动在哪里
 
@@ -122,7 +124,8 @@
 | `update.ps1`、`tools/server-common.ps1` | 把已经装好的游戏换成这里的版本，存档和玩家自己改的服务端代码都保留；和 `setup.ps1` 共用编译、写设置和商店 |
 | `start-brain.cmd`、`tools/brain` | AI 队友的示例大脑：游戏通过 MCP 找它，它再去问玩家自己的大模型 |
 | `tools/shops` | 生成勇者大陆的 30 个商人和他们的货，改客户端的物品数据（摩斯、“远古套装”和拆宝石的塞尔维斯在设置里） |
-| `tools/zh-client` | 客户端汉化的词表和编译脚本 |
+| `中文客户端.cmd`、`zh-client.ps1` | 一条命令编译我们改过的客户端：装编译工具，下载源码，打补丁，编译，装进游戏，补上中文；再运行就更新，玩家自己改的也带上 |
+| `tools/zh-client` | 客户端汉化的词表，和上面那条命令用的编译、安装脚本 |
 | `.claude/skills` | 三份照着做的步骤：`before-commit` 提交前的检查，`test-in-game` 进游戏实测（里面还有用脚本开客户端、带队实战和比价格的办法），`invite-friend` 邀请朋友联机。Claude Code 会自己用，别的助手直接读里面的 `SKILL.md` |
 
 两个 `base.txt` 是补丁对应的原版提交，补丁只保证能打在这个版本上。
@@ -152,7 +155,7 @@ dotnet build src/Startup/MUnique.OpenMU.Startup.csproj -c Release -p:ci=true
    再运行 `tools/shops/client-items.pl`，它改客户端的 `Data/Items`。
 4. 运行 `tools/zh-client/server-texts.pl`，把公告换成中文。
 
-**客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，盟战的比分只是角落里的一小块，不能起中文角色名，灵魂宝石只能砸到 +9，卓越宝石、套装宝石和“刷新卓越属性”用不了，商店里不显示“？？？”，看不到普通装备能做成哪几套套装，新套装的单件属性显示成“体力 +5”这种，问号防具画得不对，整组宝石、翅膀、几样药水和材料，还有收购价显示成原版的数字，印章和卷轴这些不能卖回的东西看不到买价。要这些就用 `tools/zh-client/build-client.cmd` 重新编译，再用 `install-client.ps1` 装进游戏：补丁还改了 `Data/Interface` 里的界面文件，光换 `Main.exe` 不够。
+**客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，盟战的比分只是角落里的一小块，不能起中文角色名，灵魂宝石只能砸到 +9，卓越宝石、套装宝石和“刷新卓越属性”用不了，商店里不显示“？？？”，看不到普通装备能做成哪几套套装，新套装的单件属性显示成“体力 +5”这种，问号防具画得不对，整组宝石、翅膀、几样药水和材料，还有收购价显示成原版的数字，印章和卷轴这些不能卖回的东西看不到买价。要这些就运行 `zh-client.ps1`。它用 `tools/zh-client` 里的 `build-client.cmd` 编译，再用 `install-client.ps1` 装进游戏：补丁还改了 `Data/Interface` 里的界面文件，光换 `Main.exe` 不够。
 
 **检查：** 照上面自己打补丁的，`git diff --cached --stat` 应该是 426 个文件；`setup.ps1` 装的已经提交成 `solo-base`，看不到这个数。测试在仓库根目录运行：
 

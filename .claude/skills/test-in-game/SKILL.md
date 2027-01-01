@@ -69,8 +69,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/test-in-game/
 - **游戏或服务端已经开着，而且不是你启动的，就先问用户。** 用户可能正在玩，关掉或重启都要他同意。
 - **`build` 那行是 `OLD`：** 服务端从 `bin/Release` 运行，测试编译的是另一个文件夹。先用 `tools/stop-server.ps1` 停掉服务端，否则文件被占用，再在 `OpenMU` 里编译：
   `dotnet build src/Startup/MUnique.OpenMU.Startup.csproj -c Release -p:ci=true`。要几分钟（物品编辑器有八千多张图片），放在后台。
-- **改了客户端：** `status.ps1` 看不出客户端是不是最新的。运行 `tools/zh-client/build-client.cmd`（改动还没进补丁时后面加 `as-is`），退出游戏，先把 `MuMain` 里的 `Main.exe` 和 `MUnique.Client.Library.dll` 另存一份，
-  再从 `MuMainSrc/out/build/windows-x64/src/Release` 把新的复制过去。不这样做，测的还是旧客户端。
+- **改了客户端：** `status.ps1` 看不出客户端是不是最新的。退出游戏，运行 `zh-client.ps1 -Yes`：它照 `MuMainSrc` 现在的样子编译，把旧的程序另存一份，再装进 `MuMain`。不这样做，测的还是旧客户端。
 - **会动到存档的测试**（删除、改设置、换新的数据库结构），先备份：`bash .claude/skills/test-in-game/scripts/db.sh backup before-某事`，某事用英文小写。恢复用 `restore.ps1`。
   `/team` 会改测试账号的班底，电脑玩家也会花钱换装备。不想动存档，就用第 1 步的「借一份存档副本试」。
 - 用自带的测试账号，见 [OpenMU 的说明](../../../OpenMU/docs-website/docs/getting-started/test-accounts.md)。不要用用户自己的角色，汇报里也不要写密码。
@@ -132,7 +131,7 @@ node $S state                          # 身上穿的、背包、金币、生命
 - **按键要按住 0.15 秒**（`hold_key`），一闪而过的按键游戏收不到。
 - **点按钮分三步：** 移过去，按下，停 0.2 到 0.5 秒再松开。登录界面和选角色的画面尤其要这样。
 - **“删除”就在“连接”旁边。** 点之前放大看清楚。
-- 登录后按回车没反应，是中文输入法拦住了，直接点“确定”。
+- 登录后按回车没反应，是中文输入法拦住了，直接点“OK”。
 - 买卖贵重的东西会先问一句，要再点一次“确定”。卖东西是点起来再点到商店的格子里，点在格子下面不算。
 - 截图用放大（`zoom`）看小字。几步能连着做的放在一次里，少占用户的时间。
 

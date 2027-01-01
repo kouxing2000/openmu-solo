@@ -23,6 +23,7 @@ $pages = @{
     'Git.Git' = 'https://git-scm.com/download/win'
     'Microsoft.DotNet.SDK.10' = 'https://dotnet.microsoft.com/download/dotnet/10.0'
     'PostgreSQL.PostgreSQL.18' = 'https://www.postgresql.org/download/windows/'
+    'Microsoft.VisualStudio.2022.BuildTools' = 'https://aka.ms/vs/17/release/vs_BuildTools.exe'
 }
 
 function Install-Program([string]$Id, [string]$Name, [string[]]$More = @(), [string]$Use = '') {
@@ -39,6 +40,12 @@ function Install-Program([string]$Id, [string]$Name, [string[]]$More = @(), [str
     Update-Path
 }
 
+function Install-DotNet {
+    if (-not (Get-Command dotnet -ErrorAction SilentlyContinue) -or -not (& dotnet --list-sdks | Where-Object { $_ -like '10.*' })) {
+        Install-Program 'Microsoft.DotNet.SDK.10' '.NET 10 SDK' -Use '（编译和运行游戏的工具）'
+    }
+}
+
 # Our scripts for the shops and the texts need the perl which comes with Git.
 function Get-GitPerl {
     if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Install-Program 'Git.Git' 'Git' -Use '（下载服务端源码的工具）' }
@@ -48,26 +55,30 @@ function Get-GitPerl {
     return $perl
 }
 
-# Downloads the official client, checks and scans it, and unpacks it. A client which is there already stays as it is.
+# Downloads a file which has to be exactly this one, and scans it. It gives back where the file is.
+function Get-Download([string]$Url, [string]$Hash) {
+    New-Item -ItemType Directory -Force $downloads | Out-Null
+    $file = Join-Path $downloads (Split-Path $Url -Leaf)
+    if (-not (Test-Path $file) -or (Get-FileHash $file).Hash -ne $Hash) {
+        Invoke-Program "$env:SystemRoot\System32\curl.exe" @('-fL', '--retry', '3', '-o', $file, $Url) | Out-Host
+    }
+    if ((Get-FileHash $file).Hash -ne $Hash) { throw "下载的文件不对，请删掉后重试：$file" }
+    $defender = Get-ChildItem "$env:ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe" -ErrorAction SilentlyContinue | Select-Object -Last 1 -ExpandProperty FullName
+    if ($defender) {
+        & $defender -Scan -ScanType 3 -File $file -DisableRemediation | Out-Host
+        if ($LASTEXITCODE -ne 0) { throw "病毒扫描没有通过：$file" }
+    }
+    else { Write-Warning '没有找到 Windows Defender，请自己扫描 downloads 文件夹。' }
+    return $file
+}
+
+# Downloads the official client and unpacks it. A client which is there already stays as it is.
 function Install-Client([string]$Client) {
     if (Test-Path (Join-Path $Client 'Main.exe')) { return }
     # An antivirus program may have taken only the program away. The data next to it has our shops, so it stays.
     $onlyProgram = Test-Path $Client
     $needed = @(if ($onlyProgram) { $archives[0] } else { $archives })
-    New-Item -ItemType Directory -Force $downloads | Out-Null
-    $defender = Get-ChildItem "$env:ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe" -ErrorAction SilentlyContinue | Select-Object -Last 1 -ExpandProperty FullName
-    foreach ($archive in $needed) {
-        $archive.File = Join-Path $downloads (Split-Path $archive.Url -Leaf)
-        if (-not (Test-Path $archive.File) -or (Get-FileHash $archive.File).Hash -ne $archive.Hash) {
-            Invoke-Program "$env:SystemRoot\System32\curl.exe" @('-fL', '--retry', '3', '-o', $archive.File, $archive.Url)
-        }
-        if ((Get-FileHash $archive.File).Hash -ne $archive.Hash) { throw "下载的文件不对，请删掉后重试：$($archive.File)" }
-        if ($defender) {
-            & $defender -Scan -ScanType 3 -File $archive.File -DisableRemediation | Out-Host
-            if ($LASTEXITCODE -ne 0) { throw "病毒扫描没有通过：$($archive.File)" }
-        }
-        else { Write-Warning '没有找到 Windows Defender，请自己扫描 downloads 文件夹。' }
-    }
+    foreach ($archive in $needed) { $archive.File = Get-Download $archive.Url $archive.Hash }
     if ($onlyProgram) {
         Invoke-Program "$env:SystemRoot\System32\tar.exe" @('-xzf', $needed[0].File, '-C', $Client, './Main.exe')
         return

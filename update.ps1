@@ -24,11 +24,6 @@ $owned, $stopped, $backup, $isDone = $false, $false, '', $false
 
 function Write-Step([string]$Text) { Write-Host "`n$Text" -ForegroundColor Cyan }
 
-# A clone which setup.ps1 didn't make belongs to somebody who works on this project. We don't replace that.
-function Test-OwnSource {
-    (Test-Path (Join-Path $server '.git')) -and -not (Get-Git $server @('tag', '--list', 'solo-base')) -and [int](Get-Git $server @('rev-list', '--count', 'HEAD')) -gt 1
-}
-
 # Builds the new server next to the old one. What somebody changed in the old one comes along, or nothing is replaced.
 function Update-NewServer($Own) {
     $target = "$(Get-ServerVersion) $($Own.Tree)".Trim()
@@ -47,6 +42,7 @@ function Update-NewServer($Own) {
         New-Server $newServer
         if ($Own) {
             [IO.File]::WriteAllText($stampFile, $target)
+            Get-Git $newServer @('fetch', '-q', '--no-tags', $server, '+refs/solo/own:refs/solo/own')
             Add-OwnChanges $newServer
         }
     }
@@ -147,16 +143,19 @@ try {
     $perl = Get-GitPerl
     Connect-Database
 
-    $isOwn = Test-OwnSource
+    $isOwn = Test-OwnSource $server
     $newProgram = -not $isOwn -and (Get-Stamp (Get-ServerStampFile $server)) -ne (Get-ServerVersion)
-    $own = if ($newProgram -and (Test-Path (Join-Path $server '.git'))) { Save-OwnChanges $server }
+    $own = if ($newProgram -and (Test-Path (Join-Path $server '.git'))) { Save-OwnChanges $server 'src/Persistence/EntityFramework/Model/BasicModelConverter.Generated.cs', 'src/Web/Map/wwwroot/js' }
     $applied = Get-AppliedSettings
     $files = @(Get-SettingsFiles | Where-Object { $applied -notcontains $_.Name })
     $newNames = $applied -notcontains $renamer
     $newShops = $files -or (Get-Stamp $clientStampFile) -ne (Get-ShopsVersion) -or
         -not (($applied -contains 'shops') -and (Invoke-SqlText "select 1 from solo.applied where name='shops' and version='$(Get-ShopsVersion)'"))
 
-    if (-not ($newProgram -or $files -or $newShops -or $newNames)) {
+    # Only who has our own client gets the new one.
+    $newClient = (Test-Path $programStampFile) -and (Get-Stamp $programStampFile) -ne (Get-ClientVersion)
+
+    if (-not ($newProgram -or $files -or $newShops -or $newNames -or $newClient)) {
         Write-Host '已经是这个版本，没有要更新的。' -ForegroundColor Green
         if ($isOwn) { Write-Host 'OpenMU 是您自己管理的源码，是不是最新的，这里没有检查。' }
         exit 0
@@ -171,6 +170,7 @@ try {
     }
     if ($files) { Write-Host "  $($files.Count) 份设置，从 $($files[0].Name.Substring(0, 10)) 到 $($files[-1].Name.Substring(0, 10))，每份改什么写在 server\settings 里那个文件的开头" }
     if ($newShops) { Write-Host '  勇者大陆的商店、客户端的物品数据和中文公告' }
+    if ($newClient) { Write-Host '  中文客户端：最后再编译，约几分钟到半小时，您自己改过的也一起带上' }
     if ($newNames) { Write-Host '  名字和性别不合适的电脑玩家：改名，路线和装备不变' }
     if ($isOwn) { Write-Host '  OpenMU 是您自己管理的源码，不动它。请先合并新版的补丁、编译好，再更新下面的设置' -ForegroundColor Yellow }
     Write-Host '角色、等级和装备都保留，动手前先备份。'
@@ -217,7 +217,7 @@ try {
     Write-Host "`n更新好了，可以进游戏了。" -ForegroundColor Green
     if ($newProgram) { Write-Host "旧的服务端留在 $(Split-Path $oldServer -Leaf)，玩过没问题再删掉它。" }
     if ($own) { Write-Host '您自己改的已经在新版里，在 OpenMU 里运行 git diff solo-base 就能看到。您自己的提交记录只在旧的那份里。' }
-    if (Test-Path (Join-Path $root 'MuMainSrc')) { Write-Host '您的客户端是自己编译的。新版可能也改了客户端，请再编译一次，见 docs\安装说明.md 的「汉化和改过的客户端」。' }
+    if ((Test-Path $clientSource) -and -not (Test-Path $programStampFile)) { Write-Host '您的客户端是自己编译的。新版可能也改了客户端，请双击「中文客户端」再编译一次。' }
     if (Test-Path (Join-Path $root 'server\friends-can-join')) { Write-Host '朋友的电脑也要换上新文件，再运行一次 setup-client.ps1，否则他看到的价格和物品不对。' }
 }
 catch {
@@ -234,4 +234,12 @@ finally {
     $mutex.Dispose()
     [Console]::OutputEncoding = $encoding
     Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+# The client comes last, because it takes the longest and the game also works with the old one.
+if ($newClient) {
+    Write-Step '编译新的中文客户端。这时可以先玩，装进去之前再退出游戏'
+    $arguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $root 'zh-client.ps1')) + @(if ($Yes) { '-Yes' })
+    & powershell.exe @arguments
+    if ($LASTEXITCODE -ne 0) { Write-Host '服务端、设置和存档都更新好了，只有客户端还是旧的，可以接着玩。' -ForegroundColor Yellow; exit 1 }
 }
