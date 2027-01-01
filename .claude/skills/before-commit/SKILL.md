@@ -5,10 +5,12 @@ description: 提交或推送这个奇迹 MU 仓库之前的检查：并行跑测
 
 # 提交前的检查
 
+**只给维护这个仓库的人用。** 帮玩家改他自己那一份时不用做，也不要运行 `make-patches.ps1` 和推送，见 [AGENTS.md](../../../AGENTS.md) 的「帮人改自己这一份」。
+
 这个仓库不放原版代码，只放补丁。所以一次改动要提交两遍：先在 `OpenMU`（或 `MuMainSrc`）里提交代码，再在外面提交重新生成的补丁。
 漏掉一步不会报错，但别人装出来的就和我们测过的不一样。下面的顺序就是为了防这个。
 
-规矩本身写在 [AGENTS.md](../../../AGENTS.md) 的「改代码时」和「不能放进仓库」，这里只写怎么做。
+规矩本身写在 [AGENTS.md](../../../AGENTS.md) 的「维护这个仓库」和「不能放进仓库」，这里只写怎么做。
 
 ## 1. 跑测试
 
@@ -44,7 +46,7 @@ bash .claude/skills/before-commit/scripts/run-tests.sh bots     # 写代码时�
 只改和这次有关的：
 
 - 玩家看得到的功能：`docs/功能列表.md` 加一行，再写进 `命令手册.html`；重要的也写进 `README.md` 的「和原版有什么不同」。
-- 规则、位置或做法变了：`AGENTS.md`。
+- 位置或做法变了：`AGENTS.md`，它要保持在 32 KB 以内，Codex 只读这么多。规则变了：`docs/容易弄错的规则.md`。
 - AI 队友的接口：`docs/接入AI队友.md` 和 `OpenMU/src/TeammateBrain/Readme.md` 两处一起改。
 - 管理后台或服务端的功能：`OpenMU/docs-website/docs`，英文。
 - 改动里有给玩家的新文字，就确认 `.resx` 的几种语言和 `*.Designer.cs` 都改了；漏了就补上，再跑一遍测试。

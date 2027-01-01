@@ -26,9 +26,9 @@ description: 在真的奇迹 MU 客户端里实测这个仓库的改动：启动
 | 队友捡东西、出手快慢、升级装备 | `scripts/team-test.js` 和 `scripts/gear-changes.sh`，见下面 |
 | 命令、队友和活动从头到尾顺不顺 | 用脚本登入一个测试角色，见下面 |
 
-**用脚本登入角色：** 原版服务端自带一个测试接口。先 `export OPENMU_ACTOR_PORT=55999`，再从这个终端运行 `start-server.cmd`，它就在本机的这个端口听命令，一行一个 JSON：
+**用脚本登入角色：** 原版服务端自带一个测试接口。先停掉服务端，再用 `OPENMU_ACTOR_PORT=55999 NO_PAUSE=1 cmd //c start-server.cmd` 启动它，放在后台，因为它一直不结束。它就在本机的这个端口听命令，一行一个 JSON：
 `{"cmd":"spawn","actor":"账号名","slot":3}` 登入，`say` 发聊天和命令，`walk`、`attack`、`skill` 动手，`state` 看位置、队伍和周围的怪，`events` 看发生过什么，`stop` 退出。
-写法见 `OpenMU/src/GameLogic/TestActors/ActorProtocolHandler.cs`。它不用密码，所以测完要重启服务端，不留着这个端口。
+写法见 `OpenMU/src/GameLogic/TestActors/ActorProtocolHandler.cs`。它不用密码，所以测完要重启服务端，不留着这个端口。玩家的电脑上没有 `MuMainSrc`，第 3 步用不了，就用这个办法。
 
 **现成的脚本**，都在 `.claude/skills/test-in-game/scripts`，从仓库根目录运行：
 
@@ -72,8 +72,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/test-in-game/
 - **改了客户端：** `status.ps1` 看不出客户端是不是最新的。运行 `tools/zh-client/build-client.cmd`（改动还没进补丁时后面加 `as-is`），退出游戏，先把 `MuMain` 里的 `Main.exe` 和 `MUnique.Client.Library.dll` 另存一份，
   再从 `MuMainSrc/out/build/windows-x64/src/Release` 把新的复制过去。不这样做，测的还是旧客户端。
 - **会动到存档的测试**（删除、改设置、换新的数据库结构），先备份：`bash .claude/skills/test-in-game/scripts/db.sh backup before-某事`，某事用英文小写。恢复用 `restore.ps1`。
-  `/team` 会改测试账号的班底，电脑玩家也会花钱换装备。不想动存档，就另外开一个 PostgreSQL（写法见 before-commit），把备份恢复进去，停掉平时的服务端，在 `bin/Release` 里带着
-  `DB_HOST=localhost:端口`、`LISTEN_IP=127.0.0.1`、`ASPNETCORE_URLS=http://localhost:8099` 和 `OPENMU_ACTOR_PORT=55999` 启动它。先看两个数据库的 `pg_stat_activity`，确认它没连上真的存档。
+  `/team` 会改测试账号的班底，电脑玩家也会花钱换装备。不想动存档，就用第 1 步的「借一份存档副本试」。
 - 用自带的测试账号，见 [OpenMU 的说明](../../../OpenMU/docs-website/docs/getting-started/test-accounts.md)。不要用用户自己的角色，汇报里也不要写密码。
 - 要写真人的地方，比如老朋友档案，用编出来的人。
 

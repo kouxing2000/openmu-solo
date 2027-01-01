@@ -52,11 +52,62 @@
     <input id="q" type="search" placeholder="搜索命令、地图或物品，例如：祝福、传送、冰风谷" aria-label="搜索">
   </div>
   <nav>
-    <a href="#how">怎么用</a><a href="#rates">经验和掉率</a><a href="#shops">买东西</a><a href="#excellent">宝石升级</a><a href="#player">普通玩家</a><a href="#bots">电脑玩家</a><a href="#population">哪里有人</a><a href="#team">带小队</a><a href="#chat">电脑玩家聊天</a><a href="#ai-teammate">接大模型</a><a href="#gestures">表情动作</a><a href="#soccer">踢足球</a><a href="#siege">打攻城战</a><a href="#gm">GM</a><a href="#item">造装备</a><a href="#maps">地图编号</a><a href="#items">物品编号</a>
+    <a href="#first">第一次玩</a><a href="#how">怎么用</a><a href="#rates">经验和掉率</a><a href="#shops">买东西</a><a href="#excellent">宝石升级</a><a href="#player">普通玩家</a><a href="#bots">电脑玩家</a><a href="#population">哪里有人</a><a href="#team">带小队</a><a href="#chat">电脑玩家聊天</a><a href="#ai-teammate">接大模型</a><a href="#gestures">表情动作</a><a href="#soccer">踢足球</a><a href="#siege">打攻城战</a><a href="#gm">GM</a><a href="#item">造装备</a><a href="#maps">地图编号</a><a href="#items">物品编号</a>
   </nav>
 </div></div>
 
 <main class="wrap">
+  <section id="first" data-static>
+    <h2>第一次玩</h2>
+    <p>照着做，十几分钟后您就带着三个队友在打怪了。</p>
+
+    <h3>登录</h3>
+    <p>1. 双击桌面上的「奇迹 - 开始游戏」。服务端没开会自动启动，一般等半分钟，电脑慢的话最多两分钟。</p>
+    <p>2. 点服务器的名字，再点它旁边弹出来的那一条。</p>
+    <p>3. 账号和密码已经填好了，点“确定”就进去。</p>
+    <p>账号叫 <code>player</code>，密码也是 <code>player</code>，只有您这台电脑能进，不用担心别人。以后想换账号，见下面的<a href="#account">换一个账号</a>。</p>
+
+    <h3>建角色</h3>
+    <p>点“创建”，选职业，起名字。安装时带的客户端，名字只能用 3 到 10 个字母或数字；<a href="docs/安装说明.md">改过的客户端</a>可以用 2 到 3 个汉字。</p>
+    <p>一开始能建战士（画面上写“剑士”）、法师、弓箭手和格斗家。升过一级就多出召唤术士，有角色到 220 级多出魔剑士，到 250 级多出圣导师。</p>
+
+    <h3>进了游戏</h3>
+    <p>1. <strong>叫队友：</strong>按回车，输入 <code>/team 3</code>，再按回车。打出来是顿号“、”的话，先按一下 Shift，把输入法切到英文。几秒后来三个和您等级差不多的队友，其中一个会加血。以后这个角色一进游戏，他们自动归队。</p>
+    <p>2. <strong>加点：</strong>按 C 打开角色窗口，点属性旁边的加号。每升一级都有点数，也可以输入 <code>/add 力量 100</code>。</p>
+    <p>3. <strong>买东西：</strong>新角色带着 100 万金币。勇者大陆的出生广场上站着各职业的装备商人和药水商人，点他就能买，见<a href="#shops">哪里买东西</a>。弓箭手生在仙踪林，召唤术士生在幻术园，到 10 级就能按 M 去勇者大陆。</p>
+    <p>4. <strong>打怪：</strong>走出城，点怪物就打。队友会一起打，也会跟着您回城买装备。</p>
+    <p>5. <strong>去别的地图：</strong>按 M，点一个等级够的。1 级的怪就在城外，以后 20 级去冰风谷，更高的看<a href="#maps">地图</a>。</p>
+    <p>6. <strong>不玩了：</strong>按 Esc，选“退出游戏”。服务端的黑色窗口「OpenMU Server」可以留着，也可以关掉，角色都已经存好。</p>
+
+    <h3>常用的键</h3>
+    <div class="box"><table>
+      <tr><th>键</th><th>做什么</th></tr>
+      <tr><td>鼠标左键</td><td>走路、打怪、和 NPC 说话</td></tr>
+      <tr><td>鼠标右键</td><td>放技能；在背包里是喝药水、学技能书、用宝石</td></tr>
+      <tr><td>空格</td><td>捡脚边的东西</td></tr>
+      <tr><td>V 或 I</td><td>背包</td></tr>
+      <tr><td>C</td><td>角色，加点在这里</td></tr>
+      <tr><td>Q、W、E、R</td><td>喝药水。先打开背包，鼠标停在药水上按 <code>Ctrl+Q</code> 之类的绑好</td></tr>
+      <tr><td>1 到 0</td><td>换技能。先点开下面的技能格，鼠标停在技能上按 <code>Ctrl+1</code> 之类的绑好</td></tr>
+      <tr><td>M</td><td>去别的地图</td></tr>
+      <tr><td>Tab</td><td>小地图</td></tr>
+      <tr><td>P、G、F</td><td>队伍、战盟、好友</td></tr>
+      <tr><td>回车</td><td>聊天和命令</td></tr>
+      <tr><td>Home</td><td>自动打怪，再按一次停下。按 Z 设置打多远、几成血喝药</td></tr>
+      <tr><td>Esc</td><td>菜单，退出游戏</td></tr>
+    </table></div>
+    <p>窗口太小，就按 Esc，打开“选项”，把窗口换成全屏（Borderless fullscreen）。</p>
+
+    <h3 id="account">换一个账号</h3>
+    <p><strong>给它改名字或密码：</strong>双击桌面上的「奇迹 - 管理后台」，在左边的菜单里点“游戏账号”，搜 <code>player</code>，点“编辑”。改登录名，或者点密码旁边的“修改”，输两遍新密码，点“确定”，最后点最下面的“保存”。角色都还在。先退出游戏再改。</p>
+    <p><strong>再建一个：</strong>也在“游戏账号”那一页，点最下面的“创建”，填登录名和密码，再点“提交”，别的可以空着。</p>
+    <p>登录名 3 到 10 个字母或数字，密码 3 到 10 个。下次登录时输入一次，游戏会记住。</p>
+    <p><strong>马上试高等级和别的职业：</strong>用自带的测试账号，<strong>密码和账号名一样</strong>。<code>test0</code> 是 1 级，<code>test1</code> 到 <code>test9</code> 依次是 10 到 90 级，还有 <code>test300</code> 和 <code>test400</code>。里面有不同职业的角色，装备都配好了。</p>
+    <p><strong>想让朋友也进来：</strong><code>friends.ps1</code> 会先请您给这些简单的密码换一个新的。</p>
+
+    <p>玩熟了，再看<a href="#excellent">怎么升级装备</a>、<a href="#team">怎么闯血色城堡</a>和<a href="#war">怎么打盟战</a>。</p>
+  </section>
+
   <section id="how" data-static>
     <h2>怎么用</h2>
     <p>在游戏里按回车打开聊天框，输入命令再按回车。命令以 <code>/</code> 开头，各部分用一个空格隔开。聊天框左边的私聊框里有名字也没关系，命令照样执行。</p>
