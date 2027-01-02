@@ -30,7 +30,8 @@ bash .claude/skills/before-commit/scripts/run-tests.sh bots     # 写代码时�
   已经在玩的人用 `update.ps1` 拿到改动，所以也要对着一份旧存档试，步骤见下面的「像新电脑一样试安装和更新」。
 - 改了客户端的代码（`MuMainSrc`），还要跑客户端的测试。先用 `tools/zh-client/build-client.cmd as-is` 编译好，再运行 `.claude\skills\before-commit\scripts\test-client.cmd`。
   它默认只跑我们改过的那几个，别的把名字写在后面；和服务端的测试分开跑，不要同时编译。
-  宝石的规则在 `test_item_database_files` 里，运行前先 `set TEST_ARGS=-tc=*Jewel*`：它的其他测试要读源码里没有的游戏文件，会弹出一个错误窗口一直等着。
+  宝石的规则和全部物品的说明在 `test_item_database_files` 里，运行前先 `set TEST_ARGS=-tc=*Jewel*` 或 `set TEST_ARGS=-sf=*test_item_tooltips.cpp`：
+  它的其他测试要读源码里没有的游戏文件，会弹出一个错误窗口一直等着。
 - 改了价格、商店的货或 `client-items.pl`，就比一遍两边的价格：`bash .claude/skills/test-in-game/scripts/prices/compare.sh`，每行都是 `ok` 才算通过。
 - 改了物品、套装或属性的数值，就比一遍说明和效果：`bash .claude/skills/test-in-game/scripts/effects/compare.sh`，没有 `NOT OK` 才算通过。
 - 有一百多个测试要一个空的 PostgreSQL，没有设 `OPENMU_TEST_POSTGRES` 就会跳过，算在 `skipped` 里。改了数据库结构时去 GitHub 的自动检查里看结果。
