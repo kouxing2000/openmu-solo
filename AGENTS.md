@@ -157,7 +157,7 @@ dotnet build src/Startup/MUnique.OpenMU.Startup.csproj -c Release -p:ci=true
 
 **客户端：** 官方发布版就能玩，但没有查看装备的窗口和红名，盟战的比分只是角落里的一小块，不能起中文角色名，灵魂宝石只能砸到 +9，卓越宝石、套装宝石和“刷新卓越属性”用不了，商店里不显示“？？？”，看不到普通装备能做成哪几套套装，新套装的单件属性显示成“体力 +5”这种，问号防具画得不对，整组宝石、翅膀、几样药水和材料，还有收购价显示成原版的数字，印章和卷轴这些不能卖回的东西看不到买价。要这些就运行 `zh-client.ps1`。它用 `tools/zh-client` 里的 `build-client.cmd` 编译，再用 `install-client.ps1` 装进游戏：补丁还改了 `Data/Interface` 里的界面文件，光换 `Main.exe` 不够。
 
-**检查：** 照上面自己打补丁的，`git diff --cached --stat` 应该是 426 个文件；`setup.ps1` 装的已经提交成 `solo-base`，看不到这个数。测试在仓库根目录运行：
+**检查：** 照上面自己打补丁的，`git diff --cached --stat` 应该是 428 个文件；`setup.ps1` 装的已经提交成 `solo-base`，看不到这个数。测试在仓库根目录运行：
 
 ```bash
 dotnet build OpenMU/tests/MUnique.OpenMU.Tests -p:ci=true
@@ -191,7 +191,7 @@ dotnet test OpenMU/tests/MUnique.OpenMU.Tests --no-build --filter "FullyQualifie
 改有关的东西以前，先读 [容易弄错的规则](docs/容易弄错的规则.md) 里的那一条。里面有：
 
 - **装备和经济：** 宝石，价格，买下才揭晓，赌套装，新套装，传承的套装，效果和说明一致，能不能卖，掉落，地上的钱，经验，转职。
-- **电脑玩家：** 不作弊，出手快慢，加点，名字，捡装备，点装备，买宠物，加血和攻击的技能，挑队友，报复，谁在线，AI 队友。
+- **电脑玩家：** 不作弊，出手快慢，加点，名字，捡装备，点装备，买宠物，加血和攻击的技能，每天换招，群攻打中几只，挑队友，报复，谁在线，AI 队友。
 - **战斗和活动：** 阵营，两边人数相等，打断，怪物的位置，活动时间，赤色要塞，幻影寺院。
 
 ## 维护这个仓库

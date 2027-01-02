@@ -15338,6 +15338,170 @@ index 19fd7f33aea0cd78b52c82d1807e4f4b8d7742a6..fd4a30a464ff7e18604397996974f5db
      private async ValueTask LearnNewSkillsAsync(Player player)
      {
          var characterClass = player.SelectedCharacter!.CharacterClass!;
+diff --git a/src/GameLogic/Bots/BotSkillRotation.cs b/src/GameLogic/Bots/BotSkillRotation.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..425a521e1497c1fab3378704e2d933c1323ec274
+--- /dev/null
++++ b/src/GameLogic/Bots/BotSkillRotation.cs
+@@ -0,0 +1,158 @@
++// <copyright file="BotSkillRotation.cs" company="MUnique">
++// Licensed under the MIT License. See LICENSE file in the project root for full license information.
++// </copyright>
++
++namespace MUnique.OpenMU.GameLogic.Bots;
++
++using MUnique.OpenMU.DataModel.Configuration;
++using MUnique.OpenMU.DataModel.Entities;
++
++/// <summary>
++/// Lets a bot hunt with different skills, like a player who feels like trying something else. Each day it likes
++/// three to five of its skills most, and changes between them every now and then. A skill which is much worse than
++/// its strongest one in the current situation stays out, so that the bot is not a burden for its team.
++/// </summary>
++internal sealed class BotSkillRotation
++{
++    /// <summary>
++    /// The share of the strongest skill which another one must be worth at least. It allows the slow skills of the
++    /// knights, but no skill for a single target in the middle of a pack.
++    /// </summary>
++    internal const float MinimumShare = 0.4f;
++
++    /// <summary>
++    /// A bot has at least that many skills to choose from, if it knows enough of them.
++    /// </summary>
++    private const int MinimumChoice = 3;
++
++    /// <summary>
++    /// The number of monsters in a usual pack. The skills of the day must be good for it.
++    /// </summary>
++    private const int UsualPack = 2;
++
++    /// <summary>
++    /// A skill which hits a single target once and adds less damage than this is one of the first spells, like
++    /// Fire Ball, or belongs to a simple weapon. Nobody uses it anymore when he knows better ones.
++    /// </summary>
++    private const int BeginnerDamage = 25;
++
++    private const int MinimumSeconds = 20;
++
++    private const int MaximumSeconds = 45;
++
++    private short? _currentSkill;
++
++    private DateTime _changeAt;
++
++    /// <summary>
++    /// Chooses the skill for the next attack.
++    /// </summary>
++    /// <param name="characterName">The name of the bot.</param>
++    /// <param name="options">The skills which the bot could use with its points and its weapon.</param>
++    /// <param name="targets">The number of monsters around the target.</param>
++    /// <param name="now">The current time.</param>
++    /// <returns>The skill, or <see langword="null"/>, if none of the skills of this day fits.</returns>
++    public SkillEntry? Choose(string characterName, IReadOnlyList<Option> options, int targets, DateTime now)
++    {
++        var best = options.Where(option => option.IsUsable).Select(option => option.GetScore(targets)).DefaultIfEmpty().Max();
++        bool IsGoodEnough(Option option) => option.IsUsable && option.GetScore(targets) >= best * MinimumShare;
++
++        var current = now < this._changeAt ? options.FirstOrDefault(option => option.Number == this._currentSkill) : default;
++        if (current.Entry is not null && IsGoodEnough(current))
++        {
++            return current.Entry;
++        }
++
++        var skillsOfTheDay = GetSkillsOfTheDay(characterName, options, DateOnly.FromDateTime(now.ToLocalTime()));
++        var choice = skillsOfTheDay.Where(IsGoodEnough).ToList();
++        if (choice.Count == 0)
++        {
++            return null;
++        }
++
++        if (current.Entry is not null && !current.IsUsable)
++        {
++            // It comes back to its skill as soon as it can use it again.
++            return choice[0].Entry;
++        }
++
++        // The better the skill, the more often the bot changes to it, and the longer it stays with it.
++        var others = choice.Where(option => option.Number != this._currentSkill).ToList();
++        var next = others.Count > 0 ? SelectByScore(others, targets) : choice[0];
++        this._currentSkill = next.Number;
++        this._changeAt = now.AddSeconds(Rand.NextInt(MinimumSeconds, MaximumSeconds) * next.GetScore(targets) / best);
++        return next.Entry;
++    }
++
++    /// <summary>
++    /// Gets the skills which the bot likes on a day, the favorite one first.
++    /// </summary>
++    /// <param name="characterName">The name of the bot.</param>
++    /// <param name="options">The skills which the bot could use with its points and its weapon.</param>
++    /// <param name="day">The day.</param>
++    /// <returns>The skills of the day.</returns>
++    internal static IReadOnlyList<Option> GetSkillsOfTheDay(string characterName, IReadOnlyList<Option> options, DateOnly day)
++    {
++        // Whoever knows only a few good skills fills up with weaker ones, and with the first spells at last.
++        var ranked = options
++            .OrderBy(option => option.IsForBeginners)
++            .ThenByDescending(option => option.GetScore(UsualPack))
++            .ToList();
++        var best = ranked.Select(option => option.GetScore(UsualPack)).DefaultIfEmpty().Max();
++        var worthy = ranked.Count(option => !option.IsForBeginners && option.GetScore(UsualPack) >= best * MinimumShare);
++        return ranked
++            .Take(Math.Max(worthy, MinimumChoice))
++            .OrderBy(option => BotStyle.GetSkillTaste(characterName, day, option.Number))
++            .Take(BotStyle.GetNumberOfSkills(characterName, day))
++            .ToList();
++    }
++
++    /// <summary>
++    /// Selects one of the skills by chance. One which is worth half as much as another is selected a quarter as often.
++    /// </summary>
++    private static Option SelectByScore(IReadOnlyList<Option> options, int targets)
++    {
++        var weights = options.Select(option => Math.Pow(option.GetScore(targets), 2)).ToList();
++        var value = Rand.NextDouble() * weights.Sum();
++        for (var i = 0; i < options.Count - 1; i++)
++        {
++            value -= weights[i];
++            if (value < 0)
++            {
++                return options[i];
++            }
++        }
++
++        return options[^1];
++    }
++
++    /// <summary>
++    /// A skill which the bot could use.
++    /// </summary>
++    /// <param name="Entry">The entry in the skill list.</param>
++    /// <param name="ScorePerTarget">What the skill is worth for a single target.</param>
++    /// <param name="MaximumTargets">How many targets it can hit.</param>
++    /// <param name="IsUsable">Whether the bot can use it right now. It may have too little mana, or has to wait.</param>
++    internal readonly record struct Option(SkillEntry Entry, float ScorePerTarget, int MaximumTargets, bool IsUsable)
++    {
++        /// <summary>
++        /// Gets the number of the skill, which stays the same when the bot strengthens it with master points.
++        /// </summary>
++        public short Number => this.BaseSkill.Number;
++
++        /// <summary>
++        /// Gets a value indicating whether the skill is only good for a beginner.
++        /// </summary>
++        public bool IsForBeginners
++            => this.MaximumTargets == 1 && this.BaseSkill is { NumberOfHitsPerAttack: <= 1, AttackDamage: < BeginnerDamage };
++
++        private Skill BaseSkill => this.Entry.Skill!.GetBaseSkill();
++
++        /// <summary>
++        /// Gets what the skill is worth against a pack of monsters.
++        /// </summary>
++        /// <param name="targets">The number of monsters.</param>
++        /// <returns>The worth.</returns>
++        public float GetScore(int targets) => this.ScorePerTarget * Math.Clamp(targets, 1, this.MaximumTargets);
++    }
++}
 diff --git a/src/GameLogic/Bots/BotSoccerHandler.cs b/src/GameLogic/Bots/BotSoccerHandler.cs
 new file mode 100644
 index 0000000000000000000000000000000000000000..6f1391bb68443de74fed29544c0436f5d6227f32
@@ -16424,10 +16588,10 @@ index 0000000000000000000000000000000000000000..b12b6330c9086905440fb27f502f5976
 +}
 diff --git a/src/GameLogic/Bots/BotStyle.cs b/src/GameLogic/Bots/BotStyle.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..58e601efd44547ec976f0d2e3573c499d77ed67d
+index 0000000000000000000000000000000000000000..b3dbc8408251f5aefc72555cb96fa9b6131963e8
 --- /dev/null
 +++ b/src/GameLogic/Bots/BotStyle.cs
-@@ -0,0 +1,193 @@
+@@ -0,0 +1,224 @@
 +// <copyright file="BotStyle.cs" company="MUnique">
 +// Licensed under the MIT License. See LICENSE file in the project root for full license information.
 +// </copyright>
@@ -16475,6 +16639,16 @@ index 0000000000000000000000000000000000000000..58e601efd44547ec976f0d2e3573c499
 +    private const int MinimumTolerance = 12;
 +
 +    /// <summary>
++    /// The lowest number of skills with which a bot hunts on a day.
++    /// </summary>
++    private const int MinimumSkillsPerDay = 3;
++
++    /// <summary>
++    /// The highest number of skills with which a bot hunts on a day.
++    /// </summary>
++    private const int MaximumSkillsPerDay = 5;
++
++    /// <summary>
 +    /// Decides about different things independently of each other.
 +    /// </summary>
 +    private enum Topic : uint
@@ -16486,6 +16660,8 @@ index 0000000000000000000000000000000000000000..58e601efd44547ec976f0d2e3573c499
 +        Taste,
 +        Jewelry,
 +        AncientSet,
++        SkillOfTheDay,
++        NumberOfSkills,
 +    }
 +
 +    /// <summary>
@@ -16581,6 +16757,25 @@ index 0000000000000000000000000000000000000000..58e601efd44547ec976f0d2e3573c499
 +    /// <returns>The value; when it is about one of several things, the bot likes the lowest one most.</returns>
 +    public static uint GetJewelryTaste(string characterName, byte slot, uint value)
 +        => GetHash(characterName, Topic.Jewelry, ((uint)slot << 16) + value);
++
++    /// <summary>
++    /// Gets how much the bot feels like using a skill on a day, the lower the better.
++    /// </summary>
++    /// <param name="characterName">The name of the bot.</param>
++    /// <param name="day">The day.</param>
++    /// <param name="skillNumber">The number of the skill.</param>
++    /// <returns>The value.</returns>
++    public static uint GetSkillTaste(string characterName, DateOnly day, short skillNumber)
++        => GetHash(characterName, Topic.SkillOfTheDay, ((uint)day.DayNumber << 10) + (uint)skillNumber);
++
++    /// <summary>
++    /// Gets between how many skills the bot changes on a day.
++    /// </summary>
++    /// <param name="characterName">The name of the bot.</param>
++    /// <param name="day">The day.</param>
++    /// <returns>The number of skills.</returns>
++    public static int GetNumberOfSkills(string characterName, DateOnly day)
++        => MinimumSkillsPerDay + (int)(GetHash(characterName, Topic.NumberOfSkills, (uint)day.DayNumber) % (MaximumSkillsPerDay - MinimumSkillsPerDay + 1));
 +
 +    /// <summary>
 +    /// Picks one of the builds, and varies its shares, so that hardly any bot spends its points like another one.
@@ -20371,7 +20566,7 @@ index 0000000000000000000000000000000000000000..66ad94b265ea223c4b781ff45e1b3ff8
 +    private readonly record struct Animation(int Frames, double Speed, double Scale, bool IsSpell = false);
 +}
 diff --git a/src/GameLogic/Offline/CombatHandler.cs b/src/GameLogic/Offline/CombatHandler.cs
-index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..46e95ea745152ee60d0cff7666aff34d388820b9 100644
+index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..f61c612fadaf9fa206ba69a795a4b57ba3fc8605 100644
 --- a/src/GameLogic/Offline/CombatHandler.cs
 +++ b/src/GameLogic/Offline/CombatHandler.cs
 @@ -8,6 +8,8 @@ using System.Collections.Concurrent;
@@ -20395,7 +20590,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..46e95ea745152ee60d0cff7666aff34d
      private const byte DefaultRange = 1;
      private const byte BowRange = 6;
  
-@@ -100,9 +107,32 @@ public sealed class CombatHandler
+@@ -100,9 +107,54 @@ public sealed class CombatHandler
      /// </summary>
      private const int MaxScoredAreaTargets = 5;
  
@@ -20425,10 +20620,32 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..46e95ea745152ee60d0cff7666aff34d
 +    /// </summary>
 +    private const int MaximumSoccerAttackPause = 4000;
 +
++    /// <summary>
++    /// A skill which hits a line with less than this width usually catches not more than <see cref="LineTargets"/>.
++    /// </summary>
++    private const float LineWidth = 3;
++
++    private const int LineTargets = 2;
++
++    /// <summary>
++    /// A skill which hits a spot with this diameter also reaches the fields next to the target, where usually not
++    /// more than <see cref="SpotTargets"/> stand in total. In a smaller one, there is only the target itself.
++    /// </summary>
++    private const int SpotDiameter = 3;
++
++    private const int SpotTargets = 3;
++
++    /// <summary>
++    /// Chain Lightning jumps to two further targets.
++    /// </summary>
++    private const int ChainLightningTargets = 3;
++
++    private const short ElectricSpikeSkillId = 65;
++    private const short ChainLightningSkillId = 215;
      private const short DrainLifeBaseSkillId = 214;
      private const short DrainLifeStrengthenerSkillId = 458;
      private const short DrainLifeMasterySkillId = 462;
-@@ -110,6 +140,12 @@ public sealed class CombatHandler
+@@ -110,8 +162,16 @@ public sealed class CombatHandler
      /// <summary>How long an unreachable target is ignored before it may be considered again.</summary>
      private static readonly TimeSpan UnreachableTargetBlacklistDuration = TimeSpan.FromSeconds(10);
  
@@ -20440,16 +20657,21 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..46e95ea745152ee60d0cff7666aff34d
 +
      private static readonly TargetedSkillDefaultPlugin DefaultPlugin = new();
  
++    private static readonly AreaSkillAttackAction AreaSkillAction = new();
++
      /// <summary>
-@@ -124,6 +160,7 @@ public sealed class CombatHandler
+     /// Cache of the combat-relevant stats of monster definitions (config data, immutable at runtime),
+     /// so the safety checks of hundreds of bots don't re-scan the attribute lists every tick. Keyed by
+@@ -124,6 +184,8 @@ public sealed class CombatHandler
      private readonly IMuHelperSettings? _config;
      private readonly MovementHandler _movementHandler;
      private readonly ConditionalSkillSlot[] _conditionalSkillSlots;
 +    private readonly AttackPace _attackPace = new();
++    private readonly BotSkillRotation _skillRotation = new();
  
      private IAttackable? _currentTarget;
      private int _nearbyMonsterCount;
-@@ -135,6 +172,8 @@ public sealed class CombatHandler
+@@ -135,6 +197,8 @@ public sealed class CombatHandler
      private DateTime _unreachableTargetUntilUtc = DateTime.MinValue;
      private SkillEntry? _tickBestSkill;
      private bool _tickBestSkillComputed;
@@ -20458,7 +20680,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..46e95ea745152ee60d0cff7666aff34d
  
      private DateTime _engageAtUtc = DateTime.MinValue;
  
-@@ -171,7 +210,7 @@ public sealed class CombatHandler
+@@ -171,7 +235,7 @@ public sealed class CombatHandler
      /// <summary>
      /// Gets the hunting range in tiles.
      /// </summary>
@@ -20467,7 +20689,23 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..46e95ea745152ee60d0cff7666aff34d
  
      /// <summary>
      /// Gets the position to hunt around. Dynamic so bots can roam between hunting grounds.
-@@ -282,7 +321,8 @@ public sealed class CombatHandler
+@@ -186,6 +250,15 @@ public sealed class CombatHandler
+     /// </summary>
+     private bool IsBot => this._player.Account?.IsBot == true;
+ 
++    /// <summary>
++    /// Gets a value indicating whether the bot just hunts, so that it can try different skills. When it fights
++    /// against players, or the time is limited like in the events, it uses the strongest one.
++    /// </summary>
++    private bool IsHuntingAtLeisure
++        => this.IsBot
++           && this._currentTarget is Monster
++           && this._player is { CurrentMiniGame: null, SiegeOrder: null, SoccerMatch: null };
++
+     /// <summary>
+     /// Calculates the hunting range in tiles from the specified configuration.
+     /// </summary>
+@@ -282,7 +355,8 @@ public sealed class CombatHandler
          // a player's own offline session must hunt exactly as fast as it always did.
          if (this.IsBot)
          {
@@ -20477,7 +20715,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..46e95ea745152ee60d0cff7666aff34d
              {
                  this._engageAtUtc = DateTime.UtcNow.AddMilliseconds(Rand.NextInt(250, 900));
              }
-@@ -294,9 +334,18 @@ public sealed class CombatHandler
+@@ -294,9 +368,18 @@ public sealed class CombatHandler
              }
          }
  
@@ -20497,7 +20735,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..46e95ea745152ee60d0cff7666aff34d
              if (await this._movementHandler.MoveCloserToTargetAsync(this._currentTarget, attackRange).ConfigureAwait(false))
              {
                  this._approachFailures = 0;
-@@ -316,6 +365,10 @@ public sealed class CombatHandler
+@@ -316,6 +399,10 @@ public sealed class CombatHandler
          }
  
          this._approachFailures = 0;
@@ -20508,7 +20746,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..46e95ea745152ee60d0cff7666aff34d
  
          if (this._config?.UseCombo == true)
          {
-@@ -332,7 +385,7 @@ public sealed class CombatHandler
+@@ -332,7 +419,7 @@ public sealed class CombatHandler
      /// </summary>
      public async ValueTask PerformDrainLifeRecoveryAsync()
      {
@@ -20517,7 +20755,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..46e95ea745152ee60d0cff7666aff34d
          {
              return;
          }
-@@ -359,6 +412,73 @@ public sealed class CombatHandler
+@@ -359,6 +446,73 @@ public sealed class CombatHandler
          }
      }
  
@@ -20591,7 +20829,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..46e95ea745152ee60d0cff7666aff34d
      private static (int Level, float AverageDamage, float Defense, float Health, float AttackRate) GetMonsterCombatStats(MonsterDefinition monster)
      {
          return MonsterStatsCache.GetOrAdd(
-@@ -480,7 +600,9 @@ public sealed class CombatHandler
+@@ -480,7 +634,9 @@ public sealed class CombatHandler
          }
  
          this._player.Rotation = this._player.GetDirectionTo(target);
@@ -20602,7 +20840,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..46e95ea745152ee60d0cff7666aff34d
  
          if (skillEntry?.Skill is not { } skill)
          {
-@@ -488,6 +610,8 @@ public sealed class CombatHandler
+@@ -488,6 +644,8 @@ public sealed class CombatHandler
              return;
          }
  
@@ -20611,7 +20849,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..46e95ea745152ee60d0cff7666aff34d
          if (skill.SkillType is SkillType.AreaSkillAutomaticHits or SkillType.AreaSkillExplicitTarget or SkillType.AreaSkillExplicitHits)
          {
              await this.ExecuteAreaSkillAttackAsync(target, skillEntry, isCombo).ConfigureAwait(false);
-@@ -498,6 +622,12 @@ public sealed class CombatHandler
+@@ -498,6 +656,12 @@ public sealed class CombatHandler
          }
      }
  
@@ -20624,7 +20862,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..46e95ea745152ee60d0cff7666aff34d
      private void RefreshTarget()
      {
          // A bot picking a target in a safezone only wastes ticks and animates a no-op attack.
-@@ -512,6 +642,25 @@ public sealed class CombatHandler
+@@ -512,6 +676,25 @@ public sealed class CombatHandler
          this._tickBestSkill = null;
          this._tickBestSkillComputed = false;
  
@@ -20650,7 +20888,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..46e95ea745152ee60d0cff7666aff34d
          // Self-defense has priority over farming: a player who recently attacked this bot becomes the
          // target, as long as they are still viable and anywhere near. Without this the bot placidly
          // keeps hitting monsters while a player kills it. The aggressor memory only sets the PRIORITY,
-@@ -519,9 +668,8 @@ public sealed class CombatHandler
+@@ -519,9 +702,8 @@ public sealed class CombatHandler
          // outlives the game's self-defense window, and striking outside of it would turn the bot into
          // an outlaw (see BotPvpRules.IsLegalPvpTarget).
          if (this._config?.UseSelfDefense == true
@@ -20662,7 +20900,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..46e95ea745152ee60d0cff7666aff34d
          {
              this._currentTarget = aggressor;
              return;
-@@ -533,6 +681,15 @@ public sealed class CombatHandler
+@@ -533,6 +715,15 @@ public sealed class CombatHandler
          }
  
          var targets = this.GetAttackableTargetsInHuntingRange().ToList();
@@ -20678,7 +20916,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..46e95ea745152ee60d0cff7666aff34d
          if (this._currentTarget is null)
          {
              // The competitor lookup is a second area-of-interest query, so it only runs when a new target
-@@ -540,7 +697,7 @@ public sealed class CombatHandler
+@@ -540,7 +731,7 @@ public sealed class CombatHandler
              // monsters are still part of the pack an area skill hits.
              var pool = this.IsBot ? this.PreferUnclaimedTargets(targets) : targets;
              var candidates = pool
@@ -20687,7 +20925,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..46e95ea745152ee60d0cff7666aff34d
                  .OrderBy(m => m.GetDistanceTo(this._player))
                  .Take(this.IsBot ? 2 : 1)
                  .ToList();
-@@ -557,6 +714,79 @@ public sealed class CombatHandler
+@@ -557,6 +748,79 @@ public sealed class CombatHandler
          this._targetsAroundCurrent = CountPackAround(this._currentTarget, targets);
      }
  
@@ -20767,7 +21005,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..46e95ea745152ee60d0cff7666aff34d
      /// <summary>
      /// Prefers monsters no other bot outside the party is already hunting. If every monster in range is
      /// contested, the ground is saturated - sharing it beats standing around, so the original list is
-@@ -622,6 +852,24 @@ public sealed class CombatHandler
+@@ -622,6 +886,24 @@ public sealed class CombatHandler
              });
      }
  
@@ -20792,7 +21030,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..46e95ea745152ee60d0cff7666aff34d
      private bool IsEventRivalAttackable(Player target)
      {
          return !ReferenceEquals(target, this._player)
-@@ -685,7 +933,7 @@ public sealed class CombatHandler
+@@ -685,7 +967,7 @@ public sealed class CombatHandler
              return true;
          }
  
@@ -20801,20 +21039,29 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..46e95ea745152ee60d0cff7666aff34d
      }
  
      private async ValueTask ExecutePhysicalAttackAsync(IAttackable target)
-@@ -701,6 +949,12 @@ public sealed class CombatHandler
+@@ -700,6 +982,21 @@ public sealed class CombatHandler
+     private async ValueTask ExecuteAreaSkillAttackAsync(IAttackable target, SkillEntry skillEntry, bool isCombo)
      {
          var skill = skillEntry.Skill!;
- 
++        if (this.IsHuntingAtLeisure && !isCombo && target is Monster)
++        {
++            // The same rules as for a player: what it costs, which monsters are in the area of the skill, and how
++            // often they are hit. Otherwise, the skills with a small area would be the best ones to hunt with.
++            // The events stay as they are, because teams of bots would be too weak for the highest ones.
++            var direction = AreaSkillTargetSelector.ConvertAngleToRotation((float)this._player.Position.GetAngleDegreeTo(target.Position));
++            await AreaSkillAction.AttackAsync(this._player, target.Id, (ushort)skill.Number, target.Position, direction, true).ConfigureAwait(false);
++            return;
++        }
++
 +        // A bot pays for an area skill like a player who casts it. The plugins of the targeted skills do that on their own.
 +        if (this.IsBot && !await this._player.TryConsumeForSkillAsync(skillEntry).ConfigureAwait(false))
 +        {
 +            return;
 +        }
-+
+ 
          if (isCombo)
          {
-             await this._player.ForEachWorldObserverAsync<IShowSkillAnimationPlugIn>(
-@@ -724,13 +978,20 @@ public sealed class CombatHandler
+@@ -724,13 +1021,20 @@ public sealed class CombatHandler
              await monster.AttackByAsync(this._player, skillEntry, isCombo).ConfigureAwait(false);
          }
  
@@ -20837,7 +21084,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..46e95ea745152ee60d0cff7666aff34d
          IEnumerable<Player> playerTargets;
          if (this._player.CurrentMiniGame is { AllowPlayerKilling: true })
          {
-@@ -740,6 +1001,14 @@ public sealed class CombatHandler
+@@ -740,6 +1044,14 @@ public sealed class CombatHandler
                      .Where(p => !ReferenceEquals(p, this._player))
                  ?? [];
          }
@@ -20852,43 +21099,79 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..46e95ea745152ee60d0cff7666aff34d
          else
          {
              playerTargets = target is Player playerTarget ? [playerTarget] : [];
-@@ -827,8 +1096,10 @@ public sealed class CombatHandler
+@@ -810,8 +1122,9 @@ public sealed class CombatHandler
+ 
+     /// <summary>
+     /// Picks the strongest attack skill the character has learned and can currently afford (enough mana
+-    /// and ability). Only attack skills (direct hit or area damage) are considered; learned skills are
+-    /// always class-qualified, so this can never cast a skill the class is not entitled to.
++    /// and ability), or one of the skills which the bot likes today while it just hunts. Only attack skills
++    /// (direct hit or area damage) are considered; learned skills are always class-qualified, so this can
++    /// never cast a skill the class is not entitled to.
+     /// </summary>
+     private SkillEntry? SelectBestAffordableSkill()
+     {
+@@ -827,9 +1140,11 @@ public sealed class CombatHandler
              return null;
          }
  
 +        this.UpdateAbilitySaving();
          var ridesFenrir = this.RidesFenrir();
          var isBot = this.IsBot;
+-        var candidates = new List<(SkillEntry Entry, float Score)>();
 +        var now = DateTime.UtcNow;
-         var candidates = new List<(SkillEntry Entry, float Score)>();
++        var options = new List<BotSkillRotation.Option>();
          foreach (var entry in skillList.Skills)
          {
-@@ -842,6 +1113,8 @@ public sealed class CombatHandler
+             if (entry.Skill is not { } skill
+@@ -842,34 +1157,50 @@ public sealed class CombatHandler
                  // such a skill before the gate existed. Humans keep their mounted skills: their client
                  // only enables the cast while riding anyway.
                  || (isBot && BotProgression.RequiresMount(skill))
 +                || !BotProgression.HasWeaponForSkill(this._player, skill)
-+                || (isBot && this._attackPace.IsCoolingDown(skill, now))
++                || (isBot && this.HurtsParty(skill))
                  || skill.Range == 0
  
                  // Same trap as the buffs: a character keeps its skills across a reset but not the level
-@@ -849,6 +1122,7 @@ public sealed class CombatHandler
+                 // which unlocked them, and the cast is refused deep inside, silently. A single-target
                  // skill picked here would simply not go off - the basic attack only steps in when NO
                  // skill was selected, not when the selected one fails.
-                 || !BotProgression.MeetsRequirements(skill, attribute => this._player.Attributes?[attribute])
-+                || (this._isSavingAbility && this.GetRequiredAbility(entry) > 0)
-                 || !this._player.HasEnoughResources(entry))
+-                || !BotProgression.MeetsRequirements(skill, attribute => this._player.Attributes?[attribute])
+-                || !this._player.HasEnoughResources(entry))
++                || !BotProgression.MeetsRequirements(skill, attribute => this._player.Attributes?[attribute]))
              {
                  continue;
-@@ -860,6 +1134,7 @@ public sealed class CombatHandler
-         if (candidates.Count == 0)
+             }
+ 
+-            candidates.Add((entry, this.ScoreSkill(skill)));
++            var isUsable = !(isBot && this._attackPace.IsCoolingDown(skill, now))
++                           && !(this._isSavingAbility && this.GetRequiredAbility(entry) > 0)
++                           && this._player.HasEnoughResources(entry);
++            options.Add(new BotSkillRotation.Option(entry, this.ScoreSkill(skill), this.GetMaximumTargets(skill), isUsable));
+         }
+ 
+-        if (candidates.Count == 0)
++        if (!options.Any(option => option.IsUsable))
          {
              this._tickBestSkill = null;
 +            this._lastBestSkill = null;
              return null;
          }
  
-@@ -869,7 +1144,7 @@ public sealed class CombatHandler
++        if (this.IsHuntingAtLeisure
++            && this._skillRotation.Choose(this._player.Name, options, this._targetsAroundCurrent, now) is { } skillOfTheDay)
++        {
++            return this._tickBestSkill = this._lastBestSkill = skillOfTheDay;
++        }
++
++        var candidates = options
++            .Where(option => option.IsUsable)
++            .Select(option => (option.Entry, Score: option.GetScore(this._targetsAroundCurrent)))
++            .ToList();
++
+         // Among skills which are worth about the same, reach decides. The flat bonus of a skill is added
+         // to the character's own damage, so at a few thousand base damage the gap between the strongest
+         // spell and the second strongest is a rounding error - while three tiles of range are three tiles
          // whether the character is level 20 or 400. This is what stopped every wizard from fighting at
          // arm's length with Hellfire.
          var bestScore = candidates.Max(c => c.Score);
@@ -20897,7 +21180,7 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..46e95ea745152ee60d0cff7666aff34d
              .Where(c => c.Score >= bestScore * EquivalentSkillScoreShare)
              .OrderByDescending(c => c.Entry.Skill!.Range)
              .ThenByDescending(c => c.Entry.Skill!.MasterDefinition is not null)
-@@ -879,8 +1154,34 @@ public sealed class CombatHandler
+@@ -879,8 +1210,34 @@ public sealed class CombatHandler
      }
  
      /// <summary>
@@ -20928,22 +21211,75 @@ index d46dc2820ab5f334d3c6d9c1c18c7968b6fbe587..46e95ea745152ee60d0cff7666aff34d
 +    }
 +
 +    /// <summary>
-+    /// Estimates what the skill is worth right now: the damage of a single hit, times the number of hits
-+    /// the skill performs, times the number of monsters an area skill would catch. For a bot, it's the
++    /// Estimates what the skill is worth for a single target: the damage of a single hit, times the number of
++    /// hits the skill performs. An area skill is worth that for each of the monsters it catches. For a bot, it's the
 +    /// worth of a second, because a strong skill may be so slow that a weaker one does more damage.
      /// <see cref="Skill.AttackDamage"/> alone does not say it - it is a flat bonus added to the
      /// character's base damage, so a skill can carry none at all and still be the strongest thing the
      /// class owns, which is exactly the case for a Rage Fighter's four-hit skills.
-@@ -906,7 +1207,8 @@ public sealed class CombatHandler
-             ? Math.Clamp(this._targetsAroundCurrent, 1, MaxScoredAreaTargets)
-             : 1;
+@@ -901,14 +1258,57 @@ public sealed class CombatHandler
+         };
+ 
+         var perHit = baseDamage + skill.AttackDamage;
+-        var hits = Math.Max((int)skill.NumberOfHitsPerAttack, 1);
+-        var targets = BotProgression.IsAreaSkill(skill)
+-            ? Math.Clamp(this._targetsAroundCurrent, 1, MaxScoredAreaTargets)
+-            : 1;
++        var damage = perHit * Math.Max((int)skill.NumberOfHitsPerAttack, 1);
++        return this.IsBot ? damage / (float)AttackPace.GetInterval(this._player, skill).TotalSeconds : damage;
++    }
  
 -        return perHit * hits * targets;
-+        var damage = perHit * hits * targets;
-+        return this.IsBot ? damage / (float)AttackPace.GetInterval(this._player, skill).TotalSeconds : damage;
++    /// <summary>
++    /// Gets how many targets count for a skill at most. Some skills which the game treats as area skills only hit
++    /// one target, a line or a small spot.
++    /// </summary>
++    private int GetMaximumTargets(Skill skill)
++    {
++        if (!BotProgression.IsAreaSkill(skill))
++        {
++            return 1;
++        }
++
++        if (!this.IsHuntingAtLeisure)
++        {
++            return MaxScoredAreaTargets;
++        }
++
++        var maximum = skill.GetBaseSkill().Number switch
++        {
++            DrainLifeBaseSkillId => 1,
++            ChainLightningSkillId => ChainLightningTargets,
++            _ => MaxScoredAreaTargets,
++        };
++
++        if (skill.AreaSkillSettings is not { } settings)
++        {
++            return maximum;
++        }
++
++        if (settings.UseFrustumFilter && Math.Max(settings.FrustumStartWidth, settings.FrustumEndWidth) < LineWidth)
++        {
++            maximum = Math.Min(maximum, LineTargets);
++        }
++
++        if (settings is { UseTargetAreaFilter: true, TargetAreaDiameter: <= SpotDiameter })
++        {
++            maximum = settings.TargetAreaDiameter < SpotDiameter ? 1 : Math.Min(maximum, SpotTargets);
++        }
++
++        return settings.MaximumNumberOfHitsPerAttack > 0 ? Math.Min(maximum, settings.MaximumNumberOfHitsPerAttack) : maximum;
      }
  
++    /// <summary>
++    /// Determines whether the skill would take health from the other members of the party, like Electric Spike does.
++    /// </summary>
++    private bool HurtsParty(Skill skill)
++        => skill.Number == ElectricSpikeSkillId && this._player.Attributes?[Stats.NearbyPartyMemberCount] > 0;
++
      /// <summary>
+     /// Determines whether the character actually rides a Fenrir, which the skills reported by
+     /// <see cref="BotProgression.RequiresPet"/> need in order to be worth anything.
 diff --git a/src/GameLogic/Offline/HealingHandler.cs b/src/GameLogic/Offline/HealingHandler.cs
 index 89f941273683350a08f68683024883a128904ebb..e36f3bd6a5f2cfe99b8525cdc50303b95d21977d 100644
 --- a/src/GameLogic/Offline/HealingHandler.cs
